@@ -32,7 +32,7 @@ TESTS = os.path.dirname(os.path.abspath(__file__))
 CUSHION = os.path.dirname(TESTS)
 EXPORT = os.path.join(CUSHION, "export_cushion.py")
 STEM = "item_cushion"
-OUTPUTS = ("exports/%s.gltf" % STEM, "exports/%s.bin" % STEM, "exports/cushion_stats.json")
+OUTPUTS = ("exports/%s.gltf" % STEM, "exports/%s.bin" % STEM, "exports/cushion_stats.json", "cushion_colours.json")
 
 FOOTPRINT_X_M = 1.60         # the declared footprint, long side (glTF / Unity X): the bed's (#411)
 FOOTPRINT_Z_M = 1.15         # short side (glTF / Unity Z)
