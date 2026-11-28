@@ -1,4 +1,4 @@
-"""The cushion's export: inside the slab footprint, a top a dog can rest on, inside the budget,
+"""The cushion's export: inside its declared footprint, a top a dog can rest on, inside the budget,
 nothing extra, and reproducible (#412).
 
   python3 art-source/blender/items/cushion/tests/test_cushion_export.py      (about 20 s)
@@ -6,8 +6,9 @@ nothing extra, and reproducible (#412).
 
 Builds the cushion with export_cushion.py into a temporary folder twice (fresh processes,
 bpy==5.3.0), reads the written .gltf + .bin back with plain Python and checks:
-  - Invariant - the cushion fits today's slab footprint: its ground footprint is at most
-    1.4 m (glTF X) by 1.0 m (glTF Z), centred on the pivot, so placement does not change.
+  - Invariant - the cushion never leaves its declared footprint: at most 1.60 m (glTF X) by
+    1.15 m (glTF Z), the dog bed's footprint (Derek, #412 review: "bigger like the blanket or dog
+    bed"), centred on the pivot, and filling at least 96% of each side, like the bed.
   - it sits on the ground: the lowest point is at the pivot height (0), nothing below it.
   - a dog can rest on it: over the central rest area the top of the fabric is a near-level
     plateau, high enough to read as a cushion (not a flat blanket).
@@ -33,8 +34,9 @@ EXPORT = os.path.join(CUSHION, "export_cushion.py")
 STEM = "item_cushion"
 OUTPUTS = ("exports/%s.gltf" % STEM, "exports/%s.bin" % STEM, "exports/cushion_stats.json")
 
-FOOTPRINT_X_M = 1.4          # today's DecorationView slab, long side (glTF / Unity X)
-FOOTPRINT_Z_M = 1.0          # short side (glTF / Unity Z)
+FOOTPRINT_X_M = 1.60         # the declared footprint, long side (glTF / Unity X): the bed's (#411)
+FOOTPRINT_Z_M = 1.15         # short side (glTF / Unity Z)
+FOOTPRINT_FILL = 0.96        # and the cushion fills at least this share of each side, like the bed
 CENTRE_TOL_M = 0.005         # the footprint is centred on the pivot
 GROUND_TOL_M = 0.001         # the lowest point sits on the pivot's ground plane
 MAX_TRIS = 6000              # the provisional per-mesh backstop (#799)
@@ -98,7 +100,7 @@ class CushionExport(unittest.TestCase):
             pts += accessor(self.j, self.binb, p["attributes"]["POSITION"])
         return pts
 
-    def test_fits_slab_footprint(self):
+    def test_fits_declared_footprint(self):
         for n in self.j["nodes"]:     # positions are in model space only if no node moves them
             for key in ("translation", "rotation", "scale", "matrix"):
                 self.assertNotIn(key, n, "node %s has a %s" % (n.get("name"), key))
@@ -106,6 +108,8 @@ class CushionExport(unittest.TestCase):
         xs, zs = [p[0] for p in pts], [p[2] for p in pts]
         self.assertLessEqual(max(xs) - min(xs), FOOTPRINT_X_M)
         self.assertLessEqual(max(zs) - min(zs), FOOTPRINT_Z_M)
+        self.assertGreaterEqual(max(xs) - min(xs), FOOTPRINT_X_M * FOOTPRINT_FILL)
+        self.assertGreaterEqual(max(zs) - min(zs), FOOTPRINT_Z_M * FOOTPRINT_FILL)
         self.assertLessEqual(abs(max(xs) + min(xs)) / 2, CENTRE_TOL_M)
         self.assertLessEqual(abs(max(zs) + min(zs)) / 2, CENTRE_TOL_M)
 
