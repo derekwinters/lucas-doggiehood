@@ -1,6 +1,6 @@
 """Review renders for the cushion (#412) (EEVEE, headless; Mesa lavapipe when there is no GPU).
 
-  python3 render_cushion.py <shot> [outdir]     shot = gamecam | closeup | compare | sheet | posecheck
+  python3 render_cushion.py <shot> [outdir]     shot = gamecam | closeup | compare | colours | sheet | posecheck
 
   gamecam    the cushion in a yard beside the approved base-1 house (level 1) and a picket fence,
              with the approved adult Golden Retriever lying on it, at the game camera (ortho,
@@ -11,6 +11,7 @@
              gamecam and closeup first if their parts are missing)
   compare    compare.png: the bed (#411), the cushion and the blanket (#413) side by side at the game
              camera, same scale, read from their committed exports
+  colours    colours.png: the cushion in each of the bed's ten colours, 3/4 view, labelled
   posecheck  side and front views of the lying dog on the cushion, for checking the pose
 
 outdir defaults to out/ here (git-ignored); the committed renders are in review/. The house, fence
@@ -114,8 +115,17 @@ def import_gltf(path, at=(0, 0, 0), yaw=0.0):
     return new
 
 
-def cushion(at=CUSHION_AT, yaw=CUSHION_YAW):
-    ob = C.build()
+def cushion(at=CUSHION_AT, yaw=CUSHION_YAW, colour=None, name=C.NAME):
+    """The cushion, in the default colour or a named palette colour (the fabric is tinted only)."""
+    ob = C.build(name)
+    if colour:
+        for k, m in enumerate(ob.data.materials):
+            if m.name.startswith("DH_Item_cushion_" + C.TINT_SLOT):
+                m = m.copy()
+                col = R.hex_lin(C.colour(colour))
+                m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = col
+                m.diffuse_color = col
+                ob.data.materials[k] = m
     ob.location = at
     ob.rotation_euler = (0, 0, math.radians(yaw))
     bpy.context.view_layer.update()
@@ -191,8 +201,8 @@ def gamecam():
     d.text((20, wide.height + 14), "Same camera, zoomed in on the cushion", fill=INK, font=font(21, True))
     sheet.paste(close, (0, wide.height + 60))
     st = stats()
-    sub = ("%.2f x %.2f m (the bed's 1.60 x 1.15 footprint), %d triangles; the adult Golden lying on it (LieIdle)"
-           % (st["size_xyz_m"][0], st["size_xyz_m"][1], st["tris"]["total"])) if st else None
+    sub = ("%.2f x %.2f m (the bed's 1.60 x 1.15 footprint), %d triangles; default colour %s; the adult Golden lying on it (LieIdle)"
+           % (st["size_xyz_m"][0], st["size_xyz_m"][1], st["tris"]["total"], C.palette()[1])) if st else None
     save(header(sheet, "Cushion in a yard at the game camera (ortho, yaw -40, pitch 45)", sub), "gamecam.png")
 
 
@@ -245,9 +255,9 @@ def closeup():
     R.render()
     sheet.paste(Image.open(path).convert("RGB"), (x, y))
     d.text((x + 16, y + 8), name, fill=INK, font=font(20, True))
-    sub = ("%d triangles (fabric %d, piping %d, buttons %d); %.3f x %.3f x %.3f m; rest top %.2f m"
+    sub = ("%d triangles (fabric %d, piping %d, buttons %d); %.3f x %.3f x %.3f m; rest top %.2f m; in %s"
            % (st["tris"]["total"], st["tris"]["fabric"], st["tris"]["piping"], st["tris"]["button"],
-              *st["size_xyz_m"], st["rest_top_m"])) if st else None
+              *st["size_xyz_m"], st["rest_top_m"], C.palette()[1])) if st else None
     save(header(sheet, "Cushion close-up: a puffy tufted floor cushion", sub), "closeup.png")
 
 
@@ -269,7 +279,12 @@ def sheet():
     cmp_ = Image.open(os.path.join(TMP, "compare.png")).convert("RGB")
     cmp_ = cmp_.resize((W, int(cmp_.height * W / cmp_.width)), Image.LANCZOS)
     cmp_h = cmp_.height + 44
-    page = Image.new("RGB", (W, top_h + cmp_h + cl.height), BG)
+    if not os.path.exists(os.path.join(OUT, "colours.png")):
+        colours()
+    col = Image.open(os.path.join(TMP, "colours.png")).convert("RGB")
+    col = col.resize((W, int(col.height * W / col.width)), Image.LANCZOS)
+    col_h = col.height + 44
+    page = Image.new("RGB", (W, top_h + cmp_h + col_h + cl.height), BG)
     d = ImageDraw.Draw(page)
     page.paste(wide, (0, 44))
     page.paste(close, (half, 44))
@@ -278,12 +293,44 @@ def sheet():
     d.text((16, top_h + 10), "Game camera, same scale: the bed (#411), the cushion and the blanket (#413)",
            fill=INK, font=font(24, True))
     page.paste(cmp_, (0, top_h + 44))
-    page.paste(cl, (0, top_h + cmp_h))
+    d.text((16, top_h + cmp_h + 10), "The ten colours (the bed's palette; one picked at random per delivered cushion)",
+           fill=INK, font=font(24, True))
+    page.paste(col, (0, top_h + cmp_h + 44))
+    page.paste(cl, (0, top_h + cmp_h + col_h))
     st = stats()
     sub = ("%.2f x %.2f x %.2f m inside the bed's 1.60 x 1.15 m footprint; %d triangles of the 6,000 backstop (#799); "
            "the dog lies on a %.2f m high top" % (*st["size_xyz_m"], st["tris"]["total"], st["rest_top_m"])) \
         if st else None
     save(header(page, "Cushion (#412): review sheet", sub), "render-sheet.png")
+
+
+COLOUR_TILE = (320, 230)
+COLOUR_COLS = 5
+
+
+def colours():
+    """All ten palette colours, 3/4 view like the close-up, labelled."""
+    cols, default = C.palette()
+    tw, th = COLOUR_TILE
+    rows = -(-len(cols) // COLOUR_COLS)
+    page = Image.new("RGB", (tw * COLOUR_COLS, th * rows), BG)
+    d = ImageDraw.Draw(page)
+    for i, c in enumerate(cols):
+        path = os.path.join(TMP, "colour_%d.png" % i)
+        scene(path, (tw, th), samples=32)
+        ob = cushion(at=(0, 0, 0), colour=c["name"])
+        R.camera([ob], -40, 30, (tw, th), margin=1.2)
+        R.render()
+        x, y = (i % COLOUR_COLS) * tw, (i // COLOUR_COLS) * th
+        page.paste(Image.open(path).convert("RGB"), (x, y))
+        label = c["name"] + (" (default)" if c["name"] == default else "")
+        d.rectangle((x + 10, y + 10, x + 28, y + 28), fill=c["fabric"], outline=INK)
+        d.text((x + 36, y + 8), label, fill=INK, font=font(18, True))
+        d.text((x + 36, y + 32), c["fabric"], fill=SUB, font=font(15))
+    page.save(os.path.join(TMP, "colours.png"), "PNG")
+    save(header(page, "Cushion colours: the bed's ten cover colours",
+                "Fabric tinted (glTF baseColorFactor of DH_Item_cushion_fabric); piping and buttons stay cream %s"
+                % C.TRIM), "colours.png")
 
 
 def compare():
@@ -337,4 +384,5 @@ def posecheck():
 
 if __name__ == "__main__":
     os.makedirs(TMP, exist_ok=True)
-    {"gamecam": gamecam, "closeup": closeup, "compare": compare, "sheet": sheet, "posecheck": posecheck}[SHOT]()
+    {"gamecam": gamecam, "closeup": closeup, "compare": compare, "colours": colours, "sheet": sheet,
+     "posecheck": posecheck}[SHOT]()

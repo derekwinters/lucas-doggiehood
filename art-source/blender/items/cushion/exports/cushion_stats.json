@@ -30,7 +30,8 @@
   "DH_Item_cushion_fabric",
   "DH_Item_cushion_piping"
  ],
- "gltf_bytes": 3949,
+ "colours": "cushion_colours.json (10 colours, default Heather Plum)",
+ "gltf_bytes": 3950,
  "bin_bytes": 88536,
  "checks_ok": true
 }

@@ -28,12 +28,34 @@ import dh_house_kit as K  # noqa: E402
 
 NAME = "item_cushion"
 
-# --- Palette (sRGB hex, roughness). Coral, the colour today's graybox cushion slab already uses
-# (#FF6F61 in DecorationView), toned down a little; cream piping and buttons for contrast. ---
-COLOURS = {
-    "fabric": ("#E9765F", 0.92),
-    "piping": ("#F3E4CB", 0.8),
-    "button": ("#F3E4CB", 0.55),
+# --- Colours. The cushion comes in the dog bed's ten cover colours (Derek, #412 review: "10 random
+# colors matching the bed"). They are read from the bed's committed bed_colours.json, which the bed's
+# export writes from dh_bed.PALETTE, so the two cannot drift. A colour is the fabric material's base
+# colour (glTF baseColorFactor); the piping and buttons stay cream. The export is in the default. ---
+import json  # noqa: E402
+
+BED_COLOURS = os.path.normpath(os.path.join(HERE, "..", "bed", "bed_colours.json"))
+TRIM = "#F3E4CB"              # piping and buttons, never tinted
+TINT_SLOT = "fabric"
+
+
+def palette():
+    """[{name, fabric}] in the bed's order, and the default name (the bed's)."""
+    with open(BED_COLOURS) as fh:
+        doc = json.load(fh)
+    return [{"name": c["name"], "fabric": c["cover"]} for c in doc["colours"]], doc["default"]
+
+
+def colour(name=None):
+    cols, default = palette()
+    name = name or default
+    return next(c["fabric"] for c in cols if c["name"] == name)
+
+
+COLOURS = {                   # slot: (sRGB hex, roughness); the fabric is the default colour
+    "fabric": (colour(), 0.92),
+    "piping": (TRIM, 0.8),
+    "button": (TRIM, 0.55),
 }
 
 # --- Outline (metres). The seam's outline: half-extents at the corners, and how far the middle of

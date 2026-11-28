@@ -2,7 +2,8 @@
 
   python3 art-source/blender/items/cushion/export_cushion.py [outroot]   (outroot defaults to this folder)
 
-Writes <outroot>/exports/:
+Writes <outroot>/cushion_colours.json (the bed's ten colours and how to tint a cushion with them) and
+<outroot>/exports/:
   item_cushion.gltf + item_cushion.bin   the cushion as one node and one mesh (fabric, piping,
                                          buttons), flat material colours, no images
   cushion_stats.json                     triangles per material, size, rest-top height, the checks
@@ -29,6 +30,7 @@ EXP = os.path.join(ROOT, "exports")
 GLTF = os.path.join(EXP, C.NAME + ".gltf")
 BIN = os.path.join(EXP, C.NAME + ".bin")
 STATS = os.path.join(EXP, "cushion_stats.json")
+COLOURS_JSON = os.path.join(ROOT, "cushion_colours.json")
 MAX_TRIS = 6000                    # provisional per-mesh backstop (#799)
 FOOTPRINT_X, FOOTPRINT_Z = 1.60, 1.15  # the declared footprint, the dog bed's (#411) (glTF / Unity X and Z)
 FOOTPRINT_FILL = 0.96              # the cushion fills at least this share of each side, like the bed
@@ -98,8 +100,33 @@ def check(j, binb):
     return errs, tris, size
 
 
+def write_colours():
+    cols, default = C.palette()
+    doc = {
+        "source": "art-source/blender/items/bed/bed_colours.json (the bed's palette, dh_bed.PALETTE)",
+        "generated_by": "art-source/blender/items/cushion/export_cushion.py",
+        "how_to_tint": "Set the base colour (glTF baseColorFactor) of %s to 'fabric'. The piping and "
+                       "buttons (%s) stay %s. One mesh and one export serve every colour; the exported "
+                       "glTF is in the default colour." % ("DH_Item_cushion_" + C.TINT_SLOT,
+                                                            ", ".join("DH_Item_cushion_" + k for k in ("piping", "button")),
+                                                            C.TRIM),
+        "selection": "random: each delivered cushion gets a colour picked at random from this palette, like the bed "
+                     "(Derek on #412; implemented by #932)",
+        "tint_material": "DH_Item_cushion_" + C.TINT_SLOT,
+        "fixed_materials": ["DH_Item_cushion_piping", "DH_Item_cushion_button"],
+        "fixed_colour": C.TRIM,
+        "default": default,
+        "colours": cols,
+    }
+    with open(COLOURS_JSON, "w") as fh:
+        json.dump(doc, fh, indent=2)
+        fh.write("\n")
+    return doc
+
+
 def main():
     os.makedirs(EXP, exist_ok=True)
+    pal = write_colours()
     K.reset_scene()
     ob = C.build()
     bpy.context.view_layer.update()
@@ -128,6 +155,7 @@ def main():
              "units": "metres; Blender axes front -Y up +Z (glTF: front +Z, up +Y)",
              "pivot": "centre of the footprint, on the ground",
              "materials": sorted(m["name"] for m in j["materials"]),
+             "colours": "cushion_colours.json (%d colours, default %s)" % (len(pal["colours"]), pal["default"]),
              "gltf_bytes": os.path.getsize(GLTF), "bin_bytes": os.path.getsize(BIN),
              "checks_ok": not errs}
     with open(STATS, "w") as fh:

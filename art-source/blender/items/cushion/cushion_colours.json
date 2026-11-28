@@ -1,0 +1,55 @@
+{
+  "source": "art-source/blender/items/bed/bed_colours.json (the bed's palette, dh_bed.PALETTE)",
+  "generated_by": "art-source/blender/items/cushion/export_cushion.py",
+  "how_to_tint": "Set the base colour (glTF baseColorFactor) of DH_Item_cushion_fabric to 'fabric'. The piping and buttons (DH_Item_cushion_piping, DH_Item_cushion_button) stay #F3E4CB. One mesh and one export serve every colour; the exported glTF is in the default colour.",
+  "selection": "random: each delivered cushion gets a colour picked at random from this palette, like the bed (Derek on #412; implemented by #932)",
+  "tint_material": "DH_Item_cushion_fabric",
+  "fixed_materials": [
+    "DH_Item_cushion_piping",
+    "DH_Item_cushion_button"
+  ],
+  "fixed_colour": "#F3E4CB",
+  "default": "Heather Plum",
+  "colours": [
+    {
+      "name": "Heather Plum",
+      "fabric": "#6E5B82"
+    },
+    {
+      "name": "Denim Blue",
+      "fabric": "#4A7AAD"
+    },
+    {
+      "name": "Dove Grey",
+      "fabric": "#A9ADB2"
+    },
+    {
+      "name": "Charcoal",
+      "fabric": "#3F4248"
+    },
+    {
+      "name": "Rust",
+      "fabric": "#B5603A"
+    },
+    {
+      "name": "Cranberry",
+      "fabric": "#8E2F45"
+    },
+    {
+      "name": "Mustard",
+      "fabric": "#C9A03E"
+    },
+    {
+      "name": "Dusty Rose",
+      "fabric": "#C48A8F"
+    },
+    {
+      "name": "Teal",
+      "fabric": "#2F7A7E"
+    },
+    {
+      "name": "Cocoa",
+      "fabric": "#6B4A35"
+    }
+  ]
+}
