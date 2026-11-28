@@ -1,6 +1,6 @@
 """Review renders for the cushion (#412) (EEVEE, headless; Mesa lavapipe when there is no GPU).
 
-  python3 render_cushion.py <shot> [outdir]     shot = gamecam | closeup | sheet | posecheck
+  python3 render_cushion.py <shot> [outdir]     shot = gamecam | closeup | compare | sheet | posecheck
 
   gamecam    the cushion in a yard beside the approved base-1 house (level 1) and a picket fence,
              with the approved adult Golden Retriever lying on it, at the game camera (ortho,
@@ -9,12 +9,13 @@
              plus a 3/4 view with the dog lying on it, with its size and triangle count
   sheet      render-sheet.png: the two game-camera shots and the close-ups on one page (renders
              gamecam and closeup first if their parts are missing)
-  posecheck  side and front views of the lying dog on the cushion, for tuning the pose
+  compare    compare.png: the bed (#411), the cushion and the blanket (#413) side by side at the game
+             camera, same scale, read from their committed exports
+  posecheck  side and front views of the lying dog on the cushion, for checking the pose
 
 outdir defaults to out/ here (git-ignored); the committed renders are in review/. The house, fence
 and dog are read from their committed exports under art-source/blender; the cushion is built by
-dh_cushion.py. The lying pose is a review stand-in posed here (the dogs have no lying clip yet:
-LieDown / RestIdle are #933); it is not exported. Renders are not byte-reproducible. PNGs are
+dh_cushion.py. The dog lies in the first frame of its approved LieIdle clip. Renders are not byte-reproducible. PNGs are
 re-saved with Pillow, which writes no metadata chunks.
 """
 import json
@@ -31,7 +32,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ART, "dogs", "kit"))           # the shared render helpers (read-only)
 import dh_cushion as C  # noqa: E402
 import bpy  # noqa: E402
-from mathutils import Matrix, Vector  # noqa: E402
+from mathutils import Vector  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 import dh_dog_render as R  # noqa: E402
 
@@ -57,24 +58,19 @@ FENCE_Y = 2.2
 FENCE_X0, FENCE_PANELS = -12.0, 3
 ZOOM_HALF = 1.6                 # half-size of the box the zoomed game-camera shot frames
 
-# --- the lying (sphinx) pose: the review stand-in until #933. Bone directions are in the dog's
-# own axes (front -Y, up +Z, +X its left), applied top-down along each chain. ---
-DOG_DROP = 0.50                 # the root lowers this far, so the chest rests on the cushion top
-DOG_SINK = 0.035                # and settles this far into the soft top
-DOG_SHIFT_Y = 0.10              # the body sits this far back, so the front paws reach the front edge
-POSE = (
-    ("front_shoulder_{s}", (0.0, 0.70, -0.72)),
-    ("front_elbow_{s}", (0.0, -1.0, -0.06)),
-    ("front_wrist_{s}", (0.0, -1.0, 0.0)),
-    ("front_paw_{s}", (0.0, -1.0, 0.0)),
-    ("back_hip_{s}", (0.55, -0.62, -0.56)),
-    ("back_stifle_{s}", (0.25, 0.95, -0.18)),
-    ("back_hock_{s}", (0.10, -1.0, -0.02)),
-    ("back_foot_{s}", (0.05, -1.0, 0.0)),
-)
-TAIL = (("tail_1", (0.15, 1.0, -0.55)), ("tail_2", (0.45, 1.0, -0.15)),
-        ("tail_3", (0.85, 0.75, -0.05)), ("tail_4", (1.0, 0.3, 0.0)))
-NECK_NOD_DEG = 12.0             # the head tips forward a little, relaxed
+# --- the lying dog: the Golden's approved LieIdle clip (#933, merged in #953), first frame, where the
+# chest, elbows, paws and hocks touch the ground. On the cushion the dog's ground is the cushion top. ---
+DOG_ANIM = os.path.join(ART, "dogs", "golden-retriever", "motion", "exports", "dog_golden_anim.gltf")
+LIE_CLIP = "LieIdle"
+DOG_SINK = 0.03                 # the dog settles this far into the soft top
+
+# --- the comparison: the three comfort items side by side at the game camera, same scale ---
+BED = os.path.join(ART, "items", "bed", "exports", "dog_bed.gltf")
+BLANKET = os.path.join(ART, "items", "blanket", "exports", "blanket_navy.glb")
+COMPARE_GAP = 0.6               # metres between the items' footprints
+BED_W, BLANKET_W = 1.60, 2.12   # their footprint lengths along X (bed/README.md, blanket/README.md)
+BED_D, BLANKET_D = 1.15, 1.40   # and depths along Y
+LABEL_GAP = 0.25                # labels sit this far in front of each footprint
 
 
 def font(sz, bold=False):
@@ -134,54 +130,21 @@ def stats():
 # ---------------------------------------------------------------------------
 # The lying dog
 # ---------------------------------------------------------------------------
-def _aim(arm, name, direction):
-    """Turn one pose bone about its head so it points along `direction` (armature space)."""
-    pb = arm.pose.bones[name]
-    cur = (pb.tail - pb.head).normalized()
-    q = cur.rotation_difference(Vector(direction).normalized())
-    h = pb.head.copy()
-    pb.matrix = Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ pb.matrix
-    bpy.context.view_layer.update()
-
-
 def lying_dog(top_z, at, yaw):
-    """The Golden, posed lying (sphinx) with its chest on a surface at height top_z."""
-    objs = import_gltf(DOG)
+    """The Golden in the first frame of its LieIdle clip, lying on a surface at height top_z."""
+    objs = import_gltf(DOG_ANIM)
     arm = next(o for o in objs if o.type == "ARMATURE")
+    act = bpy.data.actions[LIE_CLIP]
+    arm.animation_data.action = act
+    arm.animation_data.action_slot = act.slots[0]
+    bpy.context.scene.frame_set(int(act.frame_range[0]))
     for o in objs:
         if o.parent is None:
-            o.location, o.rotation_euler = (0, 0, 0), (0, 0, 0)
-    bpy.context.view_layer.update()
-    root = arm.pose.bones["root"]
-    root.matrix = Matrix.Translation((0, DOG_SHIFT_Y, -DOG_DROP)) @ root.matrix
-    bpy.context.view_layer.update()
-    for side, sx in (("L", 1.0), ("R", -1.0)):
-        for bone, (x, y, z) in POSE:
-            _aim(arm, bone.format(s=side), (x * sx, y, z))
-    for bone, d in TAIL:
-        _aim(arm, bone, d)
-    neck = arm.pose.bones["neck"]
-    h = neck.head.copy()
-    neck.matrix = (Matrix.Translation(h) @ Matrix.Rotation(math.radians(-NECK_NOD_DEG), 4, "X")
-                   @ Matrix.Translation(-h) @ neck.matrix)
-    bpy.context.view_layer.update()
-    meshes = [o for o in objs if o.type == "MESH"]
-    chest = lowest_body(meshes)
-    for o in objs:
-        if o.parent is None:
-            o.location = (at[0], at[1], at[2] + top_z - DOG_SINK - chest)
+            o.rotation_mode = "XYZ"
+            o.location = (at[0], at[1], at[2] + top_z - DOG_SINK)
             o.rotation_euler = (0, 0, math.radians(yaw))
     bpy.context.view_layer.update()
-    return meshes
-
-
-def lowest_body(meshes):
-    """The chest's lowest point (the body mesh near the dog's middle), so the chest, not a paw,
-    rests on the top; paws and hocks may hang over the cushion's edges."""
-    body = [o for o in meshes if o.name.endswith("_body")]
-    pts = R.world_points(body)
-    mid = [p.z for p in pts if abs(p.x) < 0.12 and -0.15 < p.y < 0.45]
-    return min(mid)
+    return [o for o in objs if o.type == "MESH"]
 
 
 def dog_on_cushion(at=CUSHION_AT, yaw=CUSHION_YAW):
@@ -228,7 +191,7 @@ def gamecam():
     d.text((20, wide.height + 14), "Same camera, zoomed in on the cushion", fill=INK, font=font(21, True))
     sheet.paste(close, (0, wide.height + 60))
     st = stats()
-    sub = ("%.2f x %.2f m (slab 1.4 x 1.0), %d triangles; the adult Golden lying on it, beside the base-1 house"
+    sub = ("%.2f x %.2f m (the bed's 1.60 x 1.15 footprint), %d triangles; the adult Golden lying on it (LieIdle)"
            % (st["size_xyz_m"][0], st["size_xyz_m"][1], st["tris"]["total"])) if st else None
     save(header(sheet, "Cushion in a yard at the game camera (ortho, yaw -40, pitch 45)", sub), "gamecam.png")
 
@@ -240,7 +203,7 @@ CLOSE_VIEWS = (   # (label, yaw, pitch, res, paste at, with dog)
     ("End", -90, 0, (500, 360), (0, 640), False),
     ("With the adult Golden lying on it", -40, 30, (1100, 600), (500, 640), True),
 )
-SLAB_VIEW = ("Today's graybox slab, same 3/4 view", -40, 30, (500, 240), (0, 1000))
+SLAB_VIEW = ("Today's graybox slab, 1.4 x 1.0 x 0.35 m, for comparison", -40, 30, (500, 240), (0, 1000))
 SLAB_SIZE = (1.4, 1.0, 0.35)    # DecorationView's cube scale (X, Z, Y in Unity)
 SLAB_HEX = "#FF6F61"            # DecorationView's cushion colour
 
@@ -301,18 +264,59 @@ def sheet():
     close = close.resize((half, int(close.height * half / close.width)), Image.LANCZOS)
     top_h = max(wide.height, close.height) + 44
     cl = cl.resize((W, int(cl.height * W / cl.width)), Image.LANCZOS)
-    page = Image.new("RGB", (W, top_h + cl.height), BG)
+    if not os.path.exists(os.path.join(OUT, "compare.png")):
+        compare()
+    cmp_ = Image.open(os.path.join(TMP, "compare.png")).convert("RGB")
+    cmp_ = cmp_.resize((W, int(cmp_.height * W / cmp_.width)), Image.LANCZOS)
+    cmp_h = cmp_.height + 44
+    page = Image.new("RGB", (W, top_h + cmp_h + cl.height), BG)
     d = ImageDraw.Draw(page)
     page.paste(wide, (0, 44))
     page.paste(close, (half, 44))
     d.text((16, 10), "Game camera: in the yard", fill=INK, font=font(24, True))
     d.text((half + 16, 10), "Game camera: zoomed in", fill=INK, font=font(24, True))
-    page.paste(cl, (0, top_h))
+    d.text((16, top_h + 10), "Game camera, same scale: the bed (#411), the cushion and the blanket (#413)",
+           fill=INK, font=font(24, True))
+    page.paste(cmp_, (0, top_h + 44))
+    page.paste(cl, (0, top_h + cmp_h))
     st = stats()
-    sub = ("%.2f x %.2f x %.2f m inside the 1.4 x 1.0 m slab; %d triangles of the 6,000 backstop (#799); "
+    sub = ("%.2f x %.2f x %.2f m inside the bed's 1.60 x 1.15 m footprint; %d triangles of the 6,000 backstop (#799); "
            "the dog lies on a %.2f m high top" % (*st["size_xyz_m"], st["tris"]["total"], st["rest_top_m"])) \
         if st else None
     save(header(page, "Cushion (#412): review sheet", sub), "render-sheet.png")
+
+
+def compare():
+    """The three comfort items in a row along X at the game camera, same scale, labelled."""
+    from bpy_extras.object_utils import world_to_camera_view
+    res = (1600, 620)
+    path = os.path.join(TMP, "compare.png")
+    scene(path, res, samples=48, floor_hex=GRASS)
+    cw = 2 * (C.SEAM_HALF_X + C.PIPING_R)
+    xs = [0.0]
+    for w0, w1 in ((BED_W, cw), (cw, BLANKET_W)):
+        xs.append(xs[-1] + w0 / 2 + COMPARE_GAP + w1 / 2)
+    xs = [x - xs[1] for x in xs]                     # the cushion in the middle
+    objs = [o for o in import_gltf(BED, at=(xs[0], 0, 0)) if o.type == "MESH"]
+    objs += [cushion(at=(xs[1], 0, 0))]
+    objs += [o for o in import_gltf(BLANKET, at=(xs[2], 0, 0)) if o.type == "MESH"]
+    cam = R.camera(objs, GAME_YAW, GAME_PITCH, res, margin=1.12)
+    R.render()
+    im = Image.open(path).convert("RGB")
+    d = ImageDraw.Draw(im)
+    st = stats()
+    cd = 2 * (C.SEAM_HALF_Y + C.PIPING_R)
+    labels = ("Bed %.2f x %.2f" % (BED_W, BED_D), "Cushion %.2f x %.2f" % tuple(st["size_xyz_m"][:2]),
+              "Blanket %.2f x %.2f" % (BLANKET_W, BLANKET_D))
+    for x, depth, label in zip(xs, (BED_D, cd, BLANKET_D), labels):
+        p = world_to_camera_view(bpy.context.scene, cam, Vector((x, -(depth / 2 + LABEL_GAP), 0)))
+        px, py = p.x * res[0], (1 - p.y) * res[1]
+        tw = d.textlength(label, font=font(24, True))
+        d.text((px - tw / 2, py + 8), label, fill=INK, font=font(24, True))
+    im.save(path, "PNG")
+    save(header(im, "Bed, cushion and blanket at the game camera, same scale",
+                "Read from the committed bed (#411) and blanket (#413, navy) exports; the cushion from dh_cushion.py"),
+         "compare.png")
 
 
 def posecheck():
@@ -333,4 +337,4 @@ def posecheck():
 
 if __name__ == "__main__":
     os.makedirs(TMP, exist_ok=True)
-    {"gamecam": gamecam, "closeup": closeup, "sheet": sheet, "posecheck": posecheck}[SHOT]()
+    {"gamecam": gamecam, "closeup": closeup, "compare": compare, "sheet": sheet, "posecheck": posecheck}[SHOT]()

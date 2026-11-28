@@ -8,8 +8,8 @@ Writes <outroot>/exports/:
   cushion_stats.json                     triangles per material, size, rest-top height, the checks
 
 Checks on the file read back (exit non-zero on failure): exactly one node and one mesh, nothing
-else (no camera, light, skin, animation, image or extension); the footprint fits today's
-1.4 x 1.0 m slab and is centred on the pivot; the bottom sits on the ground; triangles within the
+else (no camera, light, skin, animation, image or extension); the footprint fits the declared
+1.60 x 1.15 m (the dog bed's, #411), fills at least 96% of each side and is centred on the pivot; the bottom sits on the ground; triangles within the
 provisional per-mesh backstop (#799) and equal to Blender's count; every material single-sided.
 Prints ALL OK when everything passes. Two runs give byte-identical files.
 """
@@ -30,7 +30,9 @@ GLTF = os.path.join(EXP, C.NAME + ".gltf")
 BIN = os.path.join(EXP, C.NAME + ".bin")
 STATS = os.path.join(EXP, "cushion_stats.json")
 MAX_TRIS = 6000                    # provisional per-mesh backstop (#799)
-FOOTPRINT_X, FOOTPRINT_Z = 1.4, 1.0  # today's DecorationView slab (glTF / Unity X and Z)
+FOOTPRINT_X, FOOTPRINT_Z = 1.60, 1.15  # the declared footprint, the dog bed's (#411) (glTF / Unity X and Z)
+FOOTPRINT_FILL = 0.96              # the cushion fills at least this share of each side, like the bed
+SLAB_X, SLAB_Z = 1.4, 1.0          # today's DecorationView slab, recorded for comparison
 CENTRE_TOL = 0.005
 GROUND_TOL = 0.001
 ROUND = 4                          # decimals in the stats
@@ -84,7 +86,11 @@ def check(j, binb):
     hi = [max(q[i] for q in pts) for i in range(3)]
     size = [hi[i] - lo[i] for i in range(3)]
     if size[0] > FOOTPRINT_X or size[2] > FOOTPRINT_Z:
-        errs.append("footprint %.3f x %.3f m over the %.1f x %.1f slab" % (size[0], size[2], FOOTPRINT_X, FOOTPRINT_Z))
+        errs.append("size %.3f x %.3f m is outside the %.2f x %.2f m footprint"
+                    % (size[0], size[2], FOOTPRINT_X, FOOTPRINT_Z))
+    if size[0] < FOOTPRINT_X * FOOTPRINT_FILL or size[2] < FOOTPRINT_Z * FOOTPRINT_FILL:
+        errs.append("size %.3f x %.3f m fills less than %d%% of the footprint"
+                    % (size[0], size[2], round(FOOTPRINT_FILL * 100)))
     if abs(hi[0] + lo[0]) / 2 > CENTRE_TOL or abs(hi[2] + lo[2]) / 2 > CENTRE_TOL:
         errs.append("footprint not centred on the pivot")
     if abs(lo[1]) > GROUND_TOL:
@@ -115,7 +121,8 @@ def main():
     stats = {"name": C.NAME, "tris": tris, "tri_backstop": MAX_TRIS,
              "size_xyz_m": [round(size[0], ROUND), round(size[2], ROUND), round(size[1], ROUND)],
              "size_note": "length (X) x depth (Blender Y / glTF Z) x height",
-             "slab_footprint_m": [FOOTPRINT_X, FOOTPRINT_Z],
+             "footprint_m": [FOOTPRINT_X, FOOTPRINT_Z],
+             "slab_footprint_m": [SLAB_X, SLAB_Z],
              "rest_top_m": round(C.rest_top(), ROUND),
              "seam_height_m": C.SEAM_Z,
              "units": "metres; Blender axes front -Y up +Z (glTF: front +Z, up +Y)",

@@ -4,8 +4,8 @@
 
 The committed exports/item_cushion.gltf is embedded with its .bin as a base64 data URI, so the one
 HTML file works on its own (three.js 0.160.0 and its GLTFLoader / OrbitControls load from
-cdn.jsdelivr.net, pinned). It can be orbited and zoomed, and shows today's 1.4 x 1.0 m slab
-footprint as an outline on the ground. The viewer is for review only and is not committed (out/ is
+cdn.jsdelivr.net, pinned). It can be orbited and zoomed, and shows its declared 1.60 x 1.15 m
+footprint (the dog bed's) as an outline on the ground. The viewer is for review only and is not committed (out/ is
 git-ignored). Needs no Blender.
 """
 import base64
@@ -46,8 +46,8 @@ button { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; 
 <div id="view"></div>
 <div id="info"><h1>Cushion (#412): puffy tufted floor cushion</h1>
 <p>%(tris)d triangles &middot; %(sx).2f &times; %(sy).2f &times; %(sz).2f m, rest top %(top).2f m &middot;
-dashed line: today's 1.4 &times; 1.0 m slab. Drag to orbit, pinch or scroll to zoom.</p></div>
-<div id="controls"><button id="spin">Turntable: on</button><button id="slab">Slab outline: on</button>
+dashed line: its 1.60 &times; 1.15 m footprint (the dog bed's). Drag to orbit, pinch or scroll to zoom.</p></div>
+<div id="controls"><button id="spin">Turntable: on</button><button id="slab">Footprint: on</button>
 <button id="cam">Game camera</button></div>
 <script type="importmap">
 { "imports": { "three": "%(three)s/build/three.module.js", "three/addons/": "%(three)s/examples/jsm/" } }
@@ -65,7 +65,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 el.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 50);
-camera.position.set(-1.8, 1.6, 2.2);
+camera.position.set(-2.0, 1.8, 2.5);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 0.12, 0);
 controls.enableDamping = true;
@@ -75,10 +75,10 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7f70, 1.6));
 const sun = new THREE.DirectionalLight(0xfff2dd, 2.2);
 sun.position.set(-1.5, 2.5, 2);
 scene.add(sun);
-const ground = new THREE.Mesh(new THREE.CircleGeometry(1.2, 64),
+const ground = new THREE.Mesh(new THREE.CircleGeometry(1.35, 64),
   new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.10 }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.001; scene.add(ground);
-const slabPts = [[-0.7, -0.5], [0.7, -0.5], [0.7, 0.5], [-0.7, 0.5], [-0.7, -0.5]]
+const slabPts = [[-0.8, -0.575], [0.8, -0.575], [0.8, 0.575], [-0.8, 0.575], [-0.8, -0.575]]
   .map(([x, z]) => new THREE.Vector3(x, 0.002, z));
 const slab = new THREE.Line(new THREE.BufferGeometry().setFromPoints(slabPts),
   new THREE.LineDashedMaterial({ color: new THREE.Color(css("--line")), dashSize: 0.05, gapSize: 0.035 }));
@@ -96,11 +96,11 @@ document.getElementById("spin").onclick = (e) => {
   controls.autoRotate = !controls.autoRotate; e.target.textContent = "Turntable: " + (controls.autoRotate ? "on" : "off");
 };
 document.getElementById("slab").onclick = (e) => {
-  slab.visible = !slab.visible; e.target.textContent = "Slab outline: " + (slab.visible ? "on" : "off");
+  slab.visible = !slab.visible; e.target.textContent = "Footprint: " + (slab.visible ? "on" : "off");
 };
 document.getElementById("cam").onclick = () => {
   // the game camera's direction: pitch 45, yaw -40 (from the front-left); glTF front is +Z
-  const d = 2.6, p = Math.PI / 4, y = -40 * Math.PI / 180;
+  const d = 3.0, p = Math.PI / 4, y = -40 * Math.PI / 180;
   controls.autoRotate = false; document.getElementById("spin").textContent = "Turntable: off";
   camera.position.set(Math.sin(y) * Math.cos(p) * d, 0.12 + Math.sin(p) * d, Math.cos(y) * Math.cos(p) * d);
   controls.target.set(0, 0.12, 0);

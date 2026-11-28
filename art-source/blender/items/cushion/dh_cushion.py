@@ -3,7 +3,9 @@
 Everything is built from the named numbers below; there is no randomness, so the same script gives
 the same model every run. Conventions follow docs/engineering/blender-pipeline.md: 1 unit = 1 m
 (in-game size), front -Y, up +Z, pivot at the centre of the footprint on the ground. The long side
-runs along X, like today's 1.4 x 1.0 m DecorationView slab.
+runs along X, like today's 1.4 x 1.0 m DecorationView slab. The cushion fills the dog bed's
+1.60 x 1.15 m footprint (#411), not the slab's: Derek asked for it "bigger like the blanket or dog
+bed" in the #412 review.
 
 The shape is a pillow, not a bed and not a blanket: two soft fabric panels sewn together at a
 seam a little above the ground, with no raised rim. The top panel domes up to a broad, near-level
@@ -36,16 +38,16 @@ COLOURS = {
 
 # --- Outline (metres). The seam's outline: half-extents at the corners, and how far the middle of
 # each edge bows in (a stuffed cushion pulls its edges in between the corners). ---
-SEAM_HALF_X = 0.668           # with the piping, the cushion is 1.376 m long (slab: 1.4)
-SEAM_HALF_Y = 0.468           # with the piping, 0.976 m deep (slab: 1.0)
+SEAM_HALF_X = 0.776           # with the piping, the cushion is 1.596 m long (footprint: 1.60)
+SEAM_HALF_Y = 0.551           # with the piping, 1.146 m deep (footprint: 1.15)
 EDGE_BOW = 0.035              # fraction of the half-extent the edge middles pull in
 
 # --- Panels. Height at a point = seam height +/- rise * g(s) * g(t), where s, t run -1..1 across
 # the outline and g(a) = (1 - |a|^P)^Q: 0 at the seam, a broad plateau in the middle. ---
-SEAM_Z = 0.10                 # the seam (and the piping) sits this high off the ground
-TOP_RISE = 0.195              # the top's peak above the seam: the plateau is about 0.30 m high
+SEAM_Z = 0.11                 # the seam (and the piping) sits this high off the ground
+TOP_RISE = 0.21               # the top's peak above the seam: the plateau is about 0.32 m high
 TOP_P, TOP_Q = 4.0, 0.30      # plateau sharpness and how steeply the top rises off the seam
-BOTTOM_DROP = 0.14            # the bottom panel bulges this far below the seam ...
+BOTTOM_DROP = 0.15            # the bottom panel bulges this far below the seam ...
 BOTTOM_P, BOTTOM_Q = 3.0, 0.35
 GROUND_Z = 0.0                # ... and is squashed flat on the ground where it would go under it
 
@@ -55,10 +57,10 @@ TOP_COLS, TOP_ROWS = 40, 28
 BOTTOM_STEP = 2
 
 # --- Tufting: buttons on a 3 x 2 grid, each pulling a soft dimple into the top. ---
-BUTTON_XS = (-0.34, 0.0, 0.34)
-BUTTON_YS = (-0.16, 0.16)
+BUTTON_XS = (-0.39, 0.0, 0.39)
+BUTTON_YS = (-0.185, 0.185)
 DIMPLE_DEPTH = 0.03
-DIMPLE_RADIUS = 0.07         # Gaussian width of each dimple
+DIMPLE_RADIUS = 0.08         # Gaussian width of each dimple
 BUTTON_R = 0.026              # button radius ...
 BUTTON_H = 0.011              # ... and height above the dimple floor
 BUTTON_SEGMENTS, BUTTON_RINGS = 10, 3
