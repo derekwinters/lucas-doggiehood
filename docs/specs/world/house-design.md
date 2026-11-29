@@ -169,9 +169,15 @@ Decided on [#789](https://github.com/derekwinters/lucas-doggiehood/issues/789):
 
 > **How the spec is changing ([#789](https://github.com/derekwinters/lucas-doggiehood/issues/789)).** The starter schemes and the roll timing used to be Open, with #789 saying "chosen once at build" → starters use their approved render schemes, and zone houses roll at tile unlock → because Derek agreed on 2026-11-26; placement needs the footprint before the house is built.
 
-**Open:**
+**Mirroring ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778), [#980](https://github.com/derekwinters/lucas-doggiehood/issues/980), [#981](https://github.com/derekwinters/lucas-doggiehood/issues/981)).** Every base is modelled with its pieces on its +X side. A house can also be **mirrored** left to right, which puts the garage, deck and patio on its other side, for more variety from the same 10 models. The patio is always behind the garage either way.
 
-- Which side fence the piece side faces on a given lot. Every base fits with its pieces on either side ([#773](https://github.com/derekwinters/lucas-doggiehood/issues/773)).
+- **Starter houses** are never mirrored.
+- **Zone houses** roll their mirror 50/50 **when their tile unlocks**, at the same moment as their base and scheme, and save it with them. A save without the mirror line loads every house as not mirrored.
+- Which side fence the piece side faces follows from that: the house's facing plus its mirror. Every base at level 4 fits its lot with its pieces on either side, mirrored or not.
+
+**Invariant — a house's mirror never changes after its tile unlocks.** Building and upgrading never flip a house, so nothing moves.
+
+> **How the spec is changing ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778)).** Which side fence the piece side faces used to be Open, and nothing said whether a house could be flipped → bases stay as modelled, but a zone house can be mirrored by a roll at tile unlock that never changes afterwards, while starter houses are never mirrored → because Derek decided on 2026-11-28 after seeing every base rendered both ways; mirroring gives more variety at little cost, and a fixed roll keeps each house's side constant.
 
 ## Placement on the lot
 
@@ -240,4 +246,5 @@ Besides those marked above:
 - [ ] Installed pieces draw in the world and the house-profile thumbnail, with fences, walkway and trees fitting around them ([#783](https://github.com/derekwinters/lucas-doggiehood/issues/783))
 - [ ] Bases and schemes save and load, and installed pieces are derived from the level ([#779](https://github.com/derekwinters/lucas-doggiehood/issues/779))
 - [ ] Starters on bases 1–4, zone houses rolled from all 10 bases plus a scheme, existing saves mapped, Kenney houses retired ([#789](https://github.com/derekwinters/lucas-doggiehood/issues/789))
+- [ ] Placement, attach points and lot validation handle a mirrored house ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778)); zone houses roll and save their mirror at tile unlock, starters never mirror ([#980](https://github.com/derekwinters/lucas-doggiehood/issues/980)); mirrored houses draw correctly with fences, walkway and driveway following them ([#981](https://github.com/derekwinters/lucas-doggiehood/issues/981))
 - [ ] Every invariant on this page has a test that enforces it
