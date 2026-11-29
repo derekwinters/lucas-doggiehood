@@ -2416,10 +2416,16 @@
 <blockquote>
 <p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>).</strong> The starter schemes and the roll timing used to be Open, with #789 saying "chosen once at build" → starters use their approved render schemes, and zone houses roll at tile unlock → because Derek agreed on 2026-11-26; placement needs the footprint before the house is built.</p>
 </blockquote>
-<p><strong>Open:</strong></p>
+<p><strong>Mirroring (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/980">#980</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/981">#981</a>).</strong> Every base is modelled with its pieces on its +X side. A house can also be <strong>mirrored</strong> left to right, which puts the garage, deck and patio on its other side, for more variety from the same 10 models. The patio is always behind the garage either way.</p>
 <ul>
-<li>Which side fence the piece side faces on a given lot. Every base fits with its pieces on either side (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/773">#773</a>).</li>
+<li><strong>Starter houses</strong> are never mirrored.</li>
+<li><strong>Zone houses</strong> roll their mirror 50/50 <strong>when their tile unlocks</strong>, at the same moment as their base and scheme, and save it with them. A save without the mirror line loads every house as not mirrored.</li>
+<li>Which side fence the piece side faces follows from that: the house's facing plus its mirror. Every base at level 4 fits its lot with its pieces on either side, mirrored or not.</li>
 </ul>
+<p><strong>Invariant — a house's mirror never changes after its tile unlocks.</strong> Building and upgrading never flip a house, so nothing moves.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>).</strong> Which side fence the piece side faces used to be Open, and nothing said whether a house could be flipped → bases stay as modelled, but a zone house can be mirrored by a roll at tile unlock that never changes afterwards, while starter houses are never mirrored → because Derek decided on 2026-11-28 after seeing every base rendered both ways; mirroring gives more variety at little cost, and a fixed roll keeps each house's side constant.</p>
+</blockquote>
 <h2 id="placement-on-the-lot">Placement on the lot<a class="headerlink" href="#placement-on-the-lot" title="Permanent link">&para;</a></h2>
 <p><strong>The lot positions the level-4 house</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/773">#773</a>). The house is placed by its <strong>level-4 footprint</strong>: the base plus every piece on the path, including roof overhangs, chimneys and steps.</p>
 <ul>
@@ -2546,6 +2552,7 @@
 <li>[ ] Installed pieces draw in the world and the house-profile thumbnail, with fences, walkway and trees fitting around them (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a>)</li>
 <li>[ ] Bases and schemes save and load, and installed pieces are derived from the level (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/779">#779</a>)</li>
 <li>[ ] Starters on bases 1–4, zone houses rolled from all 10 bases plus a scheme, existing saves mapped, Kenney houses retired (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>)</li>
+<li>[ ] Placement, attach points and lot validation handle a mirrored house (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>); zone houses roll and save their mirror at tile unlock, starters never mirror (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/980">#980</a>); mirrored houses draw correctly with fences, walkway and driveway following them (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/981">#981</a>)</li>
 <li>[ ] Every invariant on this page has a test that enforces it</li>
 </ul>
 
