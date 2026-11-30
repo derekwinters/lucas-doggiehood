@@ -141,13 +141,14 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void TheBar_CarriesTheThreeApprovedSubTabs_InOrder()
+        public void TheBar_CarriesTheFourApprovedSubTabs_InOrder()
         {
             var labels = DebugSubTabRoster.Order
                 .Select(tab => panel.SubTabRect(tab).GetComponentInChildren<Text>(true).text)
                 .ToArray();
 
-            Assert.That(labels, Is.EqualTo(new[] { "General", "Visuals & Tools", "Reports" }));
+            Assert.That(labels, Is.EqualTo(new[] { "General", "Visuals", "Reports", "Perf" }),
+                "#910 added Perf and shortened \"Visuals & Tools\" so four pills fit");
         }
 
         [Test]
