@@ -1046,13 +1046,13 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#shared-style-baseline-candy-cottage" class="md-nav__link">
+  <a href="#shared-baseline-layout-constants-and-per-theme-paint" class="md-nav__link">
     <span class="md-ellipsis">
-      Shared style baseline (Candy Cottage)
+      Shared baseline: layout constants and per-theme paint
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Shared style baseline (Candy Cottage)">
+    <nav class="md-nav" aria-label="Shared baseline: layout constants and per-theme paint">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1066,9 +1066,9 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#outline-a-constant-width-contour-band-616" class="md-nav__link">
+  <a href="#rim-a-constant-width-contour-band-616" class="md-nav__link">
     <span class="md-ellipsis">
-      Outline: a constant-width contour band (#616)
+      Rim: a constant-width contour band (#616)
     </span>
   </a>
   
@@ -1080,9 +1080,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#shared-palette" class="md-nav__link">
+  <a href="#palette" class="md-nav__link">
     <span class="md-ellipsis">
-      Shared palette
+      Palette
     </span>
   </a>
   
@@ -1903,13 +1903,13 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#shared-style-baseline-candy-cottage" class="md-nav__link">
+  <a href="#shared-baseline-layout-constants-and-per-theme-paint" class="md-nav__link">
     <span class="md-ellipsis">
-      Shared style baseline (Candy Cottage)
+      Shared baseline: layout constants and per-theme paint
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Shared style baseline (Candy Cottage)">
+    <nav class="md-nav" aria-label="Shared baseline: layout constants and per-theme paint">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1923,9 +1923,9 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#outline-a-constant-width-contour-band-616" class="md-nav__link">
+  <a href="#rim-a-constant-width-contour-band-616" class="md-nav__link">
     <span class="md-ellipsis">
-      Outline: a constant-width contour band (#616)
+      Rim: a constant-width contour band (#616)
     </span>
   </a>
   
@@ -1937,9 +1937,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#shared-palette" class="md-nav__link">
+  <a href="#palette" class="md-nav__link">
     <span class="md-ellipsis">
-      Shared palette
+      Palette
     </span>
   </a>
   
@@ -2038,16 +2038,14 @@
 <em>Mockup: <a href="../mockups/shared-components.html">mockups/shared-components.html</a>.</em></p>
 <p><strong>Reference resolution: 1920×1200 (16:10 tablet, landscape — <a href="https://github.com/derekwinters/lucas-doggiehood/issues/22">#22</a>).</strong> Every layout constant on this page is authored against that reference; a Unity <code>CanvasScaler</code> scales from it. See the <a href="../#target-platform-reference-resolution">target platform note</a>.</p>
 <p>Atomic, reusable UI pieces are documented <strong>once, here</strong>, and referenced by every per-screen <a href="../">wireframe</a> that uses them — never re-specified per screen. This page is the shared reference: a screen's page names a component and points here, rather than restating its shape, outline, or shadow.</p>
-<p>The <strong>style</strong> of every component below comes from the "Candy Cottage" direction settled in <a href="../../world/art-style/">Art &amp; UI Style</a>. This page pulls the rules that apply to <em>every</em> component forward as the shared baseline; the full rationale and the reference mockup live on that page. What this page adds on top of style is <strong>layout</strong>: each component's regions and its named layout constants (per <a href="../../../engineering/tech-stack/#geometry-layout-and-tuning-values-are-named-variables">#161</a>), which implementation declares and EditMode tests assert against.</p>
-<h2 id="shared-style-baseline-candy-cottage">Shared style baseline (Candy Cottage)<a class="headerlink" href="#shared-style-baseline-candy-cottage" title="Permanent link">&para;</a></h2>
-<p>Every UI component inherits, from <a href="../../world/art-style/">Art &amp; UI Style</a>:</p>
+<p>The <strong>style</strong> of every component below comes from the <strong>active UI theme</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/966">#966</a>): Collar &amp; Tag (default) or Jelly Toybox, both defined in <a href="../../world/art-style/">Art &amp; UI Style</a>. This page pulls the rules that apply to <em>every</em> component forward as the shared baseline; the full rationale and the reference mockup live on that page. What this page adds on top of style is <strong>layout</strong>: each component's regions and its named layout constants (per <a href="../../../engineering/tech-stack/#geometry-layout-and-tuning-values-are-named-variables">#161</a>), which implementation declares and EditMode tests assert against.</p>
+<h2 id="shared-baseline-layout-constants-and-per-theme-paint">Shared baseline: layout constants and per-theme paint<a class="headerlink" href="#shared-baseline-layout-constants-and-per-theme-paint" title="Permanent link">&para;</a></h2>
+<p>The baseline is split in two (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/966">#966</a>):</p>
 <ul>
-<li><strong>Thick dark outlines</strong> on all chrome.</li>
-<li><strong>Flat, hard drop-shadows</strong> — no blur.</li>
-<li><strong>Chunky pill / rounded shapes</strong> — pill-shaped buttons and chips.</li>
-<li><strong>Bold rounded sans-serif type.</strong></li>
+<li><strong>Layout constants are shared by every theme</strong> and never vary with it: sizes, paddings, anchors, corner radii and tap targets (the tables below and on each screen's page). A theme cannot move or resize anything.</li>
+<li><strong>Paint is per theme:</strong> fill and gradient, rim, drop shadow, shape (bone, pill, disc), decoration (collar band and studs, two-step ring), text colour and font. A screen asks for an element by role and the active theme supplies its paint; see <a href="../../world/art-style/#ui-chrome-switchable-themes">Art &amp; UI Style</a> for both looks and the three theme invariants.</li>
 </ul>
-<p>A sticker-book feel, chosen for legibility against the bright/saturated palette and toy-shelf look the game had when it was chosen.</p>
+<p>Both themes keep a chunky, rounded, toy-like feel; neither uses a blurred shadow.</p>
 <blockquote>
 <p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/798">#798</a>).</strong> This line used to give the world's <strong>low-poly</strong> look as a reason for the chrome style → it now ties that reason to the look the game had when the style was chosen → because the low-poly rule was retired on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/796">#796</a>; the UI chrome rules themselves are unchanged.</p>
 </blockquote>
@@ -2063,16 +2061,6 @@
 </thead>
 <tbody>
 <tr>
-<td><code>OutlineThicknessPx</code></td>
-<td>6</td>
-<td>dark outline on all chrome</td>
-</tr>
-<tr>
-<td><code>ShadowOffsetPx</code></td>
-<td>8</td>
-<td>hard drop-shadow, straight down, no blur</td>
-</tr>
-<tr>
 <td><code>PillRadiusPx</code></td>
 <td>999</td>
 <td>buttons &amp; chips (full pill)</td>
@@ -2084,65 +2072,57 @@
 </tr>
 </tbody>
 </table>
-<p>These baseline constants + the palette below are realized in code from this single source (no per-screen hand-picked values, <a href="../../../engineering/tech-stack/#geometry-layout-and-tuning-values-are-named-variables">#161</a>): the IMGUI overlays draw them via <code>CandyChrome</code> (HUD chip <a href="https://github.com/derekwinters/lucas-doggiehood/issues/296">#296</a>, onboarding), and the retained-UGUI panels via <code>CandyChromeUgui</code> (Settings <a href="https://github.com/derekwinters/lucas-doggiehood/issues/298">#298</a>) — both procedural, no raster art asset.</p>
-<h4 id="outline-a-constant-width-contour-band-616">Outline: a constant-width contour band (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/616">#616</a>)<a class="headerlink" href="#outline-a-constant-width-contour-band-616" title="Permanent link">&para;</a></h4>
-<p>The dark outline is a <strong>constant-width contour band</strong> of width <code>OutlineThicknessPx</code> that follows the fill's rounded-rect contour exactly — the same even thickness on straight edges <em>and</em> around every corner. It is <strong>not</strong> the offset-copy <code>Outline</code> mesh effect (four diagonally-shifted stamps of the graphic), whose union is not constant-width around a curve — it bulges on-axis and thins/dips off-axis, the uneven look reported in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/616">#616</a>. Both chrome helpers realize the band the same way: the same procedural rounded sprite, <strong>inflated by the band width</strong> (extents and corner radius each grow by <code>W</code>), drawn behind the fill — so a uniform <code>W</code> of Ink shows around the whole perimeter and the fill's own contour is the band's inner edge by construction (fill radius and outline inner radius can never drift).</p>
+<p><strong>Per-theme paint values</strong> that used to sit in this table: <code>OutlineThicknessPx</code> = 6 is now Jelly Toybox's rim width (Collar &amp; Tag draws no outline band on panels), and <code>ShadowOffsetPx</code> = 8 is the large drop-shadow offset both themes use (5 on small elements), straight down, no blur. They live in the theme definitions, not on screens.</p>
+<p>These baseline constants are realized in code from this single source (no per-screen hand-picked values, <a href="../../../engineering/tech-stack/#geometry-layout-and-tuning-values-are-named-variables">#161</a>): the IMGUI overlays draw them via <code>CandyChrome</code> (HUD chip <a href="https://github.com/derekwinters/lucas-doggiehood/issues/296">#296</a>, onboarding), and the retained-UGUI panels via <code>CandyChromeUgui</code> (Settings <a href="https://github.com/derekwinters/lucas-doggiehood/issues/298">#298</a>) — both procedural, no raster art asset.</p>
+<h4 id="rim-a-constant-width-contour-band-616">Rim: a constant-width contour band (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/616">#616</a>)<a class="headerlink" href="#rim-a-constant-width-contour-band-616" title="Permanent link">&para;</a></h4>
+<p>The rim (Jelly Toybox's white rim; the old Candy Cottage dark outline) is a <strong>constant-width contour band</strong> of the theme's rim width that follows the fill's rounded-rect contour exactly — the same even thickness on straight edges <em>and</em> around every corner. It is <strong>not</strong> the offset-copy <code>Outline</code> mesh effect (four diagonally-shifted stamps of the graphic), whose union is not constant-width around a curve — it bulges on-axis and thins/dips off-axis, the uneven look reported in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/616">#616</a>. Both chrome helpers realize the band the same way: the same procedural rounded sprite, <strong>inflated by the band width</strong> (extents and corner radius each grow by <code>W</code>), drawn behind the fill — so a uniform <code>W</code> of Ink shows around the whole perimeter and the fill's own contour is the band's inner edge by construction (fill radius and outline inner radius can never drift).</p>
 <p><strong>Tracking the fill (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/663">#663</a>).</strong> The band is a <em>sibling drawn behind</em> the fill, not a component on it — UGUI draws children in front of their parents, so the band cannot be a child — which means it does not ride the fill's rect for free the way an effect component does. The band therefore <strong>tracks its fill</strong>: it mirrors the fill's anchors, pivot and rect (inflated by <code>W</code>) continuously, mirrors the fill's visibility, and is destroyed along with it. So chrome may be applied <strong>before or after</strong> a screen lays the element out — a panel that chromes an element at creation and positions it later is exactly as correct as one that positions first — hiding a chromed element never leaves its outline stranded on screen, and rebuilding part of a panel repeatedly cannot accumulate abandoned bands.</p>
 <p><strong>Acceptance test (border-evenness invariant).</strong> Chrome outline evenness is a <em>checkable</em> pixel-level spec, not an eyeballed one. Ray-marching outward from a rendered element's centre through densely-sampled angles (through each corner arc): the fill→ink transition traces a true rounded-rect contour (a round corner arc, no inward dip), and the perpendicular ink-band width is constant within an anti-aliasing tolerance (±1px) across <strong>all</strong> angles, corners included. The geometry is proved engine-free in <code>Doggiehood.Core.Ui.RoundedRectContour</code>; the Unity EditMode pixel test enforces it against the actually-baked chrome with <strong>two complementary instruments</strong>: (1) the ray-march checker measures the band on the baked alpha across each corner's curved span, marching along the analytic contour normal (a 9-slice bake's straight strips reach the clamped texture border, so near-axis texels cannot be cleanly <em>sampled</em> bilinearly); and (2) a per-texel bake-fidelity assertion pins every texel of the baked texture — border-hugging near-axis arc texels included — to the analytic contour coverage (<code>RoundedRectContour.Coverage</code>), which transfers the engine-free constant-band proof to the bake at all angles with no sampling involved.</p>
 <p><strong>Acceptance test (tracking invariant).</strong> Tracking is a <em>behavioural</em> spec, not a single-instant geometry snapshot — a band can measure a perfect <code>W</code> at apply time and still be stranded a moment later. Apply chrome, <strong>then</strong> move, resize, hide and destroy the fill, and assert the band followed each time: it surrounds the fill's new rect by a uniform <code>W</code> on all four sides, it is not drawn while the fill is hidden, it returns when the fill returns, and destroying the fill leaves no orphaned band object behind (so re-opening a panel repeatedly leaves the band count unchanged). Realized in UGUI by <code>OutlineBandFollower</code>, attached to every band by <code>CandyChromeUgui.AddOutline</code>.</p>
-<h3 id="shared-palette">Shared palette<a class="headerlink" href="#shared-palette" title="Permanent link">&para;</a></h3>
-<p>The fixed Candy Cottage component colors (the same values regardless of viewer theme).</p>
+<h3 id="palette">Palette<a class="headerlink" href="#palette" title="Permanent link">&para;</a></h3>
+<p>Palettes are per theme and live in <a href="../../world/art-style/#ui-chrome-switchable-themes">Art &amp; UI Style</a> and the theme definitions in code (<code>UiThemes</code>); screens never hold a colour. The role names below are the vocabulary every theme fills in.</p>
 <table>
 <thead>
 <tr>
-<th>Name</th>
-<th>Hex</th>
-<th>Typical role</th>
+<th>Role</th>
+<th>Used for</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Ink</td>
-<td><code>#2E2A26</code></td>
-<td>outlines, shadows, text on light fills</td>
+<td>Positive</td>
+<td>confirm / accept fills</td>
 </tr>
 <tr>
-<td>Cream</td>
-<td><code>#FFF3D9</code></td>
-<td>neutral / decline fills</td>
-</tr>
-<tr>
-<td>Panel</td>
-<td><code>#FFFDF7</code></td>
-<td>dialogue box / panel chrome fill</td>
-</tr>
-<tr>
-<td>Coral</td>
-<td><code>#FF7A5C</code></td>
+<td>Primary</td>
 <td>primary / spend fills</td>
 </tr>
 <tr>
-<td>Leaf</td>
-<td><code>#58C06A</code></td>
-<td>positive / confirm fills</td>
-</tr>
-<tr>
-<td>Gold</td>
-<td><code>#FFC23C</code></td>
-<td>coin token, name tag</td>
+<td>Neutral</td>
+<td>decline / secondary fills</td>
 </tr>
 <tr>
 <td>Disabled</td>
-<td><code>#D8D2C6</code></td>
-<td>disabled fills (outline + text dim together)</td>
+<td>disabled fills (rim and text dim together)</td>
+</tr>
+<tr>
+<td>Panel</td>
+<td>dialogue box / panel chrome fill</td>
+</tr>
+<tr>
+<td>Name tag, coin</td>
+<td>name tag and coin token</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Role-tint mapping</strong> (used by the pill button and any tinted chrome): Positive = leaf, Primary/spend = coral, Neutral/decline = cream, Disabled = grey (outline and text dim together).</p>
+<p><strong>Role mapping</strong> (used by the button and any tinted chrome): Positive, Primary/spend, Neutral/decline, Disabled (rim and text dim together).</p>
 <h2 id="components">Components<a class="headerlink" href="#components" title="Permanent link">&para;</a></h2>
 <p>Each component's subsection gives its regions and its <strong>named layout constants</strong>, corresponding 1:1 with the <a href="../mockups/shared-components.html">mockup</a>. Screens reuse these by name; they do not redefine them. Style itself is sourced from <a href="../../world/art-style/">Art &amp; UI Style</a> — the tables below are layout/constants only.</p>
+<blockquote>
+<p><strong>How the spec is changing (#966).</strong> This page used to set one shared look for every component, Candy Cottage (6 px dark outline, 8 px hard shadow, one fixed palette, <code>PanelShadowPx</code> = 12 on the panel shell) → it now splits the baseline into <strong>layout constants shared by every theme</strong> and <strong>paint supplied by the active theme</strong> (rim, shadow, palette, shape, decoration, fonts), and the panel shell's shadow is a theme value rather than a layout constant → because two switchable themes need layout that cannot move when the paint changes; keeping the outline, shadow and palette here as shared "baseline" would have pinned every theme to Candy Cottage's look.</p>
+</blockquote>
 <h3 id="pill-button-pillbutton">Pill button (<code>PillButton</code>)<a class="headerlink" href="#pill-button-pillbutton" title="Permanent link">&para;</a></h3>
-<p>Decoration/gift choices, dialogue actions, menu buttons. One shape, tinted by role. Pressing collapses the shadow and drops the button down by <code>ShadowOffsetPx</code>.</p>
+<p>Decoration/gift choices, dialogue actions, menu buttons. One layout, painted by role: a full pill in Jelly Toybox, a dog-bone shape in Collar &amp; Tag (bar about half the height, knobs sticking out; the tap target is the full rect either way). Pressing collapses the shadow and drops the button down by <code>ShadowOffsetPx</code>.</p>
 <p><strong>Regions:</strong> label (optional leading icon) inside a single pill; role tint applied to the fill.</p>
 <table>
 <thead>
@@ -2297,11 +2277,6 @@
 <td><code>PanelRadiusPx</code></td>
 <td>40</td>
 <td>panel corners</td>
-</tr>
-<tr>
-<td><code>PanelShadowPx</code></td>
-<td>12</td>
-<td>drop-shadow</td>
 </tr>
 <tr>
 <td><code>NameTagOffsetPx</code></td>

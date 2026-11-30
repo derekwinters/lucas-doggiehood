@@ -59,6 +59,21 @@
   /* content pane */
   .pane{flex:1;background:var(--stage);border:5px solid var(--ink);border-radius:28px;padding:44px;overflow:hidden;position:relative;}
 
+
+  /* Theme pane (#966): two equal cards, a sample button + name tag drawn in each theme */
+  .themeh{font-size:52px;color:var(--ink);margin:0;line-height:1;height:52px;}
+  .cards{position:absolute;left:44px;right:44px;top:96px;display:flex;gap:32px;}
+  .tcard{flex:1;height:380px;border-radius:28px;border:6px solid var(--ink);background:var(--panel);padding:28px;position:relative;}
+  .tcard.sel{outline:8px solid var(--accent);outline-offset:4px;}
+  .tcard .pbtn{width:220px;height:72px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;}
+  .tcard .ptag{width:190px;height:48px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-top:24px;}
+  .tcard .tname{position:absolute;left:28px;top:220px;font-size:40px;color:var(--ink);}
+  .tcard .tsel{position:absolute;left:28px;bottom:28px;font-size:26px;color:var(--accent);}
+  .tcard.collar .pbtn{background:#D64545;}
+  .tcard.collar .ptag{background:linear-gradient(#F4F7F9,#AEB9C4);color:#22313F;}
+  .tcard.jelly .pbtn{background:linear-gradient(#FFC861,#FF7A1A);border:3px solid #fff;}
+  .tcard.jelly .ptag{background:linear-gradient(#FF8CD9,#D63AA8);color:#fff;}
+
   /* About pane */
   .appname{font-size:64px;color:var(--ink);margin:0 0 6px;line-height:1;}
   .apptag{font-size:26px;color:var(--ink);opacity:.6;margin:0 0 46px;}
@@ -111,10 +126,10 @@
   <p class="eyebrow">Doggiehood · UI Wireframe · Issue #218 · Tablet · Landscape · 1920×1200</p>
   <h1 class="rounded">Settings menu</h1>
   <p class="lede">An in-game settings menu: a left <b>sidebar of tabs</b> with a content pane, opened from a gear on the HUD.
-    MVP tabs are <b>About</b> (shows the app version) and a hidden <b>Debug</b> tab, revealed only after tapping the version
+    Tabs are <b>About</b> (shows the app version), <b>Theme</b> (#966: two theme cards — tap one to apply and save it) and a hidden <b>Debug</b> tab, revealed only after tapping the version
     label 10× within 10s — the classic Android developer-options gesture. Debug hosts on-device toggles, split across its own
     <b>sub-tab bar</b> — General / Visuals / Reports / Perf — so no group outgrows the pane (#716).</p>
-  <p class="scalenote">Shown 1:1 at the true 1920×1200 reference. Three states: default (Debug hidden), Debug unlocked on <b>General</b>, and the same pane switched to <b>Visuals</b>. Field values are placeholders.</p>
+  <p class="scalenote">Shown 1:1 at the true 1920×1200 reference. Four states: default (Debug hidden), Debug unlocked on <b>General</b>, the same pane switched to <b>Visuals</b>, and the <b>Theme</b> tab. The mockup draws the shared chrome in the old Candy Cottage paint for brevity; the layout is identical under both themes (#966). Field values are placeholders.</p>
 
   <div class="viewer">
     <div class="caption">STATE 1 — default · Debug tab hidden · gear entry point (HUD top-left)</div>
@@ -130,6 +145,7 @@
         <div class="pbody">
           <div class="rail">
             <div class="tab active rounded"><span class="ic">ℹ️</span> About</div>
+            <div class="tab rounded"><span class="ic">🎨</span> Theme</div>
           </div>
           <div class="pane">
             <h3 class="appname rounded">Doggiehood</h3>
@@ -158,6 +174,7 @@
         <div class="pbody">
           <div class="rail">
             <div class="tab rounded"><span class="ic">ℹ️</span> About</div>
+            <div class="tab rounded"><span class="ic">🎨</span> Theme</div>
             <div class="tab active rounded"><span class="ic">🐞</span> Debug <span class="lock">🔓</span></div>
           </div>
           <div class="pane">
@@ -211,6 +228,7 @@
         <div class="pbody">
           <div class="rail">
             <div class="tab rounded"><span class="ic">ℹ️</span> About</div>
+            <div class="tab rounded"><span class="ic">🎨</span> Theme</div>
             <div class="tab active rounded"><span class="ic">🐞</span> Debug <span class="lock">🔓</span></div>
           </div>
           <div class="pane">
@@ -241,6 +259,42 @@
       </div>
       <div class="cel" style="left:700px;top:430px;"><span class="num">5</span><span class="txt">3 rows max per sub-tab — computed from the 524px pane, not eyeballed</span></div>
     </div>
+
+    <div class="caption">STATE 4 — <b>Theme</b> tab selected · two equal cards · Collar &amp; Tag active (#966)</div>
+    <div class="screen" role="img" aria-label="The Settings panel with the Theme tab active. A Theme heading, then two equal cards side by side: Collar and Tag, marked Selected, and Jelly Toybox. Each card shows a sample button and a name tag drawn in that theme.">
+      <div class="sky"></div><div class="ground"></div><div class="road"></div>
+      <div class="house h1"></div><div class="house h2"></div>
+      <div class="gear rounded">⚙️</div>
+      <div class="chip"><div class="coin"></div><div class="bal rounded">10</div></div>
+      <div class="scrim"></div>
+      <div class="panel">
+        <div class="close rounded">✕</div>
+        <h2 class="ptitle rounded">Settings</h2>
+        <div class="pbody">
+          <div class="rail">
+            <div class="tab rounded"><span class="ic">ℹ️</span> About</div>
+            <div class="tab active rounded"><span class="ic">🎨</span> Theme</div>
+          </div>
+          <div class="pane">
+            <h3 class="themeh rounded">Theme</h3>
+            <div class="cards">
+              <div class="tcard collar sel">
+                <div class="pbtn rounded">Play</div>
+                <div class="ptag rounded">Biscuit</div>
+                <div class="tname rounded">Collar &amp; Tag</div>
+                <div class="tsel rounded">Selected</div>
+              </div>
+              <div class="tcard jelly">
+                <div class="pbtn rounded">Play</div>
+                <div class="ptag rounded">Biscuit</div>
+                <div class="tname rounded">Jelly Toybox</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cel" style="left:700px;top:300px;"><span class="num">6</span><span class="txt">tap a card = apply live + save; no confirm step</span></div>
+    </div>
   </div>
 
   <div class="info">
@@ -269,6 +323,15 @@
         <tr><td>DebugSubTabGapPx</td><td class="val">16</td><td>between sub-tab pills (#716)</td></tr>
         <tr><td>DebugSubTabRadiusPx</td><td class="val">24</td><td>sub-tab pill corners (#716)</td></tr>
         <tr><td>DebugSubTabBarGapPx</td><td class="val">20</td><td>sub-tab bar → first row (#716)</td></tr>
+        <tr><td>ThemeCardTopPx</td><td class="val">96</td><td>heading band above the cards (#966)</td></tr>
+        <tr><td>ThemeCardHeightPx</td><td class="val">380</td><td>each theme card</td></tr>
+        <tr><td>ThemeCardGapPx</td><td class="val">32</td><td>between the two cards (cards split the pane width equally)</td></tr>
+        <tr><td>ThemeCardRadiusPx</td><td class="val">28</td><td>theme card corners</td></tr>
+        <tr><td>ThemeCardPaddingPx</td><td class="val">28</td><td>card inset</td></tr>
+        <tr><td>ThemePreviewButtonWidthPx / HeightPx</td><td class="val">220 / 72</td><td>sample button</td></tr>
+        <tr><td>ThemePreviewTagWidthPx / HeightPx</td><td class="val">190 / 48</td><td>sample name tag</td></tr>
+        <tr><td>ThemePreviewGapPx</td><td class="val">24</td><td>sample button → name tag</td></tr>
+        <tr><td>ThemeCardNameTopPx</td><td class="val">220</td><td>theme name, from the card top</td></tr>
         <tr><td>GearButtonSizePx</td><td class="val">88</td><td>HUD settings entry point</td></tr>
         <tr><td>GearMarginPx</td><td class="val">32</td><td>gear inset from HUD corner</td></tr>
         <tr><td>CloseButtonSizePx</td><td class="val">72</td><td>close (✕), top-right</td></tr>
@@ -277,7 +340,7 @@
     </div>
     <div>
       <h2>Regions</h2>
-      <p class="note"><b>Title</b> (Settings) · <b>Sidebar</b> (tab rail: About, + Debug when unlocked) · <b>Content pane</b> (active tab's body) · <b>Close</b> (top-right ✕). Entry: a <b>gear</b> in the HUD's top-right corner (coins chip moved inboard, to its left).</p>
+      <p class="note"><b>Title</b> (Settings) · <b>Sidebar</b> (tab rail: About, Theme, + Debug when unlocked) · <b>Content pane</b> (active tab's body) · <b>Close</b> (top-right ✕). Entry: a <b>gear</b> in the HUD's top-right corner (coins chip moved inboard, to its left).</p>
       <p class="note"><b>About:</b> app name + a <b>"Designed by Lucas"</b> tagline line + tappable <b>version</b> label (also the debug-unlock target).</p>
       <p class="note"><b>Debug</b> (hidden until unlocked): on-device toggles/actions, split across the pane’s own <b>sub-tabs</b> — <b>General</b> (Show backyard fences · Add coins · Refresh quests now) · <b>Visuals</b> (Show debug element colors · Tune balance…) · <b>Reports</b> (Copy / Save bug report, #692 &middot; Share bug report, #695 &mdash; <b>full</b>) · <b>Perf</b> (Show performance readout · Fill lots with level-4 houses, #910). One group shows at a time (#716).</p>
       <p class="note"><b>Capacity (#716):</b> the Debug pane is 524px tall (820 − 152 title band − 48 bottom padding − 2×48 pane inset). The bar costs 72 + 20 = 92px, leaving 432px; at a 96 + 20 = 116px row pitch that is <b>3 rows per sub-tab</b>. Derived in <code>Doggiehood.Core.Ui.SettingsDebugPaneMetrics</code>, never typed.</p>
