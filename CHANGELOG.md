@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.17.0](https://github.com/derekwinters/lucas-doggiehood/compare/v0.16.2...v0.17.0) (2026-11-30)
+
+
+### Features
+
+* **art:** add backyard pool Blender models ([#950](https://github.com/derekwinters/lucas-doggiehood/issues/950)) ([9f9c21f](https://github.com/derekwinters/lucas-doggiehood/commit/9f9c21f84dbbeac1c851883000f500c16a201a52))
+* **art:** add Blender blanket model ([#944](https://github.com/derekwinters/lucas-doggiehood/issues/944)) ([cf9bbb2](https://github.com/derekwinters/lucas-doggiehood/commit/cf9bbb24f73fbe039ca9f5732d683a1bc3120451)), closes [#413](https://github.com/derekwinters/lucas-doggiehood/issues/413)
+* **art:** add Blender dog ball model ([#951](https://github.com/derekwinters/lucas-doggiehood/issues/951)) ([2b362f4](https://github.com/derekwinters/lucas-doggiehood/commit/2b362f403b89aac6b91d8bbcdf7319a460727de8))
+* **art:** add Blender dog toy models ([#952](https://github.com/derekwinters/lucas-doggiehood/issues/952)) ([7028a54](https://github.com/derekwinters/lucas-doggiehood/commit/7028a54fc3a395edf6ebca7bba9d9a989758a103)), closes [#332](https://github.com/derekwinters/lucas-doggiehood/issues/332)
+* **art:** add chew bone Blender model ([#945](https://github.com/derekwinters/lucas-doggiehood/issues/945)) ([76bf29b](https://github.com/derekwinters/lucas-doggiehood/commit/76bf29becaeda3fcb5875a56aa162609445115ab))
+* **art:** add delivery truck Blender model ([#939](https://github.com/derekwinters/lucas-doggiehood/issues/939)) ([23d82ea](https://github.com/derekwinters/lucas-doggiehood/commit/23d82ea12366780b8d1006fce0119d2638fa3697))
+* **art:** add LieDown and LieIdle dog clips for all 8 breeds ([#953](https://github.com/derekwinters/lucas-doggiehood/issues/953)) ([7a25d76](https://github.com/derekwinters/lucas-doggiehood/commit/7a25d76e2dd1c82657fdfda538a263c81d9bbe2e))
+* **art:** add Swim and Shake clips for all 8 dog breeds ([#954](https://github.com/derekwinters/lucas-doggiehood/issues/954)) ([f0a1a78](https://github.com/derekwinters/lucas-doggiehood/commit/f0a1a7805b0aa3ab3de8d9f606a8dd34610dcda7)), closes [#934](https://github.com/derekwinters/lucas-doggiehood/issues/934)
+* **art:** add the Blender cushion model ([#969](https://github.com/derekwinters/lucas-doggiehood/issues/969)) ([3a6470c](https://github.com/derekwinters/lucas-doggiehood/commit/3a6470c725afb7abae808d5ffb0ed75c98343dfe)), closes [#412](https://github.com/derekwinters/lucas-doggiehood/issues/412)
+* **art:** add the Blender dog bed model ([#948](https://github.com/derekwinters/lucas-doggiehood/issues/948)) ([b67a558](https://github.com/derekwinters/lucas-doggiehood/commit/b67a55820fc78a71ab5e13eb8f314adb2031869c))
+* **art:** bug model with a looping wing-flap clip ([#940](https://github.com/derekwinters/lucas-doggiehood/issues/940)) ([ddee8aa](https://github.com/derekwinters/lucas-doggiehood/commit/ddee8aa88026e36340fe5d3fdad3e8d3b822c8ef))
+* **art:** build the delivery package as a Blender source asset ([#941](https://github.com/derekwinters/lucas-doggiehood/issues/941)) ([14d9d56](https://github.com/derekwinters/lucas-doggiehood/commit/14d9d562adca2ea38ad1745086a00a4a8897ac1e))
+* **art:** rebuild the splash art as separate layers ([#938](https://github.com/derekwinters/lucas-doggiehood/issues/938)) ([9273d6b](https://github.com/derekwinters/lucas-doggiehood/commit/9273d6b362ea2450757226e25c3c27a2f8dc789a))
+* **core:** each house upgrade installs the next piece on the fixed path and must fit the lot ([#1008](https://github.com/derekwinters/lucas-doggiehood/issues/1008)) ([d05f425](https://github.com/derekwinters/lucas-doggiehood/commit/d05f42510e7e837d0199ecec1cfc84f2820c8453)), closes [#778](https://github.com/derekwinters/lucas-doggiehood/issues/778)
+* **core:** house build state, framing while vacant, finished once a dog moves in ([#1006](https://github.com/derekwinters/lucas-doggiehood/issues/1006)) ([c4b57bb](https://github.com/derekwinters/lucas-doggiehood/commit/c4b57bbe1fc3e98d4585ed8c768a439bee14e452)), closes [#777](https://github.com/derekwinters/lucas-doggiehood/issues/777)
+* **core:** lay out each lot fully populated, reserving every slot before trees ([#1021](https://github.com/derekwinters/lucas-doggiehood/issues/1021)) ([bab2499](https://github.com/derekwinters/lucas-doggiehood/commit/bab2499d0e5a35c3d4537f6631e6b805fe6147de)), closes [#978](https://github.com/derekwinters/lucas-doggiehood/issues/978)
+* **core:** save and load each house's base and colour scheme ([#1009](https://github.com/derekwinters/lucas-doggiehood/issues/1009)) ([3d0d6ee](https://github.com/derekwinters/lucas-doggiehood/commit/3d0d6ee0284a2794085b4ddc854b75d4f235c244)), closes [#779](https://github.com/derekwinters/lucas-doggiehood/issues/779)
+* **debug:** on-screen frame rate, triangle and draw-call readout for measuring the art budget ([#1017](https://github.com/derekwinters/lucas-doggiehood/issues/1017)) ([fd09adc](https://github.com/derekwinters/lucas-doggiehood/commit/fd09adcc215ad99b64877bf6e0506b1028202081)), closes [#910](https://github.com/derekwinters/lucas-doggiehood/issues/910)
+* each house holds at most one comfort item ([#1019](https://github.com/derekwinters/lucas-doggiehood/issues/1019)) ([5cf0f5d](https://github.com/derekwinters/lucas-doggiehood/commit/5cf0f5d92ce73ee4b8faea7f2fba7b83acf79aa1)), closes [#968](https://github.com/derekwinters/lucas-doggiehood/issues/968)
+* **hud:** show a countdown to the next quest drop ([#994](https://github.com/derekwinters/lucas-doggiehood/issues/994)) ([4f0a0dc](https://github.com/derekwinters/lucas-doggiehood/commit/4f0a0dc1a8da56b4d337bf6e4b9b6885e158ecc4)), closes [#683](https://github.com/derekwinters/lucas-doggiehood/issues/683)
+* limit what a house holds by item category (pool 1, fence 1, comfort 1, toys 3) ([#1020](https://github.com/derekwinters/lucas-doggiehood/issues/1020)) ([8194359](https://github.com/derekwinters/lucas-doggiehood/commit/819435990e8813050b538dcdbfa889b2f9d72974)), closes [#949](https://github.com/derekwinters/lucas-doggiehood/issues/949)
+* replace the per-mesh low-poly triangle cap with the new art budget ([#1007](https://github.com/derekwinters/lucas-doggiehood/issues/1007)) ([e29cfd1](https://github.com/derekwinters/lucas-doggiehood/commit/e29cfd1b966275354d811eb88fd2f304d610e2e1)), closes [#799](https://github.com/derekwinters/lucas-doggiehood/issues/799)
+* **ui:** switchable UI themes, Collar & Tag and Jelly Toybox ([#1022](https://github.com/derekwinters/lucas-doggiehood/issues/1022)) ([81930fc](https://github.com/derekwinters/lucas-doggiehood/commit/81930fcc17870fd2a6ef845bafd368bf2a2d9cf3)), closes [#966](https://github.com/derekwinters/lucas-doggiehood/issues/966)
+* **unity:** import Blender house parts through glTFast with committed settings and load checks ([#1013](https://github.com/derekwinters/lucas-doggiehood/issues/1013)) ([16fc85e](https://github.com/derekwinters/lucas-doggiehood/commit/16fc85ea41d88a3f04e823137f8e4ba6e61a1d39)), closes [#776](https://github.com/derekwinters/lucas-doggiehood/issues/776)
+
+
+### Bug Fixes
+
+* **art:** calm the Tail Wag clip so mostly the tail moves ([#896](https://github.com/derekwinters/lucas-doggiehood/issues/896)) ([3084f95](https://github.com/derekwinters/lucas-doggiehood/commit/3084f95db11b4f853f8d2e84765fbd2ad39985e1)), closes [#895](https://github.com/derekwinters/lucas-doggiehood/issues/895)
+* **art:** make dog rebuilds byte-identical ([#897](https://github.com/derekwinters/lucas-doggiehood/issues/897)) ([766a7cf](https://github.com/derekwinters/lucas-doggiehood/commit/766a7cfd461555aa94112084f1aa595a6e254c2c))
+* keep open-space trees off a bend's curved outer sidewalk ([#1012](https://github.com/derekwinters/lucas-doggiehood/issues/1012)) ([0137d2d](https://github.com/derekwinters/lucas-doggiehood/commit/0137d2d4b2affb3e3bf70f1040c0939fcb7d78d5)), closes [#838](https://github.com/derekwinters/lucas-doggiehood/issues/838)
+
 ## [0.16.2](https://github.com/derekwinters/lucas-doggiehood/compare/v0.16.1...v0.16.2) (2026-10-16)
 
 
