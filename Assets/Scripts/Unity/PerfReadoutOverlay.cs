@@ -54,8 +54,11 @@ namespace Doggiehood.Unity
         /// every modal and its scrim. Starts hidden.</summary>
         public static PerfReadoutOverlay Create(Transform parent)
         {
-            var host = new GameObject("PerfReadoutOverlay");
+            // A UI host needs a RectTransform from the start: a plain GameObject has a
+            // Transform, which cannot be cast to RectTransform later.
+            var host = new GameObject("PerfReadoutOverlay", typeof(RectTransform));
             host.transform.SetParent(parent, false);
+            Stretch((RectTransform)host.transform, 0f);
             host.transform.SetAsFirstSibling();
             var overlay = host.AddComponent<PerfReadoutOverlay>();
             overlay.Init();
