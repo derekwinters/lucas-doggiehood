@@ -1331,9 +1331,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#capacity-house-level" class="md-nav__link">
+  <a href="#capacity-one-comfort-item-per-house" class="md-nav__link">
     <span class="md-ellipsis">
-      Capacity (= house level)
+      Capacity (one comfort item per house)
     </span>
   </a>
   
@@ -1883,9 +1883,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#capacity-house-level" class="md-nav__link">
+  <a href="#capacity-one-comfort-item-per-house" class="md-nav__link">
     <span class="md-ellipsis">
-      Capacity (= house level)
+      Capacity (one comfort item per house)
     </span>
   </a>
   
@@ -1949,12 +1949,22 @@
 <p>Decorations are cosmetic but also raise a dog's happiness. Happiness affects animations (more wagging), idle behavior, and dialogue tone/mood <strong>only</strong> — it never gates or unlocks quests, dialogue, or rewards. This keeps the no-fail, low-pressure design intact. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/47">#47</a>)</p>
 <h2 id="placement">Placement<a class="headerlink" href="#placement" title="Permanent link">&para;</a></h2>
 <p>Decorations are placed automatically in a sensible spot in the yard — no drag-and-drop or arranging UI for v1.0. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/48">#48</a>)</p>
-<h2 id="capacity-house-level">Capacity (= house level)<a class="headerlink" href="#capacity-house-level" title="Permanent link">&para;</a></h2>
-<p>A yard holds at most as many decorations as its <a href="../expansion/#house-leveling">house level</a> — <strong>1 at level 1, up to 4 at level 4</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/59">#59</a>). A placement past the current capacity is rejected. Upgrading the house raises the cap.</p>
-<p><strong>Grandfathering (Derek, 2026-07-14):</strong> the MVP decoration flow auto-placed with no cap, so a yard can already hold more decorations than its level allows when the cap ships. Nothing already placed is ever removed — the cap blocks <em>new</em> placements only. In Core this is <code>GameState.TryAddDecoration</code> (the capacity-respecting path); the raw <code>AddDecoration</code> used by save-load stays uncapped, which is what preserves the grandfathered items.</p>
+<h2 id="capacity-one-comfort-item-per-house">Capacity (one comfort item per house)<a class="headerlink" href="#capacity-one-comfort-item-per-house" title="Permanent link">&para;</a></h2>
+<p>A house holds <strong>one comfort item</strong> (a bed, a cushion or a blanket), shared by everyone who lives there, at every <a href="../expansion/#house-leveling">house level</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>). Upgrading a house adds no decoration slots. In Core, <code>GameState.TryAddDecoration</code> rejects a placement when the house already holds its comfort item.</p>
+<p><strong>Invariant — a house never holds more than one comfort item.</strong> Housemates share one yard, so the limit is per house, not per dog.</p>
+<p><strong>Older saves.</strong> A save that already holds more than one comfort item for a house keeps the <strong>first one delivered</strong> (the earliest in the saved decoration list). Each extra is removed and its catalog cost is added back to the player's coins, silently, with no message. A house with one is unchanged, and loading again refunds nothing more. In Core this is <code>GameState.TrimExtraComfortItems</code>, run by <code>SaveCodec.Load</code>.</p>
+<p><strong>Invariant — removing an extra comfort item from an older save always refunds its cost.</strong></p>
+<p>A house's comfort item is permanent here. Wearing out and replacing it is a separate issue (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/977">#977</a>).</p>
+<blockquote>
+<p><strong>How the spec is changing (#968).</strong> This section used to say a yard holds as many decorations as its house level (1 to 4), and that yards already over the cap keep everything → it now says a house holds one comfort item at any level, and an older save keeps its first and silently refunds the rest → because comfort items move to the patio (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>), which has one spot, and Derek decided to retire the level-based cap.</p>
+</blockquote>
 <h2 id="acquisition">Acquisition<a class="headerlink" href="#acquisition" title="Permanent link">&para;</a></h2>
 <p>There is <strong>no standalone decoration shop</strong>. Decorations are requested by dogs the same way other gifts are, as part of the normal quest rotation, fulfilled via the delivery truck (see <a href="../quests/quest-content/">Quest Content</a>). (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/49">#49</a>)</p>
 <p>A decoration request is <strong>generic</strong> (e.g. "my yard could use something comfy") rather than naming one specific item — the player picks which item to send from a small set of options. This differs from the toy/pool quest, which asks for one specific named thing. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/50">#50</a>)</p>
+<p>A house that already has a comfort item, or has a decoration request on the way (offered or accepted, not yet delivered, on any of its dogs), is <strong>not offered another</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>). Nothing takes the request's place: the dog's quest type is not swapped and the other quest types are not made more likely, so a full house is not pushed toward bug removal. If a request accepted before this rule would deliver a second item, it is not placed and its cost is refunded.</p>
+<blockquote>
+<p><strong>How the spec is changing (#968).</strong> Acquisition used to say nothing about what a house that already has a comfort item is offered → it now says such a house is not offered another and nothing replaces the request → because a house holds one comfort item.</p>
+</blockquote>
 <h2 id="v10-category-comfort-items">v1.0 category: comfort items<a class="headerlink" href="#v10-category-comfort-items" title="Permanent link">&para;</a></h2>
 <p>Starting scope is <strong>comfort items</strong> — dog beds, cushions, blankets. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/51">#51</a>) Other categories considered for later: play items (pool, sprinkler), yard dressing (flowers, fence), food/bowls.</p>
 <p>Once delivered, the dog periodically decides — on its own, no player tap/trigger, consistent with dogs already behaving autonomously — to walk over to the comfort item and settle onto it. The dog actually paths there over the <a href="../world/sidewalks/">walk network</a> (sidewalks, crosswalks, its house's front walkway) from wherever it is, then enters the "Rest" pose <strong>on arrival</strong> — it never teleports into the pose. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/52">#52</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/112">#112</a>) See the "Rest" pose in <a href="../dogs/behavior/#animations">Dog Behavior</a>.</p>
@@ -1982,6 +1992,9 @@
 <li>[ ] At least the 3 comfort items (bed, cushion, blanket) exist as deliverable decorations</li>
 <li>[ ] A gifted blanket gets one of its colourways at random on delivery (#932)</li>
 <li>[ ] A gifted bed gets one of its ten colours at random on delivery (#932)</li>
+<li>[ ] A house with a comfort item, or one on the way, is never offered a decoration request, and no other quest type is substituted or boosted (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>)</li>
+<li>[ ] A house never holds more than one comfort item, at any house level (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>)</li>
+<li>[ ] Loading an older save with several comfort items in one house keeps the first and silently refunds the others' catalog cost (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>)</li>
 <li>[ ] A dog with a comfort decoration periodically and automatically walks over to it via the walk network and uses the "Rest" pose on it on arrival (no teleport into the pose)</li>
 </ul>
 

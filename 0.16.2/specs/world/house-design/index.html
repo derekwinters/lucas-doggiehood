@@ -2348,7 +2348,6 @@
 <th>Level</th>
 <th>Piece added</th>
 <th>Upgrade cost</th>
-<th>Decoration slots</th>
 </tr>
 </thead>
 <tbody>
@@ -2356,29 +2355,28 @@
 <td>1</td>
 <td>none (the base)</td>
 <td>built for the <a href="../../expansion/#pricing">house build price</a></td>
-<td>1</td>
 </tr>
 <tr>
 <td>2</td>
 <td><strong>Garage</strong></td>
 <td>100</td>
-<td>2</td>
 </tr>
 <tr>
 <td>3</td>
 <td><strong>Deck</strong></td>
 <td>200</td>
-<td>3</td>
 </tr>
 <tr>
 <td>4</td>
 <td><strong>Patio</strong></td>
 <td>400</td>
-<td>4</td>
 </tr>
 </tbody>
 </table>
-<p>Costs and slots are unchanged from <a href="../../expansion/#house-leveling">House leveling</a>. A house at level N has the first N−1 pieces of the path. The existing Upgrade button on the <a href="../../ui/house-profile/">house profile</a> installs the next piece, so no new screen is needed.</p>
+<p>Costs are unchanged from <a href="../../expansion/#house-leveling">House leveling</a>. Levels add no decoration slots: a house holds one comfort item at any level (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>).</p>
+<blockquote>
+<p><strong>How the spec is changing (#968).</strong> This table used to carry a decoration-slots column (1/2/3/4) → the column is gone → because a house holds one comfort item at every level. A house at level N has the first N−1 pieces of the path. The existing Upgrade button on the <a href="../../ui/house-profile/">house profile</a> installs the next piece, so no new screen is needed.</p>
+</blockquote>
 <h3 id="garage-level-2">Garage (level 2)<a class="headerlink" href="#garage-level-2" title="Permanent link">&para;</a></h3>
 <p>Decided on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/817">#817</a>:</p>
 <ul>
@@ -2724,7 +2722,7 @@
 <li>[x] Unity import settings and load checks for house parts (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/776">#776</a>)</li>
 <li>[x] Core resolves each house's appearance (base, scheme, build state); a vacant house resolves to framing, an occupied one to finished. Installed pieces join the appearance in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/777">#777</a>)</li>
 <li>[ ] A vacant house renders its own framing version, not a tint (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/609">#609</a>)</li>
-<li>[x] Each upgrade installs the next piece on the fixed path (garage, deck, patio) at its attach point; costs and slots unchanged (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>)</li>
+<li>[x] Each upgrade installs the next piece on the fixed path (garage, deck, patio) at its attach point; costs unchanged (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>)</li>
 <li>[x] Houses are placed by their level-4 footprint, centred between the side fences, front line at the 3.75 m setback; nothing moves on upgrade (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>)</li>
 <li>[ ] Installed pieces draw in the world and the house-profile thumbnail, with fences, walkway and trees fitting around them (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a>)</li>
 <li>[x] Bases and schemes save and load, and installed pieces are derived from the level (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/779">#779</a>)</li>
