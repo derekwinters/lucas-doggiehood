@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debug performance readout — Wireframe #913 (1:1 @ 1920×1200)</title>
+<style>
+
+  :root{
+    --ink:#2E2A26; --cream:#FFF3D9; --panel:#FFFDF7; --coral:#FF7A5C; --leaf:#58C06A; --gold:#FFC23C; --sky:#6EC6E0;
+    --bg:#F2EDE3; --bg-2:#FBF8F1; --text:#2E2A26; --muted:#857C6E; --hair:#D9D0BF; --accent:#C4623F; --guide:#C4623F; --stage:#E7DFCE;
+    /* utilitarian dev-tool palette (deliberately NOT Candy Cottage) */
+    --dev-panel:#FAFAF7; --dev-line:#B9B4A8; --dev-line-strong:#6D675C; --dev-head:#33302B; --dev-head-tx:#F4F1EA;
+    --dev-row:#FFFFFF; --dev-track:#D9D4C7; --dev-fill:#5B7DB1; --dev-knob:#33302B; --dev-btn:#E7E2D6; --dev-tx:#33302B; --dev-sub:#8C8578;
+  }
+  @media (prefers-color-scheme: dark){ :root{ --bg:#211E1B; --bg-2:#2A2622; --text:#F2ECE0; --muted:#A9A093; --hair:#3D3730; --accent:#FF9A76; --guide:#FF9A76; --stage:#322D28; } }
+  :root[data-theme="light"]{ --bg:#F2EDE3; --bg-2:#FBF8F1; --text:#2E2A26; --muted:#857C6E; --hair:#D9D0BF; --accent:#C4623F; --guide:#C4623F; --stage:#E7DFCE; }
+  :root[data-theme="dark"]{ --bg:#211E1B; --bg-2:#2A2622; --text:#F2ECE0; --muted:#A9A093; --hair:#3D3730; --accent:#FF9A76; --guide:#FF9A76; --stage:#322D28; }
+
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased;}
+  .rounded{font-family:ui-rounded,"SF Pro Rounded","Segoe UI Rounded","Nunito","Quicksand",system-ui,sans-serif;font-weight:800;letter-spacing:.01em;}
+  .mono{font-family:ui-monospace,"SFMono-Regular","JetBrains Mono","Consolas",monospace;}
+  .wrap{max-width:1000px;margin:0 auto;padding:36px 24px 72px;}
+  .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 10px;}
+  h1{font-size:clamp(26px,4.5vw,38px);margin:0 0 10px;letter-spacing:-.01em;}
+  .lede{font-size:16px;color:var(--muted);max-width:70ch;margin:0 0 8px;}
+  .scalenote{font-size:12.5px;color:var(--accent);font-weight:600;margin:0 0 22px;}
+
+  .viewer{overflow:auto;max-height:80vh;border:1px solid var(--hair);border-radius:14px;background:var(--bg-2);padding:14px;
+    background-image:linear-gradient(45deg,var(--hair) 25%,transparent 25%,transparent 75%,var(--hair) 75%),linear-gradient(45deg,var(--hair) 25%,transparent 25%,transparent 75%,var(--hair) 75%);
+    background-size:24px 24px;background-position:0 0,12px 12px;}
+  .caption{font-family:ui-monospace,monospace;font-size:12px;color:var(--accent);font-weight:700;margin:6px 4px 8px;}
+  .screen{position:relative;width:1920px;height:1200px;background:#BFE3F2;overflow:hidden;margin-bottom:6px;}
+  .sky{position:absolute;inset:0 0 46% 0;background:linear-gradient(#AFDDF0,#D7F0F8);}
+  .ground{position:absolute;inset:54% 0 0 0;background:linear-gradient(#8FD07A,#79C264);}
+  .road{position:absolute;left:0;right:0;top:57%;height:90px;background:#9C9AA0;}
+  .house{position:absolute;width:150px;height:118px;background:#F4A65B;border:9px solid var(--ink);border-radius:16px;}
+  .house::before{content:"";position:absolute;left:-12px;right:-12px;top:-46px;height:58px;background:#E4693F;border:9px solid var(--ink);border-radius:16px 16px 6px 6px;}
+  .h1{left:240px;top:20%;} .h2{left:1520px;top:19%;background:#7FB2E6;}
+
+  /* dim scrim behind the Settings panel */
+  .scrim{position:absolute;inset:0;background:rgba(46,42,38,.46);}
+  /* second scrim: the tuning overlay dims Settings too (layers OVER it) */
+  .scrim2{position:absolute;inset:0;background:rgba(30,28,25,.40);}
+
+  /* --- Settings panel behind (Candy Cottage — shown dimmed, for context) --- */
+  .settings{position:absolute;left:260px;top:190px;width:1400px;height:820px;background:var(--panel);border:6px solid var(--ink);border-radius:40px;box-shadow:0 12px 0 var(--ink);padding:48px;display:flex;flex-direction:column;}
+  .settings .ptitle{font-size:52px;color:var(--ink);margin:0 0 30px;line-height:1;}
+  .settings .pbody{display:flex;gap:40px;flex:1;min-height:0;}
+  .settings .rail{width:360px;flex:0 0 auto;display:flex;flex-direction:column;gap:16px;}
+  .settings .tab{height:96px;border-radius:24px;border:6px solid var(--ink);box-shadow:0 6px 0 var(--ink);display:flex;align-items:center;gap:18px;padding:0 28px;font-size:36px;color:var(--ink);background:var(--cream);}
+  .settings .tab.active{background:var(--coral);}
+  .settings .pane{flex:1;background:var(--stage);border:5px solid var(--ink);border-radius:28px;padding:36px;overflow:hidden;}
+  .settings .drow{display:flex;align-items:center;height:96px;padding:0 30px;background:var(--panel);border:5px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);margin-bottom:20px;}
+  .settings .drow .dl{font-size:34px;color:var(--ink);}
+  .settings .drow .grow{flex:1;}
+  .settings .action{display:inline-flex;align-items:center;height:72px;padding:0 34px;border-radius:999px;border:6px solid var(--ink);box-shadow:0 6px 0 var(--ink);background:var(--gold);font-size:30px;color:var(--ink);}
+  .settings .action.tune{background:var(--sky);}
+
+  
+  .subbar{display:flex;gap:16px;height:72px;margin-bottom:20px;}
+  .subtab{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;border-radius:24px;border:6px solid var(--ink);box-shadow:0 6px 0 var(--ink);background:var(--cream);font-size:36px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;}
+  .subtab.active{background:var(--coral);}
+  .settings .drow .sw{width:104px;height:56px;border-radius:999px;border:5px solid var(--ink);background:#D8D2C6;position:relative;}
+  .settings .drow .sw.on{background:var(--leaf);}
+  .settings .drow .sw::after{content:"";position:absolute;top:2px;left:2px;width:44px;height:44px;border-radius:50%;background:var(--cream);border:5px solid var(--ink);box-sizing:border-box;}
+  .settings .drow .sw.on::after{left:auto;right:2px;}
+  .settings .action.fill{background:var(--gold);}
+
+  /* HUD stand-ins (context only) */
+  .hud{position:absolute;display:flex;align-items:center;justify-content:center;font-family:ui-monospace,monospace;font-size:20px;color:var(--ink);background:var(--cream);border:6px solid var(--ink);box-shadow:0 8px 0 var(--ink);}
+  .gear{right:32px;top:32px;width:88px;height:88px;border-radius:50%;}
+  .chip{right:152px;top:32px;width:260px;height:88px;border-radius:999px;}
+  .count{right:448px;top:44px;width:200px;height:64px;border-radius:999px;}
+  .toastlane{left:36px;top:32px;width:1080px;height:88px;border:4px dashed var(--accent);border-radius:999px;background:rgba(255,255,255,.25);box-shadow:none;color:var(--accent);}
+  .conv{left:440px;bottom:64px;width:1040px;height:210px;border-radius:40px;background:var(--panel);}
+
+  /* The readout: utilitarian, NOT Candy Cottage */
+  .readout{position:absolute;right:36px;bottom:32px;width:380px;height:228px;padding:20px;display:flex;flex-direction:column;gap:4px;
+    background:rgba(51,48,43,.78);color:var(--dev-head-tx);border:2px solid var(--dev-line-strong);border-radius:16px;}
+  .readout .r{height:44px;display:flex;align-items:center;gap:12px;}
+  .readout .rl{font-size:24px;color:#C9C3B6;}
+  .readout .grow{flex:1;}
+  .readout .rv{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .readout .rv .u{font-size:20px;font-weight:400;color:#C9C3B6;margin-left:4px;}
+  .guide{position:absolute;border:3px dashed var(--guide);border-radius:18px;pointer-events:none;}
+  .drag{position:absolute;display:flex;align-items:center;gap:10px;font-family:ui-monospace,monospace;font-size:22px;color:#fff;}
+  .drag .arrow{font-size:64px;color:#fff;text-shadow:0 2px 0 var(--ink);line-height:1;}
+  .phone{position:relative;width:2400px;height:1080px;background:#BFE3F2;overflow:hidden;margin-bottom:6px;}
+  .phone .sky{inset:0 0 46% 0;} .phone .ground{inset:54% 0 0 0;} .phone .road{top:57%;}
+  .phone .readout{width:342px;height:205px;padding:18px;gap:4px;right:32px;bottom:29px;border-radius:14px;}
+  .phone .readout .r{height:40px;} .phone .readout .rl{font-size:22px;} .phone .readout .rv{font-size:23px;} .phone .readout .rv .u{font-size:18px;}
+
+/* annotation callouts */
+  .cel{position:absolute;display:flex;align-items:center;gap:10px;font-family:ui-monospace,monospace;font-size:22px;color:#fff;}
+  .cel .num{width:40px;height:40px;border-radius:999px;background:var(--accent);border:4px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 auto;}
+  .cel .txt{background:rgba(46,42,38,.92);border:2px solid var(--accent);border-radius:10px;padding:6px 12px;}
+
+  .info{margin-top:30px;display:grid;grid-template-columns:1.15fr 1fr;gap:32px;align-items:start;}
+  @media (max-width:640px){ .info{grid-template-columns:1fr;} }
+  .info h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th{text-align:left;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:0 0 7px;border-bottom:1px solid var(--hair);}
+  td{padding:8px 0;border-bottom:1px solid var(--hair);vertical-align:top;}
+  td:first-child{font-family:ui-monospace,monospace;font-size:12px;padding-right:14px;white-space:nowrap;}
+  td.val{font-variant-numeric:tabular-nums;width:80px;}
+  tr:last-child td{border-bottom:none;}
+  .note{font-size:13px;color:var(--muted);margin-top:14px;} .note b{color:var(--text);font-weight:600;}
+  .q{font-size:13px;color:var(--text);margin:10px 0 0;padding:10px 14px;background:color-mix(in srgb,var(--gold) 16%,transparent);border-left:4px solid var(--gold);border-radius:0 8px 8px 0;}
+  footer{margin-top:36px;padding-top:20px;border-top:1px solid var(--hair);font-size:13px;color:var(--muted);} footer a{color:var(--accent);}
+  .status{display:inline-block;margin-top:8px;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--gold) 25%,transparent);border:1px solid var(--gold);color:var(--text);font-size:12.5px;font-weight:600;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Doggiehood · UI Wireframe · Issue #913 · Tablet · Landscape · 1920×1200 · DEV TOOL · PROPOSED</p>
+  <h1 class="rounded">Debug performance readout</h1>
+  <p class="lede">A small <b>debug-only</b> overlay showing <b>FPS (with worst frame time), triangles, draw calls and texture memory</b>, so the art budget can be
+    measured on a real phone (#910). A <b>switch</b> in the Settings Debug pane turns it on; it sits <b>bottom-right</b>, clear of the HUD, and is <b>non-modal</b> —
+    taps and drags pass straight through to the world so the camera can be panned while measuring. Utilitarian styling, <b>NOT Candy Cottage</b>; reached only through the 10-tap Debug unlock (#219).</p>
+  <p class="scalenote">Shown 1:1 at the true 1920×1200 reference. Three states: (1) the Debug-pane entry rows, (2) the readout over the world with the HUD, (3) the same readout at a 20:9 phone proportion. Numbers are illustrative; #910's Core test settles formatting.</p>
+
+  <div class="viewer">
+    <div class="caption">STATE 1 — entry point: a new "Perf" sub-tab on the Settings Debug pane holds the switch and the fill action</div>
+    <div class="screen" role="img" aria-label="Settings panel, Debug tab, with a fourth sub-tab named Perf selected. Two rows: a switch named Show performance readout, turned on, and an action row named Fill lots with level-4 houses with a gold Fill button.">
+      <div class="sky"></div><div class="ground"></div><div class="road"></div><div class="house h1"></div><div class="house h2"></div>
+      <div class="scrim"></div>
+      <div class="settings">
+        <h2 class="ptitle rounded">Settings</h2>
+        <div class="pbody">
+          <div class="rail">
+            <div class="tab rounded">ℹ️ About</div>
+            <div class="tab active rounded">🐞 Debug 🔓</div>
+          </div>
+          <div class="pane">
+            <div class="subbar">
+              <div class="subtab rounded">General</div>
+              <div class="subtab rounded">Visuals &amp; Tools</div>
+              <div class="subtab rounded">Reports</div>
+              <div class="subtab active rounded">Perf</div>
+            </div>
+            <div class="drow"><div class="dl rounded">Show performance readout</div><div class="grow"></div><div class="sw on"></div></div>
+            <div class="drow"><div class="dl rounded">Fill lots with level-4 houses</div><div class="grow"></div><div class="action fill rounded">Fill</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="cel" style="left:560px;top:300px;"><span class="num">1</span><span class="txt">new 4th sub-tab (open item: 4 pills ≈ 190px each — "Visuals &amp; Tools" is clipped)</span></div>
+      <div class="cel" style="left:1000px;top:520px;"><span class="num">2</span><span class="txt">switch — off by default, not saved</span></div>
+      <div class="cel" style="left:1000px;top:640px;"><span class="num">3</span><span class="txt">fill action — does not touch the save</span></div>
+    </div>
+
+    <div class="caption">STATE 2 — Settings closed, readout on: bottom-right, display-only, taps and drags pass through</div>
+    <div class="screen" role="img" aria-label="The neighborhood with the HUD at the top (toast lane top-left, countdown, coin chip and gear top-right) and a conversation-panel outline at bottom center. A small dark readout at bottom-right lists FPS with worst frame time, Triangles, Draw calls and Texture memory. An arrow shows a camera drag passing over it.">
+      <div class="sky"></div><div class="ground"></div><div class="road"></div><div class="house h1"></div><div class="house h2"></div>
+      <div class="hud gear rounded">⚙</div><div class="hud chip rounded">coins</div><div class="hud count rounded">HH:MM</div><div class="hud toastlane">toast lane (reserved)</div>
+      <div class="hud conv rounded" style="opacity:.55;">conversation panel span (bottom-center, 1040px)</div>
+      <div class="readout">
+        <div class="r"><span class="rl mono">FPS</span><span class="grow"></span><span class="rv mono">58<span class="u">fps</span> · worst 24<span class="u">ms</span></span></div>
+        <div class="r"><span class="rl mono">Triangles</span><span class="grow"></span><span class="rv mono">184,320<span class="u">tris</span></span></div>
+        <div class="r"><span class="rl mono">Draw calls</span><span class="grow"></span><span class="rv mono">142<span class="u">calls</span></span></div>
+        <div class="r"><span class="rl mono">Texture mem</span><span class="grow"></span><span class="rv mono">96.4<span class="u">MB</span></span></div>
+      </div>
+      <div class="drag" style="left:1180px;top:880px;"><span class="arrow">⟶</span><span class="txt" style="background:rgba(46,42,38,.92);border:2px solid var(--accent);border-radius:10px;padding:6px 12px;">a drag starting here still pans the camera</span></div>
+      <div class="cel" style="left:1000px;top:1010px;"><span class="num">4</span><span class="txt">readout: 380×228, right 36 / bottom 32</span></div>
+      <div class="cel" style="left:1000px;top:160px;"><span class="num">5</span><span class="txt">HUD corners untouched — readout covers none of them</span></div>
+    </div>
+
+    <div class="caption">STATE 3 — same readout at a 20:9 phone proportion (2400×1080, scaled by height 0.9; illustrative)</div>
+    <div class="phone" role="img" aria-label="A wider phone-shaped screen with the same four-row readout at bottom-right, about one fifth of the screen in each direction.">
+      <div class="sky"></div><div class="ground"></div><div class="road"></div><div class="house h1"></div><div class="house h2"></div>
+      <div class="readout">
+        <div class="r"><span class="rl mono">FPS</span><span class="grow"></span><span class="rv mono">58<span class="u">fps</span> · worst 24<span class="u">ms</span></span></div>
+        <div class="r"><span class="rl mono">Triangles</span><span class="grow"></span><span class="rv mono">184,320<span class="u">tris</span></span></div>
+        <div class="r"><span class="rl mono">Draw calls</span><span class="grow"></span><span class="rv mono">142<span class="u">calls</span></span></div>
+        <div class="r"><span class="rl mono">Texture mem</span><span class="grow"></span><span class="rv mono">96.4<span class="u">MB</span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <div>
+      <h2>Layout constants (@ 1920×1200)</h2>
+      <table>
+        <tr><th>Constant</th><th>Value</th><th>Applies to</th></tr>
+        <tr><td>PerfReadoutAnchor</td><td class="val">BottomRight</td><td>corner the readout pins to</td></tr>
+        <tr><td>PerfReadoutMarginRightPx</td><td class="val">36</td><td>right inset (= HudToastLaneLeftMarginPx)</td></tr>
+        <tr><td>PerfReadoutMarginBottomPx</td><td class="val">32</td><td>bottom inset (= HudToastLaneTopMarginPx)</td></tr>
+        <tr><td>PerfReadoutWidthPx</td><td class="val">380</td><td>panel width; left edge x=1504 clears the conversation panel (right edge x=1480)</td></tr>
+        <tr><td>PerfReadoutPaddingPx</td><td class="val">20</td><td>panel inset</td></tr>
+        <tr><td>PerfRowCount</td><td class="val">4</td><td>FPS · Triangles · Draw calls · Texture mem</td></tr>
+        <tr><td>PerfRowHeightPx</td><td class="val">44</td><td>each row</td></tr>
+        <tr><td>PerfRowGapPx</td><td class="val">4</td><td>between rows</td></tr>
+        <tr><td>PerfReadoutHeightPx</td><td class="val">228</td><td>derived: 4×44 + 3×4 + 2×20</td></tr>
+        <tr><td>PerfReadoutRadiusPx</td><td class="val">16</td><td>panel corners</td></tr>
+        <tr><td>PerfReadoutOutlinePx</td><td class="val">2</td><td>panel outline</td></tr>
+        <tr><td>PerfReadoutBackgroundAlpha</td><td class="val">0.78</td><td>panel fill opacity</td></tr>
+        <tr><td>PerfLabelFontPx</td><td class="val">24</td><td>row label</td></tr>
+        <tr><td>PerfValueFontPx</td><td class="val">26</td><td>row value (tabular)</td></tr>
+        <tr><td>PerfSubTabCount</td><td class="val">4</td><td>Debug sub-tabs with Perf added (was 3)</td></tr>
+      </table>
+    </div>
+    <div>
+      <h2>Regions</h2>
+      <p class="note"><b>Readout panel</b> (bottom-right, 4 rows, no buttons) · <b>FPS row</b> (average + worst frame time) · <b>Triangles</b> · <b>Draw calls</b> · <b>Texture mem</b> · <b>Debug switch row</b> "Show performance readout" · <b>Debug action row</b> "Fill lots with level-4 houses". Rows reuse the Settings debug-row metrics (DebugRowHeightPx 96).</p>
+      <h2 style="margin-top:22px;">Invariants</h2>
+      <p class="q"><b>Never consumes input:</b> no scrim, not on ModalInputGate, graphics are not raycast targets — a drag starting over it still pans the camera.</p>
+      <p class="q"><b>Never covers an interactive HUD element:</b> bottom-right only, width capped to clear the conversation panel; a test asserts no rect intersection.</p>
+      <h2 style="margin-top:22px;">Open items for Derek</h2>
+      <p class="q"><b>① Sub-tab label fit:</b> a 4th sub-tab leaves ~190px per pill; "Visuals &amp; Tools" does not fit at 36px. Shorter name, smaller font, or another home for the two rows.</p>
+      <p class="q"><b>② Release builds:</b> #910 wants the toggle absent in release builds; settings.md (#656) keeps the Debug tab in shipping builds on purpose. Which governs?</p>
+      <p class="q"><b>Approval:</b> not yet given. #910 does not start until Derek approves this wireframe on #913.</p>
+    </div>
+  </div>
+
+  <footer>
+    Opens from the Settings Debug pane, behind the 10-tap unlock (#219 / settings.md) · samples engine stats for the art budget (art-style.md) · reference resolution 1920×1200 · constants born here (#161), asserted by EditMode tests in #910.
+    <br><span class="status">PROPOSED — awaiting Derek's approval on #913</span>
+  </footer>
+</div>
+</body>
+</html>
