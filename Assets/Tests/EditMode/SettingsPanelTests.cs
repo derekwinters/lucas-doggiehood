@@ -122,12 +122,12 @@ namespace Doggiehood.Unity.EditModeTests
         // --- #467: the tab-to-tab vertical gap and the tab-label stretch ---
 
         [Test]
-        public void DebugTab_SitsOneTabAndGapBelowTheAboutTab()
+        public void DebugTab_SitsOneTabAndGapBelowTheThemeTab()
         {
             Assert.That(panel.DebugTabRect.anchoredPosition.y,
                 Is.EqualTo(panel.AboutTabRect.anchoredPosition.y
-                    - (SettingsPanel.TabHeightPx + SettingsPanel.TabGapPx)),
-                "the Debug tab pill stacks exactly one tab-height-and-gap below About (#467)");
+                    - 2f * (SettingsPanel.TabHeightPx + SettingsPanel.TabGapPx)),
+                "the Debug tab pill stacks one tab-height-and-gap below the Theme tab, which sits below About (#467, #966)");
         }
 
         [Test]
@@ -608,6 +608,7 @@ namespace Doggiehood.Unity.EditModeTests
         [Test]
         public void ThemeTab_ShowsOneCardPerTheme_WithTheActiveOneMarked()
         {
+            panel.Open();
             panel.ThemeTabRect.GetComponent<Button>().onClick.Invoke();
 
             Assert.That(panel.ThemePaneRect.gameObject.activeInHierarchy, Is.True);

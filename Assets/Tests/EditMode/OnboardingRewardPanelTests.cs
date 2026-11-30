@@ -142,6 +142,9 @@ namespace Doggiehood.Unity.EditModeTests
         {
             Assert.That(panel.MedalRect.sizeDelta.x, Is.EqualTo(OnboardingRewardPanel.MedalDiameterPx));
             Assert.That(panel.MedalRect.sizeDelta.y, Is.EqualTo(OnboardingRewardPanel.MedalDiameterPx));
+            // Collar & Tag's emblem is a rimless brass tag; its own thicker ring
+            // is a rim override, which applies where the theme paints a rim.
+            UiTheme.Set(UiThemeId.JellyToybox);
             ThemeAssert.Role(panel.MedalImage, UiElement.Emblem, "the medal is the theme's emblem disc");
 
             // #616: the ring is a constant-width Ink contour band inflated by its

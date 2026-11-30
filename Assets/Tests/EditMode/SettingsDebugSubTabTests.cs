@@ -153,7 +153,7 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void SubTabPills_AreTheApprovedHeightAndCornerRadius()
+        public void SubTabPills_AreTheApprovedHeightAndThemedShape()
         {
             foreach (var tab in DebugSubTabRoster.Order)
             {
@@ -165,10 +165,13 @@ namespace Doggiehood.Unity.EditModeTests
                 Assert.That(pill.anchorMin.y, Is.EqualTo(0f));
                 Assert.That(pill.anchorMax.y, Is.EqualTo(1f));
                 Assert.That(image.sprite, Is.Not.Null);
-                Assert.That(image.sprite.border,
-                    Is.EqualTo(new Vector4(SettingsPanel.DebugSubTabRadiusPx, SettingsPanel.DebugSubTabRadiusPx,
-                        SettingsPanel.DebugSubTabRadiusPx, SettingsPanel.DebugSubTabRadiusPx)),
-                    DebugSubTabRoster.LabelOf(tab) + " uses DebugSubTabRadiusPx corners");
+                // #966: the corner shape belongs to the active theme (a bone in
+                // Collar & Tag, a pill in Jelly Toybox), drawn at the pill height.
+                var expected = UiTheme.Style(UiElement.TabInactive).Shape == UiShape.Bone
+                    ? CandyChromeUgui.BoneSprite(SettingsPanel.DebugSubTabHeightPx)
+                    : CandyChromeUgui.RoundedSprite(SettingsPanel.DebugSubTabHeightPx / 2f);
+                Assert.That(image.sprite, Is.SameAs(expected),
+                    DebugSubTabRoster.LabelOf(tab) + " uses the theme's tab shape at DebugSubTabHeightPx");
             }
         }
 

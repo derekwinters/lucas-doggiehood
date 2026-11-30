@@ -436,13 +436,18 @@ namespace Doggiehood.Unity.EditModeTests
             // end of LayoutCard — long after its own chrome. Each band has to
             // track its fill rather than snapshot it. The portrait is included
             // because its ring is a CUSTOM thickness, which tracking must keep.
+            // Jelly Toybox paints a rim on the card and the button (Collar & Tag
+            // draws none there), so the bands are real here (#966).
+            UiTheme.Set(UiThemeId.JellyToybox);
             popup.Show(SingleMessage(), () => { });
 
             // EditMode runs no frame loop, so drive the bands' per-frame sync.
             OutlineBandFollower.SyncAll(canvasHost);
 
-            AssertBandSurroundsFill(popup.CardRect.gameObject, CandyChromeUgui.OutlineThicknessPx);
-            AssertBandSurroundsFill(popup.ActionButtonImage.gameObject, CandyChromeUgui.OutlineThicknessPx);
+            Assert.That(ThemeAssert.RimWidthOf(popup.CardRect.gameObject), Is.GreaterThan(0f));
+            Assert.That(ThemeAssert.RimWidthOf(popup.ActionButtonImage.gameObject), Is.GreaterThan(0f));
+            AssertBandSurroundsFill(popup.CardRect.gameObject, ThemeAssert.RimWidthOf(popup.CardRect.gameObject));
+            AssertBandSurroundsFill(popup.ActionButtonImage.gameObject, ThemeAssert.RimWidthOf(popup.ActionButtonImage.gameObject));
             AssertBandSurroundsFill(popup.PortraitImage.gameObject, WelcomePopup.PortraitOutlineThicknessPx);
         }
 
