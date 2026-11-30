@@ -720,6 +720,16 @@ namespace Doggiehood.Core.World
                 return false;
             }
 
+            // #778: the upgrade installs the next piece on the fixed path, so it must
+            // fit this house's lot. Checked before any charge so a rejection changes
+            // nothing. The mirror is not stored yet (#980), so every house is unmirrored.
+            var nextPiece = HousePieces.Get(house.BaseId, HousePieces.PieceAddedAtLevel(house.Level + 1));
+            if (HousePieceValidator.Check(house.BaseId, false, LotKindForHouse(houseId), house.Level, nextPiece)
+                != PieceRejection.None)
+            {
+                return false;
+            }
+
             var cost = Expansion.HouseUpgradeNumbers.CostToReach(house.Level + 1);
             if (!Wallet.TrySpend(cost))
             {
@@ -730,6 +740,34 @@ namespace Doggiehood.Core.World
             AdvanceRewardChain(OnboardingRewardStep.UpgradeHouse);
             return true;
         }
+
+        /// <summary>#778: which lot kind a house stands on: the four starting
+        /// houses are <see cref="LotKind.Starter"/>, a house on a dead-end tile is
+        /// <see cref="LotKind.CulDeSac"/>, every other zone house is
+        /// <see cref="LotKind.Zone"/>.</summary>
+        public LotKind LotKindForHouse(int houseId)
+        {
+            if (NeighborhoodLayout.HouseLots.Any(lot => lot.HouseId == houseId))
+            {
+                return LotKind.Starter;
+            }
+
+            foreach (var coordinate in Map.Tiles.Keys)
+            {
+                if (!LotsForUnlockedTile(coordinate).Any(lot => lot.HouseId == houseId))
+                {
+                    continue;
+                }
+
+                return TileCatalog.Get(Map.GetTileAt(coordinate)).RoadEdges.Count == DeadEndRoadEdgeCount
+                    ? LotKind.CulDeSac
+                    : LotKind.Zone;
+            }
+
+            return LotKind.Zone;
+        }
+
+        private const int DeadEndRoadEdgeCount = 1;
 
         /// <summary>#316: the onboarding-completion bonus — step 1 of the reward
         /// chain. Fired once by <see cref="Onboarding.OnboardingSequence"/> when
