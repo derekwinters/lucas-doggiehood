@@ -75,9 +75,15 @@ namespace Doggiehood.Core.Tests.World
         // - FenceTiling.Scale (5f): the uniform fence-piece render scale (#129),
         //   coincidentally equal to RoadBendCornerRadius (5m, #581) — a fence
         //   scale, not a road-bend radius.
+        //
+        // - HousePieces.GarageDepth / DeckWidth (6f): the garage's length along the
+        //   house wall and the deck's width (#778, from bases_stats.json), both
+        //   coincidentally 6 m like RoadWidth — house piece sizes, not a road width.
         private static readonly HashSet<string> AllowedCollisions = new HashSet<string>
         {
             "FenceTiling.cs: Scale",
+            "HousePieces.cs: GarageDepth",
+            "HousePieces.cs: DeckWidth",
         };
 
         private static string GetCoreWorldSourceDirectory([CallerFilePath] string thisFilePath = null)

@@ -1,0 +1,176 @@
+using System;
+using System.Collections.Generic;
+
+namespace Doggiehood.Core.World
+{
+    /// <summary>The fixed upgrade path and every piece's per-base footprint (#778).
+    /// Numbers come from art-source/blender/bases_stats.json (bounds_finished,
+    /// the piece dims and the attach points) and the base scripts (front door
+    /// positions); HousePieceFootprintTests pins them to the JSON. Footprints are
+    /// house-local rectangles, modelled with the pieces on +X and flipped when the
+    /// house is mirrored.</summary>
+    public static class HousePieces
+    {
+        public const int FirstPieceLevel = 2;
+        public const int LastPieceLevel = 4;
+
+        public const float SlabOverhang = 0.15f;
+        public const float GarageWidth = 3.5f;
+        public const float GarageDepth = 6.0f;
+        public const float GarageApron = 0.8f;
+        /// <summary>Roof and rake past the garage's slab on its end wall (bases_stats composite minus slab).</summary>
+        public const float GarageRoofPastSlab = 0.24f;
+        /// <summary>Reach past the garage's back wall: the slab overhang and the 0.35 m back step.</summary>
+        public const float GarageBackReach = 0.5f;
+        public const float DeckWidth = 6.0f;
+        public const float DeckDepth = 4.0f;
+        public const float DeckStairGap = 0.9f;
+        public const float PatioWidth = 3.5f;
+        public const float PatioDepth = 5.5f;
+
+        private readonly struct BaseData
+        {
+            public readonly HouseRect Finished;
+            public readonly float FrontDoorX;
+
+            public BaseData(float minX, float maxX, float minY, float maxY, float frontDoorX)
+            {
+                Finished = new HouseRect(minX, maxX, minY, maxY);
+                FrontDoorX = frontDoorX;
+            }
+        }
+
+        // bounds_finished from bases_stats.json; door x from DOOR_X in the base scripts (0 = centred).
+        private static readonly BaseData[] Data =
+        {
+            new BaseData(-4.75f, 4.14f, -5.10f, 4.10f, 0f),
+            new BaseData(-6.33f, 6.33f, -5.00f, 4.23f, 0.3f),
+            new BaseData(-5.20f, 4.59f, -5.94f, 4.10f, 0f),
+            new BaseData(-5.30f, 5.12f, -5.64f, 5.64f, 0f),
+            new BaseData(-5.20f, 4.54f, -5.40f, 4.60f, 0f),
+            new BaseData(-6.00f, 5.89f, -4.29f, 4.50f, 4.0f),
+            new BaseData(-5.94f, 4.05f, -7.14f, 5.10f, 0f),
+            new BaseData(-5.80f, 5.19f, -6.50f, 4.40f, -3.45f),
+            new BaseData(-5.77f, 5.77f, -6.10f, 4.30f, 0f),
+            new BaseData(-5.51f, 4.48f, -6.94f, 4.90f, 0.9f),
+        };
+
+        private static BaseData DataFor(int baseId)
+        {
+            if (baseId < HouseBases.FirstBaseId || baseId > HouseBases.Count)
+                throw new ArgumentOutOfRangeException(nameof(baseId), baseId, "Unknown house base id.");
+            return Data[baseId - HouseBases.FirstBaseId];
+        }
+
+        /// <summary>The level at which a piece is installed.</summary>
+        public static int LevelAddingPiece(HousePieceType type) => FirstPieceLevel + (int)type;
+
+        /// <summary>The piece an upgrade to <paramref name="level"/> installs.</summary>
+        public static HousePieceType PieceAddedAtLevel(int level)
+        {
+            if (level < FirstPieceLevel || level > LastPieceLevel)
+                throw new ArgumentOutOfRangeException(nameof(level), level, "Only levels 2-4 add a piece.");
+            return (HousePieceType)(level - FirstPieceLevel);
+        }
+
+        public static bool BaseDeclares(int baseId, HouseAttachKind kind)
+        {
+            DataFor(baseId);
+            return kind == HouseAttachKind.Side || kind == HouseAttachKind.Back;
+        }
+
+        public static HouseAttachPoint AttachPoint(int baseId, HouseAttachKind kind, bool mirrored = false)
+        {
+            var part = HouseBases.Get(baseId);
+            HouseAttachPoint p;
+            switch (kind)
+            {
+                case HouseAttachKind.Side:
+                    p = part.Side;
+                    break;
+                case HouseAttachKind.Back:
+                    p = part.Back;
+                    break;
+                default:
+                    p = new HouseAttachPoint(
+                        part.Side.X + GarageWidth / 2f + SlabOverhang,
+                        part.Side.Y + GarageDepth / 2f + SlabOverhang);
+                    break;
+            }
+
+            return mirrored ? new HouseAttachPoint(-p.X, p.Y) : p;
+        }
+
+        public static float FrontDoorX(int baseId, bool mirrored = false)
+        {
+            var x = DataFor(baseId).FrontDoorX;
+            return mirrored ? -x : x;
+        }
+
+        public static HouseRect BaseFootprint(int baseId, bool mirrored = false)
+        {
+            var r = DataFor(baseId).Finished;
+            return mirrored ? r.MirroredX() : r;
+        }
+
+        public static HousePiece Get(int baseId, HousePieceType type, bool mirrored = false)
+        {
+            DataFor(baseId);
+            HouseRect r;
+            switch (type)
+            {
+                case HousePieceType.Garage:
+                {
+                    var side = AttachPoint(baseId, HouseAttachKind.Side);
+                    r = new HouseRect(
+                        side.X, side.X + GarageWidth + SlabOverhang + GarageRoofPastSlab,
+                        side.Y - GarageDepth / 2f - SlabOverhang - GarageApron,
+                        side.Y + GarageDepth / 2f + GarageBackReach);
+                    break;
+                }
+                case HousePieceType.Deck:
+                {
+                    var back = AttachPoint(baseId, HouseAttachKind.Back);
+                    r = new HouseRect(
+                        back.X - DeckWidth / 2f, back.X + DeckWidth / 2f + DeckStairGap,
+                        back.Y, back.Y + DeckDepth);
+                    break;
+                }
+                default:
+                {
+                    var patio = AttachPoint(baseId, HouseAttachKind.Patio);
+                    r = new HouseRect(
+                        patio.X - PatioWidth / 2f, patio.X + PatioWidth / 2f,
+                        patio.Y, patio.Y + PatioDepth);
+                    break;
+                }
+            }
+
+            return new HousePiece(baseId, type, mirrored ? r.MirroredX() : r);
+        }
+
+        /// <summary>The pieces a house of this level has: the first level-1 of the path.</summary>
+        public static IReadOnlyList<HousePiece> InstalledAt(int baseId, int level, bool mirrored = false)
+        {
+            var pieces = new List<HousePiece>();
+            for (var l = FirstPieceLevel; l <= level && l <= LastPieceLevel; l++)
+            {
+                pieces.Add(Get(baseId, PieceAddedAtLevel(l), mirrored));
+            }
+
+            return pieces;
+        }
+
+        /// <summary>The base plus every piece on the path: what placement uses.</summary>
+        public static HouseRect Level4Footprint(int baseId, bool mirrored = false)
+        {
+            var r = BaseFootprint(baseId, mirrored);
+            foreach (var piece in InstalledAt(baseId, LastPieceLevel, mirrored))
+            {
+                r = r.Union(piece.Footprint);
+            }
+
+            return r;
+        }
+    }
+}
