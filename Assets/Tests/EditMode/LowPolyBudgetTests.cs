@@ -29,15 +29,6 @@ namespace Doggiehood.Unity.EditModeTests
             "Assets/Art/Roads",
         };
 
-        private static readonly string[] AllowedShaderPrefixes =
-        {
-            "Standard",
-            "Unlit/",
-            "Mobile/",
-            "UI/",
-            "Sprites/",
-        };
-
         private static IEnumerable<string> AssetPathsUnderArtFolders(string filter)
         {
             return ArtFolders
@@ -134,7 +125,7 @@ namespace Doggiehood.Unity.EditModeTests
                     continue;
                 }
 
-                if (!AllowedShaderPrefixes.Any(prefix => material.shader.name.StartsWith(prefix)))
+                if (!ArtBudget.AllowedShaderPrefixes.Any(prefix => material.shader.name.StartsWith(prefix)))
                 {
                     offenders.Add($"{path}: shader '{material.shader.name}' is not in the low-poly allowlist");
                 }

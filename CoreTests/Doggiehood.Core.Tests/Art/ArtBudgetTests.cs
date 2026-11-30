@@ -31,5 +31,23 @@ namespace Doggiehood.Core.Tests.Art
         {
             Assert.That(ArtBudget.IsWithinBudget(triangles), Is.EqualTo(expected));
         }
+
+        [Test]
+        public void ShaderAllowlist_KeepsTheExistingShadersAndAddsGltfastsPbr()
+        {
+            // #776: glTFast's importer assigns glTF/PbrMetallicRoughness to
+            // every imported glb material; it must be allowlisted, and the
+            // shaders the project already allowed must stay.
+            Assert.That(ArtBudget.AllowedShaderPrefixes, Does.Contain("glTF/PbrMetallicRoughness"));
+            Assert.That(ArtBudget.AllowedShaderPrefixes,
+                Is.SupersetOf(new[] { "Standard", "Unlit/", "Mobile/", "UI/", "Sprites/" }));
+        }
+
+        [Test]
+        public void ShaderAllowlist_DoesNotAllowEveryGltfShader()
+        {
+            // Only what the import can actually produce, not a "glTF/" wildcard.
+            Assert.That(ArtBudget.AllowedShaderPrefixes, Does.Not.Contain("glTF/"));
+        }
     }
 }

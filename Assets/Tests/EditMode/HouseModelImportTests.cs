@@ -103,8 +103,12 @@ namespace Doggiehood.Unity.EditModeTests
                 problems.Add(name + ": front (+Z) overshoots the catalog front line " + frontZ);
             if (b.min.z < -halfD - OverhangAllowanceMetres)
                 problems.Add(name + ": back (-Z) extends beyond the declared depth " + part.FootprintDepth);
-            if (b.max.z < -b.min.z - FootprintToleranceMetres)
-                problems.Add(name + ": faces away from the street (+Z is the front)");
+            // The back attach point sits on the -Z side, so a model that does
+            // not reach it there is mirrored front-to-back (faces away from
+            // the street). Depth is not symmetric about the pivot for every
+            // base (base 6's tall wing runs deeper than its wall rectangle).
+            if (b.min.z > -part.Back.Y + FootprintToleranceMetres)
+                problems.Add(name + ": back (-Z) stops at " + b.min.z + ", short of the back attach point at " + (-part.Back.Y) + " (faces away from the street)");
         }
 
         [Test]
