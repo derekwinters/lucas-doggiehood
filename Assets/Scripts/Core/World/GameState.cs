@@ -313,7 +313,7 @@ namespace Doggiehood.Core.World
         /// <summary>#968: how many comfort items a house may hold, at any level.
         /// <b>Invariant — a house never holds more than one comfort item.</b>
         /// Housemates share one yard, so the limit is per house, not per dog.</summary>
-        public const int ComfortItemsPerHouse = 1;
+        public const int ComfortItemsPerHouse = Economy.ItemCategoryLimits.ComfortPerHouse;
 
         /// <summary>Appends a decoration with no limit check (#27, #46). This is
         /// the raw path used by save-load, which reconciles older saves through
@@ -337,6 +337,56 @@ namespace Doggiehood.Core.World
         {
             return decorations.Any(decoration => decoration.HouseId == houseId
                 && Doggiehood.Core.Decorations.ComfortDecorations.ItemNames.Contains(decoration.ItemName));
+        }
+
+        /// <summary>#949: how many items of <paramref name="category"/>
+        /// <paramref name="houseId"/> owns outright — delivered purchases
+        /// (<see cref="PlacedItems"/>) and decorations. Does not count requests
+        /// still on their way.</summary>
+        public int OwnedInCategory(int houseId, Economy.ItemCategory category)
+        {
+            var count = placedItems.Count(item => item.HouseId == houseId
+                && Economy.ItemCatalog.CategoryOf(item.ItemName) == category);
+            return count + decorations.Count(decoration => decoration.HouseId == houseId
+                && Economy.ItemCatalog.CategoryOf(decoration.ItemName) == category);
+        }
+
+        /// <summary>
+        /// #949: reconciles an older save with the per-category limits for
+        /// delivered purchases (pool, fence, toys). A house over a category's
+        /// limit keeps its earliest items up to the limit; each other is removed
+        /// and its catalog cost goes back to the wallet. Silent — no message is
+        /// raised. A no-op for a house within its limits, so running it again
+        /// refunds nothing. Comfort items are handled by
+        /// <see cref="TrimExtraComfortItems"/>.
+        /// <b>Invariant — removing an item over a category's limit always
+        /// refunds its cost.</b>
+        /// </summary>
+        public void TrimItemsOverCategoryLimits()
+        {
+            var kept = new Dictionary<(int HouseId, Economy.ItemCategory Category), int>();
+            var survivors = new List<PlacedItem>();
+            foreach (var item in placedItems)
+            {
+                var category = Economy.ItemCatalog.CategoryOf(item.ItemName);
+                var key = (item.HouseId, category);
+                kept.TryGetValue(key, out var held);
+                if (held < Economy.ItemCategoryLimits.PerHouse(category))
+                {
+                    kept[key] = held + 1;
+                    survivors.Add(item);
+                    continue;
+                }
+
+                var cost = Economy.ItemCatalog.Get(item.ItemName).Cost;
+                if (cost.HasValue)
+                {
+                    Wallet.Deposit(cost.Value);
+                }
+            }
+
+            placedItems.Clear();
+            placedItems.AddRange(survivors);
         }
 
         /// <summary>

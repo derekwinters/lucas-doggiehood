@@ -531,6 +531,9 @@ namespace Doggiehood.Core.World
             // the earliest and silently refunds the rest.
             state.TrimExtraComfortItems();
 
+            // #949: the same for pools, fences and toys.
+            state.TrimItemsOverCategoryLimits();
+
             // #779 legacy migration: a house with no saved design line comes from a
             // level-only save. Its Kenney ladder becomes its base, its scheme is
             // picked from its id, and a fenced level-1 house is raised to level 2

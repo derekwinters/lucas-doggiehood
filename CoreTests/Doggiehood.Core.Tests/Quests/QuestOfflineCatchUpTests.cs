@@ -41,7 +41,7 @@ namespace Doggiehood.Core.Tests.Quests
             var state = GameState.CreateNew();
             for (var i = state.Dogs.Count; i < dogCount; i++)
             {
-                state.AddDog(new Dog($"extra-{i}", Breed.GermanShepherd, Personality.Brave, 1, false));
+                state.AddDog(new Dog($"extra-{i}", Breed.GermanShepherd, Personality.Brave, state.Houses[i % state.Houses.Count].Id, false));
             }
 
             return state;
@@ -306,7 +306,7 @@ namespace Doggiehood.Core.Tests.Quests
             // forced refresh left behind.
             for (var i = state.Dogs.Count; i < 18; i++)
             {
-                state.AddDog(new Dog($"later-{i}", Breed.GermanShepherd, Personality.Brave, 1, false));
+                state.AddDog(new Dog($"later-{i}", Breed.GermanShepherd, Personality.Brave, state.Houses[i % state.Houses.Count].Id, false));
             }
 
             var slotOpenedAt = forcedAt + TimeSpan.FromDays(3);

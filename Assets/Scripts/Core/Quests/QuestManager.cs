@@ -415,21 +415,13 @@ namespace Doggiehood.Core.Quests
 
             foreach (var assignment in assignments)
             {
-                // #742: a dog whose house can take no more gifts is handed a free
-                // type instead of a BuyGift it could only be offered by repeating
-                // something that house already has. Resolved here, at the moment
-                // the quest is created, so a housemate assigned earlier in this
-                // same batch is already accounted for. The board still fills to
-                // its target (#579), and substituting only ever ADDS a free type,
-                // so the always-one-free-quest invariant (#310) still holds.
-                var type = assignment.Type;
-                if (type == QuestType.BuyGift
-                    && OfferableGiftSubjectsFor(assignment.Dog).Count == 0)
-                {
-                    type = FreeQuestTypes[rng.Next(FreeQuestTypes.Length)];
-                }
-
-                GiveQuestTo(assignment.Dog, type, rng);
+                // #742/#949: a dog whose house can take no more gifts is given no
+                // gift, and nothing takes its place: GiveQuestTo declines it, the
+                // dog stays free, and no other type is boosted, so a full house is
+                // not pushed toward bug removal. Resolved at the moment the quest
+                // is created, so a housemate assigned earlier in this same batch is
+                // already accounted for.
+                GiveQuestTo(assignment.Dog, assignment.Type, rng);
             }
         }
 
@@ -928,7 +920,35 @@ namespace Doggiehood.Core.Quests
                 }
             }
 
-            return false;
+            return HouseAtCategoryLimit(houseId, ItemCatalog.CategoryOf(itemName));
+        }
+
+        /// <summary>#949: whether <paramref name="houseId"/> already holds its
+        /// limit for <paramref name="category"/> — what it owns
+        /// (<see cref="GameState.OwnedInCategory"/>) plus every gift request on
+        /// its way (offered or accepted, not yet delivered) on any of its dogs.
+        /// <b>Invariant — a house never holds more than a category's
+        /// limit.</b></summary>
+        private bool HouseAtCategoryLimit(int houseId, ItemCategory category)
+        {
+            if (category == ItemCategory.None)
+            {
+                return false;
+            }
+
+            var held = state.OwnedInCategory(houseId, category);
+            foreach (var quest in ActiveQuests)
+            {
+                if (quest.Type == QuestType.BuyGift
+                    && quest.ItemName != null
+                    && ItemCatalog.CategoryOf(quest.ItemName) == category
+                    && HouseOf(quest) == houseId)
+                {
+                    held++;
+                }
+            }
+
+            return held >= ItemCategoryLimits.PerHouse(category);
         }
 
         /// <summary>#742: the house a quest's dog lives in, or null when no dog
