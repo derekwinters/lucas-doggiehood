@@ -80,6 +80,7 @@ nav:
           - Welcome pop-up: specs/ui/welcome-popup.md
           - Toast notification: specs/ui/toast.md
           - Debug tuning menu: specs/ui/debug-tuning-menu.md
+          - Debug performance readout: specs/ui/debug-performance-readout.md
           - Mockups: specs/ui/mockups/index.md
       - Decorations: specs/decorations.md
       - Neighborhood Expansion (Post-MVP): specs/expansion.md
