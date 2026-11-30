@@ -284,9 +284,29 @@ namespace Doggiehood.Core.World
         public static IReadOnlyList<YardTreeCandidate> GenerateOpenSpaceCandidates(
             LotRect region, IReadOnlyList<LotRect> pavement, int seed)
         {
+            return GenerateOpenSpaceCandidates(
+                region, pavement, Array.Empty<PavementSector>(), seed);
+        }
+
+        /// <summary>
+        /// <see cref="GenerateOpenSpaceCandidates(LotRect, IReadOnlyList{LotRect}, int)"/>
+        /// plus curved paved regions (#838): every candidate also keeps
+        /// <see cref="TreeFootprintRadius"/> clear of each
+        /// <see cref="PavementSector"/> — a bend's curved road and sidewalk,
+        /// which no rect corridor describes.
+        /// </summary>
+        public static IReadOnlyList<YardTreeCandidate> GenerateOpenSpaceCandidates(
+            LotRect region, IReadOnlyList<LotRect> pavement,
+            IReadOnlyList<PavementSector> curvedPavement, int seed)
+        {
             if (pavement == null)
             {
                 throw new ArgumentNullException(nameof(pavement));
+            }
+
+            if (curvedPavement == null)
+            {
+                throw new ArgumentNullException(nameof(curvedPavement));
             }
 
             bool IsBlocked(GridPoint point)
@@ -294,6 +314,14 @@ namespace Doggiehood.Core.World
                 foreach (var paved in pavement)
                 {
                     if (DistanceToRect(point, paved) < TreeFootprintRadius)
+                    {
+                        return true;
+                    }
+                }
+
+                foreach (var curve in curvedPavement)
+                {
+                    if (curve.DistanceTo(point) < TreeFootprintRadius)
                     {
                         return true;
                     }

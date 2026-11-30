@@ -116,7 +116,7 @@ namespace Doggiehood.Core.World
 
             var grass = OpenSpaceGrassFor(type, coordinate, quadrant);
             var candidates = YardLandscaping.GenerateOpenSpaceCandidates(
-                grass, PavementFor(type, coordinate),
+                grass, PavementFor(type, coordinate), CurvedPavementFor(type, coordinate),
                 SeedFor(coordinate, quadrant, OpenSpaceCandidateSeedSalt));
             return YardLandscaping.SelectOpenSpace(
                 candidates, SeedFor(coordinate, quadrant, OpenSpaceSelectionSeedSalt));
@@ -167,6 +167,36 @@ namespace Doggiehood.Core.World
             }
 
             return pavement;
+        }
+
+        /// <summary>
+        /// The curved pavement of a bend (<c>Turn*</c>) tile (#838), or none for
+        /// any other type: the quarter-disc about the corner-arc centre —
+        /// <see cref="WorldDimensions.RoadBendCornerRadius"/> from the tile
+        /// centre, into the cupped quadrant — reaching
+        /// <see cref="WorldDimensions.RoadBendCornerRadius"/> +
+        /// <see cref="LotBounds.StreetCorridorInset"/> out (arc, road, verge and
+        /// sidewalk), on the side facing the tile centre. The straight arm
+        /// corridors stop at the tile centre, so without this the outer
+        /// sidewalk's bulge across the diagonal-opposite quadrant is bare grass
+        /// to the tree sampler.
+        /// </summary>
+        private static IReadOnlyList<PavementSector> CurvedPavementFor(
+            TileType type, TileCoordinate coordinate)
+        {
+            var curved = new List<PavementSector>();
+            if (TileLotCatalog.TryGetCuppedCorner(type, out var cupped))
+            {
+                var (signX, signZ) = SignsFor(cupped);
+                var center = CenterOf(coordinate);
+                var corner = WorldDimensions.RoadBendCornerRadius;
+                curved.Add(new PavementSector(
+                    new GridPoint(center.X + signX * corner, center.Z + signZ * corner),
+                    corner + LotBounds.StreetCorridorInset,
+                    signX, signZ));
+            }
+
+            return curved;
         }
 
         /// <summary>The paved corridor of one <paramref name="road"/> as a rect:
