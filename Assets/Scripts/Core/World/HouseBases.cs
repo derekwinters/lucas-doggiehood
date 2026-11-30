@@ -15,6 +15,9 @@ namespace Doggiehood.Core.World
         /// #789 decides which scheme each house gets.</summary>
         public const int FirstSchemeId = 1;
 
+        /// <summary>The 12 colour schemes (docs/specs/world/house-design.md, #814).</summary>
+        public const int SchemeCount = 12;
+
         private const string FramingNameFormat = "base-{0:00}-framing";
         private const string FinishedNameFormat = "base-{0:00}-level1";
 

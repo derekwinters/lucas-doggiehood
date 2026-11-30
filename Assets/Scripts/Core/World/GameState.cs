@@ -858,6 +858,46 @@ namespace Doggiehood.Core.World
             InvalidateWalkNetwork();
         }
 
+        /// <summary>#779: sets a house's base and colour scheme on load, keeping
+        /// everything else about it. An unknown id of either kind falls back to the
+        /// level-only migration (<see cref="HouseDesignMigration"/>), so a bad save
+        /// line never throws. A no-op when no house has that id.</summary>
+        public void RestoreHouseDesign(int houseId, int baseId, int schemeId)
+        {
+            var index = houses.FindIndex(candidate => candidate.Id == houseId);
+            if (index < 0)
+            {
+                return;
+            }
+
+            var old = houses[index];
+            houses[index] = new House(old.Id, old.Quadrant, old.IsVacant, old.Level, old.Variant,
+                HouseDesignMigration.IsKnownBase(baseId) ? baseId : HouseDesignMigration.BaseForHouse(old),
+                HouseDesignMigration.IsKnownScheme(schemeId) ? schemeId : HouseDesignMigration.SchemeForHouse(old.Id));
+        }
+
+        /// <summary>#779: the level-only migration for a house whose save has no
+        /// design line: base = its Kenney ladder, scheme from its id, and a fenced
+        /// level-1 house raised to level 2 for free so it has the garage a fence now
+        /// needs (#907). Never charges the wallet.</summary>
+        public void MigrateLevelOnlyHouse(int houseId)
+        {
+            var house = houses.FirstOrDefault(candidate => candidate.Id == houseId);
+            if (house == null)
+            {
+                return;
+            }
+
+            RestoreHouseDesign(houseId, HouseDesignMigration.BaseForHouse(house), HouseDesignMigration.SchemeForHouse(houseId));
+            var migrated = houses.First(candidate => candidate.Id == houseId);
+            var fenced = placedItems.Any(item =>
+                item.HouseId == houseId && item.ItemName == HouseDesignMigration.FenceItemName);
+            while (fenced && migrated.Level < HouseDesignMigration.FencedHouseMinimumLevel)
+            {
+                migrated.RaiseLevel();
+            }
+        }
+
         /// <summary>
         /// Resolves the <see cref="HouseLot"/> for any known house id — the
         /// starting layout's lots (#38) or an unlocked frontier tile's lots
