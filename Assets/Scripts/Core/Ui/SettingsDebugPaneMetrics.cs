@@ -28,6 +28,11 @@ namespace Doggiehood.Core.Ui
         /// show a single row has no capacity at all.</summary>
         private const int NoRows = 0;
 
+        /// <summary>An upper-bound glyph advance, in ems, for the rounded-bold
+        /// sub-tab labels — wide on purpose so a label that passes the fit check
+        /// has room to spare on device (#910).</summary>
+        public const float SubTabLabelAdvanceEm = 0.6f;
+
         /// <param name="panelHeightPx">The Settings panel's own height
         /// (<c>SettingsPanelHeightPx</c>) — the outer bound the invariant is
         /// stated against.</param>
@@ -61,6 +66,27 @@ namespace Doggiehood.Core.Ui
             RowGapPx = rowGapPx;
             SubTabHeightPx = subTabHeightPx;
             SubTabBarGapPx = subTabBarGapPx;
+        }
+
+        /// <summary>#910: the width of one sub-tab pill when the bar splits
+        /// <paramref name="paneContentWidthPx"/> evenly between
+        /// <paramref name="subTabCount"/> pills separated by
+        /// <paramref name="gapPx"/>.</summary>
+        public static float SubTabPillWidthPx(float paneContentWidthPx, int subTabCount, float gapPx)
+        {
+            if (subTabCount <= NoRows)
+            {
+                throw new ArgumentOutOfRangeException(nameof(subTabCount));
+            }
+
+            return (paneContentWidthPx - (subTabCount - 1) * gapPx) / subTabCount;
+        }
+
+        /// <summary>#910: roughly how wide a sub-tab label is at
+        /// <paramref name="fontPx"/>, so a test can assert it fits its pill.</summary>
+        public static float EstimatedSubTabLabelWidthPx(string label, int fontPx)
+        {
+            return label.Length * fontPx * SubTabLabelAdvanceEm;
         }
 
         public float PanelHeightPx { get; }

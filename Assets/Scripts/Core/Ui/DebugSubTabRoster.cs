@@ -11,6 +11,10 @@ namespace Doggiehood.Core.Ui
         General = 0,
         VisualsAndTools = 1,
         Reports = 2,
+
+        /// <summary>#910: the fourth sub-tab — the performance readout switch and the
+        /// fill-lots action. Added because every other group is full or near it.</summary>
+        Perf = 3,
     }
 
     /// <summary>
@@ -38,8 +42,11 @@ namespace Doggiehood.Core.Ui
     {
         // --- sub-tab labels (the pill copy) ---
         public const string GeneralLabel = "General";
-        public const string VisualsAndToolsLabel = "Visuals & Tools";
+        // #910: shortened from "Visuals & Tools" — four pills leave ~190 px each at the
+        // 36 px sub-tab font, which clipped the long label (docs/specs/ui/settings.md).
+        public const string VisualsAndToolsLabel = "Visuals";
         public const string ReportsLabel = "Reports";
+        public const string PerfLabel = "Perf";
 
         // --- row keys: stable ids, independent of the on-screen row copy ---
         public const string ShowBackyardFencesRow = "show-backyard-fences";
@@ -50,12 +57,15 @@ namespace Doggiehood.Core.Ui
         public const string CopyBugReportRow = "copy-bug-report";
         public const string SaveBugReportRow = "save-bug-report";
         public const string ShareBugReportRow = "share-bug-report";
+        public const string ShowPerformanceReadoutRow = "show-performance-readout";
+        public const string FillLotsRow = "fill-lots-level-4";
 
         private static readonly DebugSubTab[] TabOrder =
         {
             DebugSubTab.General,
             DebugSubTab.VisualsAndTools,
             DebugSubTab.Reports,
+            DebugSubTab.Perf,
         };
 
         private static readonly string[] GeneralRows =
@@ -81,6 +91,14 @@ namespace Doggiehood.Core.Ui
             CopyBugReportRow,
             SaveBugReportRow,
             ShareBugReportRow,
+        };
+
+        /// <summary>#910: the performance readout switch and the fill-lots action,
+        /// together on their own sub-tab so two rows used together are not split.</summary>
+        private static readonly string[] PerfRows =
+        {
+            ShowPerformanceReadoutRow,
+            FillLotsRow,
         };
 
         /// <summary>Rows placed by the wireframe whose Unity half has not landed
@@ -113,6 +131,8 @@ namespace Doggiehood.Core.Ui
                     return VisualsAndToolsLabel;
                 case DebugSubTab.Reports:
                     return ReportsLabel;
+                case DebugSubTab.Perf:
+                    return PerfLabel;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(tab));
             }
@@ -129,6 +149,8 @@ namespace Doggiehood.Core.Ui
                     return VisualsAndToolsRows;
                 case DebugSubTab.Reports:
                     return ReportsRows;
+                case DebugSubTab.Perf:
+                    return PerfRows;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(tab));
             }
