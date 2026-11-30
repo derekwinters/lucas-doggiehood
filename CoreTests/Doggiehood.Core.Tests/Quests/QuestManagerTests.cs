@@ -145,8 +145,10 @@ namespace Doggiehood.Core.Tests.Quests
                         var state = NewState();
                         for (var i = state.Dogs.Count; i < dogCount; i++)
                         {
+                            // #949: spread over the houses, so one house is not asked
+                            // for more gifts than it can hold.
                             state.AddDog(new Dog($"extra-{i}", Breed.GermanShepherd,
-                                Personality.Brave, 1, false));
+                                Personality.Brave, state.Houses[i % state.Houses.Count].Id, false));
                         }
 
                         var manager = new QuestManager(state, new System.Random(seed));
@@ -1069,12 +1071,13 @@ namespace Doggiehood.Core.Tests.Quests
         }
 
         [Test]
-        public void Rotation_StillFillsToTarget_WhenEveryHouseOwnsEveryGift()
+        public void Rotation_GivesNoSubstituteQuest_WhenEveryHouseOwnsEveryGift()
         {
-            // #742: the rotation must not lose a quest slot to the per-house
-            // filter — a dog whose house can take no more gifts is handed a
-            // different kind of quest instead, so the board still fills to its
-            // population target (#579) and nobody is offered a duplicate.
+            // #949 (Derek, 2026-11-29): a dog whose house can take no more gifts
+            // is simply not given one. Nothing takes its place and no other type
+            // is boosted, so a full house is not pushed toward bug removal. (#742
+            // used to swap in a free type here; the board may now hold fewer
+            // quests than its target.)
             for (var seed = 0; seed < 20; seed++)
             {
                 var state = NewState();
@@ -1084,8 +1087,7 @@ namespace Doggiehood.Core.Tests.Quests
 
                 manager.ReleaseInitialRotation();
 
-                Assert.That(manager.ActiveQuests.Count(), Is.EqualTo(target),
-                    $"seed {seed}: the board still fills to its target");
+                Assert.That(manager.ActiveQuests.Count(), Is.LessThanOrEqualTo(target), $"seed {seed}");
                 Assert.That(manager.ActiveQuests.Any(q => q.Type == QuestType.BuyGift), Is.False,
                     $"seed {seed}: no house can take another gift, so none is offered");
             }

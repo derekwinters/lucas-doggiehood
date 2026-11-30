@@ -28,8 +28,14 @@ namespace Doggiehood.Core.Economy
 
         public ItemEligibility Eligibility { get; }
 
-        public CatalogItem(string name, ItemEligibility eligibility, int? cost = null)
+        /// <summary>#949: the kind of thing this is, deciding how many a house
+        /// may hold. None for find-only items.</summary>
+        public ItemCategory Category { get; }
+
+        public CatalogItem(string name, ItemEligibility eligibility, int? cost = null,
+            ItemCategory category = ItemCategory.None)
         {
+            Category = category;
             Name = name;
             Eligibility = eligibility;
             Cost = cost;
@@ -79,18 +85,18 @@ namespace Doggiehood.Core.Economy
 
         public static IReadOnlyList<CatalogItem> Items { get; } = new[]
         {
-            new CatalogItem("toy", ItemEligibility.Lost | ItemEligibility.Gift, 30),
-            new CatalogItem("ball", ItemEligibility.Lost | ItemEligibility.Gift, 30),
-            new CatalogItem("chew bone", ItemEligibility.Gift, 35),
-            new CatalogItem(PoolItemName, ItemEligibility.Gift, 50),
-            new CatalogItem("bed", ItemEligibility.Decoration, 40),
-            new CatalogItem("cushion", ItemEligibility.Decoration, 30),
-            new CatalogItem("blanket", ItemEligibility.Decoration, 30),
+            new CatalogItem("toy", ItemEligibility.Lost | ItemEligibility.Gift, 30, ItemCategory.Toy),
+            new CatalogItem("ball", ItemEligibility.Lost | ItemEligibility.Gift, 30, ItemCategory.Toy),
+            new CatalogItem("chew bone", ItemEligibility.Gift, 35, ItemCategory.Toy),
+            new CatalogItem(PoolItemName, ItemEligibility.Gift, 50, ItemCategory.Pool),
+            new CatalogItem("bed", ItemEligibility.Decoration, 40, ItemCategory.Comfort),
+            new CatalogItem("cushion", ItemEligibility.Decoration, 30, ItemCategory.Comfort),
+            new CatalogItem("blanket", ItemEligibility.Decoration, 30, ItemCategory.Comfort),
             new CatalogItem(PuppyItemName, ItemEligibility.Lost),
             // #318: the fence-purchase quest subject. Reuses the existing Gift
             // eligibility tag (no new 4th tag); its Premium price gates it into
             // the rotation only once the neighborhood reaches ~10 dogs.
-            new CatalogItem(FenceItemName, ItemEligibility.Gift, FenceCost),
+            new CatalogItem(FenceItemName, ItemEligibility.Gift, FenceCost, ItemCategory.Fence),
         };
 
         public static CatalogItem Get(string name)
@@ -104,6 +110,22 @@ namespace Doggiehood.Core.Economy
             }
 
             throw new ArgumentException($"No catalog item named '{name}'.", nameof(name));
+        }
+
+        /// <summary>#949: the category of the named item, or
+        /// <see cref="ItemCategory.None"/> for a name not in the catalog, so a
+        /// stale saved item can never break a limit check or a load.</summary>
+        public static ItemCategory CategoryOf(string name)
+        {
+            foreach (var item in Items)
+            {
+                if (item.Name == name)
+                {
+                    return item.Category;
+                }
+            }
+
+            return ItemCategory.None;
         }
 
         /// <summary>The subject pool for a quest type: every catalog item
