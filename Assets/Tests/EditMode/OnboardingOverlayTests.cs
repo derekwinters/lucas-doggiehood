@@ -271,23 +271,6 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void CoachBar_Colors_MatchTheFixedCandyCottagePalette()
-        {
-            // shared-components.md palette: Cream #FFF3D9, Ink #2E2A26, Leaf #58C06A.
-            AssertHex(OnboardingOverlay.CreamColor, 0xFF, 0xF3, 0xD9, "Cream fill");
-            AssertHex(OnboardingOverlay.InkColor, 0x2E, 0x2A, 0x26, "Ink outline/shadow/text");
-            AssertHex(OnboardingOverlay.LeafColor, 0x58, 0xC0, 0x6A, "Leaf paw badge");
-        }
-
-        [Test]
-        public void LabelFont_IsTheBundledDejaVuSans_NotAnEditorOnlyBuiltin()
-        {
-            // #291: the runtime-drawn message text must use the bundled font,
-            // never an editor-only built-in (which renders invisible on device).
-            Assert.That(OnboardingOverlay.LabelFontResource, Is.EqualTo("DejaVuSans"));
-        }
-
-        [Test]
         public void MessageText_ShowsCurrentOnboardingStepText_WithDogSubstitution()
         {
             // The coach message is the current OnboardingSequence step's text;

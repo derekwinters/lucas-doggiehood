@@ -1,6 +1,7 @@
 using System;
 using Doggiehood.Core.Economy;
 using Doggiehood.Core.Quests;
+using Doggiehood.Core.Ui;
 using Doggiehood.Core.World;
 using UnityEngine;
 
@@ -101,16 +102,6 @@ namespace Doggiehood.Unity
         public const float SpeechBubbleDotPitchDiameters = 2f;   // dot centre spacing, in dot diameters
         public const float NextQuestIconScale = NextQuestIconDiameterPx / SpeechBubbleDiameterPx;
 
-        // --- Fixed Candy Cottage palette (shared-components.md) ---
-        public static readonly Color InkColor = new Color32(0x2E, 0x2A, 0x26, 0xFF);
-        public static readonly Color CreamColor = new Color32(0xFF, 0xF3, 0xD9, 0xFF);
-        public static readonly Color GoldColor = new Color32(0xFF, 0xC2, 0x3C, 0xFF);
-        // #542: the floating coin-delta label reuses the shared palette's role
-        // colors — Leaf (positive/confirm) for a gain, Coral (primary/spend)
-        // for a spend — no new colors introduced.
-        public static readonly Color LeafColor = new Color32(0x58, 0xC0, 0x6A, 0xFF);
-        public static readonly Color CoralColor = new Color32(0xFF, 0x7A, 0x5C, 0xFF);
-
         // --- Floating coin-delta label (#542, shared-components.md CurrencyChip) ---
         // The rise distance / rise+fade duration / count-up duration are pure
         // animation math and live on the Core CoinChipAnimation type; these two
@@ -119,11 +110,6 @@ namespace Doggiehood.Unity
         // literals (#161).
         public const int DeltaFontSizePx = 32;
         public const float DeltaOffsetYPx = 12f;
-
-        /// <summary>#291: the bundled UI font, loaded from Resources so it ships
-        /// in the Android build — never an editor-only built-in font, which
-        /// renders invisible in the player. Same asset the UGUI overlays use.</summary>
-        public const string LabelFontResource = "DejaVuSans";
 
         // Settings gear entry point, from the #218 wireframe constants
         // (settings.md: GearButtonSizePx 88, GearMarginPx 32).
@@ -247,11 +233,14 @@ namespace Doggiehood.Unity
                 : CurrencyChip.Label(animation.DisplayedBalance(elapsedSec));
         }
 
-        /// <summary>#542: the fixed palette color for a delta role — Leaf for a
-        /// gain, Coral for a spend (shared-components.md role-tint mapping).</summary>
+        /// <summary>#542/#966: the active theme's colour for a delta role — its
+        /// positive (leaf / lime) button colour for a gain, its primary
+        /// (collar red / orange) for a spend. The deeper end of each button's
+        /// gradient, so the number reads over the world.</summary>
         public static Color DeltaColor(CoinDeltaRole role)
         {
-            return role == CoinDeltaRole.Gain ? LeafColor : CoralColor;
+            var element = role == CoinDeltaRole.Gain ? UiElement.ButtonPositive : UiElement.ButtonPrimary;
+            return UiTheme.ToColor(UiTheme.Style(element).FillBottom);
         }
 
         /// <summary>#542: the floating delta label's rect for a given rise
@@ -396,30 +385,20 @@ namespace Doggiehood.Unity
             }
         }
 
-        /// <summary>Draws the Candy Cottage gear button, back to front: hard
-        /// straight-down shadow, Ink outline disc, cream fill disc, then the
-        /// procedural ink toothed-disc gear icon. All chrome is procedural
-        /// (CandyChrome) — no font glyph, no external raster art.</summary>
+        /// <summary>Draws the gear button in the active theme (#966): a tennis
+        /// ball in Collar &amp; Tag, a glossy blue disc in Jelly Toybox, then the
+        /// procedural toothed-disc gear icon in that element's text colour. All
+        /// procedural (CandyChrome) — no font glyph, no external raster art.</summary>
         private void DrawGear(Rect gear)
         {
-            var shadow = new Rect(gear.x, gear.y + ShadowOffsetPx, gear.width, gear.height);
-            CandyChrome.DrawCircle(shadow, InkColor);
-            CandyChrome.DrawCircle(gear, InkColor);
-
-            var fill = new Rect(
-                gear.x + OutlineThicknessPx,
-                gear.y + OutlineThicknessPx,
-                gear.width - 2f * OutlineThicknessPx,
-                gear.height - 2f * OutlineThicknessPx);
-            CandyChrome.DrawCircle(fill, CreamColor);
-
+            ThemedGui.Draw(gear, UiElement.GearButton);
             DrawGearIcon(gear.center);
         }
 
-        /// <summary>The procedural ink gear icon: <c>GearToothCount</c> ink
-        /// tooth-discs orbiting the hub (poking past the body), a solid ink body
-        /// disc fusing them into one cog, then a cream hub hole. No emoji glyph
-        /// or raster art, so it renders identically on device.</summary>
+        /// <summary>The procedural gear icon: <c>GearToothCount</c> tooth-discs
+        /// orbiting the hub (poking past the body), a solid body disc fusing them
+        /// into one cog, then a hub hole in the button's fill. No emoji glyph or
+        /// raster art, so it renders identically on device.</summary>
         private static void DrawGearIcon(Vector2 center)
         {
             for (var i = 0; i < GearToothCount; i++)
@@ -432,42 +411,33 @@ namespace Doggiehood.Unity
 
             DrawInkDisc(center.x, center.y, GearBodyDiameterPx);
 
+            var gearStyle = UiTheme.Style(UiElement.GearButton);
             var hub = new Rect(
                 center.x - GearHubDiameterPx / 2f,
                 center.y - GearHubDiameterPx / 2f,
                 GearHubDiameterPx,
                 GearHubDiameterPx);
-            CandyChrome.DrawCircle(hub, CreamColor);
+            CandyChrome.DrawCircle(hub, UiTheme.ToColor(gearStyle.FillTop));
         }
 
         private static void DrawInkDisc(float centerX, float centerY, float diameter)
         {
             CandyChrome.DrawCircle(
                 new Rect(centerX - diameter / 2f, centerY - diameter / 2f, diameter, diameter),
-                InkColor);
+                UiTheme.ToColor(UiTheme.Style(UiElement.GearButton).TextColor));
         }
 
-        /// <summary>Draws the Candy Cottage chip chrome, back to front: hard
-        /// straight-down shadow, Ink outline, cream fill inset by the outline,
-        /// the gold coin token (with its ink ring), then the tabular balance.</summary>
+        /// <summary>Draws the currency chip in the active theme (#966): a brushed
+        /// steel pill (Collar &amp; Tag) or a jelly pill, the brass / glossy gold
+        /// coin token at its fixed spot, then the tabular balance. Positions are
+        /// layout constants, identical under every theme.</summary>
         private void DrawChip(Rect chip, string label)
         {
-            var shadow = new Rect(chip.x, chip.y + ShadowOffsetPx, chip.width, chip.height);
-            CandyChrome.DrawStadium(shadow, InkColor);
-            CandyChrome.DrawStadium(chip, InkColor);
-
-            var fill = new Rect(
-                chip.x + OutlineThicknessPx,
-                chip.y + OutlineThicknessPx,
-                chip.width - 2f * OutlineThicknessPx,
-                chip.height - 2f * OutlineThicknessPx);
-            CandyChrome.DrawStadium(fill, CreamColor);
+            ThemedGui.Draw(chip, UiElement.HudChip);
 
             var coinX = chip.x + OutlineThicknessPx + PaddingLeftPx;
             var coinY = chip.center.y - CoinDiameterPx / 2f;
-            CandyChrome.DrawCircle(new Rect(coinX, coinY, CoinDiameterPx, CoinDiameterPx), InkColor);
-            var inner = CoinDiameterPx - 2f * CoinOutlineThicknessPx;
-            CandyChrome.DrawCircle(new Rect(coinX + CoinOutlineThicknessPx, coinY + CoinOutlineThicknessPx, inner, inner), GoldColor);
+            ThemedGui.Draw(new Rect(coinX, coinY, CoinDiameterPx, CoinDiameterPx), UiElement.Coin);
 
             var numX = coinX + CoinDiameterPx + IconGapPx;
             var numRight = chip.xMax - OutlineThicknessPx - PaddingRightPx;
@@ -496,22 +466,13 @@ namespace Doggiehood.Unity
             GUI.color = previous;
         }
 
-        /// <summary>#683: draws the next-quest countdown pill, back to front:
-        /// hard straight-down shadow, Ink outline, cream fill, the speech-bubble
-        /// icon, then the tabular <c>HH:MM</c>. The same chrome as the currency
-        /// chip, one size down. Decorative only — no hit target.</summary>
+        /// <summary>#683/#966: draws the next-quest countdown pill — the same chip
+        /// chrome as the currency chip, one size down, in the active theme — the
+        /// speech-bubble icon, then the tabular <c>HH:MM</c>. Decorative only —
+        /// no hit target.</summary>
         private void DrawNextQuest(Rect pill, string label)
         {
-            var shadow = new Rect(pill.x, pill.y + ShadowOffsetPx, pill.width, pill.height);
-            CandyChrome.DrawStadium(shadow, InkColor);
-            CandyChrome.DrawStadium(pill, InkColor);
-
-            var fill = new Rect(
-                pill.x + OutlineThicknessPx,
-                pill.y + OutlineThicknessPx,
-                pill.width - 2f * OutlineThicknessPx,
-                pill.height - 2f * OutlineThicknessPx);
-            CandyChrome.DrawStadium(fill, CreamColor);
+            ThemedGui.Draw(pill, UiElement.HudChip);
 
             var iconX = pill.x + OutlineThicknessPx + NextQuestPaddingLeftPx;
             var iconY = pill.center.y - NextQuestIconDiameterPx / 2f;
@@ -523,28 +484,31 @@ namespace Doggiehood.Unity
             GUI.Label(textRect, label, NextQuestLabelStyle());
         }
 
-        /// <summary>#683: the SpeechBubbleIndicator mark at icon size — an
-        /// Ink-ringed cream bubble with an Ink tail at its lower left and three
-        /// Ink "…" dots, every size scaled from the shared component's
-        /// constants by <see cref="NextQuestIconScale"/>.</summary>
+        /// <summary>#683/#966: the SpeechBubbleIndicator mark at icon size — a
+        /// themed bubble with a tail at its lower left and three "…" dots, every
+        /// size scaled from the shared component's constants by
+        /// <see cref="NextQuestIconScale"/>.</summary>
         private static void DrawSpeechBubbleIcon(Rect icon)
         {
+            var bubble = UiTheme.Style(UiElement.SpeechBubble);
             var tail = SpeechBubbleTailSizePx * NextQuestIconScale;
-            CandyChrome.DrawCircle(new Rect(icon.x, icon.yMax - tail, tail, tail), InkColor);
-            CandyChrome.DrawCircle(icon, InkColor);
-
-            var inner = icon.width - 2f * CoinOutlineThicknessPx;
-            CandyChrome.DrawCircle(
-                new Rect(icon.x + CoinOutlineThicknessPx, icon.y + CoinOutlineThicknessPx, inner, inner),
-                CreamColor);
+            var tailColor = UiTheme.ToColor(bubble.RimWidthPx > 0f ? bubble.RimColor : bubble.TextColor);
+            CandyChrome.DrawCircle(new Rect(icon.x, icon.yMax - tail, tail, tail), tailColor);
+            ThemedGui.Draw(icon, UiElement.SpeechBubble);
 
             var dot = SpeechBubbleDotDiameterPx * NextQuestIconScale;
             var pitch = dot * SpeechBubbleDotPitchDiameters;
             var firstX = icon.center.x - pitch * (SpeechBubbleDotCount - 1) / 2f;
             for (var i = 0; i < SpeechBubbleDotCount; i++)
             {
-                DrawInkDisc(firstX + i * pitch, icon.center.y, dot);
+                DrawDot(firstX + i * pitch, icon.center.y, dot, UiTheme.ToColor(bubble.TextColor));
             }
+        }
+
+        private static void DrawDot(float centerX, float centerY, float diameter, Color color)
+        {
+            CandyChrome.DrawCircle(
+                new Rect(centerX - diameter / 2f, centerY - diameter / 2f, diameter, diameter), color);
         }
 
         private static GUIStyle NextQuestLabelStyle()
@@ -553,15 +517,13 @@ namespace Doggiehood.Unity
             {
                 nextQuestLabelStyle = new GUIStyle
                 {
-                    font = Resources.Load<Font>(LabelFontResource),
                     fontSize = NextQuestFontPx,
                     fontStyle = FontStyle.Bold,
                     alignment = TextAnchor.MiddleLeft,
                 };
-                nextQuestLabelStyle.normal.textColor = InkColor;
             }
 
-            return nextQuestLabelStyle;
+            return ThemedGui.ApplyText(nextQuestLabelStyle, UiTextRole.Button, UiElement.HudChip);
         }
 
         private static GUIStyle DeltaLabelStyle()
@@ -570,14 +532,13 @@ namespace Doggiehood.Unity
             {
                 deltaLabelStyle = new GUIStyle
                 {
-                    font = Resources.Load<Font>(LabelFontResource),
                     fontSize = DeltaFontSizePx,
                     fontStyle = FontStyle.Bold,
                     alignment = TextAnchor.MiddleCenter,
                 };
             }
 
-            return deltaLabelStyle;
+            return ThemedGui.ApplyText(deltaLabelStyle, UiTextRole.Button);
         }
 
         private static GUIStyle LabelStyle()
@@ -586,15 +547,13 @@ namespace Doggiehood.Unity
             {
                 labelStyle = new GUIStyle
                 {
-                    font = Resources.Load<Font>(LabelFontResource),
                     fontSize = FontSizePx,
                     fontStyle = FontStyle.Bold,
                     alignment = TextAnchor.MiddleLeft,
                 };
-                labelStyle.normal.textColor = InkColor;
             }
 
-            return labelStyle;
+            return ThemedGui.ApplyText(labelStyle, UiTextRole.Button, UiElement.HudChip);
         }
     }
 }

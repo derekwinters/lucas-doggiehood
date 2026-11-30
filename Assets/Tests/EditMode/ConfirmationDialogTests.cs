@@ -1,3 +1,4 @@
+using Doggiehood.Core.Ui;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -49,6 +50,7 @@ namespace Doggiehood.Unity.EditModeTests
         [TearDown]
         public void Cleanup()
         {
+            UiTheme.ResetToDefault();
             Object.DestroyImmediate(canvasHost);
         }
 
@@ -131,14 +133,14 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void Buttons_DefaultToLiteralYesAndNo_WithYesTintedLeaf()
+        public void Buttons_DefaultToLiteralYesAndNo_WithYesPositive()
         {
             dialog.Open("Q?", "body", () => { });
 
             Assert.That(dialog.YesLabel.text, Is.EqualTo("Yes"));
             Assert.That(dialog.NoLabel.text, Is.EqualTo("No"));
-            AssertColor(dialog.YesButtonImage.color, CandyChromeUgui.Leaf, "Yes is the positive/leaf confirm");
-            AssertColor(dialog.NoButtonImage.color, CandyChromeUgui.Cream, "No is the neutral/cream decline");
+            ThemeAssert.Role(dialog.YesButtonImage, UiElement.ButtonPositive, "Yes is the positive confirm");
+            ThemeAssert.Role(dialog.NoButtonImage, UiElement.ButtonNeutral, "No is the neutral decline");
         }
 
         [Test]
@@ -208,14 +210,14 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void ConfirmTintAndLabels_AreOverridable_ForReuse()
+        public void ConfirmRoleAndLabels_AreOverridable_ForReuse()
         {
             dialog.Open("Q?", "body", () => { }, cost: null,
-                yesLabel: "Okay", noLabel: "Nope", confirmTint: CandyChromeUgui.Coral);
+                yesLabel: "Okay", noLabel: "Nope", confirmRole: UiElement.ButtonPrimary);
 
             Assert.That(dialog.YesLabel.text, Is.EqualTo("Okay"));
             Assert.That(dialog.NoLabel.text, Is.EqualTo("Nope"));
-            AssertColor(dialog.YesButtonImage.color, CandyChromeUgui.Coral, "an override tints the confirm");
+            ThemeAssert.Role(dialog.YesButtonImage, UiElement.ButtonPrimary, "an override re-roles the confirm");
         }
 
         [Test]
@@ -228,8 +230,8 @@ namespace Doggiehood.Unity.EditModeTests
 
             Assert.That(dialog.YesButton.interactable, Is.True,
                 "a confirmation with no explicit enabled state stays pressable");
-            AssertColor(dialog.YesButtonImage.color, CandyChromeUgui.Leaf,
-                "and keeps the leaf confirm tint");
+            ThemeAssert.Role(dialog.YesButtonImage, UiElement.ButtonPositive,
+                "and keeps the positive confirm role");
         }
 
         [Test]
@@ -242,8 +244,8 @@ namespace Doggiehood.Unity.EditModeTests
 
             Assert.That(dialog.IsOpen, Is.True, "the dialog still opens so the price is visible");
             Assert.That(dialog.YesButton.interactable, Is.False, "a disabled Yes is not pressable");
-            AssertColor(dialog.YesButtonImage.color, CandyChromeUgui.Disabled,
-                "a disabled Yes takes the shared Disabled role tint");
+            ThemeAssert.Role(dialog.YesButtonImage, UiElement.ButtonDisabled,
+                "a disabled Yes takes the theme's disabled role");
         }
 
         [Test]
@@ -281,19 +283,19 @@ namespace Doggiehood.Unity.EditModeTests
             dialog.Open("Q2?", "body2", () => { }, cost: 50);
 
             Assert.That(dialog.YesButton.interactable, Is.True);
-            AssertColor(dialog.YesButtonImage.color, CandyChromeUgui.Leaf,
-                "an affordable reopen is leaf-tinted again");
+            ThemeAssert.Role(dialog.YesButtonImage, UiElement.ButtonPositive,
+                "an affordable reopen is positive again");
         }
 
         [Test]
-        public void ADisabledConfirmTint_WinsOverACallerSuppliedConfirmTint()
+        public void ADisabledConfirm_WinsOverACallerSuppliedConfirmRole()
         {
             // Disabled is a state, not a role: it overrides the override.
             dialog.Open("Q?", "body", () => { }, cost: 50,
-                confirmTint: CandyChromeUgui.Coral, confirmEnabled: false);
+                confirmRole: UiElement.ButtonPrimary, confirmEnabled: false);
 
-            AssertColor(dialog.YesButtonImage.color, CandyChromeUgui.Disabled,
-                "a disabled Yes greys out even when the caller asked for another tint");
+            ThemeAssert.Role(dialog.YesButtonImage, UiElement.ButtonDisabled,
+                "a disabled Yes greys out even when the caller asked for another role");
         }
 
         [Test]
@@ -321,11 +323,11 @@ namespace Doggiehood.Unity.EditModeTests
                 Is.EqualTo(dialog.CardRect.GetComponent<Image>().defaultMaterial),
                 "the card assigns no custom material (#291)");
             Assert.That(CandyChromeUgui.OutlineInk(dialog.CardRect.gameObject), Is.Not.Null,
-                "the card carries the shared Candy Cottage chrome outline (#298, #616 contour band)");
+                "the card carries the themed rim band (#298, #616 contour band)");
 
             Assert.That(dialog.TitleLabel.font, Is.Not.Null);
-            Assert.That(dialog.TitleLabel.font.name, Does.Contain("DejaVu"));
-            Assert.That(dialog.TitleLabel.font.name, Does.Not.Contain("Arial"));
+            Assert.That(dialog.TitleLabel.font.name, Does.Not.Contain("Arial"),
+                "text uses a bundled themed font, never the editor-only builtin (#291)");
         }
 
         [Test]
@@ -336,6 +338,10 @@ namespace Doggiehood.Unity.EditModeTests
             // later still in LayoutCard — and the card's own height is set after
             // its chrome too. A band that snapshots its fill's rect at apply time
             // is stranded by all three.
+            // Jelly Toybox paints a rim on the card and both buttons, so the
+            // bands are real here (Collar & Tag draws no rim on these). Switching
+            // to it also exercises the live repaint (#966).
+            UiTheme.Set(UiThemeId.JellyToybox);
             dialog.Open("Sell the bone?", "A body long enough to wrap onto more than one line.", () => { });
 
             // EditMode runs no frame loop, so drive the bands' per-frame sync.
@@ -349,11 +355,12 @@ namespace Doggiehood.Unity.EditModeTests
         private static void AssertBandSurroundsFill(GameObject fill)
         {
             var ink = CandyChromeUgui.OutlineInk(fill);
-            Assert.That(ink, Is.Not.Null, fill.name + " has no Ink contour band");
+            Assert.That(ink, Is.Not.Null, fill.name + " has no rim contour band");
 
             var fillRect = (RectTransform)fill.transform;
             var bandRect = ink.rectTransform;
-            var w = CandyChromeUgui.OutlineThicknessPx;
+            var w = ThemeAssert.RimWidthOf(fill);
+            Assert.That(w, Is.GreaterThan(0f), fill.name + " must have a rim in this theme for the test to bite");
             Assert.That(bandRect.anchorMin, Is.EqualTo(fillRect.anchorMin), fill.name + " band anchorMin");
             Assert.That(bandRect.anchorMax, Is.EqualTo(fillRect.anchorMax), fill.name + " band anchorMax");
             Assert.That(bandRect.pivot, Is.EqualTo(fillRect.pivot), fill.name + " band pivot");
@@ -365,15 +372,6 @@ namespace Doggiehood.Unity.EditModeTests
                 fill.name + " band right edge");
             Assert.That(bandRect.offsetMax.y - fillRect.offsetMax.y, Is.EqualTo(w).Within(0.01f),
                 fill.name + " band top edge");
-        }
-
-        private static void AssertColor(Color actual, Color expected, string what)
-        {
-            var a = (Color32)actual;
-            var e = (Color32)expected;
-            Assert.That(a.r, Is.EqualTo(e.r), what + " red");
-            Assert.That(a.g, Is.EqualTo(e.g), what + " green");
-            Assert.That(a.b, Is.EqualTo(e.b), what + " blue");
         }
     }
 }

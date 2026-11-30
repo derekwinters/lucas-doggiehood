@@ -23,7 +23,6 @@ Assets/Scripts/Core/Art/ColorRgb.cs	6f	hue = 60f * (((G - B) / delta) % 6f);
 Assets/Scripts/Core/World/LotBounds.cs	4f	var half = WorldDimensions.TileSize / 4f;
 Assets/Scripts/Core/World/LotFence.cs	4f	var half = WorldDimensions.TileSize / 4f;
 Assets/Scripts/Unity/BugSwarmView.cs	360f	var angle = (360f / BugCount) * i * Mathf.Deg2Rad;
-Assets/Scripts/Unity/CameraRig.cs	50f	HandlePinch(scroll * 50f, Screen.height);
 Assets/Scripts/Unity/CandyChrome.cs	255f	var alpha = (byte)Mathf.RoundToInt(coverage * 255f);
 Assets/Scripts/Unity/CandyChromeUgui.cs	255f	var alpha = (byte)Mathf.RoundToInt(coverage * 255f);
 Assets/Scripts/Unity/DogView.cs	30f	? Quaternion.Euler(-30f, 0f, 0f)

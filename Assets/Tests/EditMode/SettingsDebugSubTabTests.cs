@@ -64,6 +64,7 @@ namespace Doggiehood.Unity.EditModeTests
         [TearDown]
         public void Cleanup()
         {
+            UiTheme.ResetToDefault();
             WorldBuilder.ForceFencesVisible = forceFencesAtStart;
             WorldBuilder.ShowDebugElementColors = showDebugColorsAtStart;
             Object.DestroyImmediate(canvasHost);
@@ -277,10 +278,10 @@ namespace Doggiehood.Unity.EditModeTests
             ShowDebugTab();
             panel.SelectDebugSubTab(DebugSubTab.VisualsAndTools);
 
-            AssertHex(panel.SubTabRect(DebugSubTab.VisualsAndTools).GetComponent<Image>().color,
-                0xFF, 0x7A, 0x5C, "the active sub-tab takes the Coral role tint");
-            AssertHex(panel.SubTabRect(DebugSubTab.General).GetComponent<Image>().color,
-                0xFF, 0xF3, 0xD9, "an inactive sub-tab takes the neutral Cream role tint");
+            ThemeAssert.Role(panel.SubTabRect(DebugSubTab.VisualsAndTools).GetComponent<Image>(),
+                UiElement.TabActive, "the active sub-tab takes the active tab role");
+            ThemeAssert.Role(panel.SubTabRect(DebugSubTab.General).GetComponent<Image>(),
+                UiElement.TabInactive, "an inactive sub-tab takes the inactive tab role");
         }
 
         [Test]

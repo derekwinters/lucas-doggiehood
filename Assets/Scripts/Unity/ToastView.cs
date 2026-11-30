@@ -40,17 +40,6 @@ namespace Doggiehood.Unity
         // --- Shared Candy Cottage baseline chrome (#173, shared-components.md) ---
         public const float OutlineThicknessPx = 6f;      // Ink outline on the pill
         public const float ShadowOffsetPx = 8f;          // hard drop-shadow, straight down
-        public const float CoinOutlineThicknessPx = 4f;  // coin token's ink ring
-
-        // The payout tail ("+N coins") uses the shared Leaf role tint (mockup
-        // .toast .amt); the rest of the line is Ink. Named, no inline literal.
-        public static readonly Color InkColor = HudOverlay.InkColor;
-        public static readonly Color CreamColor = HudOverlay.CreamColor;
-        public static readonly Color GoldColor = HudOverlay.GoldColor;
-
-        /// <summary>#291: the bundled UI font (never an editor-only builtin, which
-        /// renders invisible in the player). Same asset the HUD chip uses.</summary>
-        public const string LabelFontResource = "DejaVuSans";
 
         private const float MsPerSecond = 1000f;
 
@@ -299,29 +288,18 @@ namespace Doggiehood.Unity
             }
         }
 
-        /// <summary>Draws the Candy Cottage toast, back to front: hard straight-down
-        /// shadow, Ink outline stadium, cream fill inset by the outline, the gold
-        /// coin token (with its ink ring), then the message line.</summary>
+        /// <summary>Draws the toast in the active theme (#966): the pill (a steel
+        /// pill in Collar &amp; Tag, a jelly pill in Jelly Toybox), the coin token
+        /// at its fixed spot, then the message line. Every position is a layout
+        /// constant, so the toast sits in the same place whichever theme paints
+        /// it.</summary>
         private void DrawToast(Rect rect, string message, GUIStyle style)
         {
-            var shadow = new Rect(rect.x, rect.y + ShadowOffsetPx, rect.width, rect.height);
-            CandyChrome.DrawStadium(shadow, InkColor);
-            CandyChrome.DrawStadium(rect, InkColor);
-
-            var fill = new Rect(
-                rect.x + OutlineThicknessPx,
-                rect.y + OutlineThicknessPx,
-                rect.width - 2f * OutlineThicknessPx,
-                rect.height - 2f * OutlineThicknessPx);
-            CandyChrome.DrawStadium(fill, CreamColor);
+            ThemedGui.Draw(rect, UiElement.Toast);
 
             var coinX = rect.x + OutlineThicknessPx + ToastPaddingLeftPx;
             var coinY = rect.center.y - ToastCoinDiameterPx / 2f;
-            CandyChrome.DrawCircle(new Rect(coinX, coinY, ToastCoinDiameterPx, ToastCoinDiameterPx), InkColor);
-            var inner = ToastCoinDiameterPx - 2f * CoinOutlineThicknessPx;
-            CandyChrome.DrawCircle(
-                new Rect(coinX + CoinOutlineThicknessPx, coinY + CoinOutlineThicknessPx, inner, inner),
-                GoldColor);
+            ThemedGui.Draw(new Rect(coinX, coinY, ToastCoinDiameterPx, ToastCoinDiameterPx), UiElement.Coin);
 
             GUI.Label(ComputeTextRect(rect), message, style);
         }
@@ -338,17 +316,17 @@ namespace Doggiehood.Unity
             {
                 labelStyle = new GUIStyle
                 {
-                    font = Resources.Load<Font>(LabelFontResource),
                     fontSize = ToastFontSizePx,
                     fontStyle = FontStyle.Bold,
                     alignment = TextAnchor.MiddleLeft,
                     wordWrap = false,
                     clipping = TextClipping.Clip,
                 };
-                labelStyle.normal.textColor = InkColor;
             }
 
-            return labelStyle;
+            // The theme can change between frames, so font and colour are set on
+            // every use rather than once.
+            return ThemedGui.ApplyText(labelStyle, UiTextRole.Button, UiElement.Toast);
         }
     }
 }

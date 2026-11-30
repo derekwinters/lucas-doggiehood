@@ -8,6 +8,15 @@ namespace Doggiehood.Core.Ui
     /// under both themes.</summary>
     public static class UiThemes
     {
+        /// <summary>Colour of the collar band across a Collar &amp; Tag panel.</summary>
+        public const string CollarBandHex = "#D64545";
+
+        /// <summary>Colour of the steel studs on that band.</summary>
+        public const string CollarStudHex = "#F4F7F9";
+
+        /// <summary>Colour of the paw embossed on a brass tag.</summary>
+        public const string PawHex = "#8A6410";
+
         // --- Collar & Tag ---
         private const string Navy = "#22313F";
         private const string CollarRed = "#D64545";
@@ -27,6 +36,10 @@ namespace Doggiehood.Core.Ui
         private const string TennisBall = "#CFE23E";
         private const string TennisBallDark = "#A9BF22";
         private const string White = "#FFFFFF";
+
+        // The portrait's own fill is placeholder content (a graybox silhouette,
+        // not chrome), so it is the same in both themes; the ring is the paint.
+        private const string PortraitFill = "#C9C1B2";
         private const string ShadowNavy = "#22313F";
 
         private const float CollarShadowAlpha = 0.28f;
@@ -87,11 +100,11 @@ namespace Doggiehood.Core.Ui
                 decoration: decoration);
         }
 
-        private static UiElementStyle Brass(UiShape shape, float shadowOffset)
+        private static UiElementStyle Brass(UiShape shape, float shadowOffset, bool paw = true)
         {
             return new UiElementStyle(shape, BrassLight, BrassDark, BrassText,
                 shadowColor: ShadowNavy, shadowAlpha: CollarShadowAlpha, shadowOffsetPx: shadowOffset,
-                hasPaw: true);
+                hasPaw: paw);
         }
 
         private static UiElementStyle Steel(UiShape shape, float shadowOffset)
@@ -128,9 +141,9 @@ namespace Doggiehood.Core.Ui
                 [UiElement.ToggleTrackOn] = Flat(UiShape.Pill, LeafGreen, White, 0f),
                 [UiElement.ToggleTrackOff] = Flat(UiShape.Pill, DisabledGrey, Navy, 0f),
                 [UiElement.ToggleKnob] = new UiElementStyle(UiShape.Disc, TennisBall, TennisBallDark, Navy),
-                [UiElement.PortraitRing] = new UiElementStyle(UiShape.Disc, SteelLight, SteelDark, Navy,
+                [UiElement.PortraitRing] = new UiElementStyle(UiShape.Disc, PortraitFill, PortraitFill, Navy,
                     rimColor: SteelRim, rimWidthPx: CollarPortraitRimPx, decoration: UiDecoration.TwoStepRing),
-                [UiElement.PipFilled] = Brass(UiShape.Disc, 0f),
+                [UiElement.PipFilled] = Brass(UiShape.Disc, 0f, false),
                 [UiElement.PipEmpty] = new UiElementStyle(UiShape.Disc, DisabledGrey, DisabledGrey, Navy),
                 [UiElement.ThemeCard] = new UiElementStyle(UiShape.RoundedRect, RowCream, RowCream, Navy),
                 [UiElement.ThemeCardSelected] = new UiElementStyle(UiShape.RoundedRect, RowCream, RowCream, Navy,
@@ -141,9 +154,11 @@ namespace Doggiehood.Core.Ui
             {
                 [UiTextRole.Display] = new UiTextStyle(UiFontResources.LilitaOne, CollarRed),
                 [UiTextRole.Heading] = new UiTextStyle(UiFontResources.LilitaOne, CollarRed),
+                [UiTextRole.CardHeading] = new UiTextStyle(UiFontResources.LilitaOne, CollarRed),
                 [UiTextRole.Button] = new UiTextStyle(UiFontResources.LilitaOne, Navy),
                 [UiTextRole.NameTag] = new UiTextStyle(UiFontResources.LilitaOne, Navy),
                 [UiTextRole.Body] = new UiTextStyle(UiFontResources.NunitoRegular, Navy),
+                [UiTextRole.PanelBody] = new UiTextStyle(UiFontResources.NunitoRegular, Navy),
             };
             return new UiThemeDefinition(UiThemeId.CollarAndTag, e, t);
         }
@@ -185,7 +200,7 @@ namespace Doggiehood.Core.Ui
                 [UiElement.ToggleTrackOn] = Jelly(UiShape.Pill, LimeTop, LimeBottom, White, 0f, false),
                 [UiElement.ToggleTrackOff] = Jelly(UiShape.Pill, JellyDisabledTop, JellyDisabledBottom, JellyDisabledText, 0f, false),
                 [UiElement.ToggleKnob] = Jelly(UiShape.Disc, CandyNeutralTop, CandyNeutralBottom, JellyBlueDark, 0f, true, 0f),
-                [UiElement.PortraitRing] = new UiElementStyle(UiShape.Disc, CandyNeutralTop, CandyNeutralBottom, JellyBlueDark,
+                [UiElement.PortraitRing] = new UiElementStyle(UiShape.Disc, PortraitFill, PortraitFill, JellyBlueDark,
                     rimColor: JellyRim, rimWidthPx: JellyRimPx),
                 [UiElement.PipFilled] = Jelly(UiShape.Disc, GoldTop, GoldBottom, JellyBlueDark, 0f, true, 0f),
                 [UiElement.PipEmpty] = Jelly(UiShape.Disc, JellyDisabledTop, JellyDisabledBottom, JellyBlueDark, 0f, false, 0f),
@@ -198,9 +213,11 @@ namespace Doggiehood.Core.Ui
             {
                 [UiTextRole.Display] = new UiTextStyle(UiFontResources.Baloo2ExtraBold, White),
                 [UiTextRole.Heading] = new UiTextStyle(UiFontResources.Baloo2ExtraBold, White),
+                [UiTextRole.CardHeading] = new UiTextStyle(UiFontResources.Baloo2ExtraBold, JellyBlueDark),
                 [UiTextRole.Button] = new UiTextStyle(UiFontResources.Baloo2ExtraBold, White),
                 [UiTextRole.NameTag] = new UiTextStyle(UiFontResources.Baloo2ExtraBold, White),
                 [UiTextRole.Body] = new UiTextStyle(UiFontResources.Baloo2ExtraBold, JellyBlueDark),
+                [UiTextRole.PanelBody] = new UiTextStyle(UiFontResources.Baloo2ExtraBold, White),
             };
             return new UiThemeDefinition(UiThemeId.JellyToybox, e, t);
         }

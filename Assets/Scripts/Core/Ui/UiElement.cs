@@ -54,13 +54,19 @@ namespace Doggiehood.Core.Ui
     }
 
     /// <summary>#966: roles a piece of text can play; the theme picks the font
-    /// and colour for each.</summary>
+    /// and colour for each. <see cref="Heading"/> sits on a panel,
+    /// <see cref="CardHeading"/> on a content card inside one (a different
+    /// background, so a different colour); likewise <see cref="PanelBody"/>
+    /// is body text straight on a panel and <see cref="Body"/> is body text on
+    /// a card.</summary>
     public enum UiTextRole
     {
         Display,
         Heading,
+        CardHeading,
         Button,
         NameTag,
         Body,
+        PanelBody,
     }
 }

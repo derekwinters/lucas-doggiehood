@@ -1,5 +1,6 @@
 using Doggiehood.Core.Dogs;
 using Doggiehood.Core.Onboarding;
+using Doggiehood.Core.Ui;
 using Doggiehood.Core.World;
 using UnityEngine;
 
@@ -73,11 +74,6 @@ namespace Doggiehood.Unity
         public const float PhaseTitleContentTopPaddingPx = 48f;
         public const float PhaseTitleContentBottomPaddingPx = 16f;
 
-        // --- Fixed Candy Cottage palette (shared-components.md), via CandyChrome ---
-        public static readonly Color InkColor = CandyChrome.InkColor;
-        public static readonly Color CreamColor = CandyChrome.CreamColor;
-        public static readonly Color LeafColor = CandyChrome.LeafColor;
-
         // --- Gesture-arrow coach (#330, docs/specs/ui/onboarding-overlay.md) ---
         // A looping directional-arrow coach drawn over the Pan and Zoom steps
         // only, so the gesture is shown, not just told. Values are the approved
@@ -138,11 +134,6 @@ namespace Doggiehood.Unity
         /// <see cref="EnsureGestureArrowSprite"/> has run, so a failed load
         /// isn't retried every frame.</summary>
         private bool gestureArrowLoadAttempted;
-
-        /// <summary>#291: the bundled UI font, loaded from Resources so it ships
-        /// in the Android build — never an editor-only built-in font, which
-        /// renders invisible in the player. Same asset the HUD chip uses.</summary>
-        public const string LabelFontResource = "DejaVuSans";
 
         private static GUIStyle messageStyle;
         private static GUIStyle phaseTitleStyle;
@@ -710,25 +701,17 @@ namespace Doggiehood.Unity
             return true;
         }
 
-        /// <summary>Draws the Candy Cottage coach bar (#297/#451), back to front:
-        /// hard straight-down shadow, ink outline, cream pill fill, the leading
-        /// leaf paw badge and the message text in a content row inset below the
-        /// tab, then the overlapping top-left gold phase-title tab. All chrome is
-        /// procedural (CandyChrome) — no external raster art.</summary>
+        /// <summary>Draws the coach bar in the active theme (#297/#451/#966), back
+        /// to front: the themed card (cream pill in Collar &amp; Tag, sky pill in
+        /// Jelly Toybox), the leading emblem with its paw and the message text in
+        /// a content row inset below the tab, then the overlapping top-left
+        /// phase-title name tag. All chrome is procedural (CandyChrome) — no
+        /// external raster art.</summary>
         private void DrawCoachBar(Rect coach, float scale)
         {
             var outline = OutlineThicknessPx * scale;
 
-            var shadow = new Rect(coach.x, coach.y + ShadowOffsetPx * scale, coach.width, coach.height);
-            CandyChrome.DrawStadium(shadow, InkColor);
-            CandyChrome.DrawStadium(coach, InkColor);
-
-            var fill = new Rect(
-                coach.x + outline,
-                coach.y + outline,
-                coach.width - 2f * outline,
-                coach.height - 2f * outline);
-            CandyChrome.DrawStadium(fill, CreamColor);
+            ThemedGui.Draw(coach, UiElement.CoachCard);
 
             var padX = CoachPadXPx * scale;
             var contentLeft = coach.x + outline + padX;
@@ -754,9 +737,9 @@ namespace Doggiehood.Unity
             DrawPhaseTitleTab(coach, scale);
         }
 
-        /// <summary>#451: draws the overlapping top-left gold phase-title tab —
-        /// an ink outline + Gold fill stadium (styled like the DialogueBox name
-        /// tag, drawn procedurally on IMGUI), labeled from the Core
+        /// <summary>#451/#966: draws the overlapping top-left phase-title tab —
+        /// the theme's name tag (a steel bone in Collar &amp; Tag, a pink pill in
+        /// Jelly Toybox), labeled from the Core
         /// <see cref="OnboardingCoach.PhaseTitle"/> lookup. Placement is
         /// <see cref="ComputePhaseTitleRect"/> (EditMode-tested); this
         /// rendering is verified on-device.</summary>
@@ -772,46 +755,38 @@ namespace Doggiehood.Unity
             var labelWidth = style.CalcSize(new GUIContent(title)).x;
             var tab = ComputePhaseTitleRect(coach, labelWidth, scale);
 
-            var outline = OutlineThicknessPx * scale;
-            CandyChrome.DrawStadium(tab, InkColor);
-            var fill = new Rect(
-                tab.x + outline,
-                tab.y + outline,
-                tab.width - 2f * outline,
-                tab.height - 2f * outline);
-            CandyChrome.DrawStadium(fill, CandyChrome.GoldColor);
+            ThemedGui.Draw(tab, UiElement.NameTag);
 
             GUI.Label(tab, title, style);
         }
 
-        /// <summary>The leaf paw badge: an ink-ringed leaf disc with a
-        /// procedural ink paw-print (one pad + three toes) — no emoji glyph or
-        /// raster art, so it renders identically on device.</summary>
+        /// <summary>The coach emblem: a themed disc (brass tag / glossy gold) with
+        /// a procedural paw-print (one pad + three toes) in the emblem's text
+        /// colour — no emoji glyph or raster art, so it renders identically on
+        /// device.</summary>
         private static void DrawPawBadge(Rect badge, float scale)
         {
-            CandyChrome.DrawCircle(badge, InkColor);
-            var ring = PawOutlineThicknessPx * scale;
-            var leaf = new Rect(badge.x + ring, badge.y + ring, badge.width - 2f * ring, badge.height - 2f * ring);
-            CandyChrome.DrawCircle(leaf, LeafColor);
+            ThemedGui.Draw(badge, UiElement.Emblem);
+            var pawColor = UiTheme.ToColor(UiTheme.Style(UiElement.Emblem).TextColor);
 
             var cx = badge.center.x;
             var cy = badge.center.y;
 
             var padDiameter = PawPadDiameterPx * scale;
             var pad = new Rect(cx - padDiameter / 2f, cy - padDiameter / 2f + PawPadDropPx * scale, padDiameter, padDiameter);
-            CandyChrome.DrawCircle(pad, InkColor);
+            CandyChrome.DrawCircle(pad, pawColor);
 
             var toeDiameter = PawToeDiameterPx * scale;
             var spread = PawToeSpreadPx * scale;
             var rise = PawToeRisePx * scale;
-            DrawToe(cx - spread, cy - rise, toeDiameter);
-            DrawToe(cx, cy - rise - PawCenterToeExtraRisePx * scale, toeDiameter);
-            DrawToe(cx + spread, cy - rise, toeDiameter);
+            DrawToe(cx - spread, cy - rise, toeDiameter, pawColor);
+            DrawToe(cx, cy - rise - PawCenterToeExtraRisePx * scale, toeDiameter, pawColor);
+            DrawToe(cx + spread, cy - rise, toeDiameter, pawColor);
         }
 
-        private static void DrawToe(float centerX, float centerY, float diameter)
+        private static void DrawToe(float centerX, float centerY, float diameter, Color color)
         {
-            CandyChrome.DrawCircle(new Rect(centerX - diameter / 2f, centerY - diameter / 2f, diameter, diameter), InkColor);
+            CandyChrome.DrawCircle(new Rect(centerX - diameter / 2f, centerY - diameter / 2f, diameter, diameter), color);
         }
 
         private static GUIStyle MessageStyle(float scale)
@@ -820,20 +795,18 @@ namespace Doggiehood.Unity
             {
                 messageStyle = new GUIStyle
                 {
-                    font = Resources.Load<Font>(LabelFontResource),
                     fontStyle = FontStyle.Bold,
                     alignment = TextAnchor.MiddleLeft,
                     wordWrap = false,
                 };
-                messageStyle.normal.textColor = InkColor;
             }
 
             messageStyle.fontSize = Mathf.RoundToInt(MsgFontPx * scale);
-            return messageStyle;
+            return ThemedGui.ApplyText(messageStyle, UiTextRole.Body, UiElement.CoachCard);
         }
 
-        /// <summary>#451: the phase-title tab label style — bundled DejaVuSans,
-        /// bold, ink text centered in the gold tab, sized at
+        /// <summary>#451/#966: the phase-title tab label style — the theme's
+        /// name-tag font and colour, centered in the tab, sized at
         /// <see cref="PhaseTitleFontPx"/> (matching the name tag).</summary>
         private static GUIStyle PhaseTitleStyle(float scale)
         {
@@ -841,16 +814,14 @@ namespace Doggiehood.Unity
             {
                 phaseTitleStyle = new GUIStyle
                 {
-                    font = Resources.Load<Font>(LabelFontResource),
                     fontStyle = FontStyle.Bold,
                     alignment = TextAnchor.MiddleCenter,
                     wordWrap = false,
                 };
-                phaseTitleStyle.normal.textColor = InkColor;
             }
 
             phaseTitleStyle.fontSize = Mathf.RoundToInt(PhaseTitleFontPx * scale);
-            return phaseTitleStyle;
+            return ThemedGui.ApplyText(phaseTitleStyle, UiTextRole.NameTag, UiElement.NameTag);
         }
 
         private string PromptFor(OnboardingStep step)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Doggiehood.Core.Expansion;
+using Doggiehood.Core.Ui;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -86,17 +87,10 @@ namespace Doggiehood.Unity
         // a Cream pill with the shared Ink outline + hard shadow.
         private const int CloseGlyphFontPx = 38;
         private const string CloseGlyphText = "✕";
-        private static readonly Color CloseColor = CandyChromeUgui.Cream;
 
         // Portrait/chips are a graybox silhouette for now (welcome-popup.md
         // Notes) — the mockup's --graybox (#C9C1B2). A real tinted dog-model
         // portrait is a fast-follow, not part of this wireframe.
-        private static readonly Color GrayboxColor = new Color32(0xC9, 0xC1, 0xB2, 0xFF);
-
-        /// <summary>#291: the bundled UI font, loaded from Resources so it ships
-        /// in the Android build. Same asset the reward panel uses.</summary>
-        private const string LabelFontResource = "DejaVuSans";
-        private static Font labelFont;
 
         // Scrim tint from the mockup (rgba(46,42,38,.42)).
         private static readonly Color ScrimColor = new Color(46f / 255f, 42f / 255f, 38f / 255f, 0.42f);
@@ -242,18 +236,18 @@ namespace Doggiehood.Unity
 
         private void BuildCard(RectTransform parent)
         {
-            var cardImage = CreateImage("Card", parent, CandyChromeUgui.Panel);
+            var cardImage = CreateImage("Card", parent, Color.white);
             cardRect = cardImage.rectTransform;
             Center(cardRect, WelcomeWidthPx, WelcomePaddingPx * 2f);
-            CandyChromeUgui.ApplyRounded(cardImage, CandyChromeUgui.Panel, CandyChromeUgui.PanelRadiusPx, withShadow: true);
+            ThemedElement.ApplyRounded(cardImage, UiElement.Panel, CandyChromeUgui.PanelRadiusPx);
 
-            headingText = CreateLabel("Heading", cardRect, HeadingText, HeadingFontSizePx, TextAnchor.UpperCenter);
+            headingText = CreateLabel("Heading", cardRect, HeadingText, HeadingFontSizePx, TextAnchor.UpperCenter, UiTextRole.Heading);
             headingRect = headingText.rectTransform;
 
-            nameText = CreateLabel("Name", cardRect, string.Empty, NameFontSizePx, TextAnchor.UpperCenter);
+            nameText = CreateLabel("Name", cardRect, string.Empty, NameFontSizePx, TextAnchor.UpperCenter, UiTextRole.Display);
             nameRect = nameText.rectTransform;
 
-            metaText = CreateLabel("Meta", cardRect, string.Empty, MetaFontSizePx, TextAnchor.UpperCenter);
+            metaText = CreateLabel("Meta", cardRect, string.Empty, MetaFontSizePx, TextAnchor.UpperCenter, UiTextRole.PanelBody);
             metaRect = metaText.rectTransform;
 
             var memberRowImage = CreateRect("MemberRow", cardRect);
@@ -274,16 +268,16 @@ namespace Doggiehood.Unity
         /// <see cref="DogProfileOverlay"/>/<see cref="HouseProfileOverlay"/>.</summary>
         private void BuildCloseButton(RectTransform parent)
         {
-            var closeImage = CreateImage("Close", parent, CloseColor);
+            var closeImage = CreateImage("Close", parent, Color.white);
             closeButtonRect = closeImage.rectTransform;
             closeButtonRect.anchorMin = Vector2.one;
             closeButtonRect.anchorMax = Vector2.one;
             closeButtonRect.pivot = Vector2.one;
             closeButtonRect.sizeDelta = new Vector2(CloseButtonSizePx, CloseButtonSizePx);
             closeButtonRect.anchoredPosition = Vector2.zero;
-            CandyChromeUgui.ApplyPill(closeImage, CloseColor, CloseButtonSizePx, withShadow: true);
+            var closeThemed = ThemedElement.ApplyShaped(closeImage, UiElement.CloseButton, CloseButtonSizePx);
 
-            CreateLabel("Glyph", closeButtonRect, CloseGlyphText, CloseGlyphFontPx, TextAnchor.MiddleCenter);
+            CreateLabel("Glyph", closeButtonRect, CloseGlyphText, CloseGlyphFontPx, TextAnchor.MiddleCenter, UiTextRole.Button, closeThemed);
 
             closeButton = closeButtonRect.gameObject.AddComponent<Button>();
             closeButton.onClick.AddListener(Dismiss);
@@ -294,11 +288,11 @@ namespace Doggiehood.Unity
         /// choice.</summary>
         private void BuildActionButton(RectTransform parent)
         {
-            actionButtonImage = CreateImage("ActionButton", parent, CandyChromeUgui.Leaf);
+            actionButtonImage = CreateImage("ActionButton", parent, Color.white);
             actionButtonRect = actionButtonImage.rectTransform;
-            CandyChromeUgui.ApplyPill(actionButtonImage, CandyChromeUgui.Leaf, ButtonHeightPx, withShadow: true);
+            var actionThemed = ThemedElement.ApplyShaped(actionButtonImage, UiElement.ButtonPositive, ButtonHeightPx);
 
-            actionText = CreateLabel("ActionLabel", actionButtonRect, ActionText, ButtonFontSizePx, TextAnchor.MiddleCenter);
+            actionText = CreateLabel("ActionLabel", actionButtonRect, ActionText, ButtonFontSizePx, TextAnchor.MiddleCenter, UiTextRole.Button, actionThemed);
             actionLabelRect = actionText.rectTransform;
             Stretch(actionLabelRect);
 
@@ -311,7 +305,7 @@ namespace Doggiehood.Unity
         /// A graybox silhouette for now (welcome-popup.md Notes).</summary>
         private void BuildPortrait(RectTransform parent)
         {
-            portraitImage = CreateImage("Portrait", parent, GrayboxColor);
+            portraitImage = CreateImage("Portrait", parent, Color.white);
             portraitRect = portraitImage.rectTransform;
             portraitRect.anchorMin = new Vector2(0.5f, 1f);
             portraitRect.anchorMax = new Vector2(0.5f, 1f);
@@ -320,11 +314,10 @@ namespace Doggiehood.Unity
             // Center sits (overlap - radius) above the card's top edge, so
             // PortraitOverlapPx of the medal rises above it.
             portraitRect.anchoredPosition = new Vector2(0f, PortraitOverlapPx - PortraitDiameterPx / 2f);
-            CandyChromeUgui.ApplyPill(portraitImage, GrayboxColor, PortraitDiameterPx, withShadow: true);
-            // Its own thicker ink ring, distinct from the shared 6px panel outline —
-            // re-sizes the shared contour band to this element's own width (#616).
-            CandyChromeUgui.AddOutline(portraitImage.gameObject,
-                PortraitDiameterPx / 2f, PortraitOutlineThicknessPx);
+            // Its own thicker ring, distinct from the shared 6px panel outline —
+            // the theme paints it (steel / white), this placement sets its width (#616).
+            ThemedElement.ApplyShaped(portraitImage, UiElement.PortraitRing, PortraitDiameterPx)
+                .WithRimWidth(PortraitOutlineThicknessPx);
         }
 
         /// <summary>Rebuilds the member-chip row for the current household —
@@ -362,18 +355,17 @@ namespace Doggiehood.Unity
             chipRect.pivot = new Vector2(0f, 1f);
             chipRect.sizeDelta = new Vector2(MemberChipDiameterPx, MemberRowHeightPx);
 
-            var discImage = CreateImage("Disc", chipRect, GrayboxColor);
+            var discImage = CreateImage("Disc", chipRect, Color.white);
             var discRect = discImage.rectTransform;
             discRect.anchorMin = new Vector2(0.5f, 1f);
             discRect.anchorMax = new Vector2(0.5f, 1f);
             discRect.pivot = new Vector2(0.5f, 1f);
             discRect.sizeDelta = new Vector2(MemberChipDiameterPx, MemberChipDiameterPx);
             discRect.anchoredPosition = Vector2.zero;
-            CandyChromeUgui.ApplyPill(discImage, GrayboxColor, MemberChipDiameterPx, withShadow: true);
-            CandyChromeUgui.AddOutline(discImage.gameObject,
-                MemberChipDiameterPx / 2f, MemberChipOutlineThicknessPx);
+            ThemedElement.ApplyShaped(discImage, UiElement.PortraitRing, MemberChipDiameterPx)
+                .WithRimWidth(MemberChipOutlineThicknessPx);
 
-            var nameLabel = CreateLabel("Name", chipRect, memberName, MemberChipNameFontSizePx, TextAnchor.UpperCenter);
+            var nameLabel = CreateLabel("Name", chipRect, memberName, MemberChipNameFontSizePx, TextAnchor.UpperCenter, UiTextRole.PanelBody);
             var nameLabelRect = nameLabel.rectTransform;
             nameLabelRect.anchorMin = new Vector2(0.5f, 1f);
             nameLabelRect.anchorMax = new Vector2(0.5f, 1f);
@@ -494,27 +486,17 @@ namespace Doggiehood.Unity
             return image;
         }
 
-        private static Text CreateLabel(string name, RectTransform parent, string value, int fontSize, TextAnchor anchor)
+        private static Text CreateLabel(string name, RectTransform parent, string value, int fontSize, TextAnchor anchor,
+            UiTextRole role = UiTextRole.Body, ThemedElement colorSource = null)
         {
             var text = CreateRect(name, parent).gameObject.AddComponent<Text>();
             text.text = value;
             text.fontSize = fontSize;
             text.alignment = anchor;
-            text.color = CandyChromeUgui.Ink;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.font = LabelFont();
+            ThemedText.Apply(text, role, colorSource);
             return text;
-        }
-
-        private static Font LabelFont()
-        {
-            if (labelFont == null)
-            {
-                labelFont = Resources.Load<Font>(LabelFontResource);
-            }
-
-            return labelFont;
         }
 
         private static void Stretch(RectTransform rect)

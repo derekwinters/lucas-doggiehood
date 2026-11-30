@@ -1,5 +1,6 @@
 using System;
 using Doggiehood.Core.Dogs;
+using Doggiehood.Core.Ui;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -67,12 +68,6 @@ namespace Doggiehood.Unity
         private const string AgeKeyText = "Age";
         private const string PersonalityKeyText = "Personality";
 
-        /// <summary>#291: the bundled UI font, loaded from Resources so it ships
-        /// in the Android build (runtime UGUI cannot use the Editor-only
-        /// built-in font). Same asset SettingsPanel uses.</summary>
-        private const string LabelFontResource = "DejaVuSans";
-        private static Font labelFont;
-
         // --- Candy Cottage chrome corner radii (#465) ---
         // Panel/pill radii come from the shared baseline (CandyChromeUgui:
         // PanelRadiusPx / pills via ApplyPill). The stat tile is a rounded
@@ -80,19 +75,10 @@ namespace Doggiehood.Unity
         // (mockups/dog-profile.html #161 — no invented value).
         private const float StatTileRadiusPx = 24f;
 
-        // --- Palette (#465: the shared Candy Cottage palette, one source) ---
-        // Every fill that maps to a Candy Cottage role is the named
-        // CandyChromeUgui palette color (shared-components.md) — no hand-picked
-        // hex. The scrim (46% ink dim) and the breed-chip / stat-tile accents are
-        // not palette component fills, so they keep their own values (they still
-        // gain the outline chrome), matching the Settings stage-fill case.
+        // --- Palette (#966) ---
+        // Every chrome fill is the active theme's paint for a named element
+        // (UiElement); only the scrim (a 46% ink dim) is not themed.
         private static readonly Color ScrimColor = new Color(46f / 255f, 42f / 255f, 38f / 255f, 0.46f);
-        private static readonly Color PanelColor = CandyChromeUgui.Panel;
-        private static readonly Color CloseColor = CandyChromeUgui.Cream;
-        private static readonly Color BreedChipColor = new Color32(0x6E, 0xC6, 0xE0, 0xFF); // mockup --sky
-        private static readonly Color StatColor = new Color32(0xE7, 0xDF, 0xCE, 0xFF);       // mockup --stage
-        private static readonly Color HomeButtonColor = CandyChromeUgui.Leaf;
-        private static readonly Color InkColor = CandyChromeUgui.Ink;
 
         private GameObject content;
         private RectTransform cardRect;
@@ -242,12 +228,12 @@ namespace Doggiehood.Unity
 
         private void BuildCard(RectTransform parent)
         {
-            var cardImage = CreateImage("Card", parent, PanelColor);
+            var cardImage = CreateImage("Card", parent, Color.white);
             cardRect = cardImage.rectTransform;
             Center(cardRect, ProfileWidthPx, CardHeightPx);
-            // Panel chrome (#465): Panel fill + Ink outline + flat hard drop-shadow
-            // at the shared PanelRadiusPx, mirroring SettingsPanel.BuildPanel.
-            CandyChromeUgui.ApplyRounded(cardImage, PanelColor, CandyChromeUgui.PanelRadiusPx, withShadow: true);
+            // Panel chrome (#465/#966): painted by the active theme at the shared
+            // PanelRadiusPx, mirroring SettingsPanel.BuildPanel.
+            ThemedElement.ApplyRounded(cardImage, UiElement.Panel, CandyChromeUgui.PanelRadiusPx);
 
             BuildCloseButton(cardRect);
             BuildHeader(cardRect);
@@ -257,18 +243,18 @@ namespace Doggiehood.Unity
 
         private void BuildCloseButton(RectTransform parent)
         {
-            var closeImage = CreateImage("Close", parent, CloseColor);
+            var closeImage = CreateImage("Close", parent, Color.white);
             closeButtonRect = closeImage.rectTransform;
             closeButtonRect.anchorMin = Vector2.one;
             closeButtonRect.anchorMax = Vector2.one;
             closeButtonRect.pivot = Vector2.one;
             closeButtonRect.sizeDelta = new Vector2(CloseButtonSizePx, CloseButtonSizePx);
             closeButtonRect.anchoredPosition = Vector2.zero;
-            // Close chrome (#465): a Cream pill with Ink outline + hard shadow
-            // (Settings/confirmation-dialog close-button precedent).
-            CandyChromeUgui.ApplyPill(closeImage, CloseColor, CloseButtonSizePx, withShadow: true);
+            // Close chrome (#465/#966): the theme's close button (Settings /
+            // confirmation-dialog close-button precedent).
+            var closeThemed = ThemedElement.ApplyShaped(closeImage, UiElement.CloseButton, CloseButtonSizePx);
 
-            CreateLabel("Glyph", closeButtonRect, CloseGlyphText, CloseGlyphFontPx, TextAnchor.MiddleCenter);
+            CreateLabel("Glyph", closeButtonRect, CloseGlyphText, CloseGlyphFontPx, TextAnchor.MiddleCenter, UiTextRole.Button, closeThemed);
             closeButtonRect.gameObject.AddComponent<Button>().onClick.AddListener(Close);
         }
 
@@ -284,25 +270,23 @@ namespace Doggiehood.Unity
             portraitRect.pivot = new Vector2(0f, 0.5f);
             portraitRect.sizeDelta = new Vector2(PortraitSizePx, PortraitSizePx);
             portraitRect.anchoredPosition = Vector2.zero;
-            // #465: frame the #464 render-texture portrait with the Ink outline
-            // (no shadow) — a RawImage takes the outline mesh effect directly, so
-            // the snapshot wiring is untouched.
-            CandyChromeUgui.AddOutline(portraitImage.gameObject);
+            // #465/#966: frame the #464 render-texture portrait with the theme's
+            // portrait ring — the snapshot wiring is untouched.
+            ThemedFrame.Apply(portraitImage, UiElement.PortraitRing);
 
             var textX = PortraitSizePx + PortraitNameGapPx;
             var textWidth = InnerWidth() - textX;
 
-            nameLabel = CreateLabel("Name", header, string.Empty, NameFontPx, TextAnchor.LowerLeft);
+            nameLabel = CreateLabel("Name", header, string.Empty, NameFontPx, TextAnchor.LowerLeft, UiTextRole.Heading);
             PlaceTopLeft(nameLabel.rectTransform, textX, PortraitSizePx / 2f - NameFontPx - NameChipGapPx,
                 textWidth, NameFontPx);
 
-            breedChipImage = CreateImage("BreedChip", header, BreedChipColor);
+            breedChipImage = CreateImage("BreedChip", header, Color.white);
             var chip = breedChipImage.rectTransform;
             PlaceTopLeft(chip, textX, PortraitSizePx / 2f + NameChipGapPx, BreedChipContentWidth(), BreedChipHeightPx);
-            // #465: the breed chip is an inline sky-accent pill — Ink outline, no
-            // shadow; its non-palette accent fill is kept.
-            CandyChromeUgui.ApplyPill(breedChipImage, BreedChipColor, BreedChipHeightPx, withShadow: false);
-            breedChipLabel = CreateLabel("BreedLabel", chip, string.Empty, BreedChipFontPx, TextAnchor.MiddleLeft);
+            // #465/#966: the breed chip is an inline theme chip.
+            var chipThemed = ThemedElement.ApplyShaped(breedChipImage, UiElement.Chip, BreedChipHeightPx);
+            breedChipLabel = CreateLabel("BreedLabel", chip, string.Empty, BreedChipFontPx, TextAnchor.MiddleLeft, UiTextRole.NameTag, chipThemed);
             InsetX(breedChipLabel.rectTransform, BreedChipPaddingXPx);
         }
 
@@ -311,34 +295,33 @@ namespace Doggiehood.Unity
             var top = ProfilePaddingPx + PortraitSizePx + StatsTopMarginPx;
             var tileWidth = (InnerWidth() - StatGapPx) / 2f;
 
-            ageTileImage = CreateImage("AgeTile", parent, StatColor);
+            ageTileImage = CreateImage("AgeTile", parent, Color.white);
             var ageTile = PlaceTopLeft(ageTileImage.rectTransform,
                 ProfilePaddingPx, top, tileWidth, StatTileHeightPx);
-            // #465: each stat tile is a rounded stage-tan card — Ink outline, no
-            // shadow (inline element); its non-palette accent fill is kept.
-            CandyChromeUgui.ApplyRounded(ageTileImage, StatColor, StatTileRadiusPx, withShadow: false);
-            ageKeyLabel = BuildStatKey(ageTile, AgeKeyText);
-            ageValueLabel = BuildStatValue(ageTile);
+            // #465/#966: each stat tile is a rounded theme card (inline element).
+            var ageThemed = ThemedElement.ApplyRounded(ageTileImage, UiElement.StatTile, StatTileRadiusPx);
+            ageKeyLabel = BuildStatKey(ageTile, AgeKeyText, ageThemed);
+            ageValueLabel = BuildStatValue(ageTile, ageThemed);
 
-            personalityTileImage = CreateImage("PersonalityTile", parent, StatColor);
+            personalityTileImage = CreateImage("PersonalityTile", parent, Color.white);
             var personalityTile = PlaceTopLeft(personalityTileImage.rectTransform,
                 ProfilePaddingPx + tileWidth + StatGapPx, top, tileWidth, StatTileHeightPx);
-            CandyChromeUgui.ApplyRounded(personalityTileImage, StatColor, StatTileRadiusPx, withShadow: false);
-            personalityKeyLabel = BuildStatKey(personalityTile, PersonalityKeyText);
-            personalityValueLabel = BuildStatValue(personalityTile);
+            var personalityThemed = ThemedElement.ApplyRounded(personalityTileImage, UiElement.StatTile, StatTileRadiusPx);
+            personalityKeyLabel = BuildStatKey(personalityTile, PersonalityKeyText, personalityThemed);
+            personalityValueLabel = BuildStatValue(personalityTile, personalityThemed);
         }
 
-        private Text BuildStatKey(RectTransform tile, string key)
+        private Text BuildStatKey(RectTransform tile, string key, ThemedElement tileThemed)
         {
-            var label = CreateLabel("Key", tile, key, StatKeyFontPx, TextAnchor.UpperLeft);
+            var label = CreateLabel("Key", tile, key, StatKeyFontPx, TextAnchor.UpperLeft, UiTextRole.Body, tileThemed);
             PlaceTopLeft(label.rectTransform, StatPaddingXPx, StatPaddingYPx,
                 tile.sizeDelta.x - StatPaddingXPx * 2f, StatKeyFontPx);
             return label;
         }
 
-        private Text BuildStatValue(RectTransform tile)
+        private Text BuildStatValue(RectTransform tile, ThemedElement tileThemed)
         {
-            var label = CreateLabel("Value", tile, string.Empty, StatValueFontPx, TextAnchor.UpperLeft);
+            var label = CreateLabel("Value", tile, string.Empty, StatValueFontPx, TextAnchor.UpperLeft, UiTextRole.Button, tileThemed);
             PlaceTopLeft(label.rectTransform, StatPaddingXPx, StatPaddingYPx + StatKeyFontPx + StatKeyValueGapPx,
                 tile.sizeDelta.x - StatPaddingXPx * 2f, StatValueFontPx);
             return label;
@@ -346,18 +329,18 @@ namespace Doggiehood.Unity
 
         private void BuildFooter(RectTransform parent)
         {
-            var homeImage = CreateImage("HomeButton", parent, HomeButtonColor);
+            var homeImage = CreateImage("HomeButton", parent, Color.white);
             homeButtonRect = homeImage.rectTransform;
             homeButtonRect.anchorMin = new Vector2(1f, 0f);
             homeButtonRect.anchorMax = new Vector2(1f, 0f);
             homeButtonRect.pivot = new Vector2(1f, 0f);
             homeButtonRect.sizeDelta = new Vector2(HomeButtonWidthPx, HomeButtonHeightPx);
             homeButtonRect.anchoredPosition = new Vector2(-ProfilePaddingPx, ProfilePaddingPx);
-            // Footer PillButton chrome (#465): a Leaf positive pill with Ink outline
-            // + hard shadow at the shared 96px PillButton height.
-            CandyChromeUgui.ApplyPill(homeImage, HomeButtonColor, HomeButtonHeightPx, withShadow: true);
+            // Footer button chrome (#465/#966): the theme's positive button at the
+            // shared 96px PillButton height.
+            var homeThemed = ThemedElement.ApplyShaped(homeImage, UiElement.ButtonPositive, HomeButtonHeightPx);
 
-            var label = CreateLabel("Label", homeButtonRect, HomeButtonText, HomeButtonFontPx, TextAnchor.MiddleCenter);
+            var label = CreateLabel("Label", homeButtonRect, HomeButtonText, HomeButtonFontPx, TextAnchor.MiddleCenter, UiTextRole.Button, homeThemed);
             InsetX(label.rectTransform, HomeButtonPaddingXPx);
 
             homeButtonRect.gameObject.AddComponent<Button>().onClick.AddListener(Home);
@@ -492,27 +475,17 @@ namespace Doggiehood.Unity
             }
         }
 
-        private static Text CreateLabel(string name, RectTransform parent, string value, int fontSize, TextAnchor anchor)
+        private static Text CreateLabel(string name, RectTransform parent, string value, int fontSize, TextAnchor anchor,
+            UiTextRole role = UiTextRole.Body, ThemedElement colorSource = null)
         {
             var text = CreateRect(name, parent).gameObject.AddComponent<Text>();
             text.text = value;
             text.fontSize = fontSize;
             text.alignment = anchor;
-            text.color = InkColor;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.font = LabelFont();
+            ThemedText.Apply(text, role, colorSource);
             return text;
-        }
-
-        private static Font LabelFont()
-        {
-            if (labelFont == null)
-            {
-                labelFont = Resources.Load<Font>(LabelFontResource);
-            }
-
-            return labelFont;
         }
 
         private static void Stretch(RectTransform rect)

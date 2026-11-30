@@ -57,6 +57,23 @@ namespace Doggiehood.Unity
         public const float DebugRowHeightPx = 96f;
         public const float CloseButtonSizePx = 72f;
 
+        // --- Theme tab (#966, settings.md): two equal cards side by side ---
+        public const float ThemeCardGapPx = 32f;
+        public const float ThemeCardRadiusPx = 28f;
+        public const float ThemeCardPaddingPx = 28f;
+        public const float ThemeCardTopPx = 96f;               // below the pane heading
+        public const float ThemeCardHeightPx = 380f;
+        public const float ThemePreviewButtonWidthPx = 220f;   // sample button, drawn in the card's theme
+        public const float ThemePreviewButtonHeightPx = 72f;
+        public const float ThemePreviewTagWidthPx = 190f;      // sample name tag
+        public const float ThemePreviewTagHeightPx = 48f;
+        public const float ThemePreviewGapPx = 24f;
+        public const float ThemeCardNameTopPx = 220f;
+        public const int ThemeHeadingFontSizePx = 52;
+        public const int ThemeCardNameFontSizePx = 40;
+        public const int ThemeCardSelectedFontSizePx = 26;
+        public const int ThemePreviewFontSizePx = 30;
+
         // --- #286: the Debug-tab "Add coins" action ---
         // Grant amount is a named constant (#161); the wireframe's single
         // gold action is "+100" (docs/specs/ui/settings.md mockup).
@@ -104,6 +121,11 @@ namespace Doggiehood.Unity
         private const string TaglineText = "Designed by Lucas";
         private const string AboutTabText = "About";
         private const string DebugTabText = "Debug";
+        private const string ThemeTabText = "Theme";
+        private const string ThemeHeadingText = "Theme";
+        private const string ThemeSelectedText = "Selected";
+        private const string ThemePreviewButtonText = "Play";
+        private const string ThemePreviewTagText = "Biscuit";
         private const string VersionCaptionText = "Version";
         private const string CloseGlyphText = "✕"; // ✕
         private const string FenceRowLabelText = "Show backyard fences";
@@ -157,13 +179,6 @@ namespace Doggiehood.Unity
         /// <summary>#716: the sub-tab the Debug pane opens on.</summary>
         private const DebugSubTab DefaultDebugSubTab = DebugSubTab.General;
 
-        /// <summary>#291: the bundled UI font, loaded from a Resources folder so
-        /// it ships in the Android build. Runtime-built UGUI cannot rely on
-        /// <c>Resources.GetBuiltinResource</c> (Editor-only, stripped from the
-        /// player), which left every label invisible on device.</summary>
-        private const string LabelFontResource = "DejaVuSans";
-        private static Font labelFont;
-
         /// <summary>Debug-toggle registry key for the first on-device toggle,
         /// the show/hide backyard fences switch (#152).</summary>
         public const string FenceToggleKey = "show-backyard-fences";
@@ -178,30 +193,11 @@ namespace Doggiehood.Unity
         /// in-memory.</summary>
         public const string PerfReadoutToggleKey = DebugSubTabRoster.ShowPerformanceReadoutRow;
 
-        // --- Palette (#298: the shared Candy Cottage palette, one source) ---
-        // Every solid fill maps to a named CandyChromeUgui palette color
-        // (docs/specs/ui/shared-components.md) — no hand-picked hex here.
-        private static readonly Color PanelColor = CandyChromeUgui.Panel;
-        private static readonly Color TabColor = CandyChromeUgui.Cream;         // inactive tab / close
-        private static readonly Color TabActiveColor = CandyChromeUgui.Coral;   // active tab
-        private static readonly Color RowColor = CandyChromeUgui.Panel;         // debug row backing
-        private static readonly Color ToggleOnColor = CandyChromeUgui.Leaf;
-        private static readonly Color ToggleOffColor = CandyChromeUgui.Disabled;
-        private static readonly Color KnobColor = CandyChromeUgui.Panel;
-        private static readonly Color InkColor = CandyChromeUgui.Ink;
-        private static readonly Color ActionColor = CandyChromeUgui.Gold;       // gold add-coins action
-
-        /// <summary>#622: the "Tune balance…" action pill's fill — the mockup's
-        /// --sky accent (mockups/debug-tuning-menu.html, <c>.action.tune</c>),
-        /// distinct from the gold one-shot actions because this row opens a
-        /// sub-panel rather than performing an action.</summary>
-        private static readonly Color TuneActionColor = new Color32(0x6E, 0xC6, 0xE0, 0xFF); // mockup --sky
-
-        // The scrim (translucent dim) and the content pane's neutral stage tone
-        // are not Candy Cottage component fills — the scrim is the shared 46%
-        // ink dim (settings.md) and the stage is the mockup's --stage neutral.
+        // --- Palette (#966) ---
+        // Every chrome fill is the active theme's paint for a named element
+        // (UiElement, docs/specs/world/art-style.md). Only the scrim (the
+        // shared 46% ink dim) is not themed.
         private static readonly Color ScrimColor = new Color(46f / 255f, 42f / 255f, 38f / 255f, 0.46f);
-        private static readonly Color PaneColor = new Color32(0xE7, 0xDF, 0xCE, 0xFF); // mockup --stage
 
         private GameState state;
         private DebugUnlockGesture gesture;
@@ -213,6 +209,14 @@ namespace Doggiehood.Unity
         private RectTransform sidebarRect;
         private RectTransform aboutTabRect;
         private RectTransform debugTabRect;
+        private RectTransform themeTabRect;
+        private RectTransform themePaneRect;
+        private readonly Dictionary<UiThemeId, RectTransform> themeCardRects =
+            new Dictionary<UiThemeId, RectTransform>();
+        private readonly Dictionary<UiThemeId, ThemedElement> themeCardThemed =
+            new Dictionary<UiThemeId, ThemedElement>();
+        private readonly Dictionary<UiThemeId, Text> themeCardSelectedLabels =
+            new Dictionary<UiThemeId, Text>();
         private RectTransform closeButtonRect;
         private RectTransform aboutPaneRect;
         private RectTransform contentPaneRect;
@@ -322,6 +326,40 @@ namespace Doggiehood.Unity
         public RectTransform SidebarRect => sidebarRect;
         public RectTransform AboutTabRect => aboutTabRect;
         public RectTransform DebugTabRect => debugTabRect;
+
+        /// <summary>#966: the sidebar's Theme tab, between About and Debug.</summary>
+        public RectTransform ThemeTabRect => themeTabRect;
+
+        /// <summary>#966: the Theme tab's pane.</summary>
+        public RectTransform ThemePaneRect => themePaneRect;
+
+        /// <summary>#966: the tappable card for <paramref name="theme"/> in the
+        /// Theme pane.</summary>
+        public RectTransform ThemeCardRect(UiThemeId theme)
+        {
+            return themeCardRects.TryGetValue(theme, out var rect) ? rect : null;
+        }
+
+        /// <summary>#966: whether <paramref name="theme"/>'s card is marked as
+        /// the active theme.</summary>
+        public bool ThemeCardIsSelected(UiThemeId theme)
+        {
+            return themeCardThemed.TryGetValue(theme, out var themed)
+                && themed.Element == UiElement.ThemeCardSelected;
+        }
+
+        /// <summary>#966: the "Selected" mark on <paramref name="theme"/>'s card
+        /// (shown only on the active card, so the state never rests on colour
+        /// alone).</summary>
+        public Text ThemeCardSelectedLabel(UiThemeId theme)
+        {
+            return themeCardSelectedLabels.TryGetValue(theme, out var label) ? label : null;
+        }
+
+        /// <summary>#966: how the panel asks for the game to be saved after the
+        /// player picks a theme. The bootstrap wires it to the save store;
+        /// EditMode tests inject their own so no file is written.</summary>
+        public Action<GameState> SaveRequested { get; set; }
         public RectTransform CloseButtonRect => closeButtonRect;
         public RectTransform FenceToggleRect => fenceToggleRect;
         public RectTransform FenceKnobRect => fenceKnobRect;
@@ -597,28 +635,85 @@ namespace Doggiehood.Unity
 
         private void SelectAbout()
         {
-            SetActiveTab(showDebug: false);
+            SetActiveTab(SettingsTab.About);
         }
 
         private void SelectDebug()
         {
-            SetActiveTab(showDebug: true);
+            SetActiveTab(SettingsTab.Debug);
         }
 
-        private void SetActiveTab(bool showDebug)
+        private void SelectThemeTab()
+        {
+            SetActiveTab(SettingsTab.Theme);
+        }
+
+        private void SetActiveTab(SettingsTab tab)
         {
             if (aboutPaneRect != null)
             {
-                aboutPaneRect.gameObject.SetActive(!showDebug);
+                aboutPaneRect.gameObject.SetActive(tab == SettingsTab.About);
+            }
+
+            if (themePaneRect != null)
+            {
+                themePaneRect.gameObject.SetActive(tab == SettingsTab.Theme);
             }
 
             if (debugPaneRect != null)
             {
-                debugPaneRect.gameObject.SetActive(showDebug);
+                debugPaneRect.gameObject.SetActive(tab == SettingsTab.Debug);
             }
 
-            Paint(aboutTabRect, showDebug ? TabColor : TabActiveColor);
-            Paint(debugTabRect, showDebug ? TabActiveColor : TabColor);
+            PaintTab(aboutTabRect, tab == SettingsTab.About);
+            PaintTab(themeTabRect, tab == SettingsTab.Theme);
+            PaintTab(debugTabRect, tab == SettingsTab.Debug);
+        }
+
+        /// <summary>#966: the three sidebar tabs.</summary>
+        private enum SettingsTab
+        {
+            About,
+            Theme,
+            Debug,
+        }
+
+        /// <summary>#966: applies a theme chosen on a Theme card — the paint
+        /// switches live (open UI repaints, no restart), the choice is stored on
+        /// the game state, and a save is requested. Nothing else changes: the
+        /// switch never touches gameplay or any other saved state.</summary>
+        public void SelectTheme(UiThemeId theme)
+        {
+            if (state != null)
+            {
+                state.SetTheme(theme);
+            }
+
+            UiTheme.Set(theme);
+            RefreshThemeCards();
+
+            if (state != null)
+            {
+                SaveRequested?.Invoke(state);
+            }
+        }
+
+        private void RefreshThemeCards()
+        {
+            foreach (var theme in UiThemeRegistry.All)
+            {
+                if (!themeCardThemed.TryGetValue(theme, out var themed))
+                {
+                    continue;
+                }
+
+                var selected = theme == UiTheme.Active;
+                themed.SetElement(selected ? UiElement.ThemeCardSelected : UiElement.ThemeCard);
+                if (themeCardSelectedLabels.TryGetValue(theme, out var label))
+                {
+                    label.gameObject.SetActive(selected);
+                }
+            }
         }
 
         // ---------------------------------------------------------------
@@ -642,12 +737,12 @@ namespace Doggiehood.Unity
 
         private void BuildPanel(RectTransform parent, string version)
         {
-            var panelImage = CreateImage("Panel", parent, PanelColor);
+            var panelImage = CreateImage("Panel", parent, Color.white);
             panelRect = panelImage.rectTransform;
             Center(panelRect, SettingsPanelWidthPx, SettingsPanelHeightPx);
-            // Panel chrome: Panel fill + Ink outline + flat hard drop-shadow at
-            // the shared PanelRadiusPx corner radius (#298, checklist item 1).
-            CandyChromeUgui.ApplyRounded(panelImage, PanelColor, CandyChromeUgui.PanelRadiusPx, withShadow: true);
+            // Panel chrome: painted by the active theme at the shared
+            // PanelRadiusPx corner radius (#298 / #966).
+            ThemedElement.ApplyRounded(panelImage, UiElement.Panel, CandyChromeUgui.PanelRadiusPx);
 
             BuildCloseButton(panelRect);
             BuildTitle(panelRect);
@@ -659,24 +754,24 @@ namespace Doggiehood.Unity
 
         private void BuildCloseButton(RectTransform parent)
         {
-            var closeImage = CreateImage("Close", parent, TabColor);
+            var closeImage = CreateImage("Close", parent, Color.white);
             closeButtonRect = closeImage.rectTransform;
             closeButtonRect.anchorMin = Vector2.one;
             closeButtonRect.anchorMax = Vector2.one;
             closeButtonRect.pivot = Vector2.one;
             closeButtonRect.sizeDelta = new Vector2(CloseButtonSizePx, CloseButtonSizePx);
             closeButtonRect.anchoredPosition = Vector2.zero;
-            // Close chrome: a cream pill (a 72px square is a full circle) with the
-            // Candy Cottage outline + hard shadow (#298, checklist item 4).
-            CandyChromeUgui.ApplyPill(closeImage, TabColor, CloseButtonSizePx, withShadow: true);
+            // Close chrome: the theme's close button (a 72px square is a full
+            // circle) (#298 / #966).
+            var closeThemed = ThemedElement.ApplyShaped(closeImage, UiElement.CloseButton, CloseButtonSizePx);
 
-            CreateLabel("Glyph", closeButtonRect, CloseGlyphText, CloseGlyphFontSizePx, TextAnchor.MiddleCenter);
+            CreateLabel("Glyph", closeButtonRect, CloseGlyphText, CloseGlyphFontSizePx, TextAnchor.MiddleCenter, UiTextRole.Button, closeThemed);
             closeImage.gameObject.AddComponent<Button>().onClick.AddListener(Close);
         }
 
         private void BuildTitle(RectTransform parent)
         {
-            var title = CreateLabel("Title", parent, TitleText, TitleFontSizePx, TextAnchor.UpperLeft);
+            var title = CreateLabel("Title", parent, TitleText, TitleFontSizePx, TextAnchor.UpperLeft, UiTextRole.Heading);
             var rect = title.rectTransform;
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
@@ -696,26 +791,26 @@ namespace Doggiehood.Unity
             sidebarRect.anchoredPosition = new Vector2(SettingsPanelPaddingPx, -BodyTopInset());
 
             aboutTabRect = BuildTab(sidebarRect, AboutTabText, order: 0, () => SelectAbout());
-            debugTabRect = BuildTab(sidebarRect, DebugTabText, order: 1, () => SelectDebug());
+            themeTabRect = BuildTab(sidebarRect, ThemeTabText, order: 1, () => SelectThemeTab());
+            debugTabRect = BuildTab(sidebarRect, DebugTabText, order: 2, () => SelectDebug());
             debugTabRect.gameObject.SetActive(false);
         }
 
         private RectTransform BuildTab(RectTransform sidebar, string label, int order, UnityEngine.Events.UnityAction onClick)
         {
-            var tabImage = CreateImage("Tab-" + label, sidebar, TabColor);
+            var tabImage = CreateImage("Tab-" + label, sidebar, Color.white);
             var rect = tabImage.rectTransform;
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(0.5f, 1f);
             rect.sizeDelta = new Vector2(0f, TabHeightPx);
             rect.anchoredPosition = new Vector2(0f, -order * (TabHeightPx + TabGapPx));
-            // Tab chrome: a PillButton-styled row — Ink outline + hard shadow at
-            // the locked wireframe TabRadiusPx corner radius; the role tint
-            // (active Coral / inactive Cream) is applied by SetActiveTab (#298,
-            // checklist item 2).
-            CandyChromeUgui.ApplyRounded(tabImage, TabColor, TabRadiusPx, withShadow: true);
+            // Tab chrome: the theme's tab label (a steel bone / a jelly pill) at
+            // the wireframe's TabHeightPx; the role (active / inactive) is applied
+            // by SetActiveTab (#298 / #966).
+            var tabThemed = ThemedElement.ApplyShaped(tabImage, UiElement.TabInactive, TabHeightPx);
 
-            var text = CreateLabel("Label", rect, label, TabFontSizePx, TextAnchor.MiddleLeft);
+            var text = CreateLabel("Label", rect, label, TabFontSizePx, TextAnchor.MiddleLeft, UiTextRole.NameTag, tabThemed);
             // #467: stretch the label to the full tab bounds BEFORE the left inset,
             // mirroring the file's Stretch() helper. Without this the rect keeps
             // Unity's un-stretched default anchors, so MiddleLeft renders pinned
@@ -730,7 +825,7 @@ namespace Doggiehood.Unity
 
         private void BuildContentPane(RectTransform parent, string version)
         {
-            var pane = CreateImage("ContentPane", parent, PaneColor);
+            var pane = CreateImage("ContentPane", parent, Color.white);
             var rect = pane.rectTransform;
             contentPaneRect = rect;
             rect.anchorMin = new Vector2(0f, 0f);
@@ -738,11 +833,12 @@ namespace Doggiehood.Unity
             rect.pivot = new Vector2(1f, 1f);
             rect.offsetMin = new Vector2(SettingsPanelPaddingPx + SidebarWidthPx + SidebarContentGapPx, SettingsPanelPaddingPx);
             rect.offsetMax = new Vector2(-SettingsPanelPaddingPx, -BodyTopInset());
-            // Content pane: a rounded stage surface inside the panel — Ink outline,
-            // no drop-shadow (it is an inset interior surface, per the mockup).
-            CandyChromeUgui.ApplyRounded(pane, PaneColor, PaneRadiusPx, withShadow: false);
+            // Content pane: a rounded surface inside the panel (an inset interior
+            // surface, per the mockup), painted by the theme (#966).
+            ThemedElement.ApplyRounded(pane, UiElement.Pane, PaneRadiusPx);
 
             BuildAboutPane(rect, version);
+            BuildThemePane(rect);
             BuildDebugPane(rect);
         }
 
@@ -753,7 +849,7 @@ namespace Doggiehood.Unity
             aboutPaneRect.offsetMin = new Vector2(SettingsPanelPaddingPx, SettingsPanelPaddingPx);
             aboutPaneRect.offsetMax = new Vector2(-SettingsPanelPaddingPx, -SettingsPanelPaddingPx);
 
-            var appName = CreateLabel("AppName", aboutPaneRect, AppNameText, AppNameFontSizePx, TextAnchor.UpperLeft);
+            var appName = CreateLabel("AppName", aboutPaneRect, AppNameText, AppNameFontSizePx, TextAnchor.UpperLeft, UiTextRole.CardHeading);
             AnchorTop(appName.rectTransform, 0f, AppNameFontSizePx * 1.2f);
 
             var tagline = CreateLabel("Tagline", aboutPaneRect, TaglineText, TaglineFontSizePx, TextAnchor.UpperLeft);
@@ -766,6 +862,91 @@ namespace Doggiehood.Unity
             AnchorTop(versionLabel.rectTransform, AppNameFontSizePx * 2.6f + VersionCaptionFontSizePx * 1.6f, VersionFontSizePx * 1.4f);
             versionLabel.gameObject.AddComponent<Button>().onClick.AddListener(
                 () => TapVersion(Time.unscaledTimeAsDouble));
+        }
+
+        /// <summary>#966: the Theme tab's pane — a "Theme" heading and one card per
+        /// theme, side by side, each previewing a sample button and name tag
+        /// drawn in that theme (pinned, so it keeps its own look whatever is
+        /// active). Tapping a card applies and saves that theme at once; there is
+        /// no confirm step.</summary>
+        private void BuildThemePane(RectTransform parent)
+        {
+            themePaneRect = CreateRect("ThemePane", parent);
+            Stretch(themePaneRect);
+            themePaneRect.offsetMin = new Vector2(SettingsPanelPaddingPx, SettingsPanelPaddingPx);
+            themePaneRect.offsetMax = new Vector2(-SettingsPanelPaddingPx, -SettingsPanelPaddingPx);
+
+            var heading = CreateLabel("Heading", themePaneRect, ThemeHeadingText, ThemeHeadingFontSizePx,
+                TextAnchor.UpperLeft, UiTextRole.CardHeading);
+            AnchorTop(heading.rectTransform, 0f, ThemeHeadingFontSizePx * 1.3f);
+
+            var themes = UiThemeRegistry.All;
+            for (var i = 0; i < themes.Count; i++)
+            {
+                BuildThemeCard(themePaneRect, themes[i], i, themes.Count);
+            }
+
+            RefreshThemeCards();
+            themePaneRect.gameObject.SetActive(false);
+        }
+
+        private void BuildThemeCard(RectTransform parent, UiThemeId theme, int index, int count)
+        {
+            var cardImage = CreateImage("ThemeCard-" + UiThemeRegistry.SaveKey(theme), parent, Color.white);
+            var rect = cardImage.rectTransform;
+            // Equal shares of the pane's width, each giving up half the shared
+            // gap to its neighbour — no per-card width constant is invented.
+            rect.anchorMin = new Vector2(index / (float)count, 1f);
+            rect.anchorMax = new Vector2((index + 1) / (float)count, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(index == 0 ? 0f : ThemeCardGapPx * SubTabGapShare, -(ThemeCardTopPx + ThemeCardHeightPx));
+            rect.offsetMax = new Vector2(index == count - 1 ? 0f : -ThemeCardGapPx * SubTabGapShare, -ThemeCardTopPx);
+            var cardThemed = ThemedElement.ApplyRounded(cardImage, UiElement.ThemeCard, ThemeCardRadiusPx);
+            themeCardRects[theme] = rect;
+            themeCardThemed[theme] = cardThemed;
+
+            var chosen = theme;
+            cardImage.gameObject.AddComponent<Button>().onClick.AddListener(() => SelectTheme(chosen));
+
+            // Preview: a sample button and name tag in THIS card's theme.
+            var buttonImage = CreateImage("PreviewButton", rect, Color.white);
+            var buttonRect = buttonImage.rectTransform;
+            AnchorTopLeft(buttonRect, ThemeCardPaddingPx, ThemeCardPaddingPx, ThemePreviewButtonWidthPx, ThemePreviewButtonHeightPx);
+            var buttonThemed = ThemedElement.ApplyShaped(buttonImage, UiElement.ButtonPrimary, ThemePreviewButtonHeightPx).PinTheme(theme);
+            buttonImage.raycastTarget = false;
+            var buttonLabel = CreateLabel("Label", buttonRect, ThemePreviewButtonText, ThemePreviewFontSizePx,
+                TextAnchor.MiddleCenter, UiTextRole.Button, buttonThemed);
+            buttonLabel.GetComponent<ThemedText>().PinTheme(theme);
+            Stretch(buttonLabel.rectTransform);
+
+            var tagImage = CreateImage("PreviewTag", rect, Color.white);
+            var tagRect = tagImage.rectTransform;
+            AnchorTopLeft(tagRect, ThemeCardPaddingPx + ThemePreviewButtonWidthPx + ThemePreviewGapPx,
+                ThemeCardPaddingPx + (ThemePreviewButtonHeightPx - ThemePreviewTagHeightPx) / 2f,
+                ThemePreviewTagWidthPx, ThemePreviewTagHeightPx);
+            var tagThemed = ThemedElement.ApplyShaped(tagImage, UiElement.NameTag, ThemePreviewTagHeightPx).PinTheme(theme);
+            tagImage.raycastTarget = false;
+            var tagLabel = CreateLabel("Label", tagRect, ThemePreviewTagText, ThemePreviewFontSizePx,
+                TextAnchor.MiddleCenter, UiTextRole.NameTag, tagThemed);
+            tagLabel.GetComponent<ThemedText>().PinTheme(theme);
+            Stretch(tagLabel.rectTransform);
+
+            var name = CreateLabel("Name", rect, UiThemeRegistry.DisplayName(theme), ThemeCardNameFontSizePx,
+                TextAnchor.UpperLeft, UiTextRole.CardHeading);
+            AnchorTopLeft(name.rectTransform, ThemeCardPaddingPx, ThemeCardNameTopPx,
+                rect.rect.width, ThemeCardNameFontSizePx * 1.3f);
+            name.rectTransform.anchorMax = new Vector2(1f, 1f);
+            name.rectTransform.offsetMax = new Vector2(-ThemeCardPaddingPx, name.rectTransform.offsetMax.y);
+            // The name sits on the card, not on the panel, so it reads in the
+            // card's own body colour in both themes.
+            name.GetComponent<ThemedText>().PinTheme(theme);
+
+            var selected = CreateLabel("Selected", rect, ThemeSelectedText, ThemeCardSelectedFontSizePx,
+                TextAnchor.UpperLeft, UiTextRole.Body);
+            AnchorTopLeft(selected.rectTransform, ThemeCardPaddingPx,
+                ThemeCardNameTopPx + ThemeCardNameFontSizePx * 1.4f, ThemePreviewButtonWidthPx, ThemeCardSelectedFontSizePx * 1.4f);
+            selected.GetComponent<ThemedText>().PinTheme(theme);
+            themeCardSelectedLabels[theme] = selected;
         }
 
         private void BuildDebugPane(RectTransform parent)
@@ -825,18 +1006,18 @@ namespace Doggiehood.Unity
         private RectTransform BuildDebugSubTabPill(RectTransform bar, DebugSubTab tab, int index, int count)
         {
             var label = DebugSubTabRoster.LabelOf(tab);
-            var pillImage = CreateImage("SubTab-" + label, bar, TabColor);
+            var pillImage = CreateImage("SubTab-" + label, bar, Color.white);
             var rect = pillImage.rectTransform;
             rect.anchorMin = new Vector2(index / (float)count, 0f);
             rect.anchorMax = new Vector2((index + 1) / (float)count, 1f);
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.offsetMin = new Vector2(index == 0 ? 0f : DebugSubTabGapPx * SubTabGapShare, 0f);
             rect.offsetMax = new Vector2(index == count - 1 ? 0f : -DebugSubTabGapPx * SubTabGapShare, 0f);
-            // Same pill chrome as the outer sidebar tabs, one level in: Ink
-            // outline + hard shadow at DebugSubTabRadiusPx corners (#298/#716).
-            CandyChromeUgui.ApplyRounded(pillImage, TabColor, DebugSubTabRadiusPx, withShadow: true);
+            // Same tab chrome as the outer sidebar tabs, one level in, at the
+            // sub-tab height (#298/#716/#966).
+            var pillThemed = ThemedElement.ApplyShaped(pillImage, UiElement.TabInactive, DebugSubTabHeightPx);
 
-            var text = CreateLabel("Label", rect, label, TabFontSizePx, TextAnchor.MiddleCenter);
+            var text = CreateLabel("Label", rect, label, TabFontSizePx, TextAnchor.MiddleCenter, UiTextRole.NameTag, pillThemed);
             Stretch(text.rectTransform);
 
             var selected = tab;
@@ -872,7 +1053,7 @@ namespace Doggiehood.Unity
                     group.gameObject.SetActive(candidate == tab);
                 }
 
-                Paint(SubTabRect(candidate), candidate == tab ? TabActiveColor : TabColor);
+                PaintTab(SubTabRect(candidate), candidate == tab);
             }
         }
 
@@ -896,16 +1077,15 @@ namespace Doggiehood.Unity
         /// first row), each separated by <see cref="DebugRowGapPx"/>.</summary>
         private static RectTransform CreateDebugRow(RectTransform parent, string name, int order)
         {
-            var image = CreateImage(name, parent, RowColor);
+            var image = CreateImage(name, parent, Color.white);
             var rect = image.rectTransform;
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(0.5f, 1f);
             rect.sizeDelta = new Vector2(0f, DebugRowHeightPx);
             rect.anchoredPosition = new Vector2(0f, -order * (DebugRowHeightPx + DebugRowGapPx));
-            // Row chrome: a rounded Panel-fill card with the Ink outline + hard
-            // shadow, matching the mockup .drow (#298).
-            CandyChromeUgui.ApplyRounded(image, RowColor, DebugRowRadiusPx, withShadow: true);
+            // Row chrome: a rounded theme card, matching the mockup .drow (#298/#966).
+            ThemedElement.ApplyRounded(image, UiElement.Row, DebugRowRadiusPx);
             return rect;
         }
 
@@ -922,7 +1102,7 @@ namespace Doggiehood.Unity
             AnchorTop(subtitle.rectTransform, DebugRowLabelFontSizePx * 1.4f, DebugRowSubtitleFontSizePx * 1.3f);
             subtitle.rectTransform.offsetMin = new Vector2(TabRadiusPx, subtitle.rectTransform.offsetMin.y);
 
-            fenceToggleImage = CreateImage("Toggle", rect, ToggleOffColor);
+            fenceToggleImage = CreateImage("Toggle", rect, Color.white);
             fenceToggleRect = fenceToggleImage.rectTransform;
             fenceToggleRect.anchorMin = new Vector2(1f, 0.5f);
             fenceToggleRect.anchorMax = new Vector2(1f, 0.5f);
@@ -932,16 +1112,16 @@ namespace Doggiehood.Unity
             // Switch track: a full pill with the Ink outline, no drop-shadow — the
             // Candy Cottage switch styling (#298, checklist item 3). The on/off
             // fill (Leaf/Disabled) is driven by SyncFenceToggleVisual.
-            CandyChromeUgui.ApplyPill(fenceToggleImage, ToggleOffColor, ToggleTrackHeightPx, withShadow: false);
+            ThemedElement.ApplyShaped(fenceToggleImage, UiElement.ToggleTrackOff, ToggleTrackHeightPx);
 
-            var knobImage = CreateImage("Knob", fenceToggleRect, KnobColor);
+            var knobImage = CreateImage("Knob", fenceToggleRect, Color.white);
             fenceKnobRect = knobImage.rectTransform;
             fenceKnobRect.sizeDelta = new Vector2(ToggleKnobPx, ToggleKnobPx);
             fenceKnobRect.anchorMin = new Vector2(0f, 0.5f);
             fenceKnobRect.anchorMax = new Vector2(0f, 0.5f);
             fenceKnobRect.pivot = new Vector2(0f, 0.5f);
             // Knob: a round Panel-fill cap with the Ink outline (no drop-shadow).
-            CandyChromeUgui.ApplyPill(knobImage, KnobColor, ToggleKnobPx, withShadow: false);
+            ThemedElement.ApplyShaped(knobImage, UiElement.ToggleKnob, ToggleKnobPx);
 
             fenceToggleImage.gameObject.AddComponent<Button>().onClick.AddListener(ToggleFence);
             SyncFenceToggleVisual(FenceToggleOn);
@@ -960,7 +1140,7 @@ namespace Doggiehood.Unity
             AnchorTop(subtitle.rectTransform, DebugRowLabelFontSizePx * 1.4f, DebugRowSubtitleFontSizePx * 1.3f);
             subtitle.rectTransform.offsetMin = new Vector2(TabRadiusPx, subtitle.rectTransform.offsetMin.y);
 
-            var actionImage = CreateImage("Action", addCoinsRowRect, ActionColor);
+            var actionImage = CreateImage("Action", addCoinsRowRect, Color.white);
             addCoinsButtonRect = actionImage.rectTransform;
             addCoinsButtonRect.anchorMin = new Vector2(1f, 0.5f);
             addCoinsButtonRect.anchorMax = new Vector2(1f, 0.5f);
@@ -969,10 +1149,10 @@ namespace Doggiehood.Unity
             addCoinsButtonRect.anchoredPosition = new Vector2(-KnobInsetPx, 0f);
             // Add-coins action: a Gold pill with the Ink outline + hard shadow
             // (#298, checklist item 3).
-            CandyChromeUgui.ApplyPill(actionImage, ActionColor, DebugActionHeightPx, withShadow: true);
+            var actionThemed = ThemedElement.ApplyShaped(actionImage, UiElement.ButtonPrimary, DebugActionHeightPx);
 
             // "+100" built from the named amount — no bare literal (#161).
-            CreateLabel("Glyph", addCoinsButtonRect, AddCoinsGlyph + DebugAddCoinsAmount, DebugActionFontSizePx, TextAnchor.MiddleCenter);
+            CreateLabel("Glyph", addCoinsButtonRect, AddCoinsGlyph + DebugAddCoinsAmount, DebugActionFontSizePx, TextAnchor.MiddleCenter, UiTextRole.Button, actionThemed);
             actionImage.gameObject.AddComponent<Button>().onClick.AddListener(AddCoins);
         }
 
@@ -996,7 +1176,7 @@ namespace Doggiehood.Unity
             AnchorTop(subtitle.rectTransform, DebugRowLabelFontSizePx * 1.4f, DebugRowSubtitleFontSizePx * 1.3f);
             subtitle.rectTransform.offsetMin = new Vector2(TabRadiusPx, subtitle.rectTransform.offsetMin.y);
 
-            var actionImage = CreateImage("Action", refreshQuestsRowRect, ActionColor);
+            var actionImage = CreateImage("Action", refreshQuestsRowRect, Color.white);
             refreshQuestsButtonRect = actionImage.rectTransform;
             refreshQuestsButtonRect.anchorMin = new Vector2(1f, 0.5f);
             refreshQuestsButtonRect.anchorMax = new Vector2(1f, 0.5f);
@@ -1005,9 +1185,9 @@ namespace Doggiehood.Unity
             refreshQuestsButtonRect.anchoredPosition = new Vector2(-KnobInsetPx, 0f);
             // Refresh action: a Gold pill with the Ink outline + hard shadow,
             // matching the Add coins action (#457/#298).
-            CandyChromeUgui.ApplyPill(actionImage, ActionColor, DebugActionHeightPx, withShadow: true);
+            var actionThemed = ThemedElement.ApplyShaped(actionImage, UiElement.ButtonPrimary, DebugActionHeightPx);
 
-            CreateLabel("Glyph", refreshQuestsButtonRect, RefreshQuestsGlyph, DebugActionFontSizePx, TextAnchor.MiddleCenter);
+            CreateLabel("Glyph", refreshQuestsButtonRect, RefreshQuestsGlyph, DebugActionFontSizePx, TextAnchor.MiddleCenter, UiTextRole.Button, actionThemed);
             actionImage.gameObject.AddComponent<Button>().onClick.AddListener(RefreshQuests);
         }
 
@@ -1031,7 +1211,7 @@ namespace Doggiehood.Unity
             AnchorTop(subtitle.rectTransform, DebugRowLabelFontSizePx * 1.4f, DebugRowSubtitleFontSizePx * 1.3f);
             subtitle.rectTransform.offsetMin = new Vector2(TabRadiusPx, subtitle.rectTransform.offsetMin.y);
 
-            debugColorsToggleImage = CreateImage("Toggle", debugColorsRowRect, ToggleOffColor);
+            debugColorsToggleImage = CreateImage("Toggle", debugColorsRowRect, Color.white);
             debugColorsToggleRect = debugColorsToggleImage.rectTransform;
             debugColorsToggleRect.anchorMin = new Vector2(1f, 0.5f);
             debugColorsToggleRect.anchorMax = new Vector2(1f, 0.5f);
@@ -1039,15 +1219,15 @@ namespace Doggiehood.Unity
             debugColorsToggleRect.sizeDelta = new Vector2(ToggleTrackWidthPx, ToggleTrackHeightPx);
             debugColorsToggleRect.anchoredPosition = new Vector2(-KnobInsetPx, 0f);
             // Switch track: same Candy Cottage pill styling as the fence switch (#298).
-            CandyChromeUgui.ApplyPill(debugColorsToggleImage, ToggleOffColor, ToggleTrackHeightPx, withShadow: false);
+            ThemedElement.ApplyShaped(debugColorsToggleImage, UiElement.ToggleTrackOff, ToggleTrackHeightPx);
 
-            var knobImage = CreateImage("Knob", debugColorsToggleRect, KnobColor);
+            var knobImage = CreateImage("Knob", debugColorsToggleRect, Color.white);
             debugColorsKnobRect = knobImage.rectTransform;
             debugColorsKnobRect.sizeDelta = new Vector2(ToggleKnobPx, ToggleKnobPx);
             debugColorsKnobRect.anchorMin = new Vector2(0f, 0.5f);
             debugColorsKnobRect.anchorMax = new Vector2(0f, 0.5f);
             debugColorsKnobRect.pivot = new Vector2(0f, 0.5f);
-            CandyChromeUgui.ApplyPill(knobImage, KnobColor, ToggleKnobPx, withShadow: false);
+            ThemedElement.ApplyShaped(knobImage, UiElement.ToggleKnob, ToggleKnobPx);
 
             debugColorsToggleImage.gameObject.AddComponent<Button>().onClick.AddListener(ToggleDebugColors);
             SyncToggleVisual(debugColorsToggleImage, debugColorsKnobRect, DebugColorsToggleOn);
@@ -1076,16 +1256,16 @@ namespace Doggiehood.Unity
             AnchorTop(subtitle.rectTransform, DebugRowLabelFontSizePx * 1.4f, DebugRowSubtitleFontSizePx * 1.3f);
             subtitle.rectTransform.offsetMin = new Vector2(TabRadiusPx, subtitle.rectTransform.offsetMin.y);
 
-            var actionImage = CreateImage("Action", tuneBalanceRowRect, TuneActionColor);
+            var actionImage = CreateImage("Action", tuneBalanceRowRect, Color.white);
             tuneBalanceButtonRect = actionImage.rectTransform;
             tuneBalanceButtonRect.anchorMin = new Vector2(1f, 0.5f);
             tuneBalanceButtonRect.anchorMax = new Vector2(1f, 0.5f);
             tuneBalanceButtonRect.pivot = new Vector2(1f, 0.5f);
             tuneBalanceButtonRect.sizeDelta = new Vector2(DebugActionWidthPx, DebugActionHeightPx);
             tuneBalanceButtonRect.anchoredPosition = new Vector2(-KnobInsetPx, 0f);
-            CandyChromeUgui.ApplyPill(actionImage, TuneActionColor, DebugActionHeightPx, withShadow: true);
+            var actionThemed = ThemedElement.ApplyShaped(actionImage, UiElement.ButtonNeutral, DebugActionHeightPx);
 
-            CreateLabel("Glyph", tuneBalanceButtonRect, TuneBalanceGlyph, DebugActionFontSizePx, TextAnchor.MiddleCenter);
+            CreateLabel("Glyph", tuneBalanceButtonRect, TuneBalanceGlyph, DebugActionFontSizePx, TextAnchor.MiddleCenter, UiTextRole.Button, actionThemed);
             actionImage.gameObject.AddComponent<Button>().onClick.AddListener(OpenTuningMenu);
         }
 
@@ -1154,22 +1334,22 @@ namespace Doggiehood.Unity
             AnchorTop(subtitle.rectTransform, DebugRowLabelFontSizePx * 1.4f, DebugRowSubtitleFontSizePx * 1.3f);
             subtitle.rectTransform.offsetMin = new Vector2(TabRadiusPx, subtitle.rectTransform.offsetMin.y);
 
-            perfReadoutToggleImage = CreateImage("Toggle", perfReadoutRowRect, ToggleOffColor);
+            perfReadoutToggleImage = CreateImage("Toggle", perfReadoutRowRect, Color.white);
             var track = perfReadoutToggleImage.rectTransform;
             track.anchorMin = new Vector2(1f, 0.5f);
             track.anchorMax = new Vector2(1f, 0.5f);
             track.pivot = new Vector2(1f, 0.5f);
             track.sizeDelta = new Vector2(ToggleTrackWidthPx, ToggleTrackHeightPx);
             track.anchoredPosition = new Vector2(-KnobInsetPx, 0f);
-            CandyChromeUgui.ApplyPill(perfReadoutToggleImage, ToggleOffColor, ToggleTrackHeightPx, withShadow: false);
+            ThemedElement.ApplyShaped(perfReadoutToggleImage, UiElement.ToggleTrackOff, ToggleTrackHeightPx);
 
-            var knobImage = CreateImage("Knob", track, KnobColor);
+            var knobImage = CreateImage("Knob", track, Color.white);
             perfReadoutKnobRect = knobImage.rectTransform;
             perfReadoutKnobRect.sizeDelta = new Vector2(ToggleKnobPx, ToggleKnobPx);
             perfReadoutKnobRect.anchorMin = new Vector2(0f, 0.5f);
             perfReadoutKnobRect.anchorMax = new Vector2(0f, 0.5f);
             perfReadoutKnobRect.pivot = new Vector2(0f, 0.5f);
-            CandyChromeUgui.ApplyPill(knobImage, KnobColor, ToggleKnobPx, withShadow: false);
+            ThemedElement.ApplyShaped(knobImage, UiElement.ToggleKnob, ToggleKnobPx);
 
             perfReadoutToggleImage.gameObject.AddComponent<Button>().onClick.AddListener(TogglePerfReadout);
             SyncToggleVisual(perfReadoutToggleImage, perfReadoutKnobRect, PerfReadoutToggleOn);
@@ -1208,16 +1388,16 @@ namespace Doggiehood.Unity
             AnchorTop(subtitle.rectTransform, DebugRowLabelFontSizePx * 1.4f, DebugRowSubtitleFontSizePx * 1.3f);
             subtitle.rectTransform.offsetMin = new Vector2(TabRadiusPx, subtitle.rectTransform.offsetMin.y);
 
-            var actionImage = CreateImage("Action", row, ActionColor);
+            var actionImage = CreateImage("Action", row, Color.white);
             var rect = actionImage.rectTransform;
             rect.anchorMin = new Vector2(1f, 0.5f);
             rect.anchorMax = new Vector2(1f, 0.5f);
             rect.pivot = new Vector2(1f, 0.5f);
             rect.sizeDelta = new Vector2(DebugActionWidthPx, DebugActionHeightPx);
             rect.anchoredPosition = new Vector2(-KnobInsetPx, 0f);
-            CandyChromeUgui.ApplyPill(actionImage, ActionColor, DebugActionHeightPx, withShadow: true);
+            var actionThemed = ThemedElement.ApplyShaped(actionImage, UiElement.ButtonPrimary, DebugActionHeightPx);
 
-            CreateLabel("Glyph", rect, glyph, DebugActionFontSizePx, TextAnchor.MiddleCenter);
+            CreateLabel("Glyph", rect, glyph, DebugActionFontSizePx, TextAnchor.MiddleCenter, UiTextRole.Button, actionThemed);
             actionImage.gameObject.AddComponent<Button>().onClick.AddListener(onClick);
             return rect;
         }
@@ -1315,17 +1495,17 @@ namespace Doggiehood.Unity
                 return;
             }
 
-            track.color = on ? ToggleOnColor : ToggleOffColor;
+            track.GetComponent<ThemedElement>().SetElement(on ? UiElement.ToggleTrackOn : UiElement.ToggleTrackOff);
             knob.anchorMin = new Vector2(on ? 1f : 0f, 0.5f);
             knob.anchorMax = knob.anchorMin;
             knob.pivot = new Vector2(on ? 1f : 0f, 0.5f);
             knob.anchoredPosition = new Vector2(on ? -KnobInsetPx : KnobInsetPx, 0f);
 
-            // #616: the knob's Ink outline band is a sibling that does not
-            // auto-follow the knob's RectTransform, so re-sync it to the knob's new
-            // slide position, keeping the band a uniform OutlineThicknessPx around
-            // the knob whichever side it rests on.
-            CandyChromeUgui.AddOutline(knob.gameObject, ToggleKnobPx / 2f, CandyChromeUgui.OutlineThicknessPx);
+            // #616: the knob's rim band is a sibling that does not auto-follow the
+            // knob's RectTransform, so re-paint it at the knob's new slide
+            // position, keeping the band a uniform width around the knob whichever
+            // side it rests on.
+            knob.GetComponent<ThemedElement>().Repaint();
         }
 
         // --- small UGUI helpers ---
@@ -1351,29 +1531,17 @@ namespace Doggiehood.Unity
             return image;
         }
 
-        private static Text CreateLabel(string name, RectTransform parent, string value, int fontSize, TextAnchor anchor)
+        private static Text CreateLabel(string name, RectTransform parent, string value, int fontSize, TextAnchor anchor,
+            UiTextRole role = UiTextRole.Body, ThemedElement colorSource = null)
         {
             var text = CreateRect(name, parent).gameObject.AddComponent<Text>();
             text.text = value;
             text.fontSize = fontSize;
             text.alignment = anchor;
-            text.color = InkColor;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.font = LabelFont();
+            ThemedText.Apply(text, role, colorSource);
             return text;
-        }
-
-        /// <summary>Loads (and caches) the bundled UI font from Resources so a
-        /// build actually ships glyphs. See <see cref="LabelFontResource"/>.</summary>
-        private static Font LabelFont()
-        {
-            if (labelFont == null)
-            {
-                labelFont = Resources.Load<Font>(LabelFontResource);
-            }
-
-            return labelFont;
         }
 
         private static void Stretch(RectTransform rect)
@@ -1394,6 +1562,15 @@ namespace Doggiehood.Unity
             rect.anchoredPosition = Vector2.zero;
         }
 
+        private static void AnchorTopLeft(RectTransform rect, float x, float yFromTop, float width, float height)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.sizeDelta = new Vector2(width, height);
+            rect.anchoredPosition = new Vector2(x, -yFromTop);
+        }
+
         private static void AnchorTop(RectTransform rect, float topOffset, float height)
         {
             rect.anchorMin = new Vector2(0f, 1f);
@@ -1403,17 +1580,19 @@ namespace Doggiehood.Unity
             rect.anchoredPosition = new Vector2(0f, -topOffset);
         }
 
-        private static void Paint(RectTransform rect, Color color)
+        /// <summary>#966: gives a tab its active or inactive role, which the theme
+        /// paints (a collar-red or steel bone, an orange or neutral pill).</summary>
+        private static void PaintTab(RectTransform rect, bool active)
         {
             if (rect == null)
             {
                 return;
             }
 
-            var image = rect.GetComponent<Image>();
-            if (image != null)
+            var themed = rect.GetComponent<ThemedElement>();
+            if (themed != null)
             {
-                image.color = color;
+                themed.SetElement(active ? UiElement.TabActive : UiElement.TabInactive);
             }
         }
     }

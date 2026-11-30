@@ -1,5 +1,6 @@
 using System.Linq;
 using Doggiehood.Core.Expansion;
+using Doggiehood.Core.Ui;
 using Doggiehood.Core.World;
 using Doggiehood.Unity;
 using NUnit.Framework;
@@ -233,7 +234,7 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(dialog.IsOpen, Is.True,
                 "the dialog still opens so the player can see the price");
             Assert.That(dialog.YesButton.interactable, Is.False, "Yes is not pressable");
-            AssertColor(dialog.YesButtonImage.color, CandyChromeUgui.Disabled,
+            ThemeAssert.Role(dialog.YesButtonImage, UiElement.ButtonDisabled,
                 "Yes greys out like an unaffordable quest pill");
         }
 
@@ -246,8 +247,8 @@ namespace Doggiehood.Unity.EditModeTests
             lotView.OnTapped();
 
             Assert.That(dialog.YesButton.interactable, Is.True);
-            AssertColor(dialog.YesButtonImage.color, CandyChromeUgui.Leaf,
-                "an affordable build keeps the positive/leaf confirm");
+            ThemeAssert.Role(dialog.YesButtonImage, UiElement.ButtonPositive,
+                "an affordable build keeps the positive confirm");
         }
 
         [Test]
@@ -318,9 +319,9 @@ namespace Doggiehood.Unity.EditModeTests
 
                 Assert.That(dialog.YesButton.interactable, Is.EqualTo(expected),
                     "Yes must agree with HouseBuildOffer.IsAffordable at a balance of " + balance);
-                AssertColor(dialog.YesButtonImage.color,
-                    expected ? CandyChromeUgui.Leaf : CandyChromeUgui.Disabled,
-                    "the Yes tint must follow Core's affordability at a balance of " + balance);
+                ThemeAssert.Role(dialog.YesButtonImage,
+                    expected ? UiElement.ButtonPositive : UiElement.ButtonDisabled,
+                    "the Yes role must follow Core's affordability at a balance of " + balance);
 
                 dialog.Cancel();
             }

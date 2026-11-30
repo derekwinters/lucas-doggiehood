@@ -1,3 +1,4 @@
+using Doggiehood.Core.Ui;
 using Doggiehood.Core.Dogs;
 using Doggiehood.Unity;
 using NUnit.Framework;
@@ -48,6 +49,7 @@ namespace Doggiehood.Unity.EditModeTests
         [TearDown]
         public void Cleanup()
         {
+            UiTheme.ResetToDefault();
             Object.DestroyImmediate(canvasHost);
         }
 
@@ -217,19 +219,18 @@ namespace Doggiehood.Unity.EditModeTests
 
             Assert.That(font, Is.Not.Null,
                 "the name label has no font — it would draw nothing in the Android build (#291)");
-            Assert.That(font.name, Does.Contain("DejaVu"));
             Assert.That(font.name, Does.Not.Contain("Arial"));
             Assert.That(font.name, Does.Not.Contain("LegacyRuntime"));
         }
 
-        // --- #465: Candy Cottage chrome restyle (CandyChromeUgui, shared-components.md) ---
+        // --- #465 / #966: themed chrome (CandyChromeUgui + the active UiTheme) ---
 
         [Test]
-        public void Card_HasCandyCottageChrome_FillOutlineRadiusAndHardShadow()
+        public void Card_IsAThemedPanel_WithRimRadiusAndShadowFromTheTheme()
         {
             var image = overlay.CardRect.GetComponent<Image>();
 
-            AssertHex(image.color, 0xFF, 0xFD, 0xF7, "panel fill (#FFFDF7)");
+            ThemeAssert.Role(image, UiElement.Panel, "the card");
             Assert.That(image.type, Is.EqualTo(Image.Type.Sliced));
             Assert.That(image.sprite, Is.Not.Null);
             Assert.That(image.sprite.border,
@@ -237,124 +238,53 @@ namespace Doggiehood.Unity.EditModeTests
                     CandyChromeUgui.PanelRadiusPx, CandyChromeUgui.PanelRadiusPx)),
                 "the card corner radius is the shared PanelRadiusPx = 40");
 
-            AssertInkOutline(overlay.CardRect.gameObject);
-            AssertHardShadow(overlay.CardRect.gameObject);
+            ThemeAssert.RimBand(overlay.CardRect.gameObject);
+            ThemeAssert.Shadow(overlay.CardRect.gameObject);
         }
 
         [Test]
-        public void CloseButton_IsACreamPill_WithOutlineAndHardShadow()
+        public void CloseButton_IsAThemedCloseButton()
         {
-            AssertInkOutline(overlay.CloseButtonRect.gameObject);
-            AssertHardShadow(overlay.CloseButtonRect.gameObject);
-            AssertHex(overlay.CloseButtonRect.GetComponent<Image>().color, 0xFF, 0xF3, 0xD9,
-                "the close affordance is a cream pill");
+            ThemeAssert.RimBand(overlay.CloseButtonRect.gameObject);
+            ThemeAssert.Shadow(overlay.CloseButtonRect.gameObject);
+            ThemeAssert.Role(overlay.CloseButtonRect.GetComponent<Image>(), UiElement.CloseButton,
+                "the close affordance");
         }
 
         [Test]
-        public void HomeButton_IsALeafPill_WithOutlineAndHardShadow_AtTheSharedPillHeight()
+        public void HomeButton_IsAPositiveButton_AtTheSharedPillHeight()
         {
-            AssertHex(overlay.HomeButtonRect.GetComponent<Image>().color, 0x58, 0xC0, 0x6A,
-                "the Home button takes the Leaf positive role tint");
+            ThemeAssert.Role(overlay.HomeButtonRect.GetComponent<Image>(), UiElement.ButtonPositive,
+                "the Home button takes the positive role");
             Assert.That(overlay.HomeButtonRect.sizeDelta.y, Is.EqualTo(DogProfileOverlay.HomeButtonHeightPx));
-            AssertInkOutline(overlay.HomeButtonRect.gameObject);
-            AssertHardShadow(overlay.HomeButtonRect.gameObject);
+            ThemeAssert.RimBand(overlay.HomeButtonRect.gameObject);
+            ThemeAssert.Shadow(overlay.HomeButtonRect.gameObject);
         }
 
         [Test]
-        public void InlineElements_CarryAnInkOutline_WithNoDropShadow()
+        public void InlineElements_AreThemedWithTheirOwnRoles()
         {
             overlay.Open(SampleDog());
 
-            AssertInkOutlineNoShadow(overlay.BreedChip.gameObject);
-            AssertInkOutlineNoShadow(overlay.AgeTile.gameObject);
-            AssertInkOutlineNoShadow(overlay.PersonalityTile.gameObject);
+            ThemeAssert.Role(overlay.BreedChip.GetComponent<Image>(), UiElement.Chip, "the breed chip");
+            ThemeAssert.Role(overlay.AgeTile.GetComponent<Image>(), UiElement.StatTile, "the age tile");
+            ThemeAssert.Role(overlay.PersonalityTile.GetComponent<Image>(), UiElement.StatTile, "the personality tile");
+            ThemeAssert.RimBand(overlay.BreedChip.gameObject);
+            ThemeAssert.RimBand(overlay.AgeTile.gameObject);
+            ThemeAssert.RimBand(overlay.PersonalityTile.gameObject);
         }
 
         [Test]
-        public void Portrait_CarriesAnInkOutlineFrame_PreservingTheRenderTextureSnapshot()
+        public void Portrait_KeepsTheRenderTextureSnapshot_UnderAThemedFrame()
         {
             // #464 must not be disturbed: the portrait stays a RawImage showing the
-            // render-to-texture snapshot; the chrome only adds an outline frame.
+            // render-to-texture snapshot; the chrome only adds the theme's frame.
             overlay.Open(SampleDog());
 
             Assert.That(overlay.PortraitImage.texture, Is.Not.Null,
                 "the #464 render-texture snapshot survives the chrome pass");
-            AssertInkOutlineNoShadow(overlay.PortraitImage.gameObject);
-        }
-
-        [Test]
-        public void NonPaletteAccentFills_AreLeftUnchanged()
-        {
-            overlay.Open(SampleDog());
-
-            AssertHex(overlay.BreedChip.GetComponent<Image>().color, 0x6E, 0xC6, 0xE0,
-                "the breed chip keeps its non-palette sky accent fill");
-            AssertHex(overlay.AgeTile.GetComponent<Image>().color, 0xE7, 0xDF, 0xCE,
-                "the stat tile keeps its non-palette stage-tan accent fill");
-        }
-
-        private static void AssertInkOutline(GameObject go)
-        {
-            // #616: the outline is a constant-width Ink contour band (an inflated
-            // rounded-sprite Image drawn behind the fill), NOT the offset-copy
-            // Outline mesh effect that produced the uneven corners.
-            Assert.That(go.GetComponent<Outline>(), Is.Null,
-                go.name + " still uses the offset-copy Outline mesh effect (#616)");
-
-            var ink = CandyChromeUgui.OutlineInk(go);
-            Assert.That(ink, Is.Not.Null, go.name + " has no Ink contour-band underlay");
-            AssertHex(ink.color, 0x2E, 0x2A, 0x26, go.name + " outline");
-            Assert.That(ink.raycastTarget, Is.False, go.name + " outline must not intercept taps");
-            Assert.That(ink.material, Is.EqualTo(ink.defaultMaterial),
-                go.name + " outline must render through the default UI material (device-safe)");
-
-            var fillRt = go.GetComponent<RectTransform>();
-            var inkRt = ink.rectTransform;
-            Assert.That(inkRt.GetSiblingIndex(), Is.LessThan(fillRt.GetSiblingIndex()),
-                go.name + " outline band must render behind the fill");
-            var w = CandyChromeUgui.OutlineThicknessPx;
-            Assert.That(fillRt.offsetMin.x - inkRt.offsetMin.x, Is.EqualTo(w).Within(0.01f),
-                go.name + " outline band width is not the shared OutlineThicknessPx = 6");
-            Assert.That(fillRt.offsetMin.y - inkRt.offsetMin.y, Is.EqualTo(w).Within(0.01f));
-            Assert.That(inkRt.offsetMax.x - fillRt.offsetMax.x, Is.EqualTo(w).Within(0.01f));
-            Assert.That(inkRt.offsetMax.y - fillRt.offsetMax.y, Is.EqualTo(w).Within(0.01f));
-        }
-
-        private static void AssertHardShadow(GameObject go)
-        {
-            var shadow = PureShadowOf(go);
-            Assert.That(shadow, Is.Not.Null, go.name + " has no hard drop-shadow");
-            AssertHex(shadow.effectColor, 0x2E, 0x2A, 0x26, go.name + " shadow");
-            Assert.That(shadow.effectDistance, Is.EqualTo(new Vector2(0f, -CandyChromeUgui.ShadowOffsetPx)),
-                go.name + " shadow is not a single hard offset at the shared ShadowOffsetPx = 8 (no blur)");
-        }
-
-        private static void AssertInkOutlineNoShadow(GameObject go)
-        {
-            AssertInkOutline(go);
-            Assert.That(PureShadowOf(go), Is.Null,
-                go.name + " is an inline element and must carry no drop-shadow (Settings toggle/knob precedent)");
-        }
-
-        private static void AssertHex(Color color, byte r, byte g, byte b, string what)
-        {
-            var c32 = (Color32)color;
-            Assert.That(c32.r, Is.EqualTo(r), what + " red channel");
-            Assert.That(c32.g, Is.EqualTo(g), what + " green channel");
-            Assert.That(c32.b, Is.EqualTo(b), what + " blue channel");
-        }
-
-        private static Shadow PureShadowOf(GameObject go)
-        {
-            foreach (var shadow in go.GetComponents<Shadow>())
-            {
-                if (shadow.GetType() == typeof(Shadow))
-                {
-                    return shadow;
-                }
-            }
-
-            return null;
+            Assert.That(overlay.PortraitImage.GetComponent<ThemedFrame>(), Is.Not.Null,
+                "the portrait carries the themed frame");
         }
     }
 }
