@@ -53,8 +53,10 @@ namespace Doggiehood.Core.Tests.World
             {
                 var c = stats.GetProperty(baseId.ToString()).GetProperty("placement_garage_road_side").GetProperty("clearance");
                 var cl = HouseLotPlacement.Compute(baseId, false, LotKind.Starter).Clearances;
-                Assert.AreEqual(c.GetProperty("road_side_to_fence").GetSingle(), cl.Left, Tol, $"base {baseId} left");
-                Assert.AreEqual(c.GetProperty("far_side_to_fence").GetSingle(), cl.Right, Tol, $"base {baseId} right");
+                // Blender measured the house centred (#778); #978 moves it toward its garage-side
+                // fence, so the two side clearances keep Blender's total and only split differently.
+                var blenderSides = c.GetProperty("road_side_to_fence").GetSingle() + c.GetProperty("far_side_to_fence").GetSingle();
+                Assert.AreEqual(blenderSides, cl.Left + cl.Right, Tol, $"base {baseId} sides");
                 Assert.AreEqual(c.GetProperty("front_to_sidewalk").GetSingle(), cl.Front, Tol, $"base {baseId} front");
                 Assert.AreEqual(c.GetProperty("rear_to_fence").GetSingle(), cl.Rear, Tol, $"base {baseId} rear");
             }
@@ -73,18 +75,29 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void Placement_IsCentred_FrontLineAtTheSetback()
+        public void Placement_SitsOneMetreFromItsGarageSideFence_FrontLineAtTheSetback()
         {
+            Assert.AreEqual(1f, HouseLotPlacement.GarageSideFenceClearance, 0.0001f);
             Assert.AreEqual(3.75f, HouseLotPlacement.FrontSetback, 0.0001f);
             foreach (var kind in AllKinds)
             foreach (var baseId in AllBases)
             foreach (var mirrored in new[] { false, true })
             {
                 var p = HouseLotPlacement.Compute(baseId, mirrored, kind);
-                Assert.AreEqual(p.Clearances.Left, p.Clearances.Right, 0.0001f, $"base {baseId} centred");
+                var garageSide = mirrored ? p.Clearances.Left : p.Clearances.Right;
+                var openSide = mirrored ? p.Clearances.Right : p.Clearances.Left;
+                Assert.AreEqual(HouseLotPlacement.GarageSideFenceClearance, garageSide, 0.0001f, $"base {baseId} {kind} mirrored={mirrored}");
+                Assert.Greater(openSide, garageSide, $"base {baseId} the open side is the wide one");
                 var frontLine = p.PivotDepth + HouseBases.Get(baseId).FrontLineY;
                 Assert.AreEqual(LotEnvelopes.For(kind).FrontDepth + HouseLotPlacement.FrontSetback, frontLine, 0.0001f);
             }
+        }
+
+        [Test]
+        public void StarterCraftsman_OpenSideIsAboutFiveAndAHalfMetres()
+        {
+            var p = HouseLotPlacement.Compute(4, false, LotKind.Starter);
+            Assert.AreEqual(5.76f, p.Clearances.Left, Tol);
         }
 
         [Test]

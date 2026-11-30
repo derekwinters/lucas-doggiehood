@@ -19,13 +19,19 @@ namespace Doggiehood.Core.World
         public bool AllNonNegative => Left >= 0f && Right >= 0f && Front >= 0f && Rear >= 0f;
     }
 
-    /// <summary>Where a house sits on its lot (#778): its level-4 footprint is
-    /// centred between the side fences and its front line sits at the 3.75 m
-    /// setback. It takes no level, so nothing moves when a piece is added.</summary>
+    /// <summary>Where a house sits on its lot (#778, amended by #978): its level-4
+    /// footprint sits <see cref="GarageSideFenceClearance"/> from the fence on its
+    /// garage (piece) side, so the other side of the back yard is as wide as it can
+    /// be, and its front line sits at the 3.75 m setback. It takes no level, so
+    /// nothing moves when a piece is added.</summary>
     public readonly struct HouseLotPlacement
     {
         /// <summary>The front line's distance from the sidewalk's outer edge, metres (#773).</summary>
         public const float FrontSetback = 3.75f;
+
+        /// <summary>How far the level-4 footprint stands from the side fence on its
+        /// garage side (#978), metres. Replaces #778's centring.</summary>
+        public const float GarageSideFenceClearance = 1f;
 
         public int BaseId { get; }
         public bool Mirrored { get; }
@@ -51,7 +57,10 @@ namespace Doggiehood.Core.World
         {
             var envelope = LotEnvelopes.For(kind);
             var footprint = HousePieces.Level4Footprint(baseId, mirrored);
-            var across = -footprint.CenterX;
+            var halfWidth = envelope.Width / 2f;
+            var across = mirrored
+                ? -halfWidth + GarageSideFenceClearance - footprint.MinX
+                : halfWidth - GarageSideFenceClearance - footprint.MaxX;
             var frontLineY = HouseBases.Get(baseId).FrontLineY;
             var depth = envelope.FrontDepth + FrontSetback - frontLineY;
             var inLot = footprint.Translated(across, depth);

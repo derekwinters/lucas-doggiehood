@@ -180,6 +180,7 @@ Decided on [#789](https://github.com/derekwinters/lucas-doggiehood/issues/789):
 - **Starter houses** are never mirrored.
 - **Zone houses** roll their mirror 50/50 **when their tile unlocks**, at the same moment as their base and scheme, and save it with them. A save without the mirror line loads every house as not mirrored.
 - Which side fence the piece side faces follows from that: the house's facing plus its mirror. Every base at level 4 fits its lot with its pieces on either side, mirrored or not.
+- **The garage is on the neighbour side, away from the side street** ([#978](https://github.com/derekwinters/lucas-doggiehood/issues/978)). On a corner lot the open side of the back yard, where the pool goes, then faces the side street where the player can see it. The [lot layout](world.md#lot-layout) takes the side street's side and puts the pieces on the other one. A lot with no side street (a cul-de-sac lot) has no neighbour side to choose, so the layout picks the side from the lot's seed.
 
 **Invariant — a house's mirror never changes after its tile unlocks.** Building and upgrading never flip a house, so nothing moves.
 
@@ -189,7 +190,7 @@ Decided on [#789](https://github.com/derekwinters/lucas-doggiehood/issues/789):
 
 **The lot positions the level-4 house** ([#773](https://github.com/derekwinters/lucas-doggiehood/issues/773)). The house is placed by its **level-4 footprint**: the base plus every piece on the path, including roof overhangs, chimneys and steps.
 
-- **Across the lot:** that footprint is centred between the two side runs of the backyard fence.
+- **Across the lot:** that footprint sits **1 m** (`HouseLotPlacement.GarageSideFenceClearance`) from the side run of the backyard fence on its **garage side**, so the opposite side of the back yard is as wide as it can be ([#978](https://github.com/derekwinters/lucas-doggiehood/issues/978)).
 - **Front to back:** the base's **front line** sits at the front setback.
 - **Nothing moves when a piece is added.** This replaces today's fixed lot anchor (`NeighborhoodLayout.LotDistanceFromCenter` = 14 m) and the per-level re-alignment of [#454](https://github.com/derekwinters/lucas-doggiehood/issues/454).
 
@@ -211,6 +212,8 @@ Each base declares its **front line** (`FRONT_Y` in the table above): the facade
 
 ### Clearances on the tightest starter lot
 
+The "Each side fence" column below is the **centred** measurement from Blender. With the house moved to 1 m from its garage-side fence ([#978](https://github.com/derekwinters/lucas-doggiehood/issues/978)), the garage side is 1.00 m and the open side is the two sides' total minus 1 m: for a Craftsman at a starter corner lot, 5.76 m instead of 3.38 m. The front and rear columns do not change.
+
 All 4 starting lots are corner lots with the same envelope. These are the clearances for each base at level 4 with the new 3.75 m setback, measured with `level4_placement()` in `art-source/blender/dh_scene.py`. They come out the same with the pieces on the road side or the neighbour side.
 
 | Base | Level-4 width × depth (m) | Each side fence | Front → sidewalk | Rear → fence |
@@ -228,7 +231,7 @@ All 4 starting lots are corner lots with the same envelope. These are the cleara
 
 "Front → sidewalk" is measured from the front-most thing (steps, stoop or porch front); a base's front line itself is 3.75 m from the sidewalk. These numbers use the **garage** as the level-2 piece ([#817](https://github.com/derekwinters/lucas-doggiehood/issues/817)). Every base still fits. The tightest side clearance is the ranch at 2.17 m, and the tightest rear clearance is the farmhouse at 2.60 m. Compared with the concept addition, every base gains 0.25 m per side (the garage is 0.5 m narrower) and loses 0.75 m at the rear (the garage is 1.5 m deeper, so the patio behind it starts further back). Zone and cul-de-sac lots are derived in [Lot envelopes](#lot-envelopes) below, and [#778](https://github.com/derekwinters/lucas-doggiehood/issues/778) adds a Core test that every base at level 4 fits every lot kind; if one does not, the build stops and flags it to Derek rather than shrinking or moving anything.
 
-**Core computes each house's placement** from its level-4 footprint, centred between the side fences with its front line at the setback ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778)); the Unity issues draw the house at that position.
+**Core computes each house's placement** from its level-4 footprint, 1 m from its garage-side fence with its front line at the setback ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778)); the Unity issues draw the house at that position.
 
 > **How the spec is changing ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778)).** The attach-point names in Core and the zone and cul-de-sac lot check used to be Open, and the driveway's relation to the no-sidewalk rule was unstated → Core names the points Side, Back and Patio, a Core test checks every lot kind, the driveway sits outside the garage's footprint, and Core owns the placement calculation → because Derek agreed on 2026-11-24.
 
@@ -254,7 +257,7 @@ Three lot kinds, by what borders the lot's two side edges:
 | **Zone** | Lots on unlocked tiles that are not dead ends | Worst case a corner lot at a four-way or tee, which is geometrically the starter lot | **20.25 m**; a lot between two neighbours (straight, bend) is wider at 26 m, so the corner case governs | 22.25 m |
 | **Cul-de-sac** | The two kept quadrants of a dead-end tile | A neighbour or open space on both edges: the cul-de-sac's bulb and its sidewalk arc lie entirely on the tile's open-space side of the quadrant edge (the arc bulges 1.36 m past the stub's end, away from the lots), so no road borders the lot's sides | **26 m** (30 − 2 × 2) | 22.25 m |
 
-The envelope is symmetric, so centring the level-4 house puts the same clearance on both sides, and mirroring changes only which side the pieces are on. The values are the named constants in `LotEnvelopes` (Core). Starter and zone are the same size, because a zone corner lot has the same quadrant, road corridor and fence offsets as a starter lot; they are separate kinds so a later change to either lot is a one-line edit.
+The envelope is symmetric, and mirroring changes only which side the pieces are on. The house is not centred in it: it stands 1 m from its garage-side fence ([#978](https://github.com/derekwinters/lucas-doggiehood/issues/978)). The values are the named constants in `LotEnvelopes` (Core). Starter and zone are the same size, because a zone corner lot has the same quadrant, road corridor and fence offsets as a starter lot; they are separate kinds so a later change to either lot is a one-line edit.
 
 **Invariant — a lot envelope is derived from the fence and street numbers, never typed in.** Its width and depth are computed from `WorldDimensions`, `LotBounds.StreetCorridorInset` and `LotFence.BoundaryOffset`, and a test pins the starter envelope against the real fence geometry of a starting lot.
 
@@ -272,6 +275,8 @@ Each piece's footprint is a rectangle in house-local metres (X across, piece sid
 | Patio | 3.5 × 5.5 m at the garage's Patio attach point, the back edge of the garage's slab |
 
 The union of these four is the **level-4 footprint**, and a test pins its outline to the `composite` bounds that `dh_scene.level4_placement()` measured for every base, so the Core numbers and the Blender numbers cannot drift apart.
+
+> **How the spec is changing ([#978](https://github.com/derekwinters/lucas-doggiehood/issues/978)).** Placement used to centre the level-4 house between the side fences, a 1 m offset from the garage-side fence had been dropped on 2026-11-29, and which side fence the piece side faces was left to the mirror flag → the house now stands 1 m from its garage-side fence, and the garage goes on the neighbour side, away from the side street → because Derek's decision on #978 (2026-11-28, approved after the 2026-11-29 note below) makes the open side of the back yard as wide as possible for the pool and toys, and puts it on the side street where the player can see it. This supersedes the note below that dropped the offset.
 
 > **How the spec is changing ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778)).** The zone and cul-de-sac lots used to be "not measured yet", and the lot envelope and the piece footprints were not written down anywhere Core could read → they are now derived above (starter and zone 20.25 m wide, cul-de-sac 26 m wide, all 22.25 m deep) and the footprints come from `bases_stats.json` → because Derek asked on 2026-11-29 for them to be worked out from the existing fence, street and Blender numbers. The earlier idea from [#978](https://github.com/derekwinters/lucas-doggiehood/issues/978) of putting the house 1 m from the garage-side fence was dropped the same day: the house stays centred between the side fences, and the `Mirrored` flag alone decides which side the pieces are on.
 
@@ -291,7 +296,7 @@ Besides those marked above:
 - [x] Core resolves each house's appearance (base, scheme, build state); a vacant house resolves to framing, an occupied one to finished. Installed pieces join the appearance in [#778](https://github.com/derekwinters/lucas-doggiehood/issues/778) ([#777](https://github.com/derekwinters/lucas-doggiehood/issues/777))
 - [ ] A vacant house renders its own framing version, not a tint ([#609](https://github.com/derekwinters/lucas-doggiehood/issues/609))
 - [x] Each upgrade installs the next piece on the fixed path (garage, deck, patio) at its attach point; costs unchanged ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778))
-- [x] Houses are placed by their level-4 footprint, centred between the side fences, front line at the 3.75 m setback; nothing moves on upgrade ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778), [#789](https://github.com/derekwinters/lucas-doggiehood/issues/789))
+- [x] Houses are placed by their level-4 footprint, 1 m from the garage-side fence ([#978](https://github.com/derekwinters/lucas-doggiehood/issues/978)), front line at the 3.75 m setback; nothing moves on upgrade ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778), [#789](https://github.com/derekwinters/lucas-doggiehood/issues/789))
 - [ ] Installed pieces draw in the world and the house-profile thumbnail, with fences, walkway and trees fitting around them ([#783](https://github.com/derekwinters/lucas-doggiehood/issues/783))
 - [x] Bases and schemes save and load, and installed pieces are derived from the level ([#779](https://github.com/derekwinters/lucas-doggiehood/issues/779))
 - [ ] Starters on bases 1–4, zone houses rolled from all 10 bases plus a scheme, existing saves mapped, Kenney houses retired ([#789](https://github.com/derekwinters/lucas-doggiehood/issues/789))

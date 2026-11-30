@@ -35,6 +35,13 @@ namespace Doggiehood.Core.World
             Math.Min(MinX, other.MinX), Math.Max(MaxX, other.MaxX),
             Math.Min(MinY, other.MinY), Math.Max(MaxY, other.MaxY));
 
+        /// <summary>True when <paramref name="other"/> lies inside this rectangle (touching edges count).</summary>
+        public bool Contains(HouseRect other) =>
+            other.MinX >= MinX - ContainsTolerance && other.MaxX <= MaxX + ContainsTolerance
+            && other.MinY >= MinY - ContainsTolerance && other.MaxY <= MaxY + ContainsTolerance;
+
+        private const float ContainsTolerance = 0.0001f;
+
         /// <summary>True when the two rectangles share area (touching edges do not count).</summary>
         public bool Overlaps(HouseRect other) =>
             MinX < other.MaxX && other.MinX < MaxX && MinY < other.MaxY && other.MinY < MaxY;
