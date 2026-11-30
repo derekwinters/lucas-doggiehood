@@ -1,3 +1,4 @@
+using Doggiehood.Core.Ui;
 using System.Linq;
 using Doggiehood.Core.Economy;
 using Doggiehood.Core.Quests;
@@ -54,6 +55,7 @@ namespace Doggiehood.Unity.EditModeTests
         [TearDown]
         public void Cleanup()
         {
+            UiTheme.ResetToDefault();
             Object.DestroyImmediate(canvasHost);
         }
 
@@ -240,14 +242,14 @@ namespace Doggiehood.Unity.EditModeTests
             presenter.TryOpen(dog);
 
             var pill = presenter.AcceptPills[0];
-            AssertColor(pill.Image.color, CandyChromeUgui.Disabled, "an unaffordable pill greys out (#186)");
+            ThemeAssert.Role(pill.Image, UiElement.ButtonDisabled, "an unaffordable pill greys out (#186)");
             Assert.That(pill.Button.interactable, Is.False, "an unaffordable pill cannot be tapped");
 
             state.Wallet.Deposit(quest.Cost.Value);
             presenter.TryOpen(dog);
             var affordablePill = presenter.AcceptPills[0];
-            Assert.That(affordablePill.Image.color, Is.Not.EqualTo(CandyChromeUgui.Disabled),
-                "once affordable the pill regains its Candy Cottage tint");
+            Assert.That(affordablePill.Themed.Element, Is.Not.EqualTo(UiElement.ButtonDisabled),
+                "once affordable the pill regains its themed role");
             Assert.That(affordablePill.Button.interactable, Is.True);
         }
 
@@ -327,11 +329,11 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(panelImage.material, Is.EqualTo(panelImage.defaultMaterial),
                 "the panel assigns no custom material (#291)");
             Assert.That(CandyChromeUgui.OutlineInk(presenter.PanelRect.gameObject), Is.Not.Null,
-                "the panel carries the shared Candy Cottage chrome outline (#298, #616 contour band)");
+                "the panel carries the themed rim band (#298, #616 contour band)");
 
             Assert.That(presenter.BodyLabel.font, Is.Not.Null);
-            Assert.That(presenter.BodyLabel.font.name, Does.Contain("DejaVu"));
-            Assert.That(presenter.BodyLabel.font.name, Does.Not.Contain("Arial"));
+            Assert.That(presenter.BodyLabel.font.name, Does.Not.Contain("Arial"),
+                "text uses a bundled themed font, never the editor-only builtin (#291)");
         }
 
         [Test]
@@ -343,6 +345,9 @@ namespace Doggiehood.Unity.EditModeTests
             // screen (one per parent) and no visible outline anywhere on the
             // panel. Chrome-then-layout must now be as correct as layout-then-
             // chrome.
+            // Jelly Toybox paints a rim on every one of them (Collar & Tag draws
+            // none on the card), so the bands are real here (#966).
+            UiTheme.Set(UiThemeId.JellyToybox);
             var dog = state.Dogs.First();
             state.Quests.GiveQuestTo(dog, QuestType.LostItem, new System.Random(1));
             presenter.TryOpen(dog);
@@ -406,7 +411,7 @@ namespace Doggiehood.Unity.EditModeTests
 
         // Unity's default RectTransform is 100x100 in its parent's centre; a band
         // stranded on one measures that inflated by the band width on each side.
-        private const float StrandedBandSizePx = 100f + CandyChromeUgui.OutlineThicknessPx * 2f;
+        private const float StrandedBandSizePx = 100f + 6f * 2f;
 
         private const string OutlineSuffix = " Outline";
 
@@ -437,7 +442,8 @@ namespace Doggiehood.Unity.EditModeTests
             var fill = follower.Fill;
             Assert.That(fill, Is.Not.Null, band.name + " follows no fill");
 
-            var w = CandyChromeUgui.OutlineThicknessPx;
+            var w = ThemeAssert.RimWidthOf(fill.gameObject);
+            Assert.That(w, Is.GreaterThan(0f), band.name + " must have a rim in this theme for the test to bite");
             Assert.That(fill.offsetMin.x - band.offsetMin.x, Is.EqualTo(w).Within(0.01f), band.name + " left edge");
             Assert.That(fill.offsetMin.y - band.offsetMin.y, Is.EqualTo(w).Within(0.01f), band.name + " bottom edge");
             Assert.That(band.offsetMax.x - fill.offsetMax.x, Is.EqualTo(w).Within(0.01f), band.name + " right edge");
@@ -447,15 +453,6 @@ namespace Doggiehood.Unity.EditModeTests
                 band.name + " is stranded on the default 100x100 rect");
             Assert.That(band.rect.height, Is.Not.EqualTo(StrandedBandSizePx).Within(0.01f),
                 band.name + " is stranded on the default 100x100 rect");
-        }
-
-        private static void AssertColor(Color actual, Color expected, string what)
-        {
-            var a = (Color32)actual;
-            var e = (Color32)expected;
-            Assert.That(a.r, Is.EqualTo(e.r), what + " red");
-            Assert.That(a.g, Is.EqualTo(e.g), what + " green");
-            Assert.That(a.b, Is.EqualTo(e.b), what + " blue");
         }
     }
 }

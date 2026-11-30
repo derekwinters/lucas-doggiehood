@@ -38,6 +38,7 @@ namespace Doggiehood.Unity.EditModeTests
             // Build(); force-import it so a fresh CI Library resolves it before
             // the panel is constructed (docs/engineering/unity-serialization.md §4).
             AssetDatabase.ImportAsset(BundledFontPath, ImportAssetOptions.ForceSynchronousImport);
+            UiTheme.ResetToDefault();
 
             forceFencesAtStart = WorldBuilder.ForceFencesVisible;
             WorldBuilder.ForceFencesVisible = false;
@@ -58,6 +59,7 @@ namespace Doggiehood.Unity.EditModeTests
         [TearDown]
         public void Cleanup()
         {
+            UiTheme.ResetToDefault();
             WorldBuilder.ForceFencesVisible = forceFencesAtStart;
             WorldBuilder.ShowDebugElementColors = showDebugColorsAtStart;
             Object.DestroyImmediate(canvasHost);
@@ -120,12 +122,12 @@ namespace Doggiehood.Unity.EditModeTests
         // --- #467: the tab-to-tab vertical gap and the tab-label stretch ---
 
         [Test]
-        public void DebugTab_SitsOneTabAndGapBelowTheAboutTab()
+        public void DebugTab_SitsOneTabAndGapBelowTheThemeTab()
         {
             Assert.That(panel.DebugTabRect.anchoredPosition.y,
                 Is.EqualTo(panel.AboutTabRect.anchoredPosition.y
-                    - (SettingsPanel.TabHeightPx + SettingsPanel.TabGapPx)),
-                "the Debug tab pill stacks exactly one tab-height-and-gap below About (#467)");
+                    - 2f * (SettingsPanel.TabHeightPx + SettingsPanel.TabGapPx)),
+                "the Debug tab pill stacks one tab-height-and-gap below the Theme tab, which sits below About (#467, #966)");
         }
 
         [Test]
@@ -213,8 +215,8 @@ namespace Doggiehood.Unity.EditModeTests
 
             Assert.That(font, Is.Not.Null,
                 "the version label has no font — it would draw nothing in the Android build (#291)");
-            Assert.That(font.name, Does.Contain("DejaVu"),
-                "labels must use the bundled DejaVu font; Resources.GetBuiltinResource " +
+            Assert.That(font.name, Does.Not.Contain("Arial"),
+                "labels must use a bundled font; Resources.GetBuiltinResource " +
                 "(Arial/LegacyRuntime) is Editor-only and gets stripped from the build (#291)");
             Assert.That(font.name, Does.Not.Contain("Arial"));
             Assert.That(font.name, Does.Not.Contain("LegacyRuntime"));
@@ -517,14 +519,14 @@ namespace Doggiehood.Unity.EditModeTests
                 "it stays hidden until the Debug tab is unlocked, like the existing rows");
         }
 
-        // --- #298: Candy Cottage chrome restyle (shared-components.md via CandyChromeUgui) ---
+        // --- #298 / #966: themed chrome (CandyChromeUgui + the active UiTheme) ---
 
         [Test]
-        public void Panel_HasCandyCottageChrome_FillOutlineRadiusAndHardShadow()
+        public void Panel_IsAThemedPanel_WithRimRadiusAndShadowFromTheTheme()
         {
             var image = panel.PanelRect.GetComponent<Image>();
 
-            AssertHex(image.color, 0xFF, 0xFD, 0xF7, "panel fill (#FFFDF7)");
+            ThemeAssert.Role(image, UiElement.Panel, "the panel");
             Assert.That(image.type, Is.EqualTo(Image.Type.Sliced));
             Assert.That(image.sprite, Is.Not.Null);
             Assert.That(image.sprite.border,
@@ -532,66 +534,149 @@ namespace Doggiehood.Unity.EditModeTests
                     CandyChromeUgui.PanelRadiusPx, CandyChromeUgui.PanelRadiusPx)),
                 "the panel corner radius is the shared PanelRadiusPx = 40");
 
-            AssertInkOutline(panel.PanelRect.gameObject);
-            AssertHardShadow(panel.PanelRect.gameObject);
+            ThemeAssert.RimBand(panel.PanelRect.gameObject);
+            ThemeAssert.Shadow(panel.PanelRect.gameObject);
         }
 
         [Test]
-        public void CloseButton_HasCandyCottageChrome_OutlineAndHardShadow()
+        public void CloseButton_IsAThemedCloseButton()
         {
-            AssertInkOutline(panel.CloseButtonRect.gameObject);
-            AssertHardShadow(panel.CloseButtonRect.gameObject);
-            AssertHex(panel.CloseButtonRect.GetComponent<Image>().color, 0xFF, 0xF3, 0xD9,
-                "the close affordance is a cream pill");
+            ThemeAssert.RimBand(panel.CloseButtonRect.gameObject);
+            ThemeAssert.Shadow(panel.CloseButtonRect.gameObject);
+            ThemeAssert.Role(panel.CloseButtonRect.GetComponent<Image>(), UiElement.CloseButton,
+                "the close affordance");
         }
 
         [Test]
-        public void SidebarTabs_ArePillStyled_WithRoleTintsAndInkOutline()
+        public void SidebarTabs_AreThemedTabs_ActiveVersusInactive()
         {
-            // Built default: About is the active tab (Coral), Debug inactive (Cream).
-            AssertHex(panel.AboutTabRect.GetComponent<Image>().color, 0xFF, 0x7A, 0x5C,
-                "the active tab takes the primary Coral role tint");
-            AssertHex(panel.DebugTabRect.GetComponent<Image>().color, 0xFF, 0xF3, 0xD9,
-                "an inactive tab takes the neutral Cream role tint");
+            // Built default: About is the active tab, Theme and Debug inactive.
+            ThemeAssert.Role(panel.AboutTabRect.GetComponent<Image>(), UiElement.TabActive, "the active tab");
+            ThemeAssert.Role(panel.ThemeTabRect.GetComponent<Image>(), UiElement.TabInactive, "an inactive tab");
+            ThemeAssert.Role(panel.DebugTabRect.GetComponent<Image>(), UiElement.TabInactive, "an inactive tab");
 
-            AssertInkOutline(panel.AboutTabRect.gameObject);
-            AssertInkOutline(panel.DebugTabRect.gameObject);
+            ThemeAssert.RimBand(panel.AboutTabRect.gameObject);
+            ThemeAssert.RimBand(panel.ThemeTabRect.gameObject);
+            ThemeAssert.RimBand(panel.DebugTabRect.gameObject);
         }
 
         [Test]
-        public void AddCoinsAction_IsAGoldPill_WithOutlineAndHardShadow()
+        public void AddCoinsAction_IsAThemedPrimaryButton()
         {
-            AssertHex(panel.AddCoinsButtonRect.GetComponent<Image>().color, 0xFF, 0xC2, 0x3C,
-                "the Add coins action is a Gold #FFC23C pill (#286/#298)");
-            AssertInkOutline(panel.AddCoinsButtonRect.gameObject);
-            AssertHardShadow(panel.AddCoinsButtonRect.gameObject);
+            ThemeAssert.Role(panel.AddCoinsButtonRect.GetComponent<Image>(), UiElement.ButtonPrimary,
+                "the Add coins action (#286/#298)");
+            ThemeAssert.RimBand(panel.AddCoinsButtonRect.gameObject);
+            ThemeAssert.Shadow(panel.AddCoinsButtonRect.gameObject);
         }
 
         [Test]
-        public void RefreshQuestsAction_IsAGoldPill_WithOutlineAndHardShadow()
+        public void RefreshQuestsAction_IsStyledLikeAddCoins()
         {
-            AssertHex(panel.RefreshQuestsButtonRect.GetComponent<Image>().color, 0xFF, 0xC2, 0x3C,
-                "the Refresh quests action is a Gold #FFC23C pill, styled like Add coins (#457/#298)");
-            AssertInkOutline(panel.RefreshQuestsButtonRect.gameObject);
-            AssertHardShadow(panel.RefreshQuestsButtonRect.gameObject);
+            ThemeAssert.Role(panel.RefreshQuestsButtonRect.GetComponent<Image>(), UiElement.ButtonPrimary,
+                "the Refresh quests action, styled like Add coins (#457/#298)");
+            ThemeAssert.RimBand(panel.RefreshQuestsButtonRect.gameObject);
+            ThemeAssert.Shadow(panel.RefreshQuestsButtonRect.gameObject);
         }
 
         [Test]
-        public void FenceSwitch_FollowsCandyCottageSwitchStyling_OutlineNoShadow()
+        public void FenceSwitch_TrackAndKnobAreThemed_AndTheTrackFollowsOnOff()
         {
-            // Track + knob carry the Ink outline but no drop-shadow (wireframe switch).
-            AssertInkOutline(panel.FenceToggleRect.gameObject);
-            AssertInkOutline(panel.FenceKnobRect.gameObject);
-            Assert.That(PureShadowOf(panel.FenceToggleRect.gameObject), Is.Null,
-                "the switch track has no drop-shadow, matching the mockup toggle");
-
-            AssertHex(panel.FenceToggleRect.GetComponent<Image>().color, 0xD8, 0xD2, 0xC6,
-                "the switch reads Disabled grey when off (default)");
+            ThemeAssert.RimBand(panel.FenceToggleRect.gameObject);
+            ThemeAssert.RimBand(panel.FenceKnobRect.gameObject);
+            ThemeAssert.Role(panel.FenceToggleRect.GetComponent<Image>(), UiElement.ToggleTrackOff,
+                "the switch reads as off by default");
 
             UnlockDebug();
             panel.ToggleFence();
-            AssertHex(panel.FenceToggleRect.GetComponent<Image>().color, 0x58, 0xC0, 0x6A,
-                "the switch reads Leaf green when on");
+            ThemeAssert.Role(panel.FenceToggleRect.GetComponent<Image>(), UiElement.ToggleTrackOn,
+                "the switch reads as on after toggling");
+        }
+
+        // --- #966: the Theme tab ---
+
+        [Test]
+        public void ThemeTab_SitsBetweenAboutAndDebug()
+        {
+            var about = panel.AboutTabRect.anchoredPosition.y;
+            var theme = panel.ThemeTabRect.anchoredPosition.y;
+            var debug = panel.DebugTabRect.anchoredPosition.y;
+
+            Assert.That(theme, Is.LessThan(about), "Theme is below About in the sidebar");
+            Assert.That(debug, Is.LessThan(theme), "Debug is below Theme in the sidebar");
+        }
+
+        [Test]
+        public void ThemeTab_ShowsOneCardPerTheme_WithTheActiveOneMarked()
+        {
+            panel.Open();
+            panel.ThemeTabRect.GetComponent<Button>().onClick.Invoke();
+
+            Assert.That(panel.ThemePaneRect.gameObject.activeInHierarchy, Is.True);
+            Assert.That(UiThemeRegistry.All.Count, Is.EqualTo(2));
+            foreach (var id in UiThemeRegistry.All)
+            {
+                Assert.That(panel.ThemeCardRect(id), Is.Not.Null, id + " has a card");
+            }
+
+            Assert.That(panel.ThemeCardIsSelected(UiThemeRegistry.Default), Is.True,
+                "Collar & Tag is the default and starts marked");
+            Assert.That(panel.ThemeCardSelectedLabel(UiThemeRegistry.Default).gameObject.activeSelf, Is.True);
+            Assert.That(panel.ThemeCardIsSelected(UiThemeId.JellyToybox), Is.False);
+            Assert.That(panel.ThemeCardSelectedLabel(UiThemeId.JellyToybox).gameObject.activeSelf, Is.False);
+        }
+
+        [Test]
+        public void ThemeCards_AreEqualSize()
+        {
+            var a = panel.ThemeCardRect(UiThemeId.CollarAndTag).sizeDelta;
+            var b = panel.ThemeCardRect(UiThemeId.JellyToybox).sizeDelta;
+
+            Assert.That(a, Is.EqualTo(b), "the two theme cards are equal");
+        }
+
+        [Test]
+        public void TappingTheOtherCard_AppliesTheTheme_MovesTheMark_AndSaves()
+        {
+            GameState saved = null;
+            panel.SaveRequested = s => saved = s;
+            panel.ThemeTabRect.GetComponent<Button>().onClick.Invoke();
+
+            panel.ThemeCardRect(UiThemeId.JellyToybox).GetComponent<Button>().onClick.Invoke();
+
+            Assert.That(UiTheme.Active, Is.EqualTo(UiThemeId.JellyToybox), "the theme applies live");
+            Assert.That(state.Theme, Is.EqualTo(UiThemeId.JellyToybox), "the choice is on the game state");
+            Assert.That(saved, Is.SameAs(state), "a save is requested immediately");
+            Assert.That(panel.ThemeCardIsSelected(UiThemeId.JellyToybox), Is.True);
+            Assert.That(panel.ThemeCardIsSelected(UiThemeId.CollarAndTag), Is.False);
+        }
+
+        [Test]
+        public void SwitchingTheme_RepaintsTheOpenPanel_WithoutReopening()
+        {
+            var image = panel.PanelRect.GetComponent<Image>();
+            ThemeAssert.Role(image, UiElement.Panel, "the panel before");
+            var before = image.color;
+
+            panel.SelectTheme(UiThemeId.JellyToybox);
+
+            ThemeAssert.Role(image, UiElement.Panel, "the panel after");
+            Assert.That(image.color, Is.Not.EqualTo(before), "the open panel changed paint");
+            ThemeAssert.RimBand(panel.PanelRect.gameObject);
+            ThemeAssert.Shadow(panel.PanelRect.gameObject);
+        }
+
+        [Test]
+        public void SwitchingTheme_DoesNotMoveTheLayout()
+        {
+            var rects = new[] { panel.PanelRect, panel.SidebarRect, panel.AboutTabRect, panel.ThemeTabRect,
+                panel.DebugTabRect, panel.CloseButtonRect, panel.ThemeCardRect(UiThemeId.CollarAndTag),
+                panel.ThemeCardRect(UiThemeId.JellyToybox) };
+            var before = rects.Select(r => (r.anchoredPosition, r.sizeDelta)).ToArray();
+
+            panel.SelectTheme(UiThemeId.JellyToybox);
+            var after = rects.Select(r => (r.anchoredPosition, r.sizeDelta)).ToArray();
+
+            Assert.That(after, Is.EqualTo(before), "a theme changes how a screen is painted, never how it is laid out");
         }
 
         [Test]
@@ -607,63 +692,6 @@ namespace Doggiehood.Unity.EditModeTests
 
             Assert.That(panel.ScrimRect.GetComponent<Image>().material,
                 Is.EqualTo(panel.ScrimRect.GetComponent<Image>().defaultMaterial));
-        }
-
-        private static void AssertInkOutline(GameObject go)
-        {
-            // #616: the outline is a constant-width Ink contour band (an inflated
-            // rounded-sprite Image drawn behind the fill), NOT the offset-copy
-            // Outline mesh effect that produced the uneven corners.
-            Assert.That(go.GetComponent<Outline>(), Is.Null,
-                go.name + " still uses the offset-copy Outline mesh effect (#616)");
-
-            var ink = CandyChromeUgui.OutlineInk(go);
-            Assert.That(ink, Is.Not.Null, go.name + " has no Ink contour-band underlay");
-            AssertHex(ink.color, 0x2E, 0x2A, 0x26, go.name + " outline");
-            Assert.That(ink.raycastTarget, Is.False, go.name + " outline must not intercept taps");
-            Assert.That(ink.material, Is.EqualTo(ink.defaultMaterial),
-                go.name + " outline must render through the default UI material (device-safe)");
-
-            var fillRt = go.GetComponent<RectTransform>();
-            var inkRt = ink.rectTransform;
-            Assert.That(inkRt.GetSiblingIndex(), Is.LessThan(fillRt.GetSiblingIndex()),
-                go.name + " outline band must render behind the fill");
-            var w = CandyChromeUgui.OutlineThicknessPx;
-            Assert.That(fillRt.offsetMin.x - inkRt.offsetMin.x, Is.EqualTo(w).Within(0.01f),
-                go.name + " outline band width is not the shared OutlineThicknessPx = 6");
-            Assert.That(fillRt.offsetMin.y - inkRt.offsetMin.y, Is.EqualTo(w).Within(0.01f));
-            Assert.That(inkRt.offsetMax.x - fillRt.offsetMax.x, Is.EqualTo(w).Within(0.01f));
-            Assert.That(inkRt.offsetMax.y - fillRt.offsetMax.y, Is.EqualTo(w).Within(0.01f));
-        }
-
-        private static void AssertHardShadow(GameObject go)
-        {
-            var shadow = PureShadowOf(go);
-            Assert.That(shadow, Is.Not.Null, go.name + " has no hard drop-shadow");
-            AssertHex(shadow.effectColor, 0x2E, 0x2A, 0x26, go.name + " shadow");
-            Assert.That(shadow.effectDistance, Is.EqualTo(new Vector2(0f, -CandyChromeUgui.ShadowOffsetPx)),
-                go.name + " shadow is not a single hard offset at the shared ShadowOffsetPx = 8 (no blur)");
-        }
-
-        private static void AssertHex(Color color, byte r, byte g, byte b, string what)
-        {
-            var c32 = (Color32)color;
-            Assert.That(c32.r, Is.EqualTo(r), what + " red channel");
-            Assert.That(c32.g, Is.EqualTo(g), what + " green channel");
-            Assert.That(c32.b, Is.EqualTo(b), what + " blue channel");
-        }
-
-        private static Shadow PureShadowOf(GameObject go)
-        {
-            foreach (var shadow in go.GetComponents<Shadow>())
-            {
-                if (shadow.GetType() == typeof(Shadow))
-                {
-                    return shadow;
-                }
-            }
-
-            return null;
         }
 
         private void UnlockDebug()

@@ -1,3 +1,4 @@
+using Doggiehood.Core.Ui;
 using System.Collections.Generic;
 using Doggiehood.Core.Dogs;
 using Doggiehood.Core.World;
@@ -53,6 +54,7 @@ namespace Doggiehood.Unity.EditModeTests
         [TearDown]
         public void Cleanup()
         {
+            UiTheme.ResetToDefault();
             Object.DestroyImmediate(canvasHost);
         }
 
@@ -394,18 +396,17 @@ namespace Doggiehood.Unity.EditModeTests
 
             Assert.That(font, Is.Not.Null,
                 "the level label has no font — it would draw nothing in the Android build (#291)");
-            Assert.That(font.name, Does.Contain("DejaVu"));
             Assert.That(font.name, Does.Not.Contain("Arial"));
         }
 
-        // --- #465: Candy Cottage chrome restyle (CandyChromeUgui, shared-components.md) ---
+        // --- #465 / #966: themed chrome (CandyChromeUgui + the active UiTheme) ---
 
         [Test]
-        public void Card_HasCandyCottageChrome_FillOutlineRadiusAndHardShadow()
+        public void Card_IsAThemedPanel_WithRimRadiusAndShadowFromTheTheme()
         {
             var image = overlay.CardRect.GetComponent<Image>();
 
-            AssertHex(image.color, 0xFF, 0xFD, 0xF7, "panel fill (#FFFDF7)");
+            ThemeAssert.Role(image, UiElement.Panel, "the card");
             Assert.That(image.type, Is.EqualTo(Image.Type.Sliced));
             Assert.That(image.sprite, Is.Not.Null);
             Assert.That(image.sprite.border,
@@ -413,30 +414,30 @@ namespace Doggiehood.Unity.EditModeTests
                     CandyChromeUgui.PanelRadiusPx, CandyChromeUgui.PanelRadiusPx)),
                 "the card corner radius is the shared PanelRadiusPx = 40");
 
-            AssertInkOutline(overlay.CardRect.gameObject);
-            AssertHardShadow(overlay.CardRect.gameObject);
+            ThemeAssert.RimBand(overlay.CardRect.gameObject);
+            ThemeAssert.Shadow(overlay.CardRect.gameObject);
         }
 
         [Test]
-        public void CloseButton_IsACreamPill_WithOutlineAndHardShadow()
+        public void CloseButton_IsAThemedCloseButton()
         {
-            AssertInkOutline(overlay.CloseButtonRect.gameObject);
-            AssertHardShadow(overlay.CloseButtonRect.gameObject);
-            AssertHex(overlay.CloseButtonRect.GetComponent<Image>().color, 0xFF, 0xF3, 0xD9,
-                "the close affordance is a cream pill");
+            ThemeAssert.RimBand(overlay.CloseButtonRect.gameObject);
+            ThemeAssert.Shadow(overlay.CloseButtonRect.gameObject);
+            ThemeAssert.Role(overlay.CloseButtonRect.GetComponent<Image>(), UiElement.CloseButton,
+                "the close affordance");
         }
 
         [Test]
-        public void UpgradeButton_IsACoralPill_WithOutlineAndHardShadow_AtTheSharedPillHeight()
+        public void UpgradeButton_IsAPrimaryButton_AtTheSharedPillHeight()
         {
             overlay.ConfigureUpgrade(() => 1000, _ => false);
             overlay.Open(HouseAt(2, false), new List<Dog> { ResidentDog("Biscuit", Breed.FrenchBulldog) });
 
-            AssertHex(overlay.UpgradeButtonRect.GetComponent<Image>().color, 0xFF, 0x7A, 0x5C,
-                "the affordable Upgrade button takes the Coral spend role tint");
+            ThemeAssert.Role(overlay.UpgradeButtonRect.GetComponent<Image>(), UiElement.ButtonPrimary,
+                "the affordable Upgrade button takes the primary (spend) role");
             Assert.That(overlay.UpgradeButtonRect.sizeDelta.y, Is.EqualTo(HouseProfileOverlay.UpgradeButtonHeightPx));
-            AssertInkOutline(overlay.UpgradeButtonRect.gameObject);
-            AssertHardShadow(overlay.UpgradeButtonRect.gameObject);
+            ThemeAssert.RimBand(overlay.UpgradeButtonRect.gameObject);
+            ThemeAssert.Shadow(overlay.UpgradeButtonRect.gameObject);
         }
 
         [Test]
@@ -446,7 +447,7 @@ namespace Doggiehood.Unity.EditModeTests
             overlay.Open(HouseAt(2, false), new List<Dog> { ResidentDog("Biscuit", Breed.FrenchBulldog) });
 
             Assert.That(overlay.UpgradeButton.interactable, Is.False);
-            AssertHex(overlay.UpgradeButtonRect.GetComponent<Image>().color, 0xD8, 0xD2, 0xC6,
+            ThemeAssert.Role(overlay.UpgradeButtonRect.GetComponent<Image>(), UiElement.ButtonDisabled,
                 "the unaffordable/Max-level Upgrade button greys onto the Disabled role (#298 palette)");
         }
 
@@ -463,7 +464,7 @@ namespace Doggiehood.Unity.EditModeTests
 
             Assert.That(overlay.UpgradeButton.interactable, Is.False,
                 "an ineligible house's Upgrade button is disabled even when affordable");
-            AssertHex(overlay.UpgradeButtonRect.GetComponent<Image>().color, 0xD8, 0xD2, 0xC6,
+            ThemeAssert.Role(overlay.UpgradeButtonRect.GetComponent<Image>(), UiElement.ButtonDisabled,
                 "the ineligible Upgrade button greys onto the same Disabled role as an unaffordable one");
         }
 
@@ -476,118 +477,42 @@ namespace Doggiehood.Unity.EditModeTests
             overlay.Open(HouseAt(2, false), new List<Dog> { ResidentDog("Biscuit", Breed.FrenchBulldog) });
 
             Assert.That(overlay.UpgradeButton.interactable, Is.True);
-            AssertHex(overlay.UpgradeButtonRect.GetComponent<Image>().color, 0xFF, 0x7A, 0x5C,
-                "the eligible affordable Upgrade button keeps the Coral spend role tint");
+            ThemeAssert.Role(overlay.UpgradeButtonRect.GetComponent<Image>(), UiElement.ButtonPrimary,
+                "the eligible affordable Upgrade button keeps the primary spend role");
         }
 
         [Test]
-        public void InlineElements_CarryAnInkOutline_WithNoDropShadow()
+        public void InlineElements_AreThemedWithTheirOwnRoles()
         {
             overlay.Open(HouseAt(2, false), new List<Dog> { ResidentDog("Biscuit", Breed.FrenchBulldog) });
 
-            AssertInkOutlineNoShadow(overlay.LevelBadge.gameObject);
-            foreach (var pip in overlay.LevelPips)
+            ThemeAssert.Role(overlay.LevelBadge.GetComponent<Image>(), UiElement.Chip, "the level badge");
+            ThemeAssert.RimBand(overlay.LevelBadge.gameObject);
+            for (var i = 0; i < overlay.LevelPips.Count; i++)
             {
-                AssertInkOutlineNoShadow(pip.gameObject);
+                var expected = i < overlay.FilledPipCount ? UiElement.PipFilled : UiElement.PipEmpty;
+                ThemeAssert.Role(overlay.LevelPips[i], expected, "pip " + i);
+                ThemeAssert.RimBand(overlay.LevelPips[i].gameObject);
             }
 
             var row = overlay.Residents[0];
-            AssertInkOutlineNoShadow(row.Rect.gameObject);
-            AssertInkOutlineNoShadow(row.BreedChip.gameObject);
-            AssertInkOutlineNoShadow(row.Avatar.gameObject);
+            ThemeAssert.Role(row.Rect.GetComponent<Image>(), UiElement.Row, "the resident row");
+            ThemeAssert.Role(row.BreedChip.GetComponent<Image>(), UiElement.Chip, "the breed chip");
+            ThemeAssert.RimBand(row.Rect.gameObject);
+            ThemeAssert.RimBand(row.BreedChip.gameObject);
         }
 
         [Test]
-        public void Thumbnail_CarriesAnInkOutlineFrame_PreservingTheRenderTextureSnapshot()
+        public void Thumbnail_KeepsTheRenderTextureSnapshot_UnderAThemedFrame()
         {
             // #464 must not be disturbed: the thumbnail stays a RawImage showing the
-            // render-to-texture snapshot; the chrome only adds an outline frame.
+            // render-to-texture snapshot; the chrome only adds the theme's frame.
             overlay.Open(HouseAt(2, false), new List<Dog> { ResidentDog("Biscuit", Breed.FrenchBulldog) });
 
             Assert.That(overlay.ThumbnailImage.texture, Is.Not.Null,
                 "the #464 render-texture snapshot survives the chrome pass");
-            AssertInkOutlineNoShadow(overlay.ThumbnailImage.gameObject);
-        }
-
-        [Test]
-        public void NonPaletteAccentFills_AreLeftUnchanged()
-        {
-            overlay.Open(HouseAt(2, false), new List<Dog> { ResidentDog("Biscuit", Breed.FrenchBulldog) });
-
-            var row = overlay.Residents[0];
-            AssertHex(row.Rect.GetComponent<Image>().color, 0xE7, 0xDF, 0xCE,
-                "the resident row keeps its non-palette stage-tan accent fill");
-            AssertHex(row.BreedChip.GetComponent<Image>().color, 0x6E, 0xC6, 0xE0,
-                "the breed chip keeps its non-palette sky accent fill");
-        }
-
-        private static void AssertInkOutline(GameObject go)
-        {
-            // #663: the band tracks its fill from the band's own follower, so the
-            // overlay no longer re-applies chrome after its open-time layout.
-            // EditMode runs no frame loop — drive that per-frame sync here.
-            OutlineBandFollower.SyncAll(go.transform.root.gameObject);
-
-            // #616: the outline is a constant-width Ink contour band (an inflated
-            // rounded-sprite Image drawn behind the fill), NOT the offset-copy
-            // Outline mesh effect that produced the uneven corners.
-            Assert.That(go.GetComponent<Outline>(), Is.Null,
-                go.name + " still uses the offset-copy Outline mesh effect (#616)");
-
-            var ink = CandyChromeUgui.OutlineInk(go);
-            Assert.That(ink, Is.Not.Null, go.name + " has no Ink contour-band underlay");
-            AssertHex(ink.color, 0x2E, 0x2A, 0x26, go.name + " outline");
-            Assert.That(ink.raycastTarget, Is.False, go.name + " outline must not intercept taps");
-            Assert.That(ink.material, Is.EqualTo(ink.defaultMaterial),
-                go.name + " outline must render through the default UI material (device-safe)");
-
-            var fillRt = go.GetComponent<RectTransform>();
-            var inkRt = ink.rectTransform;
-            Assert.That(inkRt.GetSiblingIndex(), Is.LessThan(fillRt.GetSiblingIndex()),
-                go.name + " outline band must render behind the fill");
-            var w = CandyChromeUgui.OutlineThicknessPx;
-            Assert.That(fillRt.offsetMin.x - inkRt.offsetMin.x, Is.EqualTo(w).Within(0.01f),
-                go.name + " outline band width is not the shared OutlineThicknessPx = 6");
-            Assert.That(fillRt.offsetMin.y - inkRt.offsetMin.y, Is.EqualTo(w).Within(0.01f));
-            Assert.That(inkRt.offsetMax.x - fillRt.offsetMax.x, Is.EqualTo(w).Within(0.01f));
-            Assert.That(inkRt.offsetMax.y - fillRt.offsetMax.y, Is.EqualTo(w).Within(0.01f));
-        }
-
-        private static void AssertHardShadow(GameObject go)
-        {
-            var shadow = PureShadowOf(go);
-            Assert.That(shadow, Is.Not.Null, go.name + " has no hard drop-shadow");
-            AssertHex(shadow.effectColor, 0x2E, 0x2A, 0x26, go.name + " shadow");
-            Assert.That(shadow.effectDistance, Is.EqualTo(new Vector2(0f, -CandyChromeUgui.ShadowOffsetPx)),
-                go.name + " shadow is not a single hard offset at the shared ShadowOffsetPx = 8 (no blur)");
-        }
-
-        private static void AssertInkOutlineNoShadow(GameObject go)
-        {
-            AssertInkOutline(go);
-            Assert.That(PureShadowOf(go), Is.Null,
-                go.name + " is an inline element and must carry no drop-shadow (Settings toggle/knob precedent)");
-        }
-
-        private static void AssertHex(Color color, byte r, byte g, byte b, string what)
-        {
-            var c32 = (Color32)color;
-            Assert.That(c32.r, Is.EqualTo(r), what + " red channel");
-            Assert.That(c32.g, Is.EqualTo(g), what + " green channel");
-            Assert.That(c32.b, Is.EqualTo(b), what + " blue channel");
-        }
-
-        private static Shadow PureShadowOf(GameObject go)
-        {
-            foreach (var shadow in go.GetComponents<Shadow>())
-            {
-                if (shadow.GetType() == typeof(Shadow))
-                {
-                    return shadow;
-                }
-            }
-
-            return null;
+            Assert.That(overlay.ThumbnailImage.GetComponent<ThemedFrame>(), Is.Not.Null);
+            Assert.That(overlay.Residents[0].Avatar.GetComponent<ThemedFrame>(), Is.Not.Null);
         }
     }
 }

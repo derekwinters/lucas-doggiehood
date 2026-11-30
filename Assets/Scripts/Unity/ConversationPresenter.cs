@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Doggiehood.Core.Dogs;
 using Doggiehood.Core.Quests;
+using Doggiehood.Core.Ui;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -48,7 +49,6 @@ namespace Doggiehood.Unity
         // --- Shared DialogueBox shell constants (#173, shared-components.md) ---
         public const float PaddingPx = 40f;
         public const float PanelRadiusPx = CandyChromeUgui.PanelRadiusPx;
-        public const float PanelShadowPx = 12f;
         public const float NameTagOffsetPx = 28f;
         public const float ActionGapPx = 20f;
 
@@ -67,12 +67,6 @@ namespace Doggiehood.Unity
         private const float BodyTopGapPx = 14f;
         private const float StatusGapPx = 12f;
         private const float BodyActionGapPx = 30f;
-
-        /// <summary>#291: the bundled UI font, loaded from Resources so it ships
-        /// in the Android build (runtime UGUI cannot use the editor-only builtin
-        /// font). Same asset the sibling overlays use.</summary>
-        private const string LabelFontResource = "DejaVuSans";
-        private static Font labelFont;
 
         // --- UGUI view (built by Init, null in logic-only tests) ---
         private GameObject content;
@@ -137,19 +131,24 @@ namespace Doggiehood.Unity
         public ActionPill DeclinePill => declinePill;
         public IReadOnlyList<ActionPill> AcceptPills => acceptPills;
 
-        /// <summary>One action-row pill: the tap <see cref="Button"/>, its Candy
-        /// Cottage <see cref="Image"/> chrome (greyed to
-        /// <see cref="CandyChromeUgui.Disabled"/> when unaffordable), and the
+        /// <summary>One action-row pill: the tap <see cref="Button"/>, its themed
+        /// <see cref="Image"/> chrome (the theme's disabled button role,
+        /// <see cref="UiElement.ButtonDisabled"/>, when unaffordable), and the
         /// label. Exposed so EditMode tests can assert the row without a Play-mode
         /// frame.</summary>
         public sealed class ActionPill
         {
-            public ActionPill(Button button, Image image, Text label)
+            public ActionPill(Button button, Image image, Text label, ThemedElement themed)
             {
                 Button = button;
                 Image = image;
                 Label = label;
+                Themed = themed;
             }
+
+            /// <summary>The themed paint of this pill; its
+            /// <see cref="ThemedElement.Element"/> is the button role.</summary>
+            public ThemedElement Themed { get; }
 
             public Button Button { get; }
             public Image Image { get; }
@@ -420,7 +419,7 @@ namespace Doggiehood.Unity
             declinePill = CreatePill(
                 "NotNowPill",
                 isReminder ? reminderDismissLabel : NotNowLabel,
-                CandyChromeUgui.Cream,
+                UiElement.ButtonNeutral,
                 interactable: true);
             declinePill.Button.onClick.AddListener(DeclineCurrent);
             allPills.Add(declinePill);
@@ -441,7 +440,7 @@ namespace Doggiehood.Unity
                     var pill = CreatePill(
                         "OptionPill",
                         OptionLabel(chosen),
-                        affordable ? CandyChromeUgui.Coral : CandyChromeUgui.Disabled,
+                        affordable ? UiElement.ButtonPrimary : UiElement.ButtonDisabled,
                         affordable);
                     pill.Button.onClick.AddListener(() => AcceptChoice(chosen));
                     acceptPills.Add(pill);
@@ -452,10 +451,10 @@ namespace Doggiehood.Unity
             {
                 var affordable = AcceptIsAffordable;
                 var isBuy = currentQuest != null && currentQuest.Cost.HasValue;
-                var tint = affordable
-                    ? (isBuy ? CandyChromeUgui.Coral : CandyChromeUgui.Leaf)
-                    : CandyChromeUgui.Disabled;
-                var pill = CreatePill("AcceptPill", AcceptLabel, tint, affordable);
+                var role = affordable
+                    ? (isBuy ? UiElement.ButtonPrimary : UiElement.ButtonPositive)
+                    : UiElement.ButtonDisabled;
+                var pill = CreatePill("AcceptPill", AcceptLabel, role, affordable);
                 pill.Button.onClick.AddListener(AcceptCurrent);
                 acceptPills.Add(pill);
                 allPills.Add(pill);
@@ -521,25 +520,22 @@ namespace Doggiehood.Unity
 
         private void Build()
         {
-            var cardImage = CreateImage("ConversationPanel", transform, CandyChromeUgui.Panel);
+            var cardImage = CreateImage("ConversationPanel", transform, Color.white);
             content = cardImage.gameObject;
             cardRect = cardImage.rectTransform;
-            CandyChromeUgui.ApplyRounded(cardImage, CandyChromeUgui.Panel, PanelRadiusPx, withShadow: true);
-            // DialogueBox's drop-shadow is PanelShadowPx (distinct from the shared
-            // baseline offset); override the offset ApplyRounded set.
-            CandyChromeUgui.AddShadow(cardImage.gameObject).effectDistance = new Vector2(0f, -PanelShadowPx);
+            ThemedElement.ApplyRounded(cardImage, UiElement.Panel, PanelRadiusPx);
             AnchorBottomCenter(NameTagHeightPx + PaddingPx * 2f + ButtonHeightPx);
 
-            var nameTagImage = CreateImage("NameTag", cardRect, CandyChromeUgui.Gold);
+            var nameTagImage = CreateImage("NameTag", cardRect, Color.white);
             nameTagRect = nameTagImage.rectTransform;
-            CandyChromeUgui.ApplyPill(nameTagImage, CandyChromeUgui.Gold, NameTagHeightPx, withShadow: true);
-            nameTagText = CreateLabel("NameTagLabel", nameTagRect, string.Empty, NameTagFontPx, TextAnchor.MiddleCenter);
+            var nameTagThemed = ThemedElement.ApplyShaped(nameTagImage, UiElement.NameTag, NameTagHeightPx);
+            nameTagText = CreateLabel("NameTagLabel", nameTagRect, string.Empty, NameTagFontPx, TextAnchor.MiddleCenter, UiTextRole.NameTag, nameTagThemed);
             InsetX(nameTagText.rectTransform, NameTagPaddingXPx);
 
-            bodyText = CreateLabel("Body", cardRect, string.Empty, BodyFontPx, TextAnchor.UpperLeft);
+            bodyText = CreateLabel("Body", cardRect, string.Empty, BodyFontPx, TextAnchor.UpperLeft, UiTextRole.PanelBody);
             bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
 
-            statusText = CreateLabel("Status", cardRect, string.Empty, BodyFontPx, TextAnchor.UpperLeft);
+            statusText = CreateLabel("Status", cardRect, string.Empty, BodyFontPx, TextAnchor.UpperLeft, UiTextRole.PanelBody);
             statusText.horizontalOverflow = HorizontalWrapMode.Wrap;
             statusText.gameObject.SetActive(false);
         }
@@ -553,16 +549,16 @@ namespace Doggiehood.Unity
             cardRect.anchoredPosition = new Vector2(0f, PanelBottomMarginPx);
         }
 
-        private ActionPill CreatePill(string name, string label, Color fill, bool interactable)
+        private ActionPill CreatePill(string name, string label, UiElement role, bool interactable)
         {
-            var image = CreateImage(name, cardRect, fill);
-            CandyChromeUgui.ApplyPill(image, fill, ButtonHeightPx, withShadow: true);
-            var text = CreateLabel(name + "Label", image.rectTransform, label, ButtonFontPx, TextAnchor.MiddleCenter);
+            var image = CreateImage(name, cardRect, Color.white);
+            var themed = ThemedElement.ApplyShaped(image, role, ButtonHeightPx);
+            var text = CreateLabel(name + "Label", image.rectTransform, label, ButtonFontPx, TextAnchor.MiddleCenter, UiTextRole.Button, themed);
             InsetX(text.rectTransform, ButtonPaddingXPx);
             var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.interactable = interactable;
-            return new ActionPill(button, image, text);
+            return new ActionPill(button, image, text, themed);
         }
 
         private void DestroyView(GameObject go)
@@ -618,27 +614,17 @@ namespace Doggiehood.Unity
             return image;
         }
 
-        private static Text CreateLabel(string name, Transform parent, string value, int fontSize, TextAnchor anchor)
+        private static Text CreateLabel(string name, Transform parent, string value, int fontSize, TextAnchor anchor,
+            UiTextRole role = UiTextRole.Body, ThemedElement colorSource = null)
         {
             var text = CreateRect(name, parent).gameObject.AddComponent<Text>();
             text.text = value;
             text.fontSize = fontSize;
             text.alignment = anchor;
-            text.color = CandyChromeUgui.Ink;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.font = LabelFont();
+            ThemedText.Apply(text, role, colorSource);
             return text;
-        }
-
-        private static Font LabelFont()
-        {
-            if (labelFont == null)
-            {
-                labelFont = Resources.Load<Font>(LabelFontResource);
-            }
-
-            return labelFont;
         }
     }
 }

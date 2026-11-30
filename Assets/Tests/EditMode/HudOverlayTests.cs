@@ -2,6 +2,7 @@ using System.Linq;
 using Doggiehood.Core.Economy;
 using Doggiehood.Core.Onboarding;
 using Doggiehood.Core.Quests;
+using Doggiehood.Core.Ui;
 using Doggiehood.Core.World;
 using Doggiehood.Unity;
 using NUnit.Framework;
@@ -22,6 +23,7 @@ namespace Doggiehood.Unity.EditModeTests
         [TearDown]
         public void Cleanup()
         {
+            UiTheme.ResetToDefault();
             Object.DestroyImmediate(host);
         }
 
@@ -131,12 +133,20 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void ChipColors_MatchTheFixedCandyCottagePalette()
+        public void DeltaColors_ComeFromTheActiveTheme_PositiveForAGainPrimaryForASpend()
         {
-            // shared-components.md palette: Cream #FFF3D9, Ink #2E2A26, Gold #FFC23C.
-            AssertHex(HudOverlay.CreamColor, 0xFF, 0xF3, 0xD9, "Cream fill");
-            AssertHex(HudOverlay.InkColor, 0x2E, 0x2A, 0x26, "Ink outline/shadow");
-            AssertHex(HudOverlay.GoldColor, 0xFF, 0xC2, 0x3C, "Gold coin token");
+            // #966: the floating delta label takes the active theme's positive
+            // and primary button colours (the deeper end of each gradient).
+            foreach (var theme in UiThemeRegistry.All)
+            {
+                UiTheme.Set(theme);
+                var gain = (Color32)HudOverlay.DeltaColor(CoinDeltaRole.Gain);
+                var spend = (Color32)HudOverlay.DeltaColor(CoinDeltaRole.Spend);
+                var positive = (Color32)UiTheme.ToColor(UiTheme.Style(UiElement.ButtonPositive).FillBottom);
+                var primary = (Color32)UiTheme.ToColor(UiTheme.Style(UiElement.ButtonPrimary).FillBottom);
+                Assert.That((gain.r, gain.g, gain.b), Is.EqualTo((positive.r, positive.g, positive.b)), theme + " gain");
+                Assert.That((spend.r, spend.g, spend.b), Is.EqualTo((primary.r, primary.g, primary.b)), theme + " spend");
+            }
         }
 
         [Test]
@@ -151,14 +161,6 @@ namespace Doggiehood.Unity.EditModeTests
 
             Assert.That(HudOverlay.ComputeChipWidth("128"), Is.EqualTo(expected));
             Assert.That(expected, Is.EqualTo(205f));
-        }
-
-        [Test]
-        public void LabelFont_IsTheBundledDejaVuSans_NotAnEditorOnlyBuiltin()
-        {
-            // #291: runtime-drawn text must use the bundled font, never an
-            // editor-only built-in (which renders invisible in the build).
-            Assert.That(HudOverlay.LabelFontResource, Is.EqualTo("DejaVuSans"));
         }
 
         [Test]
@@ -239,14 +241,14 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(overlay.CurrentDelta, Is.Not.Null, "a gain spawns a delta label");
             Assert.That(overlay.CurrentDelta.Role, Is.EqualTo(CoinDeltaRole.Gain));
             Assert.That(overlay.CurrentDelta.DeltaText, Is.EqualTo("+100"));
-            AssertHex(HudOverlay.DeltaColor(CoinDeltaRole.Gain), 0x58, 0xC0, 0x6A, "Leaf gain");
+            AssertHex(HudOverlay.DeltaColor(CoinDeltaRole.Gain), 0x78, 0xAE, 0x34, "Collar & Tag leaf gain (#966)");
         }
 
         [Test]
-        public void CoinsChanged_OnASpend_SpawnsACoralDeltaLabel()
+        public void CoinsChanged_OnASpend_SpawnsAPrimaryRoleDeltaLabel()
         {
             // #542: a spend spawns a floating "−N" delta, role Spend, painted
-            // Coral red (the palette's primary/spend role).
+            // the active theme's primary (spend) role colour.
             var overlay = host.AddComponent<HudOverlay>();
             var state = GameState.CreateNew();
             overlay.Init(state);
@@ -257,7 +259,7 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(overlay.CurrentDelta, Is.Not.Null);
             Assert.That(overlay.CurrentDelta.Role, Is.EqualTo(CoinDeltaRole.Spend));
             Assert.That(overlay.CurrentDelta.DeltaText, Is.EqualTo("−50"));
-            AssertHex(HudOverlay.DeltaColor(CoinDeltaRole.Spend), 0xFF, 0x7A, 0x5C, "Coral spend");
+            AssertHex(HudOverlay.DeltaColor(CoinDeltaRole.Spend), 0xD6, 0x45, 0x45, "Collar & Tag collar-red spend (#966)");
         }
 
         [Test]

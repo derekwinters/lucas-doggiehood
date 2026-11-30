@@ -1,3 +1,4 @@
+using Doggiehood.Core.Ui;
 using System;
 using Doggiehood.Core.Onboarding;
 using UnityEditor;
@@ -53,6 +54,7 @@ namespace Doggiehood.Unity.EditModeTests
         [TearDown]
         public void Cleanup()
         {
+            UiTheme.ResetToDefault();
             UnityEngine.Object.DestroyImmediate(canvasHost);
         }
 
@@ -140,7 +142,10 @@ namespace Doggiehood.Unity.EditModeTests
         {
             Assert.That(panel.MedalRect.sizeDelta.x, Is.EqualTo(OnboardingRewardPanel.MedalDiameterPx));
             Assert.That(panel.MedalRect.sizeDelta.y, Is.EqualTo(OnboardingRewardPanel.MedalDiameterPx));
-            AssertColor(panel.MedalImage.color, CandyChromeUgui.Gold, "the medal is a gold disc");
+            // Collar & Tag's emblem is a rimless brass tag; its own thicker ring
+            // is a rim override, which applies where the theme paints a rim.
+            UiTheme.Set(UiThemeId.JellyToybox);
+            ThemeAssert.Role(panel.MedalImage, UiElement.Emblem, "the medal is the theme's emblem disc");
 
             // #616: the ring is a constant-width Ink contour band inflated by its
             // own thickness, not the offset-copy Outline mesh effect.
@@ -151,7 +156,7 @@ namespace Doggiehood.Unity.EditModeTests
                 "the medal ring is the wireframe's 8px, not the 6px panel outline");
 
             Assert.That(panel.MedalStarLabel.text, Is.EqualTo("★"), "one big ink star inside the medal");
-            AssertColor(panel.MedalStarLabel.color, CandyChromeUgui.Ink, "the star is ink");
+            Assert.That(panel.MedalStarLabel.GetComponent<ThemedText>(), Is.Not.Null, "the star is themed text");
         }
 
         [Test]
@@ -176,12 +181,12 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void ActionButton_IsTheLeafPill_WithAGoldCoinToken()
+        public void ActionButton_IsThePositivePill_WithACoinToken()
         {
             panel.Show("msg", 100);
 
-            AssertColor(panel.ActionButtonImage.color, CandyChromeUgui.Leaf,
-                "the reward button is the positive/leaf pill");
+            ThemeAssert.Role(panel.ActionButtonImage, UiElement.ButtonPositive,
+                "the reward button is the positive pill");
             Assert.That(panel.ButtonCoinRect.sizeDelta.x, Is.EqualTo(OnboardingRewardPanel.ButtonCoinDiameterPx),
                 "the gold coin token is the wireframe diameter");
             Assert.That(panel.CardRect.sizeDelta.x - panel.ActionButtonRect.sizeDelta.x, Is.GreaterThan(0f));
@@ -237,10 +242,9 @@ namespace Doggiehood.Unity.EditModeTests
                 Is.EqualTo(panel.CardRect.GetComponent<Image>().defaultMaterial),
                 "the card assigns no custom material (#291)");
             Assert.That(CandyChromeUgui.OutlineInk(panel.CardRect.gameObject), Is.Not.Null,
-                "the card carries the shared Candy Cottage chrome outline (#298, #616 contour band)");
+                "the card carries the themed rim band (#298, #616 contour band)");
 
             Assert.That(panel.HeadingLabel.font, Is.Not.Null);
-            Assert.That(panel.HeadingLabel.font.name, Does.Contain("DejaVu"));
             Assert.That(panel.HeadingLabel.font.name, Does.Not.Contain("Arial"));
         }
 
@@ -273,14 +277,5 @@ namespace Doggiehood.Unity.EditModeTests
         // (CompletionToastDirectorTests). This panel is retained for history
         // (onboarding-reward.md) with no live consumer; the layout/dismiss/copy
         // tests above still validate the retired design.
-
-        private static void AssertColor(Color actual, Color expected, string what)
-        {
-            var a = (Color32)actual;
-            var e = (Color32)expected;
-            Assert.That(a.r, Is.EqualTo(e.r), what + " red");
-            Assert.That(a.g, Is.EqualTo(e.g), what + " green");
-            Assert.That(a.b, Is.EqualTo(e.b), what + " blue");
-        }
     }
 }

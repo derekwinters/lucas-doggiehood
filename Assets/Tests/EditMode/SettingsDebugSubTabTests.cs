@@ -64,6 +64,7 @@ namespace Doggiehood.Unity.EditModeTests
         [TearDown]
         public void Cleanup()
         {
+            UiTheme.ResetToDefault();
             WorldBuilder.ForceFencesVisible = forceFencesAtStart;
             WorldBuilder.ShowDebugElementColors = showDebugColorsAtStart;
             Object.DestroyImmediate(canvasHost);
@@ -152,7 +153,7 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void SubTabPills_AreTheApprovedHeightAndCornerRadius()
+        public void SubTabPills_AreTheApprovedHeightAndThemedShape()
         {
             foreach (var tab in DebugSubTabRoster.Order)
             {
@@ -164,10 +165,13 @@ namespace Doggiehood.Unity.EditModeTests
                 Assert.That(pill.anchorMin.y, Is.EqualTo(0f));
                 Assert.That(pill.anchorMax.y, Is.EqualTo(1f));
                 Assert.That(image.sprite, Is.Not.Null);
-                Assert.That(image.sprite.border,
-                    Is.EqualTo(new Vector4(SettingsPanel.DebugSubTabRadiusPx, SettingsPanel.DebugSubTabRadiusPx,
-                        SettingsPanel.DebugSubTabRadiusPx, SettingsPanel.DebugSubTabRadiusPx)),
-                    DebugSubTabRoster.LabelOf(tab) + " uses DebugSubTabRadiusPx corners");
+                // #966: the corner shape belongs to the active theme (a bone in
+                // Collar & Tag, a pill in Jelly Toybox), drawn at the pill height.
+                var expected = UiTheme.Style(UiElement.TabInactive).Shape == UiShape.Bone
+                    ? CandyChromeUgui.BoneSprite(SettingsPanel.DebugSubTabHeightPx)
+                    : CandyChromeUgui.RoundedSprite(SettingsPanel.DebugSubTabHeightPx / 2f);
+                Assert.That(image.sprite, Is.SameAs(expected),
+                    DebugSubTabRoster.LabelOf(tab) + " uses the theme's tab shape at DebugSubTabHeightPx");
             }
         }
 
@@ -277,10 +281,10 @@ namespace Doggiehood.Unity.EditModeTests
             ShowDebugTab();
             panel.SelectDebugSubTab(DebugSubTab.VisualsAndTools);
 
-            AssertHex(panel.SubTabRect(DebugSubTab.VisualsAndTools).GetComponent<Image>().color,
-                0xFF, 0x7A, 0x5C, "the active sub-tab takes the Coral role tint");
-            AssertHex(panel.SubTabRect(DebugSubTab.General).GetComponent<Image>().color,
-                0xFF, 0xF3, 0xD9, "an inactive sub-tab takes the neutral Cream role tint");
+            ThemeAssert.Role(panel.SubTabRect(DebugSubTab.VisualsAndTools).GetComponent<Image>(),
+                UiElement.TabActive, "the active sub-tab takes the active tab role");
+            ThemeAssert.Role(panel.SubTabRect(DebugSubTab.General).GetComponent<Image>(),
+                UiElement.TabInactive, "an inactive sub-tab takes the inactive tab role");
         }
 
         [Test]

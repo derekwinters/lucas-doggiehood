@@ -1098,6 +1098,17 @@ namespace Doggiehood.Core.World
             OnboardingComplete = true;
         }
 
+        /// <summary>#966: the UI theme the player picked in Settings. Persisted
+        /// through <see cref="SaveCodec"/> as one <c>theme=</c> line; a new game,
+        /// or a save with no (or an unknown) theme line, is Collar &amp; Tag.
+        /// Purely a paint choice: it never feeds any gameplay rule.</summary>
+        public Ui.UiThemeId Theme { get; private set; } = Ui.UiThemeRegistry.Default;
+
+        public void SetTheme(Ui.UiThemeId theme)
+        {
+            Theme = theme;
+        }
+
         /// <summary>#310: UTC instant of the most recent quest-rotation
         /// refresh, or null until the first refresh runs. Persists in the save
         /// (like <see cref="OnboardingComplete"/>) so the hourly refresh cadence

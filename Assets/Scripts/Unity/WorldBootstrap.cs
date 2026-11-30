@@ -16,6 +16,11 @@ namespace Doggiehood.Unity
 
             var state = SaveStore.LoadOrCreate();
 
+            // #966: the player's saved UI theme (Collar & Tag when none) is the
+            // active theme before any UI is built, so the first frame is already
+            // painted in it.
+            UiTheme.Set(state.Theme);
+
             // #453/#691: finish restoring the world's map, then re-derive the
             // camera's reach from it — in that order (see the method).
             RestoreMapAndCameraReach(state);
@@ -286,6 +291,8 @@ namespace Doggiehood.Unity
             panelObject.transform.SetParent(canvas.transform, false);
             var settings = panelObject.AddComponent<SettingsPanel>();
             settings.Init(state, Application.version);
+            // #966: picking a theme in Settings saves it at once.
+            settings.SaveRequested = SaveStore.Save;
             settings.WorldRebuild = () => WorldBuilder.RebuildFences(worldRoot, state);
             // #611: the debug-colors toggle repaints the ground plane and
             // reconfigures the camera backstop live, so the loud debug colours

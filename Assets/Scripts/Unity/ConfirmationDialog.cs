@@ -1,4 +1,5 @@
 using System;
+using Doggiehood.Core.Ui;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -26,7 +27,7 @@ namespace Doggiehood.Unity
     /// consumer is the map-expansion zone unlock (#343). Thin wiring only — it
     /// holds no game rules; the caller's callback owns the action.
     ///
-    /// Chrome comes from the device-safe <see cref="CandyChromeUgui"/> (#298):
+    /// Chrome is painted by the active UI theme (#966) via <see cref="ThemedElement"/>, built on the device-safe <see cref="CandyChromeUgui"/> (#298):
     /// rounded panel + pill buttons through the always-included
     /// <c>UI/Default</c> material (no custom shader to strip), and text uses the
     /// bundled font loaded via Resources (never an editor-only builtin) — both
@@ -60,12 +61,6 @@ namespace Doggiehood.Unity
         private const string DefaultYesLabel = "Yes";
         private const string DefaultNoLabel = "No";
 
-        /// <summary>#291: the bundled UI font, loaded from Resources so it ships
-        /// in the Android build (runtime UGUI cannot use the editor-only builtin
-        /// font). Same asset the dog/house profile overlays and settings use.</summary>
-        private const string LabelFontResource = "DejaVuSans";
-        private static Font labelFont;
-
         private static readonly Color ScrimColor = new Color(46f / 255f, 42f / 255f, 38f / 255f, 0.46f);
 
         private GameObject content;
@@ -86,6 +81,7 @@ namespace Doggiehood.Unity
         private Button yesButton;
         private Image noButtonImage;
         private Image yesButtonImage;
+        private ThemedElement yesThemed;
 
         private Action pendingConfirm;
 
@@ -122,17 +118,17 @@ namespace Doggiehood.Unity
         /// <paramref name="cost"/> is non-null the Yes button shows a gold coin
         /// token + that amount (a spend); null shows just "Yes".
         /// <paramref name="yesLabel"/>, <paramref name="noLabel"/> and
-        /// <paramref name="confirmTint"/> default to Yes/No + leaf but are
+        /// <paramref name="confirmRole"/> default to Yes/No + leaf but are
         /// overridable so the one overlay is genuinely reusable.
         ///
         /// <para>#690: <paramref name="confirmEnabled"/> is how a caller says
         /// <i>"this action cannot succeed"</i> — an unaffordable spend. False
-        /// greys Yes to the shared <see cref="CandyChromeUgui.Disabled"/> role
-        /// tint and clears its <see cref="Button.interactable"/>, exactly as an
+        /// greys Yes to the theme's disabled button role
+        /// (<see cref="UiElement.ButtonDisabled"/>) and clears its <see cref="Button.interactable"/>, exactly as an
         /// unaffordable quest gift pill and the house-upgrade button already do,
         /// while the dialog still opens and still shows the cost so the player
         /// sees the price they're short of. Disabled is a <i>state</i>, so it
-        /// wins over <paramref name="confirmTint"/>. No and the scrim are never
+        /// wins over <paramref name="confirmRole"/>. No and the scrim are never
         /// greyed — the prompt is never a trap (#329). It defaults to enabled,
         /// leaving every existing caller unchanged. Resolved once, at open
         /// (matching the quest pills): a payout arriving mid-prompt does not
@@ -140,7 +136,7 @@ namespace Doggiehood.Unity
         /// callback and Core remain the authority on the spend.</para>
         /// </summary>
         public void Open(string title, string body, Action onConfirm, int? cost = null,
-            string yesLabel = null, string noLabel = null, Color? confirmTint = null,
+            string yesLabel = null, string noLabel = null, UiElement? confirmRole = null,
             bool confirmEnabled = true)
         {
             pendingConfirm = onConfirm;
@@ -149,9 +145,9 @@ namespace Doggiehood.Unity
             bodyText.text = body;
             yesText.text = string.IsNullOrEmpty(yesLabel) ? DefaultYesLabel : yesLabel;
             noText.text = string.IsNullOrEmpty(noLabel) ? DefaultNoLabel : noLabel;
-            yesButtonImage.color = confirmEnabled
-                ? (confirmTint ?? CandyChromeUgui.Leaf)
-                : CandyChromeUgui.Disabled;
+            yesThemed.SetElement(confirmEnabled
+                ? (confirmRole ?? UiElement.ButtonPositive)
+                : UiElement.ButtonDisabled);
             yesButton.interactable = confirmEnabled;
 
             costGroupRect.gameObject.SetActive(cost.HasValue);
@@ -226,15 +222,15 @@ namespace Doggiehood.Unity
 
         private void BuildCard(RectTransform parent)
         {
-            var cardImage = CreateImage("Card", parent, CandyChromeUgui.Panel);
+            var cardImage = CreateImage("Card", parent, Color.white);
             cardRect = cardImage.rectTransform;
             Center(cardRect, DialogWidthPx, DialogPaddingPx * 2f);
-            CandyChromeUgui.ApplyRounded(cardImage, CandyChromeUgui.Panel, CandyChromeUgui.PanelRadiusPx, withShadow: true);
+            ThemedElement.ApplyRounded(cardImage, UiElement.Panel, CandyChromeUgui.PanelRadiusPx);
 
-            titleText = CreateLabel("Title", cardRect, string.Empty, TitleFontSizePx, TextAnchor.UpperLeft);
+            titleText = CreateLabel("Title", cardRect, string.Empty, TitleFontSizePx, TextAnchor.UpperLeft, UiTextRole.Heading);
             titleRect = titleText.rectTransform;
 
-            bodyText = CreateLabel("Body", cardRect, string.Empty, BodyFontSizePx, TextAnchor.UpperLeft);
+            bodyText = CreateLabel("Body", cardRect, string.Empty, BodyFontSizePx, TextAnchor.UpperLeft, UiTextRole.PanelBody);
             bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
             bodyRect = bodyText.rectTransform;
 
@@ -245,18 +241,18 @@ namespace Doggiehood.Unity
         {
             var buttonWidth = (InnerWidth() - ActionGapPx) / 2f;
 
-            noButtonImage = CreateImage("NoButton", parent, CandyChromeUgui.Cream);
+            noButtonImage = CreateImage("NoButton", parent, Color.white);
             noButtonRect = noButtonImage.rectTransform;
-            CandyChromeUgui.ApplyPill(noButtonImage, CandyChromeUgui.Cream, ButtonHeightPx, withShadow: true);
-            noText = CreateLabel("NoLabel", noButtonRect, DefaultNoLabel, ButtonFontSizePx, TextAnchor.MiddleCenter);
+            var noThemed = ThemedElement.ApplyShaped(noButtonImage, UiElement.ButtonNeutral, ButtonHeightPx);
+            noText = CreateLabel("NoLabel", noButtonRect, DefaultNoLabel, ButtonFontSizePx, TextAnchor.MiddleCenter, UiTextRole.Button, noThemed);
             InsetX(noText.rectTransform, ButtonPaddingXPx);
             noButton = noButtonRect.gameObject.AddComponent<Button>();
             noButton.onClick.AddListener(Cancel);
 
-            yesButtonImage = CreateImage("YesButton", parent, CandyChromeUgui.Leaf);
+            yesButtonImage = CreateImage("YesButton", parent, Color.white);
             yesButtonRect = yesButtonImage.rectTransform;
-            CandyChromeUgui.ApplyPill(yesButtonImage, CandyChromeUgui.Leaf, ButtonHeightPx, withShadow: true);
-            yesText = CreateLabel("YesLabel", yesButtonRect, DefaultYesLabel, ButtonFontSizePx, TextAnchor.MiddleCenter);
+            yesThemed = ThemedElement.ApplyShaped(yesButtonImage, UiElement.ButtonPositive, ButtonHeightPx);
+            yesText = CreateLabel("YesLabel", yesButtonRect, DefaultYesLabel, ButtonFontSizePx, TextAnchor.MiddleCenter, UiTextRole.Button, yesThemed);
 
             BuildCostGroup(yesButtonRect);
 
@@ -276,16 +272,16 @@ namespace Doggiehood.Unity
             costGroupRect.anchorMax = new Vector2(0f, 0.5f);
             costGroupRect.pivot = new Vector2(0f, 0.5f);
 
-            var coinImage = CreateImage("Coin", costGroupRect, CandyChromeUgui.Gold);
+            var coinImage = CreateImage("Coin", costGroupRect, Color.white);
             costCoinRect = coinImage.rectTransform;
             costCoinRect.anchorMin = new Vector2(0f, 0.5f);
             costCoinRect.anchorMax = new Vector2(0f, 0.5f);
             costCoinRect.pivot = new Vector2(0f, 0.5f);
             costCoinRect.sizeDelta = new Vector2(CostCoinDiameterPx, CostCoinDiameterPx);
             costCoinRect.anchoredPosition = Vector2.zero;
-            CandyChromeUgui.ApplyPill(coinImage, CandyChromeUgui.Gold, CostCoinDiameterPx, withShadow: false);
+            ThemedElement.ApplyShaped(coinImage, UiElement.Coin, CostCoinDiameterPx);
 
-            costAmountText = CreateLabel("Amount", costGroupRect, string.Empty, CostAmountFontSizePx, TextAnchor.MiddleLeft);
+            costAmountText = CreateLabel("Amount", costGroupRect, string.Empty, CostAmountFontSizePx, TextAnchor.MiddleLeft, UiTextRole.Button, yesThemed);
             costAmountText.rectTransform.anchorMin = new Vector2(0f, 0.5f);
             costAmountText.rectTransform.anchorMax = new Vector2(0f, 0.5f);
             costAmountText.rectTransform.pivot = new Vector2(0f, 0.5f);
@@ -389,27 +385,17 @@ namespace Doggiehood.Unity
             return image;
         }
 
-        private static Text CreateLabel(string name, RectTransform parent, string value, int fontSize, TextAnchor anchor)
+        private static Text CreateLabel(string name, RectTransform parent, string value, int fontSize, TextAnchor anchor,
+            UiTextRole role = UiTextRole.Body, ThemedElement colorSource = null)
         {
             var text = CreateRect(name, parent).gameObject.AddComponent<Text>();
             text.text = value;
             text.fontSize = fontSize;
             text.alignment = anchor;
-            text.color = CandyChromeUgui.Ink;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.font = LabelFont();
+            ThemedText.Apply(text, role, colorSource);
             return text;
-        }
-
-        private static Font LabelFont()
-        {
-            if (labelFont == null)
-            {
-                labelFont = Resources.Load<Font>(LabelFontResource);
-            }
-
-            return labelFont;
         }
 
         private static void Stretch(RectTransform rect)

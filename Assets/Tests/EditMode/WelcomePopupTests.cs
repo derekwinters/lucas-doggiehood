@@ -1,3 +1,4 @@
+using Doggiehood.Core.Ui;
 using System.Collections.Generic;
 using System.Linq;
 using Doggiehood.Core.Dogs;
@@ -65,6 +66,7 @@ namespace Doggiehood.Unity.EditModeTests
         [TearDown]
         public void Cleanup()
         {
+            UiTheme.ResetToDefault();
             UnityEngine.Object.DestroyImmediate(canvasHost);
         }
 
@@ -165,7 +167,7 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(popup.PortraitRect.sizeDelta.x, Is.EqualTo(WelcomePopup.PortraitDiameterPx));
             Assert.That(popup.PortraitRect.sizeDelta.y, Is.EqualTo(WelcomePopup.PortraitDiameterPx));
 
-            // #616: the ring is a constant-width Ink contour band inflated by its
+            // #616: the ring is a constant-width contour band (8px by the wireframe, in every theme, #966) inflated by its
             // own thickness, not the offset-copy Outline mesh effect.
             var ink = CandyChromeUgui.OutlineInk(popup.PortraitImage.gameObject);
             Assert.That(ink, Is.Not.Null, "the portrait carries its own ink ring");
@@ -175,12 +177,12 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void ActionButton_IsTheLeafPill_AtLeastTheWireframeMinimumWidth()
+        public void ActionButton_IsThePositivePill_AtLeastTheWireframeMinimumWidth()
         {
             popup.Show(SingleMessage(), () => { });
 
-            AssertColor(popup.ActionButtonImage.color, CandyChromeUgui.Leaf,
-                "the Say hi! button is the positive/leaf pill");
+            ThemeAssert.Role(popup.ActionButtonImage, UiElement.ButtonPositive,
+                "the Say hi! button is the positive pill");
             Assert.That(popup.ActionButtonRect.sizeDelta.x,
                 Is.GreaterThanOrEqualTo(WelcomePopup.ActionMinWidthPx),
                 "the pill is at least the wireframe minimum width");
@@ -424,7 +426,6 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(CandyChromeUgui.OutlineInk(popup.CardRect.gameObject), Is.Not.Null,
                 "the card carries the shared Candy Cottage chrome outline (#298, #616 contour band)");
             Assert.That(popup.HeadingLabel.font, Is.Not.Null);
-            Assert.That(popup.HeadingLabel.font.name, Does.Contain("DejaVu"));
         }
 
         [Test]
@@ -435,13 +436,18 @@ namespace Doggiehood.Unity.EditModeTests
             // end of LayoutCard — long after its own chrome. Each band has to
             // track its fill rather than snapshot it. The portrait is included
             // because its ring is a CUSTOM thickness, which tracking must keep.
+            // Jelly Toybox paints a rim on the card and the button (Collar & Tag
+            // draws none there), so the bands are real here (#966).
+            UiTheme.Set(UiThemeId.JellyToybox);
             popup.Show(SingleMessage(), () => { });
 
             // EditMode runs no frame loop, so drive the bands' per-frame sync.
             OutlineBandFollower.SyncAll(canvasHost);
 
-            AssertBandSurroundsFill(popup.CardRect.gameObject, CandyChromeUgui.OutlineThicknessPx);
-            AssertBandSurroundsFill(popup.ActionButtonImage.gameObject, CandyChromeUgui.OutlineThicknessPx);
+            Assert.That(ThemeAssert.RimWidthOf(popup.CardRect.gameObject), Is.GreaterThan(0f));
+            Assert.That(ThemeAssert.RimWidthOf(popup.ActionButtonImage.gameObject), Is.GreaterThan(0f));
+            AssertBandSurroundsFill(popup.CardRect.gameObject, ThemeAssert.RimWidthOf(popup.CardRect.gameObject));
+            AssertBandSurroundsFill(popup.ActionButtonImage.gameObject, ThemeAssert.RimWidthOf(popup.ActionButtonImage.gameObject));
             AssertBandSurroundsFill(popup.PortraitImage.gameObject, WelcomePopup.PortraitOutlineThicknessPx);
         }
 
@@ -468,15 +474,6 @@ namespace Doggiehood.Unity.EditModeTests
         private static WelcomeMessage SingleMessage()
         {
             return WelcomeMessage.ForHousehold(new List<Dog> { Adult("Waffles", Breed.FrenchBulldog) });
-        }
-
-        private static void AssertColor(Color actual, Color expected, string what)
-        {
-            var a = (Color32)actual;
-            var e = (Color32)expected;
-            Assert.That(a.r, Is.EqualTo(e.r), what + " red");
-            Assert.That(a.g, Is.EqualTo(e.g), what + " green");
-            Assert.That(a.b, Is.EqualTo(e.b), what + " blue");
         }
     }
 }

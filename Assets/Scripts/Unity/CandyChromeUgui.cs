@@ -119,12 +119,21 @@ namespace Doggiehood.Unity
         /// construction. Returns the Ink underlay <see cref="Image"/>.</summary>
         public static Image AddOutline(GameObject go, float cornerRadiusPx, float thicknessPx)
         {
+            return AddOutline(go, cornerRadiusPx, thicknessPx, Ink);
+        }
+
+        /// <summary>#966: the same constant-width contour band in an arbitrary
+        /// colour, so a theme can paint it (a white jelly rim, a steel portrait
+        /// ring) with the geometry guarantee unchanged. A zero
+        /// <paramref name="thicknessPx"/> keeps the band but draws nothing.</summary>
+        public static Image AddOutline(GameObject go, float cornerRadiusPx, float thicknessPx, Color color)
+        {
             var fillRt = go.GetComponent<RectTransform>();
             var inkImage = FindOrCreateInk(go, fillRt);
 
             inkImage.sprite = RoundedSprite(cornerRadiusPx + thicknessPx);
             inkImage.type = Image.Type.Sliced;
-            inkImage.color = Ink;
+            inkImage.color = thicknessPx > 0f ? color : Color.clear;
             inkImage.raycastTarget = false;
 
             // #663: a sibling band follows nothing on its own, so hand it to its
@@ -196,6 +205,13 @@ namespace Doggiehood.Unity
         /// blur.</summary>
         public static Shadow AddShadow(GameObject go)
         {
+            return AddShadow(go, Ink, ShadowOffsetPx);
+        }
+
+        /// <summary>#966: the flat drop shadow in a theme's colour and offset.
+        /// A zero offset keeps the component but turns it off.</summary>
+        public static Shadow AddShadow(GameObject go, Color color, float offsetPx)
+        {
             Shadow shadow = null;
             foreach (var candidate in go.GetComponents<Shadow>())
             {
@@ -211,9 +227,10 @@ namespace Doggiehood.Unity
                 shadow = go.AddComponent<Shadow>();
             }
 
-            shadow.effectColor = Ink;
-            shadow.effectDistance = new Vector2(0f, -ShadowOffsetPx);
+            shadow.effectColor = color;
+            shadow.effectDistance = new Vector2(0f, -offsetPx);
             shadow.useGraphicAlpha = true;
+            shadow.enabled = offsetPx > 0f;
             return shadow;
         }
 
@@ -263,6 +280,86 @@ namespace Doggiehood.Unity
 
             RoundedCache[radius] = sprite;
             return sprite;
+        }
+
+        private const float HalfPixel = 0.5f;
+
+        private static readonly Dictionary<int, Sprite> BoneCache = new Dictionary<int, Sprite>();
+
+        /// <summary>#966: builds (once, cached per height) the white
+        /// anti-aliased dog-bone sprite for a button of
+        /// <paramref name="heightPx"/>: a thin middle bar with a round knob above
+        /// and below it at each end, proportioned by
+        /// <see cref="Doggiehood.Core.Ui.BoneGeometry"/>. 9-sliced across the
+        /// knob ends, so it stretches to any width. Procedural, device-safe.</summary>
+        public static Sprite BoneSprite(float heightPx)
+        {
+            var height = Mathf.Max(2, Mathf.RoundToInt(heightPx));
+            if (BoneCache.TryGetValue(height, out var cached) && cached != null)
+            {
+                return cached;
+            }
+
+            var knob = Mathf.Max(1, Mathf.RoundToInt(Doggiehood.Core.Ui.BoneGeometry.KnobDiameter(height)));
+            var width = knob * 2 + CenterStripPx;
+            var layout = Doggiehood.Core.Ui.BoneGeometry.Layout(width, height);
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            {
+                name = "CandyBoneTex-" + height,
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+            };
+
+            var pixels = new Color32[width * height];
+            for (var y = 0; y < height; y++)
+            {
+                for (var x = 0; x < width; x++)
+                {
+                    // Texture rows run bottom-up; the layout is top-down.
+                    var coverage = BoneCoverage(layout, x + HalfPixel, height - (y + HalfPixel));
+                    var alpha = (byte)Mathf.RoundToInt(coverage * 255f);
+                    pixels[y * width + x] = new Color32(255, 255, 255, alpha);
+                }
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply();
+
+            var sprite = Sprite.Create(
+                texture,
+                new Rect(0f, 0f, width, height),
+                new Vector2(0.5f, 0.5f),
+                SpritePixelsPerUnit,
+                0,
+                SpriteMeshType.FullRect,
+                new Vector4(knob, 0f, knob, 0f));
+            sprite.name = "CandyBone-" + height;
+
+            BoneCache[height] = sprite;
+            return sprite;
+        }
+
+        private static float BoneCoverage(Doggiehood.Core.Ui.BoneLayout layout, float px, float py)
+        {
+            var coverage = RectCoverage(layout.Bar, px, py);
+            foreach (var knob in layout.Knobs)
+            {
+                var radius = knob.Width * HalfPixel;
+                var dx = px - (knob.Left + radius);
+                var dy = py - (knob.Top + radius);
+                var distance = Mathf.Sqrt(dx * dx + dy * dy);
+                coverage = Mathf.Max(coverage, Mathf.Clamp01(radius - distance + HalfPixel));
+            }
+
+            return coverage;
+        }
+
+        private static float RectCoverage(Doggiehood.Core.Ui.UiRect rect, float px, float py)
+        {
+            var dx = Mathf.Max(rect.Left - px, 0f, px - rect.Right);
+            var dy = Mathf.Max(rect.Top - py, 0f, py - rect.Bottom);
+            var distance = Mathf.Sqrt(dx * dx + dy * dy);
+            return distance <= 0f ? 1f : Mathf.Clamp01(HalfPixel - distance);
         }
 
         /// <summary>Anti-aliased coverage of a rounded rect that fills the whole

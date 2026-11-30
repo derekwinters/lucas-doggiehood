@@ -1,3 +1,4 @@
+using Doggiehood.Core.Ui;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -61,12 +62,6 @@ namespace Doggiehood.Unity
         // constant rather than an inline literal (#161).
         private const string MedalStarGlyph = "★";
         private const int MedalStarFontSizePx = 92;
-
-        /// <summary>#291: the bundled UI font, loaded from Resources so it ships
-        /// in the Android build (runtime UGUI cannot use the editor-only builtin
-        /// font). Same asset the confirmation dialog and profile overlays use.</summary>
-        private const string LabelFontResource = "DejaVuSans";
-        private static Font labelFont;
 
         // Scrim tint from the mockup (rgba(46,42,38,.42)).
         private static readonly Color ScrimColor = new Color(46f / 255f, 42f / 255f, 38f / 255f, 0.42f);
@@ -174,15 +169,15 @@ namespace Doggiehood.Unity
 
         private void BuildCard(RectTransform parent)
         {
-            var cardImage = CreateImage("Card", parent, CandyChromeUgui.Panel);
+            var cardImage = CreateImage("Card", parent, Color.white);
             cardRect = cardImage.rectTransform;
             Center(cardRect, RewardWidthPx, RewardPaddingPx * 2f);
-            CandyChromeUgui.ApplyRounded(cardImage, CandyChromeUgui.Panel, CandyChromeUgui.PanelRadiusPx, withShadow: true);
+            ThemedElement.ApplyRounded(cardImage, UiElement.Panel, CandyChromeUgui.PanelRadiusPx);
 
-            headingText = CreateLabel("Heading", cardRect, HeadingText, HeadingFontSizePx, TextAnchor.UpperCenter);
+            headingText = CreateLabel("Heading", cardRect, HeadingText, HeadingFontSizePx, TextAnchor.UpperCenter, UiTextRole.Heading);
             headingRect = headingText.rectTransform;
 
-            messageText = CreateLabel("Message", cardRect, string.Empty, MessageFontSizePx, TextAnchor.UpperCenter);
+            messageText = CreateLabel("Message", cardRect, string.Empty, MessageFontSizePx, TextAnchor.UpperCenter, UiTextRole.PanelBody);
             messageText.horizontalOverflow = HorizontalWrapMode.Wrap;
             messageRect = messageText.rectTransform;
 
@@ -194,19 +189,19 @@ namespace Doggiehood.Unity
         /// the "+N coins" label, both centered as a group inside the pill.</summary>
         private void BuildActionButton(RectTransform parent)
         {
-            actionButtonImage = CreateImage("ActionButton", parent, CandyChromeUgui.Leaf);
+            actionButtonImage = CreateImage("ActionButton", parent, Color.white);
             actionButtonRect = actionButtonImage.rectTransform;
-            CandyChromeUgui.ApplyPill(actionButtonImage, CandyChromeUgui.Leaf, ButtonHeightPx, withShadow: true);
+            var actionThemed = ThemedElement.ApplyShaped(actionButtonImage, UiElement.ButtonPositive, ButtonHeightPx);
 
-            var coinImage = CreateImage("Coin", actionButtonRect, CandyChromeUgui.Gold);
+            var coinImage = CreateImage("Coin", actionButtonRect, Color.white);
             buttonCoinRect = coinImage.rectTransform;
             buttonCoinRect.anchorMin = new Vector2(0f, 0.5f);
             buttonCoinRect.anchorMax = new Vector2(0f, 0.5f);
             buttonCoinRect.pivot = new Vector2(0f, 0.5f);
             buttonCoinRect.sizeDelta = new Vector2(ButtonCoinDiameterPx, ButtonCoinDiameterPx);
-            CandyChromeUgui.ApplyPill(coinImage, CandyChromeUgui.Gold, ButtonCoinDiameterPx, withShadow: false);
+            ThemedElement.ApplyShaped(coinImage, UiElement.Coin, ButtonCoinDiameterPx);
 
-            actionText = CreateLabel("ActionLabel", actionButtonRect, string.Empty, ButtonFontSizePx, TextAnchor.MiddleLeft);
+            actionText = CreateLabel("ActionLabel", actionButtonRect, string.Empty, ButtonFontSizePx, TextAnchor.MiddleLeft, UiTextRole.Button, actionThemed);
             actionLabelRect = actionText.rectTransform;
             actionLabelRect.anchorMin = new Vector2(0f, 0.5f);
             actionLabelRect.anchorMax = new Vector2(0f, 0.5f);
@@ -221,7 +216,7 @@ namespace Doggiehood.Unity
         /// ink star glyph.</summary>
         private void BuildMedal(RectTransform parent)
         {
-            medalImage = CreateImage("Medal", parent, CandyChromeUgui.Gold);
+            medalImage = CreateImage("Medal", parent, Color.white);
             medalRect = medalImage.rectTransform;
             medalRect.anchorMin = new Vector2(0.5f, 1f);
             medalRect.anchorMax = new Vector2(0.5f, 1f);
@@ -230,13 +225,12 @@ namespace Doggiehood.Unity
             // Center sits (overlap - radius) above the card's top edge, so
             // MedalOverlapPx of the medal rises above it.
             medalRect.anchoredPosition = new Vector2(0f, MedalOverlapPx - MedalDiameterPx / 2f);
-            CandyChromeUgui.ApplyPill(medalImage, CandyChromeUgui.Gold, MedalDiameterPx, withShadow: true);
-            // The medal wears its own thicker ink ring, distinct from the shared
-            // 6px panel/button outline — re-sizes the shared contour band (#616).
-            CandyChromeUgui.AddOutline(medalImage.gameObject,
-                MedalDiameterPx / 2f, MedalOutlineThicknessPx);
+            // The medal wears its own thicker ring where the theme paints one,
+            // distinct from the shared 6px panel/button outline (#616).
+            var medalThemed = ThemedElement.ApplyShaped(medalImage, UiElement.Emblem, MedalDiameterPx)
+                .WithRimWidth(MedalOutlineThicknessPx);
 
-            medalStarText = CreateLabel("Star", medalRect, MedalStarGlyph, MedalStarFontSizePx, TextAnchor.MiddleCenter);
+            medalStarText = CreateLabel("Star", medalRect, MedalStarGlyph, MedalStarFontSizePx, TextAnchor.MiddleCenter, UiTextRole.Display, medalThemed);
             Stretch(medalStarText.rectTransform);
         }
 
@@ -312,27 +306,17 @@ namespace Doggiehood.Unity
             return image;
         }
 
-        private static Text CreateLabel(string name, RectTransform parent, string value, int fontSize, TextAnchor anchor)
+        private static Text CreateLabel(string name, RectTransform parent, string value, int fontSize, TextAnchor anchor,
+            UiTextRole role = UiTextRole.Body, ThemedElement colorSource = null)
         {
             var text = CreateRect(name, parent).gameObject.AddComponent<Text>();
             text.text = value;
             text.fontSize = fontSize;
             text.alignment = anchor;
-            text.color = CandyChromeUgui.Ink;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.font = LabelFont();
+            ThemedText.Apply(text, role, colorSource);
             return text;
-        }
-
-        private static Font LabelFont()
-        {
-            if (labelFont == null)
-            {
-                labelFont = Resources.Load<Font>(LabelFontResource);
-            }
-
-            return labelFont;
         }
 
         private static void Stretch(RectTransform rect)

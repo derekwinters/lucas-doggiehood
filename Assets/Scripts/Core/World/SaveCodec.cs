@@ -71,6 +71,9 @@ namespace Doggiehood.Core.World
             builder.Append("coins=").Append(state.Wallet.Coins.ToString(CultureInfo.InvariantCulture)).Append('\n');
             builder.Append("onboarded=").Append(state.OnboardingComplete ? "1" : "0").Append('\n');
 
+            // #966: the chosen UI theme — the one line a theme switch changes.
+            builder.Append("theme=").Append(Ui.UiThemeRegistry.SaveKey(state.Theme)).Append('\n');
+
             // #295: player-choice frontier tiles, unlocked one at a time. The
             // set of unlocked coordinates (with each tile's type so the map can
             // be rebuilt without the authored target map on hand) round-trips
@@ -328,6 +331,15 @@ namespace Doggiehood.Core.World
                     if (value == "1")
                     {
                         state.MarkOnboardingComplete();
+                    }
+                }
+                else if (key == "theme")
+                {
+                    // #966: an absent or unknown key leaves CreateNew's default
+                    // (Collar & Tag), so a pre-theme save needs no migration.
+                    if (Ui.UiThemeRegistry.TryParseSaveKey(value, out var theme))
+                    {
+                        state.SetTheme(theme);
                     }
                 }
                 else if (key == "rewardChain")
