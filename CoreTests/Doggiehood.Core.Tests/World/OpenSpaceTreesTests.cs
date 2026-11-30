@@ -162,6 +162,58 @@ namespace Doggiehood.Core.Tests.World
             }
         }
 
+        private static IEnumerable<TileType> BendTypes
+        {
+            get
+            {
+                return new[] { TileType.TurnNE, TileType.TurnNW, TileType.TurnSE, TileType.TurnSW };
+            }
+        }
+
+        [TestCaseSource(nameof(BendTypes))]
+        public void NoOpenSpaceTree_StandsOnABendsCurvedPavement_AcrossTheWholeMap(TileType type)
+        {
+            // #838: a bend's road, verge and sidewalk sweep a curved band about
+            // the corner-arc centre (RoadBendCornerRadius from the tile centre,
+            // into the cupped quadrant) out to StreetCorridorInset past the arc.
+            // The straight arm corridors stop at the tile centre, so on the far
+            // side of the bend (the quadrant diagonal to the cup) the curve's outer
+            // sidewalk bulges past them. No open-space tree may stand on it.
+            Assert.That(TileLotCatalog.TryGetCuppedCorner(type, out var cupped), Is.True);
+            var signX = cupped == Quadrant.NorthEast || cupped == Quadrant.SouthEast ? 1f : -1f;
+            var signZ = cupped == Quadrant.NorthEast || cupped == Quadrant.NorthWest ? 1f : -1f;
+            var outerRadius = WorldDimensions.RoadBendCornerRadius + LotBounds.StreetCorridorInset;
+
+            for (var col = -SweepRadiusInTiles; col <= SweepRadiusInTiles; col++)
+            {
+                for (var row = -SweepRadiusInTiles; row <= SweepRadiusInTiles; row++)
+                {
+                    var coordinate = new TileCoordinate(col, row);
+                    var tile = TileGeometry.CenterOf(coordinate);
+                    var arcCenter = new GridPoint(
+                        tile.X + signX * WorldDimensions.RoadBendCornerRadius,
+                        tile.Z + signZ * WorldDimensions.RoadBendCornerRadius);
+
+                    foreach (var tree in TileGeometry.TreeWorldPositionsFor(type, coordinate))
+                    {
+                        var dx = tree.Position.X - arcCenter.X;
+                        var dz = tree.Position.Z - arcCenter.Z;
+                        var onTheCurveSide = dx * signX <= 0f && dz * signZ <= 0f;
+                        Assert.That(onTheCurveSide && Distance(arcCenter, tree.Position) < outerRadius,
+                            Is.False,
+                            $"{type} at {col},{row}: {tree.Position} stands on the bend's curved pavement");
+                    }
+
+                    foreach (var quadrant in TileLotCatalog.TreeQuadrantsFor(type).Keys)
+                    {
+                        Assert.That(TileGeometry.OpenSpaceTreesFor(type, coordinate, quadrant).Count,
+                            Is.GreaterThanOrEqualTo(YardLandscaping.OpenSpaceSelectMin),
+                            $"{type} at {col},{row} {quadrant}: still planted with a cluster");
+                    }
+                }
+            }
+        }
+
         [Test]
         public void AQuadrantWithNoCleanGrass_PlantsNothing_RatherThanForcingATreeIntoTheRoad()
         {
