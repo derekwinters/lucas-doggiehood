@@ -1,0 +1,53 @@
+"""Export every Blender model set and its review renders with one command (#775).
+
+    python3 art-source/blender/export_all.py [--no-renders] [--review-dir DIR]
+
+Runs, from the repo root, each set's own export (houses, colour schemes, trees, street props),
+then each set's review renders into DIR (default art-source/blender/out/review, git-ignored;
+copy the renders Derek approves into a set's review/ folder). Then copies the approved house
+models into Assets/Art/Houses/Doggiehood/Resources/ (export_rules.house_copy_list()).
+
+Every step runs even if an earlier one fails, so one pass reports everything; the command then
+exits non-zero naming each failed step and copies nothing. The house export checks each part
+(unapplied transforms, missing ATTACH_* empties, naming) and records triangle counts without
+enforcing them (the budget check belongs to #799).
+
+Needs headless Blender as a Python module (`pip install bpy==5.3.0`), Pillow and numpy.
+Renders need EEVEE to start headless (Mesa software EGL on a machine without a GPU).
+"""
+
+import argparse
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import export_rules as R  # noqa: E402
+
+REPO_ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
+DEFAULT_REVIEW_DIR = os.path.join(HERE, "out", "review")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--no-renders", action="store_true", help="export only; skip the review renders")
+    ap.add_argument("--review-dir", default=DEFAULT_REVIEW_DIR)
+    args = ap.parse_args(argv)
+    review_dir = os.path.abspath(args.review_dir)
+    steps = R.plan(REPO_ROOT, review_dir, renders=not args.no_renders)
+    if not args.no_renders:
+        for sub in R.REVIEW_SUBDIRS:
+            os.makedirs(os.path.join(review_dir, sub), exist_ok=True)
+    try:
+        R.run_steps(steps, lambda s: R.run_subprocess(s, REPO_ROOT))
+        copied = R.copy_houses(os.path.join(REPO_ROOT, R.EXPORTS_DIR),
+                               os.path.join(REPO_ROOT, R.HOUSE_DEST))
+    except R.CheckFailed as e:
+        print("EXPORT FAILED: %s" % e, file=sys.stderr)
+        return 1
+    print("exported %d steps; copied %d house models into %s" % (len(steps), len(copied), R.HOUSE_DEST))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,207 @@
+"""The one-command export's pure rules (#775): no Blender, so unit tests run anywhere.
+
+    python3 -m unittest discover -s art-source/blender/tests
+
+export_all.py and export_houses.py apply these to the real models:
+  - house checks on each exported part: unapplied transforms, missing ATTACH_* empties and
+    names that break the convention. Triangle counts are recorded elsewhere, never checked
+    here (the budget check belongs to #799),
+  - the list of house files copied into Assets/Art/Houses/Doggiehood/Resources/,
+  - the plan of export and review-render steps the single command runs.
+
+Objects are described as plain dicts: {"name", "type" ("MESH" | "EMPTY"), "scale", "rotation"}.
+"""
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+BASE_COUNT = 10
+FITTED_PIECES = ("garage", "deck", "patio")
+HOUSE_DEST = "Assets/Art/Houses/Doggiehood/Resources"
+EXPORTS_DIR = "art-source/blender/exports"
+REVIEW_SUBDIRS = ("houses", "trees", "street-props")
+
+TRANSFORM_TOLERANCE = 1e-6
+IDENTITY_SCALE = 1.0
+ZERO_ROTATION = 0.0
+
+ATTACH_NAMES = ("ATTACH_ADDITION", "ATTACH_DECK", "ATTACH_PATIO")
+# Attach empties a part must carry, by its object-name pattern.
+REQUIRED_ATTACH = (
+    (re.compile(r"^base_house_\d+_(finished|framing)$"), ("ATTACH_ADDITION", "ATTACH_DECK")),
+    (re.compile(r"^piece_(garage|addition)$"), ("ATTACH_PATIO",)),
+)
+BASE_OBJECT = re.compile(r"^base_house_(\d+)_(finished|framing)$")
+OTHER_OBJECT = re.compile(r"^(piece_(garage|deck|patio|addition)|driveway)$")
+BASE_FILE = re.compile(r"^base-(\d{2})-(framing|level[1-4])\.glb$")
+DRIVEWAY_FILE = re.compile(r"^driveway-base-(\d{2})\.glb$")
+PIECE_FILE = re.compile(r"^piece-(garage|deck|patio|addition)\.glb$")
+FITTED_FILE = re.compile(r"^piece-(garage|deck|patio)-base-(\d{2})\.glb$")
+
+
+class CheckFailed(Exception):
+    """A check, copy or step failed. The message lists every problem."""
+
+
+def _base_number_ok(text):
+    return 1 <= int(text) <= BASE_COUNT
+
+
+def valid_file_name(name):
+    for pattern, group in ((BASE_FILE, 1), (DRIVEWAY_FILE, 1), (FITTED_FILE, 2)):
+        m = pattern.match(name)
+        if m:
+            return _base_number_ok(m.group(group))
+    return bool(PIECE_FILE.match(name))
+
+
+def _valid_object_name(name):
+    m = BASE_OBJECT.match(name)
+    if m:
+        return _base_number_ok(m.group(1))
+    return bool(OTHER_OBJECT.match(name))
+
+
+def name_problems(objs):
+    out = []
+    for o in objs:
+        if o["type"] == "EMPTY":
+            if o["name"] not in ATTACH_NAMES:
+                out.append("%s: empty is not one of %s" % (o["name"], ", ".join(ATTACH_NAMES)))
+        elif not _valid_object_name(o["name"]):
+            out.append("%s: name breaks the convention (base_house_<1-%d>_finished|framing, "
+                       "piece_<garage|deck|patio|addition>, driveway)" % (o["name"], BASE_COUNT))
+    return out
+
+
+def transform_problems(objs):
+    out = []
+    for o in objs:
+        if o["type"] != "MESH":
+            continue
+        if any(abs(v - IDENTITY_SCALE) > TRANSFORM_TOLERANCE for v in o["scale"]):
+            out.append("%s: unapplied scale %s" % (o["name"], tuple(o["scale"])))
+        if any(abs(v - ZERO_ROTATION) > TRANSFORM_TOLERANCE for v in o["rotation"]):
+            out.append("%s: unapplied rotation %s" % (o["name"], tuple(o["rotation"])))
+    return out
+
+
+def attach_problems(objs):
+    have = {o["name"] for o in objs if o["type"] == "EMPTY"}
+    out = []
+    for o in objs:
+        if o["type"] != "MESH":
+            continue
+        for pattern, required in REQUIRED_ATTACH:
+            if pattern.match(o["name"]):
+                for need in required:
+                    if need not in have:
+                        out.append("%s: missing %s" % (o["name"], need))
+    return out
+
+
+def part_problems(objs):
+    return name_problems(objs) + transform_problems(objs) + attach_problems(objs)
+
+
+def assert_part_ok(label, objs):
+    problems = part_problems(objs)
+    if problems:
+        raise CheckFailed("%s failed %d check(s):\n  %s" % (label, len(problems),
+                                                           "\n  ".join(problems)))
+
+
+def house_copy_list():
+    """The files copied into HOUSE_DEST: each base's framing and finished model, and each
+    base's fitted garage, deck and patio. Composites, default-size pieces, driveways and the
+    addition stay in art-source/ as review references."""
+    files = []
+    for n in range(1, BASE_COUNT + 1):
+        files.append("base-%02d-framing.glb" % n)
+        files.append("base-%02d-level1.glb" % n)
+        for piece in FITTED_PIECES:
+            files.append("piece-%s-base-%02d.glb" % (piece, n))
+    return files
+
+
+def copy_houses(src_dir, dest_dir):
+    """Copy exactly the listed files; remove any other .glb from dest_dir. Returns the names."""
+    wanted = house_copy_list()
+    missing = [f for f in wanted if not os.path.isfile(os.path.join(src_dir, f))]
+    if missing:
+        raise CheckFailed("%d house export(s) missing from %s: %s" % (len(missing), src_dir,
+                                                                     ", ".join(missing)))
+    os.makedirs(dest_dir, exist_ok=True)
+    for f in os.listdir(dest_dir):
+        if f.endswith(".glb") and f not in wanted:
+            os.remove(os.path.join(dest_dir, f))
+    for f in wanted:
+        shutil.copyfile(os.path.join(src_dir, f), os.path.join(dest_dir, f))
+    return wanted
+
+
+class Step:
+    def __init__(self, name, argv):
+        self.name, self.argv = name, argv
+
+    def __repr__(self):
+        return "Step(%r)" % self.name
+
+
+def plan(root, review_dir, renders=True):
+    """Every set's export, in order, then (when `renders`) its review renders. Each step is a
+    plain `python3 <script> ...` run from the repo root."""
+    bl = os.path.join(root, "art-source", "blender")
+    trees = os.path.join(bl, "environment", "trees")
+    props = os.path.join(bl, "environment", "street-props")
+    py = sys.executable
+
+    def step(name, script, *args):
+        return Step(name, [py, script] + list(args))
+
+    rev = lambda *p: os.path.join(review_dir, *p)  # noqa: E731
+    steps = [
+        step("export:houses", os.path.join(bl, "export_houses.py"), os.path.join(root, EXPORTS_DIR)),
+        step("export:colour-schemes", os.path.join(bl, "export_colour_schemes.py")),
+        step("export:trees", os.path.join(trees, "export_trees_tex.py"), os.path.join(trees, "exports")),
+        step("export:street-props", os.path.join(props, "export_props.py")),
+    ]
+    if renders:
+        steps += [
+            step("render:houses:bases", os.path.join(bl, "render_bases.py"), rev("houses")),
+            step("render:houses:garage", os.path.join(bl, "render_garage.py"), rev("houses")),
+            step("render:trees:sampler", os.path.join(trees, "render_samplers_tex.py"),
+                 rev("trees", "sampler-trees.png")),
+            step("render:trees:closeup", os.path.join(trees, "render_tree_closeup_tex.py"),
+                 rev("trees", "closeup-trees.png")),
+            step("render:trees:street", os.path.join(trees, "render_street_tex.py"), "dressed",
+                 rev("trees", "street-trees.png")),
+        ]
+        panels = ("lights", "signs", "furniture", "decals")
+        for p in panels:
+            steps.append(step("render:street-props:panel-" + p,
+                              os.path.join(props, "render_props_sampler.py"), "panel", p,
+                              rev("street-props", "panel-%s.png" % p)))
+        steps.append(step("render:street-props:sampler", os.path.join(props, "render_props_sampler.py"),
+                          "compose", rev("street-props", "sampler-street-props.png"),
+                          *[rev("street-props", "panel-%s.png" % p) for p in panels]))
+        for mode in ("dressed", "closeup"):
+            steps.append(step("render:street-props:" + mode, os.path.join(props, "render_street_props.py"),
+                              mode, rev("street-props", "street-%s.png" % mode)))
+    return steps
+
+
+def run_steps(steps, run):
+    """Run every step (a later step still runs after a failure, so one pass reports them all),
+    then raise CheckFailed naming each step whose run() returned non-zero."""
+    failed = [s.name for s in steps if run(s) != 0]
+    if failed:
+        raise CheckFailed("%d step(s) failed: %s" % (len(failed), ", ".join(failed)))
+
+
+def run_subprocess(step, cwd):
+    print("== %s" % step.name, flush=True)
+    return subprocess.call(step.argv, cwd=cwd)
