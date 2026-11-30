@@ -1,0 +1,245 @@
+"""The one-command export's pure rules (#775), on plain data: no Blender needed.
+
+  python3 -m unittest discover -s art-source/blender/tests          (under a second)
+
+export_rules.py holds what export_all.py and export_houses.py apply to the real models:
+  - the house checks: unapplied transforms, missing ATTACH_* empties, names that break
+    the convention (all fail loudly, none looks at triangle counts),
+  - the copy list into Assets/Art/Houses/Doggiehood/Resources/ (50 files),
+  - the step plan: every set's export, then its review renders, failing if any step fails.
+"""
+import os
+import sys
+import tempfile
+import unittest
+
+TESTS = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(TESTS))
+import export_rules as R  # noqa: E402
+
+
+def mesh(name, scale=(1.0, 1.0, 1.0), rotation=(0.0, 0.0, 0.0)):
+    return {"name": name, "type": "MESH", "scale": scale, "rotation": rotation}
+
+
+def empty(name):
+    return {"name": name, "type": "EMPTY", "scale": (1.0, 1.0, 1.0), "rotation": (0.0, 0.0, 0.0)}
+
+
+GOOD_BASE = [mesh("base_house_3_finished"), empty("ATTACH_ADDITION"), empty("ATTACH_DECK")]
+
+
+class Transforms(unittest.TestCase):
+    def test_applied_transforms_pass(self):
+        self.assertEqual(R.transform_problems(GOOD_BASE), [])
+
+    def test_an_unapplied_scale_fails(self):
+        objs = [mesh("piece_deck", scale=(1.0, 2.0, 1.0))]
+        problems = R.transform_problems(objs)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("piece_deck", problems[0])
+        self.assertIn("scale", problems[0])
+
+    def test_an_unapplied_rotation_fails(self):
+        objs = [mesh("piece_deck", rotation=(0.0, 0.0, 1.5708))]
+        problems = R.transform_problems(objs)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("rotation", problems[0])
+
+    def test_float_noise_is_not_an_unapplied_transform(self):
+        objs = [mesh("piece_deck", scale=(1.0 + 1e-9, 1.0, 1.0), rotation=(1e-9, 0.0, 0.0))]
+        self.assertEqual(R.transform_problems(objs), [])
+
+
+class AttachPoints(unittest.TestCase):
+    def test_a_base_must_carry_addition_and_deck_attach_points(self):
+        self.assertEqual(R.attach_problems(GOOD_BASE), [])
+
+    def test_a_base_missing_the_deck_attach_fails(self):
+        objs = [mesh("base_house_3_finished"), empty("ATTACH_ADDITION")]
+        problems = R.attach_problems(objs)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("ATTACH_DECK", problems[0])
+        self.assertIn("base_house_3_finished", problems[0])
+
+    def test_the_framing_base_needs_them_too(self):
+        objs = [mesh("base_house_3_framing")]
+        self.assertEqual(len(R.attach_problems(objs)), 2)
+
+    def test_the_garage_must_carry_the_patio_attach(self):
+        self.assertEqual(R.attach_problems([mesh("piece_garage"), empty("ATTACH_PATIO")]), [])
+        self.assertEqual(len(R.attach_problems([mesh("piece_garage")])), 1)
+
+    def test_deck_and_patio_need_no_attach_of_their_own(self):
+        self.assertEqual(R.attach_problems([mesh("piece_deck"), mesh("piece_patio")]), [])
+
+    def test_the_driveway_needs_none(self):
+        self.assertEqual(R.attach_problems([mesh("driveway")]), [])
+
+
+class Names(unittest.TestCase):
+    def test_conventional_names_pass(self):
+        self.assertEqual(R.name_problems(GOOD_BASE), [])
+        self.assertEqual(R.name_problems([mesh("piece_garage"), empty("ATTACH_PATIO")]), [])
+        self.assertEqual(R.name_problems([mesh("driveway")]), [])
+
+    def test_a_base_name_that_breaks_the_convention_fails(self):
+        for bad in ("Side-gable cottage", "base_house_1", "base_house_11_finished",
+                    "base_house_0_finished", "base_house_1_Finished"):
+            self.assertEqual(len(R.name_problems([mesh(bad)])), 1, bad)
+
+    def test_an_unknown_piece_name_fails(self):
+        self.assertEqual(len(R.name_problems([mesh("piece_gazebo")])), 1)
+
+    def test_an_attach_empty_must_be_a_known_ATTACH_name(self):
+        self.assertEqual(len(R.name_problems([empty("attach_deck")])), 1)
+        self.assertEqual(len(R.name_problems([empty("ATTACH_POOL")])), 1)
+
+    def test_file_names(self):
+        for good in ("base-01-framing.glb", "base-10-level1.glb", "base-05-level4.glb",
+                     "driveway-base-03.glb", "piece-garage.glb", "piece-addition.glb",
+                     "piece-garage-base-01.glb", "piece-deck-base-10.glb", "piece-patio-base-07.glb"):
+            self.assertTrue(R.valid_file_name(good), good)
+        for bad in ("base-1-framing.glb", "base-11-level1.glb", "base-01-level5.glb",
+                    "piece-garage-base-1.glb", "piece-gazebo-base-01.glb", "Base-01-level1.glb",
+                    "base-01-level1.gltf", "piece-garage-base-00.glb"):
+            self.assertFalse(R.valid_file_name(bad), bad)
+
+
+class PartChecks(unittest.TestCase):
+    def test_a_good_part_has_no_problems(self):
+        self.assertEqual(R.part_problems(GOOD_BASE), [])
+
+    def test_all_three_checks_report_together(self):
+        objs = [mesh("base_house_3_finished", scale=(2.0, 1.0, 1.0)), empty("ATTACH_ADDITION"),
+                empty("junk")]
+        problems = R.part_problems(objs)
+        self.assertEqual(len(problems), 3)
+
+    def test_assert_part_ok_raises_with_every_problem(self):
+        objs = [mesh("piece_garage", scale=(2.0, 1.0, 1.0))]
+        with self.assertRaises(R.CheckFailed) as cm:
+            R.assert_part_ok("piece-garage-base-01.glb", objs)
+        self.assertIn("piece-garage-base-01.glb", str(cm.exception))
+        self.assertIn("scale", str(cm.exception))
+        self.assertIn("ATTACH_PATIO", str(cm.exception))
+
+    def test_triangle_counts_are_never_a_check(self):
+        objs = [dict(mesh("piece_deck"), triangles=10 ** 9)]
+        self.assertEqual(R.part_problems(objs), [])
+
+
+class CopyList(unittest.TestCase):
+    def test_the_list_is_exactly_fifty_files(self):
+        self.assertEqual(len(R.house_copy_list()), 50)
+
+    def test_every_base_contributes_framing_level1_and_the_three_fitted_pieces(self):
+        files = set(R.house_copy_list())
+        for n in range(1, 11):
+            for name in ("base-%02d-framing.glb", "base-%02d-level1.glb",
+                         "piece-garage-base-%02d.glb", "piece-deck-base-%02d.glb",
+                         "piece-patio-base-%02d.glb"):
+                self.assertIn(name % n, files)
+
+    def test_composites_default_pieces_driveways_and_addition_stay_in_art_source(self):
+        files = R.house_copy_list()
+        for f in files:
+            self.assertNotRegex(f, r"level[234]")
+            self.assertNotIn("driveway", f)
+            self.assertNotIn("addition", f)
+            self.assertNotRegex(f, r"^piece-(garage|deck|patio)\.glb$")
+
+    def test_every_listed_file_follows_the_naming_convention_and_is_unique(self):
+        files = R.house_copy_list()
+        self.assertEqual(len(files), len(set(files)))
+        for f in files:
+            self.assertTrue(R.valid_file_name(f), f)
+
+    def test_the_destination_is_the_doggiehood_resources_folder(self):
+        self.assertEqual(R.HOUSE_DEST, "Assets/Art/Houses/Doggiehood/Resources")
+
+    def test_copy_houses_copies_only_the_listed_files(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            for f in R.house_copy_list() + ["base-01-level2.glb", "piece-garage.glb",
+                                           "driveway-base-01.glb", "piece-addition.glb"]:
+                with open(os.path.join(src, f), "wb") as h:
+                    h.write(f.encode())
+            copied = R.copy_houses(src, dst)
+            self.assertEqual(sorted(copied), sorted(R.house_copy_list()))
+            self.assertEqual(sorted(os.listdir(dst)), sorted(R.house_copy_list()))
+            with open(os.path.join(dst, "base-02-level1.glb"), "rb") as h:
+                self.assertEqual(h.read(), b"base-02-level1.glb")
+
+    def test_copy_houses_fails_loudly_when_an_export_is_missing(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            with self.assertRaises(R.CheckFailed):
+                R.copy_houses(src, dst)
+
+    def test_copy_houses_removes_stale_glb_files_not_on_the_list(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            for f in R.house_copy_list():
+                open(os.path.join(src, f), "wb").close()
+            open(os.path.join(dst, "base-01-level3.glb"), "wb").close()
+            R.copy_houses(src, dst)
+            self.assertNotIn("base-01-level3.glb", os.listdir(dst))
+
+
+class StepPlan(unittest.TestCase):
+    ROOT = "/repo"
+    REVIEW = "/repo/art-source/blender/out/review"
+
+    def names(self, steps):
+        return [s.name for s in steps]
+
+    def test_every_requested_set_exports_before_its_renders(self):
+        steps = R.plan(self.ROOT, self.REVIEW)
+        names = self.names(steps)
+        for s in ("houses", "colour-schemes", "trees", "street-props"):
+            self.assertIn("export:" + s, names)
+        for s in ("houses", "trees", "street-props"):
+            renders = [n for n in names if n.startswith("render:" + s)]
+            self.assertTrue(renders, s)
+            self.assertLess(names.index("export:" + s), names.index(renders[0]))
+
+    def test_the_plan_uses_plain_python3(self):
+        for step in R.plan(self.ROOT, self.REVIEW):
+            self.assertEqual(step.argv[0], sys.executable)
+    def test_every_script_in_the_plan_exists_in_the_repo(self):
+        repo = os.path.normpath(os.path.join(TESTS, "..", "..", ".."))
+        for step in R.plan(repo, os.path.join(repo, "out")):
+            self.assertTrue(os.path.isfile(step.argv[1]), step.argv[1])
+
+    def test_renders_can_be_skipped(self):
+        steps = R.plan(self.ROOT, self.REVIEW, renders=False)
+        self.assertTrue(steps)
+        self.assertTrue(all(s.name.startswith("export:") for s in steps))
+
+    def test_review_renders_go_under_the_review_dir(self):
+        for step in R.plan(self.ROOT, self.REVIEW):
+            if step.name.startswith("render:"):
+                self.assertTrue(any(a.startswith(self.REVIEW) for a in step.argv[2:]), step.argv)
+
+    def test_run_steps_runs_every_step_in_order(self):
+        steps = R.plan(self.ROOT, self.REVIEW)
+        seen = []
+        R.run_steps(steps, lambda s: seen.append(s.name) or 0)
+        self.assertEqual(seen, self.names(steps))
+
+    def test_run_steps_fails_loudly_naming_every_failed_step_but_still_runs_the_rest(self):
+        steps = R.plan(self.ROOT, self.REVIEW)
+        seen = []
+        bad = {steps[0].name, steps[3].name}
+
+        def run(s):
+            seen.append(s.name)
+            return 1 if s.name in bad else 0
+
+        with self.assertRaises(R.CheckFailed) as cm:
+            R.run_steps(steps, run)
+        self.assertEqual(seen, self.names(steps))
+        for name in bad:
+            self.assertIn(name, str(cm.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -16,6 +16,7 @@ The ten bases are the side-gabled cottage (1), a ranch (2), a two-storey colonia
 | `piece_addition.py` | The superseded concept addition, kept for comparison. `dh_scene.fit_pieces` reads its `DIMS` to match each garage's ridge height |
 | `dh_scene.py` | Shared scene logic: `fit_pieces()` (per-base piece parameters, solving the deck stair gap and stair position so the stairs land on the patio), `build_level()` (base + first N−1 pieces), `level4_placement()` (the placement rule and four clearances), `driveway()` (the decorative driveway as its own object), lot lines, street and the dog stand-in |
 | `export_houses.py` | Writes every `.glb` in `exports/` (see below) |
+| `export_all.py`, `export_rules.py` | The one command (every set, its renders, the house copy into `Assets/`) and its pure rules, tested in `tests/` without Blender |
 | `export_colour_schemes.py` | Writes `colour-schemes.json` from `COLOR_SCHEMES` |
 | `colour-schemes.json` | The 12 approved schemes and their slot colours as plain JSON, so later work can read them without Blender. Generated; do not edit by hand |
 | `render_base_1.py` | Builds, exports and renders base 1, the pieces and the colour-scheme grid, and writes `base_1_stats.json` |
@@ -46,7 +47,7 @@ Render schemes per base: 1 Sage Cottage, 2 Dove Gray, 3 Colonial White, 4 Charco
 
 All commands run from the repository root with headless Blender installed as a Python module (`pip install bpy==5.3.0`; the scripts also use Pillow).
 
-- **Exports:** `python3 art-source/blender/export_houses.py art-source/blender/exports` rewrites all 64 `.glb` files in a few seconds. Two runs on the same machine produce byte-identical files.
+- **Exports:** `python3 art-source/blender/export_houses.py art-source/blender/exports` rewrites all 94 `.glb` files in a few seconds (the 30 fitted `piece-<type>-base-NN.glb` files, #775, are new). `python3 art-source/blender/export_all.py` runs this export, the other sets and the review renders, and copies the 50 approved house models into `Assets/Art/Houses/Doggiehood/Resources/`. Two runs on the same machine produce byte-identical files.
 - **Colour schemes:** `python3 art-source/blender/export_colour_schemes.py` rewrites `colour-schemes.json`.
 - **Renders:** `python3 art-source/blender/render_base_1.py [out_dir]` for base 1, the pieces and the scheme grid (about 10 minutes on CPU), and `python3 art-source/blender/render_bases.py [out_dir] [--bases 6,7,8,9,10] [--only finished,framing,level4close,level4back,glb,lineup,lineupframing,lineup4,lineup2,lineup2framing,lineup24,lineupall,neighborhood]` for bases 2–10, the line-ups and the street (about 25 minutes per set of five). Both take `--only` for a subset and default to `art-source/blender/out/` (git-ignored). EEVEE needs Mesa's software EGL (`libegl1`, `libgl1-mesa-dri`) in a headless container. The renders write the stats JSON files next to the scripts. `python3 art-source/blender/render_garage.py OUT_DIR [--bases 1,2] [--views street,back,closeup]` renders the garage views. Only the review renders listed above are committed.
 

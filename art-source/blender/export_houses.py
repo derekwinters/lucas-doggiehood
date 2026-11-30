@@ -17,6 +17,13 @@ scheme (Sage Cottage):
   piece-garage.glb, piece-deck.glb, piece-patio.glb
   piece-addition.glb    the superseded concept addition, kept for comparison
                         (dh_scene still derives each garage's roof pitch from it)
+and each piece fitted to each base (#775; the garage's roof and the deck's stairs are
+solved per base), in the base's own scheme, on the piece's own pivot:
+  piece-garage-base-NN.glb, piece-deck-base-NN.glb, piece-patio-base-NN.glb
+
+Every part is checked before it is written (export_rules.part_problems: unapplied
+transforms, missing ATTACH_* empties, naming); a failure exits non-zero. Triangle
+counts are not checked.
 
 Roofs: the embedded roof image is the tinted copy for the base's scheme
 (textures/roof_<style>_<HEX>.png), wired straight into the glTF base colour
@@ -37,10 +44,31 @@ import piece_addition  # noqa: E402
 import piece_garage  # noqa: E402
 import piece_deck  # noqa: E402
 import piece_patio  # noqa: E402
+import export_rules as R  # noqa: E402
 
-BASE_COUNT = 10
+BASE_COUNT = R.BASE_COUNT
 LEVELS = (1, 2, 3, 4)
 PIECE_SCHEME = "Sage Cottage"
+
+
+def describe(objects):
+    """The exported objects and their children as the plain dicts export_rules checks."""
+    seen, out = set(), []
+    for o in objects:
+        for x in [o] + list(o.children):
+            if x.name in seen:
+                continue
+            seen.add(x.name)
+            out.append({"name": x.name, "type": x.type, "scale": tuple(x.scale),
+                        "rotation": tuple(x.rotation_euler)})
+    return out
+
+
+def write(path, objects, written):
+    """Check the part, then export it. A failed check raises before anything is written."""
+    R.assert_part_ok(os.path.basename(path), describe(objects))
+    K.export_glb(path, objects)
+    written.append(path)
 
 
 def main(out_dir):
@@ -52,19 +80,25 @@ def main(out_dir):
         K.reset_scene()
         ob, _ = base.build("framing", palette=pal)
         path = os.path.join(out_dir, "base-%02d-framing.glb" % n)
-        K.export_glb(path, [ob])
-        written.append(path)
+        write(path, [ob], written)
         for lv in LEVELS:
             K.reset_scene()
             objs = S.build_level(base, pal, lv)
             path = os.path.join(out_dir, "base-%02d-level%d.glb" % (n, lv))
-            K.export_glb(path, S.meshes(objs))
-            written.append(path)
+            write(path, S.meshes(objs), written)
         K.reset_scene()
         dw, _ = S.driveway(base, palette=pal)
         path = os.path.join(out_dir, "driveway-base-%02d.glb" % n)
-        K.export_glb(path, [dw])
-        written.append(path)
+        write(path, [dw], written)
+        add_d, deck_d, patio_d = S.fit_pieces(base)
+        for nm, mod, dims in (("garage", piece_garage, add_d), ("deck", piece_deck, deck_d),
+                              ("patio", piece_patio, patio_d)):
+            K.reset_scene()
+            ob = mod.build(pal, d=dims, name="piece_%s" % nm)
+            if isinstance(ob, tuple):
+                ob = ob[0]
+            path = os.path.join(out_dir, "piece-%s-base-%02d.glb" % (nm, n))
+            write(path, [ob], written)
     pal = K.scheme_palette(PIECE_SCHEME)
     for nm, mod in (("garage", piece_garage), ("addition", piece_addition),
                     ("deck", piece_deck), ("patio", piece_patio)):
@@ -73,8 +107,7 @@ def main(out_dir):
         if isinstance(ob, tuple):
             ob = ob[0]
         path = os.path.join(out_dir, "piece-%s.glb" % nm)
-        K.export_glb(path, [ob])
-        written.append(path)
+        write(path, [ob], written)
     print("exported %d files" % len(written))
 
 
