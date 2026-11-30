@@ -262,6 +262,21 @@ namespace Doggiehood.Core.World
         }
 
         /// <summary>
+        /// #978: where a lot's pool goes: the slot its layout reserved, with the shape the
+        /// layout chose. Not a search: nothing is sampled, and filling the slot moves nothing
+        /// else. Supersedes <see cref="TryFindPosition"/> once the world draws bases (#779).
+        /// </summary>
+        public static PoolSlot SlotFor(LotLayout layout)
+        {
+            if (layout == null)
+            {
+                throw new ArgumentNullException(nameof(layout));
+            }
+
+            return layout.PoolSlot;
+        }
+
+        /// <summary>
         /// #740: whether a house's yard shows a pool — true exactly when a
         /// completed pool gift recorded a
         /// <see cref="Economy.ItemCatalog.PoolItemName"/>

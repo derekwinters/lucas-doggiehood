@@ -58,7 +58,9 @@ Trees use the approved **textured** technique ([#816](https://github.com/derekwi
 
 The approved set is 10 trees: maple, cherry, spruce and columnar, each large and young, plus a street tree and a Japanese maple. Their sizes and triangle counts are in `art-source/blender/environment/trees/README.md`.
 
-- **Yard trees** keep today's placement rules in [World & Neighborhood → Yard landscaping](world.md#yard-landscaping): procedural, seeded per lot, clear of the house, walkway, fence and each other. Only the models change.
+- **Yard trees** keep today's counts and per-lot seeding in [World & Neighborhood → Yard landscaping](world.md#yard-landscaping), but are now placed **last**, from the [lot layout](world.md#lot-layout): clear of the house, driveway, walkway, fence, each other and every reserved slot, filled or empty ([#978](https://github.com/derekwinters/lucas-doggiehood/issues/978)).
+
+> **How the spec is changing ([#978](https://github.com/derekwinters/lucas-doggiehood/issues/978)).** This page used to say yard trees keep today's placement and only the models change → it now says the counts and seeding stay but trees are placed after every reserved slot, so their spots move once → because the lot layout reserves the pool, toy and comfort slots first.
 - **No street trees** ([#797](https://github.com/derekwinters/lucas-doggiehood/issues/797)). The 0.75 m grass strip stays as it is.
 - **What Unity needs** (from the trees README): leaves on a double-sided, alpha-clip material; mipmaps that preserve alpha coverage; imported (not recalculated) normals; and textures shared across trees.
 
@@ -101,7 +103,7 @@ The backyard fence keeps the geometry `LotFence` traces today ([Backyard fences]
 
 ## Backyard pool
 
-The pool a delivered `pool` gift leaves in a back yard ([World & Neighborhood → Backyard pool](world.md#backyard-pool)) has **two approved Blender models** ([#741](https://github.com/derekwinters/lucas-doggiehood/issues/741)), and **the game picks one at random for each pool** ([#926](https://github.com/derekwinters/lucas-doggiehood/issues/926)). Both are open-topped, above-ground pools with one plain wall and three low steps up the outside, one adult dog tall (`PoolPlacement.PoolHeight`), with the water below the rim at `PoolPlacement`'s water height. They are sized by their **water**:
+The pool a delivered `pool` gift leaves in a back yard ([World & Neighborhood → Backyard pool](world.md#backyard-pool)) has **two approved Blender models** ([#741](https://github.com/derekwinters/lucas-doggiehood/issues/741)), and **the lot layout picks one per lot, from its seed** ([#978](https://github.com/derekwinters/lucas-doggiehood/issues/978), [#926](https://github.com/derekwinters/lucas-doggiehood/issues/926)). Both are open-topped, above-ground pools with one plain wall and three low steps up the outside, one adult dog tall (`PoolPlacement.PoolHeight`), with the water below the rim at `PoolPlacement`'s water height. They are sized by their **water**:
 
 | Pool | Water | Footprint, steps included | Triangles |
 |---|---|---|---:|
@@ -112,7 +114,9 @@ Full sizes are in `art-source/blender/items/pool/README.md`. Swimming is [#921](
 
 > **How the spec is changing (#741).** It used to say the pool is sized from the rendered adult dog: one dog tall and two dogs wide, the graybox's size ([World & Neighborhood → Backyard pool](world.md#backyard-pool)) → it now says the real pool comes in two approved shapes sized by their water, a 5 m round pool and a 6 × 3 m oval, picked at random per pool, still one dog tall → because Derek reviewed the renders on #741: a pool at the graybox's size, and then one three dogs wide, were both too skinny, and he set the water sizes himself and approved both shapes.
 
-**`PoolPlacement` must be updated before the models go in the game** ([#926](https://github.com/derekwinters/lucas-doggiehood/issues/926)). Its clear space is still the graybox's 2.54 m circle. Each model needs its own footprint kept clear, and the oval needs a **rectangular** clearance (with the pool's yaw), not a circle, because it is 6.21 m long but only 3.97 m deep.
+**The pool's shape and spot come from the lot layout** ([#978](https://github.com/derekwinters/lucas-doggiehood/issues/978), [#926](https://github.com/derekwinters/lucas-doggiehood/issues/926)). The layout picks round or oval from the lot's seed and reserves that model's real footprint, a **rectangle** with the pool's yaw (`PoolPlacement.SlotFor`), because the oval is 6.21 m long but only 3.97 m deep. The game does not roll a shape at delivery any more. Drawing the models at the slot is [#926](https://github.com/derekwinters/lucas-doggiehood/issues/926).
+
+> **How the spec is changing ([#978](https://github.com/derekwinters/lucas-doggiehood/issues/978)).** This page used to say the game picks a pool model at random for each pool, and that `PoolPlacement` still kept the graybox's 2.54 m circle clear → the shape is now chosen per lot by the layout's seed and its slot reserves the model's own footprint → because the layout must know the shape before anything else is placed.
 
 **Invariant — each pool model, steps included, stays within its recorded footprint and never stands taller than `PoolPlacement.PoolHeight`** ([#741](https://github.com/derekwinters/lucas-doggiehood/issues/741)), so the space placement keeps clear always holds the whole pool.
 
@@ -130,7 +134,7 @@ Full sizes are in `art-source/blender/items/pool/README.md`. Swimming is [#921](
 - [ ] Lots render the textured lawn ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808))
 - [ ] Roads render with the Blender road kit; widths, sidewalk offsets, crosswalks and truck paths unchanged ([#809](https://github.com/derekwinters/lucas-doggiehood/issues/809))
 - [ ] Sidewalks, walkways and driveways render with the approved surfaces; a driveway adds no walk-network edge ([#810](https://github.com/derekwinters/lucas-doggiehood/issues/810))
-- [ ] Yard trees render the textured models, placement unchanged; no street trees ([#811](https://github.com/derekwinters/lucas-doggiehood/issues/811))
+- [ ] Yard trees render the textured models at the lot layout's tree spots; no street trees ([#811](https://github.com/derekwinters/lucas-doggiehood/issues/811))
 - [ ] The six in-use props are placed by the rules above, lamps unlit ([#812](https://github.com/derekwinters/lucas-doggiehood/issues/812))
 - [ ] Fences build from the Blender pieces ([#813](https://github.com/derekwinters/lucas-doggiehood/issues/813))
 - [x] Backyard pool models (round and oval) committed as source, renders approved by Derek ([#741](https://github.com/derekwinters/lucas-doggiehood/issues/741))
