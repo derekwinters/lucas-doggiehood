@@ -113,8 +113,8 @@
   <p class="lede">An in-game settings menu: a left <b>sidebar of tabs</b> with a content pane, opened from a gear on the HUD.
     MVP tabs are <b>About</b> (shows the app version) and a hidden <b>Debug</b> tab, revealed only after tapping the version
     label 10× within 10s — the classic Android developer-options gesture. Debug hosts on-device toggles, split across its own
-    <b>sub-tab bar</b> — General / Visuals &amp; Tools / Reports — so no group outgrows the pane (#716).</p>
-  <p class="scalenote">Shown 1:1 at the true 1920×1200 reference. Three states: default (Debug hidden), Debug unlocked on <b>General</b>, and the same pane switched to <b>Visuals &amp; Tools</b>. Field values are placeholders.</p>
+    <b>sub-tab bar</b> — General / Visuals / Reports / Perf — so no group outgrows the pane (#716).</p>
+  <p class="scalenote">Shown 1:1 at the true 1920×1200 reference. Three states: default (Debug hidden), Debug unlocked on <b>General</b>, and the same pane switched to <b>Visuals</b>. Field values are placeholders.</p>
 
   <div class="viewer">
     <div class="caption">STATE 1 — default · Debug tab hidden · gear entry point (HUD top-left)</div>
@@ -163,8 +163,9 @@
           <div class="pane">
             <div class="subbar">
               <div class="subtab active rounded">General</div>
-              <div class="subtab rounded">Visuals &amp; Tools</div>
+              <div class="subtab rounded">Visuals</div>
               <div class="subtab rounded">Reports</div>
+              <div class="subtab rounded">Perf</div>
             </div>
             <div class="drow">
               <div>
@@ -197,7 +198,7 @@
       <div class="cel" style="left:700px;top:118px;"><span class="num">4</span><span class="txt">sub-tab bar: 72px tall, 16px gaps, 24px corners (#716)</span></div>
     </div>
 
-    <div class="caption">STATE 3 — same pane, <b>Visuals &amp; Tools</b> sub-tab selected · only that group's rows are on screen (#716)</div>
+    <div class="caption">STATE 3 — same pane, <b>Visuals</b> sub-tab selected · only that group's rows are on screen (#716)</div>
     <div class="screen" role="img" aria-label="The same unlocked Settings panel with the Debug sub-tab bar switched to Visuals and Tools. Only that group's two rows show: Show debug element colors and Tune balance.">
       <div class="sky"></div><div class="ground"></div><div class="road"></div>
       <div class="house h1"></div><div class="house h2"></div>
@@ -215,8 +216,9 @@
           <div class="pane">
             <div class="subbar">
               <div class="subtab rounded">General</div>
-              <div class="subtab active rounded">Visuals &amp; Tools</div>
+              <div class="subtab active rounded">Visuals</div>
               <div class="subtab rounded">Reports</div>
+              <div class="subtab rounded">Perf</div>
             </div>
             <div class="drow">
               <div>
@@ -277,7 +279,7 @@
       <h2>Regions</h2>
       <p class="note"><b>Title</b> (Settings) · <b>Sidebar</b> (tab rail: About, + Debug when unlocked) · <b>Content pane</b> (active tab's body) · <b>Close</b> (top-right ✕). Entry: a <b>gear</b> in the HUD's top-right corner (coins chip moved inboard, to its left).</p>
       <p class="note"><b>About:</b> app name + a <b>"Designed by Lucas"</b> tagline line + tappable <b>version</b> label (also the debug-unlock target).</p>
-      <p class="note"><b>Debug</b> (hidden until unlocked): on-device toggles/actions, split across the pane’s own <b>sub-tabs</b> — <b>General</b> (Show backyard fences · Add coins · Refresh quests now) · <b>Visuals &amp; Tools</b> (Show debug element colors · Tune balance…) · <b>Reports</b> (Copy / Save bug report, #692 &middot; Share bug report, #695 &mdash; <b>full</b>). One group shows at a time (#716).</p>
+      <p class="note"><b>Debug</b> (hidden until unlocked): on-device toggles/actions, split across the pane’s own <b>sub-tabs</b> — <b>General</b> (Show backyard fences · Add coins · Refresh quests now) · <b>Visuals</b> (Show debug element colors · Tune balance…) · <b>Reports</b> (Copy / Save bug report, #692 &middot; Share bug report, #695 &mdash; <b>full</b>) · <b>Perf</b> (Show performance readout · Fill lots with level-4 houses, #910). One group shows at a time (#716).</p>
       <p class="note"><b>Capacity (#716):</b> the Debug pane is 524px tall (820 − 152 title band − 48 bottom padding − 2×48 pane inset). The bar costs 72 + 20 = 92px, leaving 432px; at a 96 + 20 = 116px row pitch that is <b>3 rows per sub-tab</b>. Derived in <code>Doggiehood.Core.Ui.SettingsDebugPaneMetrics</code>, never typed.</p>
       <h2 style="margin-top:22px;">Design decisions (approved)</h2>
       <p class="q"><b>① Entry point:</b> a <b>gear button in the HUD's top-right corner (furthest right)</b>, with the <b>currency chip moved just inboard, to the gear's left</b>. This nudges the currency-chip placement, so the HUD wireframe (#174) is flagged to reconcile — the gear takes the corner.</p>
