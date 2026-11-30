@@ -310,12 +310,15 @@ namespace Doggiehood.Core.World
             placedItems.Add(new PlacedItem(houseId, itemName));
         }
 
-        /// <summary>Appends a decoration with no capacity check (#27, #46).
-        /// This is the uncapped path used by save-load and by the
-        /// grandfathered MVP data (#59) — it never removes or rejects, so a
-        /// yard that already holds more decorations than its level's cap
-        /// keeps every one. New, capacity-respecting placements go through
-        /// <see cref="TryAddDecoration"/>.</summary>
+        /// <summary>#968: how many comfort items a house may hold, at any level.
+        /// <b>Invariant — a house never holds more than one comfort item.</b>
+        /// Housemates share one yard, so the limit is per house, not per dog.</summary>
+        public const int ComfortItemsPerHouse = 1;
+
+        /// <summary>Appends a decoration with no limit check (#27, #46). This is
+        /// the raw path used by save-load, which reconciles older saves through
+        /// <see cref="TrimExtraComfortItems"/> afterwards. New placements go
+        /// through <see cref="TryAddDecoration"/>.</summary>
         public void AddDecoration(Decorations.Decoration decoration)
         {
             decorations.Add(decoration);
@@ -328,32 +331,62 @@ namespace Doggiehood.Core.World
             return decorations.Count(decoration => decoration.HouseId == houseId);
         }
 
-        /// <summary>How many decorations <paramref name="houseId"/>'s yard
-        /// can hold (#59): exactly the house's level (1/2/3/4). An unknown
-        /// house has no capacity (0).</summary>
-        public int DecorationCapacityForHouse(int houseId)
+        /// <summary>#968: whether <paramref name="houseId"/> already holds its
+        /// comfort item.</summary>
+        public bool HouseHasComfortItem(int houseId)
         {
-            var house = houses.FirstOrDefault(candidate => candidate.Id == houseId);
-            return house == null ? 0 : house.Level;
+            return decorations.Any(decoration => decoration.HouseId == houseId
+                && Doggiehood.Core.Decorations.ComfortDecorations.ItemNames.Contains(decoration.ItemName));
         }
 
         /// <summary>
-        /// Places a decoration in a house's yard (#59), respecting the
-        /// capacity cap (decorations = level). Returns false with no state
-        /// change when the yard is already at (or over) capacity, or the
-        /// house is unknown. Grandfathered decorations placed before the cap
-        /// existed are never removed — this only blocks NEW placements once
-        /// the count has reached the level.
+        /// Places a decoration in a house's yard (#59, #968). Returns false with
+        /// no state change when the house is unknown or already holds its one
+        /// comfort item. House level plays no part: upgrading adds no slots.
         /// </summary>
         public bool TryAddDecoration(Decorations.Decoration decoration)
         {
-            if (DecorationCountForHouse(decoration.HouseId) >= DecorationCapacityForHouse(decoration.HouseId))
+            if (houses.All(candidate => candidate.Id != decoration.HouseId)
+                || HouseHasComfortItem(decoration.HouseId))
             {
                 return false;
             }
 
             decorations.Add(decoration);
             return true;
+        }
+
+        /// <summary>
+        /// #968: reconciles an older save with the one-comfort-item rule. A house
+        /// holding more than one keeps the earliest in the saved list; every
+        /// other comfort item is removed and its catalog cost goes back to the
+        /// wallet. Silent — no message is raised. A no-op for a house with at
+        /// most one, so running it again refunds nothing.
+        /// <b>Invariant — removing an extra comfort item always refunds its
+        /// cost.</b>
+        /// </summary>
+        public void TrimExtraComfortItems()
+        {
+            var comfortNames = Doggiehood.Core.Decorations.ComfortDecorations.ItemNames;
+            var keptHouses = new HashSet<int>();
+            var survivors = new List<Decorations.Decoration>();
+            foreach (var decoration in decorations)
+            {
+                if (!comfortNames.Contains(decoration.ItemName) || keptHouses.Add(decoration.HouseId))
+                {
+                    survivors.Add(decoration);
+                    continue;
+                }
+
+                var cost = Doggiehood.Core.Economy.ItemCatalog.Get(decoration.ItemName).Cost;
+                if (cost.HasValue)
+                {
+                    Wallet.Deposit(cost.Value);
+                }
+            }
+
+            decorations.Clear();
+            decorations.AddRange(survivors);
         }
 
         /// <summary>
@@ -691,9 +724,7 @@ namespace Doggiehood.Core.World
         /// (no deduction, level unchanged) when no house has that id, the
         /// house is already at <see cref="Expansion.HouseUpgradeNumbers.MaxLevel"/>,
         /// or the balance can't afford the step — the same charge-then-mutate
-        /// contract as <see cref="TryBuildHouse"/>. Raising the level also
-        /// raises the yard's decoration capacity (see
-        /// <see cref="DecorationCapacityForHouse"/>).
+        /// contract as <see cref="TryBuildHouse"/>.
         /// </summary>
         public bool TryUpgradeHouse(int houseId)
         {

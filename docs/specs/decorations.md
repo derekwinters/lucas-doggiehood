@@ -14,17 +14,29 @@ Decorations are cosmetic but also raise a dog's happiness. Happiness affects ani
 
 Decorations are placed automatically in a sensible spot in the yard — no drag-and-drop or arranging UI for v1.0. ([#48](https://github.com/derekwinters/lucas-doggiehood/issues/48))
 
-## Capacity (= house level)
+## Capacity (one comfort item per house)
 
-A yard holds at most as many decorations as its [house level](expansion.md#house-leveling) — **1 at level 1, up to 4 at level 4** ([#59](https://github.com/derekwinters/lucas-doggiehood/issues/59)). A placement past the current capacity is rejected. Upgrading the house raises the cap.
+A house holds **one comfort item** (a bed, a cushion or a blanket), shared by everyone who lives there, at every [house level](expansion.md#house-leveling) ([#968](https://github.com/derekwinters/lucas-doggiehood/issues/968)). Upgrading a house adds no decoration slots. In Core, `GameState.TryAddDecoration` rejects a placement when the house already holds its comfort item.
 
-**Grandfathering (Derek, 2026-07-14):** the MVP decoration flow auto-placed with no cap, so a yard can already hold more decorations than its level allows when the cap ships. Nothing already placed is ever removed — the cap blocks *new* placements only. In Core this is `GameState.TryAddDecoration` (the capacity-respecting path); the raw `AddDecoration` used by save-load stays uncapped, which is what preserves the grandfathered items.
+**Invariant — a house never holds more than one comfort item.** Housemates share one yard, so the limit is per house, not per dog.
+
+**Older saves.** A save that already holds more than one comfort item for a house keeps the **first one delivered** (the earliest in the saved decoration list). Each extra is removed and its catalog cost is added back to the player's coins, silently, with no message. A house with one is unchanged, and loading again refunds nothing more. In Core this is `GameState.TrimExtraComfortItems`, run by `SaveCodec.Load`.
+
+**Invariant — removing an extra comfort item from an older save always refunds its cost.**
+
+A house's comfort item is permanent here. Wearing out and replacing it is a separate issue ([#977](https://github.com/derekwinters/lucas-doggiehood/issues/977)).
+
+> **How the spec is changing (#968).** This section used to say a yard holds as many decorations as its house level (1 to 4), and that yards already over the cap keep everything → it now says a house holds one comfort item at any level, and an older save keeps its first and silently refunds the rest → because comfort items move to the patio ([#967](https://github.com/derekwinters/lucas-doggiehood/issues/967)), which has one spot, and Derek decided to retire the level-based cap.
 
 ## Acquisition
 
 There is **no standalone decoration shop**. Decorations are requested by dogs the same way other gifts are, as part of the normal quest rotation, fulfilled via the delivery truck (see [Quest Content](quests/quest-content.md)). ([#49](https://github.com/derekwinters/lucas-doggiehood/issues/49))
 
 A decoration request is **generic** (e.g. "my yard could use something comfy") rather than naming one specific item — the player picks which item to send from a small set of options. This differs from the toy/pool quest, which asks for one specific named thing. ([#50](https://github.com/derekwinters/lucas-doggiehood/issues/50))
+
+A house that already has a comfort item, or has a decoration request on the way (offered or accepted, not yet delivered, on any of its dogs), is **not offered another** ([#968](https://github.com/derekwinters/lucas-doggiehood/issues/968)). Nothing takes the request's place: the dog's quest type is not swapped and the other quest types are not made more likely, so a full house is not pushed toward bug removal. If a request accepted before this rule would deliver a second item, it is not placed and its cost is refunded.
+
+> **How the spec is changing (#968).** Acquisition used to say nothing about what a house that already has a comfort item is offered → it now says such a house is not offered another and nothing replaces the request → because a house holds one comfort item.
 
 ## v1.0 category: comfort items
 
@@ -62,4 +74,7 @@ Once delivered, the dog periodically decides — on its own, no player tap/trigg
 - [ ] At least the 3 comfort items (bed, cushion, blanket) exist as deliverable decorations
 - [ ] A gifted blanket gets one of its colourways at random on delivery (#932)
 - [ ] A gifted bed gets one of its ten colours at random on delivery (#932)
+- [ ] A house with a comfort item, or one on the way, is never offered a decoration request, and no other quest type is substituted or boosted ([#968](https://github.com/derekwinters/lucas-doggiehood/issues/968))
+- [ ] A house never holds more than one comfort item, at any house level ([#968](https://github.com/derekwinters/lucas-doggiehood/issues/968))
+- [ ] Loading an older save with several comfort items in one house keeps the first and silently refunds the others' catalog cost ([#968](https://github.com/derekwinters/lucas-doggiehood/issues/968))
 - [ ] A dog with a comfort decoration periodically and automatically walks over to it via the walk network and uses the "Rest" pose on it on arrival (no teleport into the pose)

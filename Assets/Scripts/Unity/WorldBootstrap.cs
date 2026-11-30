@@ -429,8 +429,7 @@ namespace Doggiehood.Unity
                     }
 
                     upgradeDirector.RefreshHouse(houseId);
-                    // #704: an upgrade spends coins and raises the house's level
-                    // and decoration capacity — a discrete state change, and the
+                    // #704: an upgrade spends coins and raises the house's level — a discrete state change, and the
                     // one spend path that had no save behind it.
                     SaveStore.Save(state);
                     return true;

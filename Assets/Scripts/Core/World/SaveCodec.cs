@@ -527,6 +527,10 @@ namespace Doggiehood.Core.World
                 }
             }
 
+            // #968: a house holds one comfort item. An older save with more keeps
+            // the earliest and silently refunds the rest.
+            state.TrimExtraComfortItems();
+
             // #779 legacy migration: a house with no saved design line comes from a
             // level-only save. Its Kenney ladder becomes its base, its scheme is
             // picked from its id, and a fenced level-1 house is raised to level 2

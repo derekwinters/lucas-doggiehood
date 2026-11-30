@@ -48,7 +48,7 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void CostsStayAtThe100_200_400_AndSlotsEqualTheLevel()
+        public void CostsStayAtThe100_200_400()
         {
             Assert.AreEqual(100, HouseUpgradeNumbers.CostToLevel2);
             Assert.AreEqual(200, HouseUpgradeNumbers.CostToLevel3);
@@ -59,7 +59,7 @@ namespace Doggiehood.Core.Tests.World
             for (var level = 2; level <= 4; level++)
             {
                 Assert.IsTrue(state.TryUpgradeHouse(house.Id));
-                Assert.AreEqual(level, state.DecorationCapacityForHouse(house.Id));
+                
             }
 
             Assert.AreEqual(0, state.Wallet.Coins);

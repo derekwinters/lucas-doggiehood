@@ -31,9 +31,8 @@ namespace Doggiehood.Core.World
         /// <see cref="RaiseLevel"/> — the max-level ceiling and coin cost of
         /// each step live on the validated upgrade path
         /// (GameState.TryUpgradeHouse / Expansion.HouseUpgradeNumbers), not
-        /// here. The level also caps how many yard decorations the house can
-        /// hold (decoration capacity = level), per
-        /// docs/specs/expansion.md#house-leveling.</summary>
+        /// here. Level adds no decoration slots (#968): a house holds one
+        /// comfort item at any level, per docs/specs/expansion.md#house-leveling.</summary>
         public int Level { get; private set; }
 
         /// <summary>

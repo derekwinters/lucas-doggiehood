@@ -586,6 +586,13 @@ namespace Doggiehood.Core.Quests
                     cost = ItemCatalog.Get(item).Cost;
                     break;
                 case QuestType.DecorationRequest:
+                    // #968: a house with its comfort item, or one on the way, is
+                    // never offered another. Nothing is substituted or boosted.
+                    if (!HouseMayBeOfferedComfortItem(dog.HouseId))
+                    {
+                        return null;
+                    }
+
                     // Generic request (#50): no pre-named item — the player
                     // chooses from the comfort options at acceptance. #317: the
                     // offered options are population-gated through the same seam.
@@ -740,10 +747,19 @@ namespace Doggiehood.Core.Quests
                 // Automatic yard placement (#48); decorations raise the
                 // requesting dog's happiness (#47) — flavor only.
                 var slot = state.Decorations.Count(d => d.HouseId == dog.HouseId);
-                state.AddDecoration(new Decorations.Decoration(
+                var placed = state.TryAddDecoration(new Decorations.Decoration(
                     quest.ItemName, dog.HouseId,
                     Decorations.YardPlacement.PositionFor(dog.HouseId, slot)));
-                dog.IncreaseHappiness(1);
+                if (placed)
+                {
+                    dog.IncreaseHappiness(1);
+                }
+                else if (quest.Cost.HasValue)
+                {
+                    // #968: the house already has its comfort item (a request
+                    // accepted before the rule) — refund what was fronted.
+                    state.Wallet.Deposit(quest.Cost.Value);
+                }
             }
             else
             {
@@ -845,6 +861,18 @@ namespace Doggiehood.Core.Quests
             return quest.Cost.HasValue
                 ? EconomyNumbers.PaidQuestPayout(quest.Cost.Value)
                 : EconomyNumbers.QuestPayout;
+        }
+
+        /// <summary>#968: whether <paramref name="houseId"/> may be offered a
+        /// decoration request — it has no comfort item placed and none on the way
+        /// (a decoration request on any of its dogs, offered or accepted but not
+        /// yet delivered; housemates share one yard).
+        /// <b>Invariant — a house never holds more than one comfort item.</b></summary>
+        private bool HouseMayBeOfferedComfortItem(int houseId)
+        {
+            return !state.HouseHasComfortItem(houseId)
+                && !ActiveQuests.Any(quest => quest.Type == QuestType.DecorationRequest
+                    && HouseOf(quest) == houseId);
         }
 
         /// <summary>#742: the Gift subjects <paramref name="dog"/>'s house may
