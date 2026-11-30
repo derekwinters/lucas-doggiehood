@@ -83,6 +83,8 @@ Vacancy (`House.IsVacant`) stays the single source; the build state adds no new 
 
 > **How the spec is changing ([#777](https://github.com/derekwinters/lucas-doggiehood/issues/777)).** The footprint definition used to be Open between the slab and the wall rectangle, and no Core issue owned the scheme → the declared footprint is now the wall rectangle and #777 carries the scheme id → because Derek agreed on 2026-11-24; the wall rectangle matches the table above and the pivot.
 
+**Core stores each house's base id and colour scheme id on the house** (`House.BaseId`, `House.SchemeId`), and `HouseAppearance.Resolve(house)` reads them with the vacancy flag ([#777](https://github.com/derekwinters/lucas-doggiehood/issues/777)). Until [#789](https://github.com/derekwinters/lucas-doggiehood/issues/789) assigns them, every house defaults to base 1 and scheme 1, and [#779](https://github.com/derekwinters/lucas-doggiehood/issues/779) saves them. The catalog (`HouseBases`) names each base's models `base-NN-framing` and `base-NN-level1` and declares its wall rectangle, front line and the Side and Back attach points.
+
 **Invariant — framing and finished versions share one footprint and pivot.** Swapping one for the other never moves the house or changes where its pieces attach.
 
 ## Upgrade pieces: the fixed path
@@ -239,7 +241,7 @@ Besides those marked above:
 - [ ] Garage model replaces the addition ([#780](https://github.com/derekwinters/lucas-doggiehood/issues/780)), and the ranch's built-in garage moves to its level-2 piece ([#785](https://github.com/derekwinters/lucas-doggiehood/issues/785))
 - [ ] Derek approves every house model ([#784](https://github.com/derekwinters/lucas-doggiehood/issues/784))
 - [ ] Unity import settings and load checks for house parts ([#776](https://github.com/derekwinters/lucas-doggiehood/issues/776))
-- [ ] Core resolves each house's appearance (base, scheme, build state, pieces); a vacant house resolves to framing, an occupied one to finished ([#777](https://github.com/derekwinters/lucas-doggiehood/issues/777))
+- [x] Core resolves each house's appearance (base, scheme, build state); a vacant house resolves to framing, an occupied one to finished. Installed pieces join the appearance in [#778](https://github.com/derekwinters/lucas-doggiehood/issues/778) ([#777](https://github.com/derekwinters/lucas-doggiehood/issues/777))
 - [ ] A vacant house renders its own framing version, not a tint ([#609](https://github.com/derekwinters/lucas-doggiehood/issues/609))
 - [ ] Each upgrade installs the next piece on the fixed path (garage, deck, patio) at its attach point; costs and slots unchanged ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778))
 - [ ] Houses are placed by their level-4 footprint, centred between the side fences, front line at the 3.75 m setback; nothing moves on upgrade ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778), [#789](https://github.com/derekwinters/lucas-doggiehood/issues/789))
