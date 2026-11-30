@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using Doggiehood.Core.Art;
 using Doggiehood.Core.Onboarding;
@@ -42,6 +43,11 @@ namespace Doggiehood.Core.World
         /// delivery phase, dog name, item name, cost, target house, hidden X,
         /// hidden Z, dialogue lines, options.</summary>
         private const int QuestFieldCount = 12;
+
+        /// <summary>#779: the key and field count of a house's saved design line
+        /// (houseId|baseId|schemeId).</summary>
+        private const string HouseDesignKey = "housedesign";
+        private const int HouseDesignFieldCount = 3;
 
         /// <summary>An optional integer field: its value, or an empty field for
         /// null (how the codec spells "this quest has no cost / no target
@@ -122,6 +128,22 @@ namespace Doggiehood.Core.World
                     .Append(house.IsVacant ? "1" : "0").Append('|')
                     .Append(variant.LadderId.ToString(CultureInfo.InvariantCulture)).Append('|')
                     .Append(variant.TintIndex.ToString(CultureInfo.InvariantCulture))
+                    .Append('\n');
+            }
+
+            // #779: every house's base id and colour scheme id, as
+            // houseId|baseId|schemeId — starters included, since CreateNew
+            // recreates those with defaults. Installed pieces are NOT saved: they
+            // are always derived from the level (house-design.md invariant), so a
+            // save can never hold a level and a piece list that disagree.
+            // Additive: a save without these lines goes through the level-only
+            // migration at the end of Load.
+            foreach (var house in state.Houses)
+            {
+                builder.Append(HouseDesignKey).Append('=')
+                    .Append(house.Id.ToString(CultureInfo.InvariantCulture)).Append('|')
+                    .Append(house.BaseId.ToString(CultureInfo.InvariantCulture)).Append('|')
+                    .Append(house.SchemeId.ToString(CultureInfo.InvariantCulture))
                     .Append('\n');
             }
 
@@ -288,6 +310,7 @@ namespace Doggiehood.Core.World
             var state = GameState.CreateNew();
             var sawRewardChain = false;
             var sawQuestTimer = false;
+            var designedHouseIds = new HashSet<int>();
 
             foreach (var line in saved.Split('\n'))
             {
@@ -407,6 +430,21 @@ namespace Doggiehood.Core.World
                             int.Parse(parts[3], CultureInfo.InvariantCulture),
                             int.Parse(parts[4], CultureInfo.InvariantCulture)));
                 }
+                else if (key == HouseDesignKey)
+                {
+                    // #779: houseId|baseId|schemeId. A malformed line is skipped
+                    // (that house then migrates); an unknown base or scheme id
+                    // falls back inside RestoreHouseDesign. Never throws.
+                    var parts = value.Split('|');
+                    if (parts.Length == HouseDesignFieldCount
+                        && int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var designHouseId)
+                        && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var designBase)
+                        && int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var designScheme))
+                    {
+                        state.RestoreHouseDesign(designHouseId, designBase, designScheme);
+                        designedHouseIds.Add(designHouseId);
+                    }
+                }
                 else if (key == "dog")
                 {
                     // #704: houseId|breed|personality|isPuppy|coat|name —
@@ -486,6 +524,18 @@ namespace Doggiehood.Core.World
                         new GridPoint(
                             float.Parse(parts[2], CultureInfo.InvariantCulture),
                             float.Parse(parts[3], CultureInfo.InvariantCulture))));
+                }
+            }
+
+            // #779 legacy migration: a house with no saved design line comes from a
+            // level-only save. Its Kenney ladder becomes its base, its scheme is
+            // picked from its id, and a fenced level-1 house is raised to level 2
+            // for free so it has the garage a fence now needs.
+            foreach (var house in state.Houses.ToList())
+            {
+                if (!designedHouseIds.Contains(house.Id))
+                {
+                    state.MigrateLevelOnlyHouse(house.Id);
                 }
             }
 
