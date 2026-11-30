@@ -143,6 +143,13 @@ namespace Doggiehood.Unity
         private const string ShareBugReportRowSubtitleText = "Same snapshot to the Android share sheet (#695)";
         private const string ShareBugReportGlyph = "Share";
 
+        // #910: the Perf sub-tab's two rows. Pill copy stays ASCII-only like the rows above.
+        private const string PerfReadoutRowLabelText = "Show performance readout";
+        private const string PerfReadoutRowSubtitleText = "FPS, triangles, draw calls, texture memory (#910)";
+        private const string FillLotsRowLabelText = "Fill lots with level-4 houses";
+        private const string FillLotsRowSubtitleText = "Preview only: never touches the save (#910)";
+        private const string FillLotsGlyph = "Fill";
+
         /// <summary>#716: each neighbouring pair of sub-tab pills shares one
         /// <see cref="DebugSubTabGapPx"/>, so each pill gives up half of it.</summary>
         private const float SubTabGapShare = 0.5f;
@@ -165,6 +172,11 @@ namespace Doggiehood.Unity
         /// paints the ground plane and camera backstop in loud, distinct debug
         /// colours so the bottom-of-screen "border" element is identifiable.</summary>
         public const string DebugColorsToggleKey = "show-debug-element-colors";
+
+        /// <summary>#910: debug-toggle registry key for the performance readout
+        /// switch. Off at every launch and never saved — the registry is
+        /// in-memory.</summary>
+        public const string PerfReadoutToggleKey = DebugSubTabRoster.ShowPerformanceReadoutRow;
 
         // --- Palette (#298: the shared Candy Cottage palette, one source) ---
         // Every solid fill maps to a named CandyChromeUgui palette color
@@ -233,6 +245,11 @@ namespace Doggiehood.Unity
         private RectTransform saveBugReportButtonRect;
         private RectTransform shareBugReportRowRect;
         private RectTransform shareBugReportButtonRect;
+        private RectTransform perfReadoutRowRect;
+        private Image perfReadoutToggleImage;
+        private RectTransform perfReadoutKnobRect;
+        private RectTransform fillLotsRowRect;
+        private RectTransform fillLotsButtonRect;
         private Text versionLabel;
 
         /// <summary>Rebuild hook the bootstrap wires so a fence-toggle flip
@@ -252,6 +269,16 @@ namespace Doggiehood.Unity
         /// sub-panel, it does not navigate away
         /// (docs/specs/ui/debug-tuning-menu.md).</summary>
         public Action TuneBalanceRequested { get; set; }
+
+        /// <summary>#910: raised with the new state when the "Show performance
+        /// readout" switch flips. The bootstrap wires it to
+        /// <see cref="PerfReadoutOverlay.SetVisible"/>; nothing here knows how the
+        /// readout is drawn.</summary>
+        public Action<bool> PerfReadoutVisibleChanged { get; set; }
+
+        /// <summary>#910: raised by the "Fill lots with level-4 houses" row. The
+        /// bootstrap wires it to <see cref="DebugFillDirector.Fill"/>.</summary>
+        public Action FillLotsRequested { get; set; }
 
         /// <summary>#692: supplies the rendered bug-report snapshot. The
         /// bootstrap wires this so the report can include the things only the
@@ -406,6 +433,12 @@ namespace Doggiehood.Unity
         /// <summary>Live state of the #611 debug-element-colors toggle.</summary>
         public bool DebugColorsToggleOn => toggles != null && toggles.IsOn(DebugColorsToggleKey);
 
+        /// <summary>#910: live state of the performance readout switch.</summary>
+        public bool PerfReadoutToggleOn => toggles != null && toggles.IsOn(PerfReadoutToggleKey);
+
+        public RectTransform PerfReadoutToggleRect => perfReadoutToggleImage != null ? perfReadoutToggleImage.rectTransform : null;
+        public RectTransform FillLotsButtonRect => fillLotsButtonRect;
+
         /// <summary>The engine-free unlock gesture (fresh per session, #219).</summary>
         public DebugUnlockGesture Gesture => gesture;
 
@@ -435,6 +468,7 @@ namespace Doggiehood.Unity
             toggles = new DebugToggleRegistry();
             toggles.Register(FenceToggleKey, WorldBuilder.ForceFencesVisible);
             toggles.Register(DebugColorsToggleKey, WorldBuilder.ShowDebugElementColors);
+            toggles.Register(PerfReadoutToggleKey, false);
             toggles.Changed += OnToggleChanged;
 
             Build(version);
@@ -485,6 +519,20 @@ namespace Doggiehood.Unity
             toggles.Toggle(DebugColorsToggleKey);
         }
 
+        /// <summary>#910: flips the performance readout switch.</summary>
+        public void TogglePerfReadout()
+        {
+            toggles.Toggle(PerfReadoutToggleKey);
+        }
+
+        /// <summary>#910: the Perf sub-tab's "Fill lots with level-4 houses"
+        /// action. Thin wiring: the plan is Core and the rendering is the scene's
+        /// <see cref="DebugFillDirector"/>; the live save is never touched.</summary>
+        public void FillLots()
+        {
+            FillLotsRequested?.Invoke();
+        }
+
         /// <summary>#286: the Debug-tab "Add coins" action — grants
         /// <see cref="DebugAddCoinsAmount"/> coins to the live wallet so
         /// neighborhood expansion can be tested without grinding quests. A
@@ -528,6 +576,14 @@ namespace Doggiehood.Unity
                 WorldBuilder.ShowDebugElementColors = value;
                 SyncToggleVisual(debugColorsToggleImage, debugColorsKnobRect, value);
                 DebugColorsRefresh?.Invoke();
+                return;
+            }
+
+            if (key == PerfReadoutToggleKey)
+            {
+                // #910: show/hide the non-modal readout and sync the switch visual.
+                SyncToggleVisual(perfReadoutToggleImage, perfReadoutKnobRect, value);
+                PerfReadoutVisibleChanged?.Invoke(value);
             }
         }
 
@@ -731,6 +787,8 @@ namespace Doggiehood.Unity
             BuildCopyBugReportRow(RowListFor(DebugSubTabRoster.CopyBugReportRow));
             BuildSaveBugReportRow(RowListFor(DebugSubTabRoster.SaveBugReportRow));
             BuildShareBugReportRow(RowListFor(DebugSubTabRoster.ShareBugReportRow));
+            BuildPerfReadoutRow(RowListFor(DebugSubTabRoster.ShowPerformanceReadoutRow));
+            BuildFillLotsRow(RowListFor(DebugSubTabRoster.FillLotsRow));
 
             SelectDebugSubTab(DefaultDebugSubTab);
 
@@ -1078,6 +1136,58 @@ namespace Doggiehood.Unity
                 ShareBugReportRowSubtitleText,
                 ShareBugReportGlyph,
                 ShareBugReport);
+        }
+
+        /// <summary>#910: the "Show performance readout" switch — first on the Perf
+        /// sub-tab, built exactly like <see cref="BuildDebugColorsRow"/> (the same
+        /// track/knob and row metrics, no new layout values). Off at every launch.</summary>
+        private void BuildPerfReadoutRow(RectTransform parent)
+        {
+            perfReadoutRowRect = CreateDebugRow(parent, "PerfReadoutRow", order: 0);
+            RegisterDebugRow(DebugSubTabRoster.ShowPerformanceReadoutRow, perfReadoutRowRect);
+
+            var label = CreateLabel("Label", perfReadoutRowRect, PerfReadoutRowLabelText, DebugRowLabelFontSizePx, TextAnchor.UpperLeft);
+            AnchorTop(label.rectTransform, KnobInsetPx, DebugRowLabelFontSizePx * 1.3f);
+            label.rectTransform.offsetMin = new Vector2(TabRadiusPx, label.rectTransform.offsetMin.y);
+
+            var subtitle = CreateLabel("Subtitle", perfReadoutRowRect, PerfReadoutRowSubtitleText, DebugRowSubtitleFontSizePx, TextAnchor.UpperLeft);
+            AnchorTop(subtitle.rectTransform, DebugRowLabelFontSizePx * 1.4f, DebugRowSubtitleFontSizePx * 1.3f);
+            subtitle.rectTransform.offsetMin = new Vector2(TabRadiusPx, subtitle.rectTransform.offsetMin.y);
+
+            perfReadoutToggleImage = CreateImage("Toggle", perfReadoutRowRect, ToggleOffColor);
+            var track = perfReadoutToggleImage.rectTransform;
+            track.anchorMin = new Vector2(1f, 0.5f);
+            track.anchorMax = new Vector2(1f, 0.5f);
+            track.pivot = new Vector2(1f, 0.5f);
+            track.sizeDelta = new Vector2(ToggleTrackWidthPx, ToggleTrackHeightPx);
+            track.anchoredPosition = new Vector2(-KnobInsetPx, 0f);
+            CandyChromeUgui.ApplyPill(perfReadoutToggleImage, ToggleOffColor, ToggleTrackHeightPx, withShadow: false);
+
+            var knobImage = CreateImage("Knob", track, KnobColor);
+            perfReadoutKnobRect = knobImage.rectTransform;
+            perfReadoutKnobRect.sizeDelta = new Vector2(ToggleKnobPx, ToggleKnobPx);
+            perfReadoutKnobRect.anchorMin = new Vector2(0f, 0.5f);
+            perfReadoutKnobRect.anchorMax = new Vector2(0f, 0.5f);
+            perfReadoutKnobRect.pivot = new Vector2(0f, 0.5f);
+            CandyChromeUgui.ApplyPill(knobImage, KnobColor, ToggleKnobPx, withShadow: false);
+
+            perfReadoutToggleImage.gameObject.AddComponent<Button>().onClick.AddListener(TogglePerfReadout);
+            SyncToggleVisual(perfReadoutToggleImage, perfReadoutKnobRect, PerfReadoutToggleOn);
+        }
+
+        /// <summary>#910: the "Fill lots with level-4 houses" action — second on the
+        /// Perf sub-tab, built like the Copy/Save/Share rows (a gold pill on the shared
+        /// action-row body).</summary>
+        private void BuildFillLotsRow(RectTransform parent)
+        {
+            fillLotsRowRect = CreateDebugRow(parent, "FillLotsRow", order: 1);
+            RegisterDebugRow(DebugSubTabRoster.FillLotsRow, fillLotsRowRect);
+            fillLotsButtonRect = BuildActionRowBody(
+                fillLotsRowRect,
+                FillLotsRowLabelText,
+                FillLotsRowSubtitleText,
+                FillLotsGlyph,
+                FillLots);
         }
 
         /// <summary>The shared body of a one-shot Debug action row: label,

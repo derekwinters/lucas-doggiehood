@@ -77,20 +77,20 @@
   .conv{left:440px;bottom:64px;width:1040px;height:210px;border-radius:40px;background:var(--panel);}
 
   /* The readout: utilitarian, NOT Candy Cottage */
-  .readout{position:absolute;right:36px;bottom:32px;width:380px;height:228px;padding:20px;display:flex;flex-direction:column;gap:4px;
+  .readout{position:absolute;right:36px;bottom:32px;width:380px;height:228px;padding:18px 20px;display:flex;flex-direction:column;gap:4px;
     background:rgba(51,48,43,.78);color:var(--dev-head-tx);border:2px solid var(--dev-line-strong);border-radius:16px;}
-  .readout .r{height:44px;display:flex;align-items:center;gap:12px;}
+  .readout .r{height:44px;flex:0 0 auto;display:flex;align-items:center;gap:8px;}
   .readout .rl{font-size:24px;color:#C9C3B6;}
   .readout .grow{flex:1;}
-  .readout .rv{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;}
-  .readout .rv .u{font-size:20px;font-weight:400;color:#C9C3B6;margin-left:4px;}
+  .readout .rv{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .readout .rv .u{font-size:18px;font-weight:400;color:#C9C3B6;margin-left:4px;}
   .guide{position:absolute;border:3px dashed var(--guide);border-radius:18px;pointer-events:none;}
   .drag{position:absolute;display:flex;align-items:center;gap:10px;font-family:ui-monospace,monospace;font-size:22px;color:#fff;}
   .drag .arrow{font-size:64px;color:#fff;text-shadow:0 2px 0 var(--ink);line-height:1;}
   .phone{position:relative;width:2400px;height:1080px;background:#BFE3F2;overflow:hidden;margin-bottom:6px;}
   .phone .sky{inset:0 0 46% 0;} .phone .ground{inset:54% 0 0 0;} .phone .road{top:57%;}
   .phone .readout{width:342px;height:205px;padding:18px;gap:4px;right:32px;bottom:29px;border-radius:14px;}
-  .phone .readout .r{height:40px;} .phone .readout .rl{font-size:22px;} .phone .readout .rv{font-size:23px;} .phone .readout .rv .u{font-size:18px;}
+  .phone .readout .r{height:40px;} .phone .readout .rl{font-size:22px;} .phone .readout .rv{font-size:22px;} .phone .readout .rv .u{font-size:17px;}
 
 /* annotation callouts */
   .cel{position:absolute;display:flex;align-items:center;gap:10px;font-family:ui-monospace,monospace;font-size:22px;color:#fff;}
@@ -114,7 +114,7 @@
 </head>
 <body>
 <div class="wrap">
-  <p class="eyebrow">Doggiehood · UI Wireframe · Issue #913 · Tablet · Landscape · 1920×1200 · DEV TOOL · PROPOSED</p>
+  <p class="eyebrow">Doggiehood · UI Wireframe · Issue #913 · Tablet · Landscape · 1920×1200 · DEV TOOL · APPROVED</p>
   <h1 class="rounded">Debug performance readout</h1>
   <p class="lede">A small <b>debug-only</b> overlay showing <b>FPS (with worst frame time), triangles, draw calls and texture memory</b>, so the art budget can be
     measured on a real phone (#910). A <b>switch</b> in the Settings Debug pane turns it on; it sits <b>bottom-right</b>, clear of the HUD, and is <b>non-modal</b> —
@@ -136,7 +136,7 @@
           <div class="pane">
             <div class="subbar">
               <div class="subtab rounded">General</div>
-              <div class="subtab rounded">Visuals &amp; Tools</div>
+              <div class="subtab rounded">Visuals</div>
               <div class="subtab rounded">Reports</div>
               <div class="subtab active rounded">Perf</div>
             </div>
@@ -145,7 +145,7 @@
           </div>
         </div>
       </div>
-      <div class="cel" style="left:560px;top:300px;"><span class="num">1</span><span class="txt">new 4th sub-tab (open item: 4 pills ≈ 190px each — "Visuals &amp; Tools" is clipped)</span></div>
+      <div class="cel" style="left:560px;top:300px;"><span class="num">1</span><span class="txt">new 4th sub-tab — four pills ≈ 190px each, so "Visuals &amp; Tools" is shortened to "Visuals"</span></div>
       <div class="cel" style="left:1000px;top:520px;"><span class="num">2</span><span class="txt">switch — off by default, not saved</span></div>
       <div class="cel" style="left:1000px;top:640px;"><span class="num">3</span><span class="txt">fill action — does not touch the save</span></div>
     </div>
@@ -162,7 +162,7 @@
         <div class="r"><span class="rl mono">Texture mem</span><span class="grow"></span><span class="rv mono">96.4<span class="u">MB</span></span></div>
       </div>
       <div class="drag" style="left:1180px;top:880px;"><span class="arrow">⟶</span><span class="txt" style="background:rgba(46,42,38,.92);border:2px solid var(--accent);border-radius:10px;padding:6px 12px;">a drag starting here still pans the camera</span></div>
-      <div class="cel" style="left:1000px;top:1010px;"><span class="num">4</span><span class="txt">readout: 380×228, right 36 / bottom 32</span></div>
+      <div class="cel" style="left:860px;top:1010px;"><span class="num">4</span><span class="txt">readout: 380×228, right 36 / bottom 32</span></div>
       <div class="cel" style="left:1000px;top:160px;"><span class="num">5</span><span class="txt">HUD corners untouched — readout covers none of them</span></div>
     </div>
 
@@ -196,7 +196,8 @@
         <tr><td>PerfReadoutOutlinePx</td><td class="val">2</td><td>panel outline</td></tr>
         <tr><td>PerfReadoutBackgroundAlpha</td><td class="val">0.78</td><td>panel fill opacity</td></tr>
         <tr><td>PerfLabelFontPx</td><td class="val">24</td><td>row label</td></tr>
-        <tr><td>PerfValueFontPx</td><td class="val">26</td><td>row value (tabular)</td></tr>
+        <tr><td>PerfValueFontPx</td><td class="val">24</td><td>row value (tabular) — was 26; the FPS line did not fit its row</td></tr>
+        <tr><td>PerfRowInnerGapPx</td><td class="val">8</td><td>label ↔ value gap in a row — was an unnamed 12</td></tr>
         <tr><td>PerfSubTabCount</td><td class="val">4</td><td>Debug sub-tabs with Perf added (was 3)</td></tr>
       </table>
     </div>
@@ -206,16 +207,16 @@
       <h2 style="margin-top:22px;">Invariants</h2>
       <p class="q"><b>Never consumes input:</b> no scrim, not on ModalInputGate, graphics are not raycast targets — a drag starting over it still pans the camera.</p>
       <p class="q"><b>Never covers an interactive HUD element:</b> bottom-right only, width capped to clear the conversation panel; a test asserts no rect intersection.</p>
-      <h2 style="margin-top:22px;">Open items for Derek</h2>
-      <p class="q"><b>① Sub-tab label fit:</b> a 4th sub-tab leaves ~190px per pill; "Visuals &amp; Tools" does not fit at 36px. Shorter name, smaller font, or another home for the two rows.</p>
-      <p class="q"><b>② Release builds:</b> #910 wants the toggle absent in release builds; settings.md (#656) keeps the Debug tab in shipping builds on purpose. Which governs?</p>
-      <p class="q"><b>Approval:</b> not yet given. #910 does not start until Derek approves this wireframe on #913.</p>
-    </div>
+      <h2 style="margin-top:22px;">Decisions (Derek, #913)</h2>
+      <p class="q"><b>① Sub-tab label fit:</b> resolved conservatively — "Visuals &amp; Tools" becomes "Visuals" (no font or layout change); the other three labels already fit.</p>
+      <p class="q"><b>② Release builds:</b> the Debug tab stays in shipping builds as settings.md (#656) says. The readout is reachable only through the 10-tap unlock; its switch is off by default and not saved.</p>
+      <p class="q"><b>③ Value fit:</b> the FPS line "58 fps · worst 24 ms" now fits one row at the specified widths — value font 26 → 24 and a named 8 px label ↔ value gap.</p>
+      </div>
   </div>
 
   <footer>
     Opens from the Settings Debug pane, behind the 10-tap unlock (#219 / settings.md) · samples engine stats for the art budget (art-style.md) · reference resolution 1920×1200 · constants born here (#161), asserted by EditMode tests in #910.
-    <br><span class="status">PROPOSED — awaiting Derek's approval on #913</span>
+    <br><span class="status">APPROVED by Derek, 2026-11-30 (#913)</span>
   </footer>
 </div>
 </body>

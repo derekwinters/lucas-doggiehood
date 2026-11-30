@@ -31,18 +31,26 @@ namespace Doggiehood.Core.Tests.Ui
         }
 
         [Test]
-        public void ThereAreThreeSubTabs_InTheApprovedOrder()
+        public void ThereAreFourSubTabs_InTheApprovedOrder()
         {
+            // #910 added Perf as the fourth sub-tab (the standard #716 sets: a full group's
+            // fix is a new sub-tab).
             Assert.That(DebugSubTabRoster.Order,
-                Is.EqualTo(new[] { DebugSubTab.General, DebugSubTab.VisualsAndTools, DebugSubTab.Reports }));
+                Is.EqualTo(new[]
+                {
+                    DebugSubTab.General, DebugSubTab.VisualsAndTools, DebugSubTab.Reports, DebugSubTab.Perf,
+                }));
+            Assert.That(DebugSubTabRoster.Order.Count, Is.EqualTo(PerfReadoutLayout.SubTabCount));
         }
 
         [Test]
         public void EachSubTab_CarriesItsApprovedLabel()
         {
             Assert.That(DebugSubTabRoster.LabelOf(DebugSubTab.General), Is.EqualTo("General"));
-            Assert.That(DebugSubTabRoster.LabelOf(DebugSubTab.VisualsAndTools), Is.EqualTo("Visuals & Tools"));
+            Assert.That(DebugSubTabRoster.LabelOf(DebugSubTab.VisualsAndTools), Is.EqualTo("Visuals"),
+                "shortened from \"Visuals & Tools\" (#910): four pills leave ~190 px each, which the long label clipped");
             Assert.That(DebugSubTabRoster.LabelOf(DebugSubTab.Reports), Is.EqualTo("Reports"));
+            Assert.That(DebugSubTabRoster.LabelOf(DebugSubTab.Perf), Is.EqualTo("Perf"));
         }
 
         [Test]
@@ -67,6 +75,41 @@ namespace Doggiehood.Core.Tests.Ui
                 DebugSubTabRoster.SaveBugReportRow,
                 DebugSubTabRoster.ShareBugReportRow,
             }));
+
+            Assert.That(DebugSubTabRoster.RowsIn(DebugSubTab.Perf), Is.EqualTo(new[]
+            {
+                DebugSubTabRoster.ShowPerformanceReadoutRow,
+                DebugSubTabRoster.FillLotsRow,
+            }));
+        }
+
+        [Test]
+        public void Invariant_EverySubTabLabel_FitsItsPill_AtTheSubTabFont()
+        {
+            // #910: with four sub-tabs the bar splits its width four ways, which clipped
+            // "Visuals & Tools". The label fit is asserted, not eyeballed.
+            var pill = SettingsDebugPaneMetrics.SubTabPillWidthPx(
+                paneContentWidthPx: 808f, subTabCount: DebugSubTabRoster.Order.Count, gapPx: 16f);
+
+            foreach (var tab in DebugSubTabRoster.Order)
+            {
+                var label = DebugSubTabRoster.LabelOf(tab);
+                Assert.That(SettingsDebugPaneMetrics.EstimatedSubTabLabelWidthPx(label, fontPx: 36),
+                    Is.LessThanOrEqualTo(pill - 2f * 8f),
+                    $"the \"{label}\" sub-tab label is wider than its pill");
+            }
+
+            Assert.That(SettingsDebugPaneMetrics.EstimatedSubTabLabelWidthPx("Visuals & Tools", fontPx: 36),
+                Is.GreaterThan(pill - 2f * 8f),
+                "the old label does not fit four pills, which is why it was shortened");
+        }
+
+        [Test]
+        public void ThePerfSubTab_HoldsTheTwoRows_AndFitsThePane()
+        {
+            Assert.That(DebugSubTabRoster.RowsIn(DebugSubTab.Perf).Count, Is.EqualTo(2));
+            Assert.That(ApprovedPane().Fits(DebugSubTabRoster.RowsIn(DebugSubTab.Perf).Count), Is.True);
+            Assert.That(DebugSubTabRoster.GroupOf(DebugSubTabRoster.FillLotsRow), Is.EqualTo(DebugSubTab.Perf));
         }
 
         [Test]

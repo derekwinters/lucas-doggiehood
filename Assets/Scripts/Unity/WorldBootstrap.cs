@@ -309,6 +309,18 @@ namespace Doggiehood.Unity
             var tuningMenu = TuningMenuOverlay.Create(canvas.transform);
             settings.TuneBalanceRequested = tuningMenu.Open;
 
+            // #910: the performance readout and the fill-lots preview, both driven
+            // from the Settings Debug pane's Perf sub-tab. Same gate as the rows
+            // above (#656): the 10-tap unlock is the only one. The readout is
+            // created first among the canvas's children (PerfReadoutOverlay.Create)
+            // so it draws beneath every modal, and it never registers with
+            // ModalInputGate — a drag over it still pans the camera.
+            var perfReadout = PerfReadoutOverlay.Create(canvas.transform);
+            settings.PerfReadoutVisibleChanged = perfReadout.SetVisible;
+            var fillDirector = gameObject.AddComponent<DebugFillDirector>();
+            fillDirector.Init(state, worldRoot);
+            settings.FillLotsRequested = () => fillDirector.Fill();
+
             return settings;
         }
 
