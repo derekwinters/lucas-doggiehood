@@ -980,6 +980,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#category-limits-per-house-949" class="md-nav__link">
+    <span class="md-ellipsis">
+      Category limits per house (#949)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#cost-tiers-population-gated-317" class="md-nav__link">
     <span class="md-ellipsis">
       Cost tiers — population-gated (#317)
@@ -1928,6 +1937,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#category-limits-per-house-949" class="md-nav__link">
+    <span class="md-ellipsis">
+      Category limits per house (#949)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#cost-tiers-population-gated-317" class="md-nav__link">
     <span class="md-ellipsis">
       Cost tiers — population-gated (#317)
@@ -2117,11 +2135,53 @@
 <ul>
 <li><strong>Name</strong></li>
 <li><strong>Cost</strong> — optional. Purchasable items (gift/decoration) carry a cost in the 30-50 range above; find-only items (e.g. a lost puppy) carry none, since they're found rather than bought.</li>
+<li><strong>Category</strong> — optional (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/949">#949</a>): the kind of thing a purchasable item is, which decides how many of it a house may hold (see the <a href="#category-limits-per-house-949">category limits</a> below). Find-only items carry none.</li>
 <li><strong>Eligibility tags</strong> for which quest type(s) it can appear in — Lost, Gift, Decoration. An item can carry more than one tag (a toy or ball is both lost- and gift-eligible).</li>
 </ul>
 <p>Each quest type's subject pool is a query over the catalog's tags (e.g. "every Gift-eligible item"), and the decoration-request options are the Decoration-eligible slice of the same catalog — there is no second, independently maintained item list anywhere. Adding a new item is a single catalog entry with its tags and cost; it then appears automatically in every rotation pool it's tagged for. The 30-50 coin rule is a tested invariant on every Gift- or Decoration-eligible catalog entry priced in the <strong>starter tier</strong>; a purchasable entry may instead sit in a higher <a href="#cost-tiers-population-gated-317">cost tier</a> (mid 60-90, premium 100+), in which case the population gate holds it out of the pool until the neighborhood grows.</p>
 <p>The <strong>fence</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/318">#318</a>) is the first such higher-tier entry: a <code>Gift</code>-tagged catalog item costing <strong>100 coins</strong> (<code>ItemCatalog.FenceItemName</code>/<code>FenceCost</code>), reusing the existing Gift eligibility tag — <strong>no new quest type and no fourth eligibility tag</strong>. Its 100-coin price places it in the <strong>premium tier</strong>, so <code>QuestPacingPolicy.EligibleSubjectPool</code> only offers it once the neighborhood reaches the premium population gate (~10 dogs) — that population gate <em>is</em> its "later game" gate, with no bespoke threshold. Unlike every other Gift subject (a package the delivery truck drops at the door), the fence has <strong>no delivery flow</strong>: accepting it deducts the 100 coins and completes the quest immediately — no delivery truck spawns, the dog does not walk home, and the fence becomes visible right away (no animation). As a paid (Gift-tagged) job it is also an <a href="#currency">earner</a>: the immediate completion pays back <code>round(100 × 1.5)</code> = <strong>150 coins</strong> (net +50), the same cost × markup rule as any other paid quest (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/626">#626</a>). Completion records a permanent <code>PlacedItem(houseId, "fence")</code> (the same persistence mechanism as any delivered gift, round-tripped by <code>SaveCodec</code>); the world's <a href="../../world/world/#backyard-fences">backyard fence</a> for that lot then renders from that placed item.</p>
-<p><strong>Invariant — a house never owns more than one of the same purchasable Gift item.</strong> A delivered gift is permanent world state (<code>PlacedItems</code>), so the Gift subject pool is filtered <strong>per house</strong> before a subject is picked: never an item that house already owns, and never one it already has coming — an offered or accepted <code>BuyGift</code> quest that has not been delivered yet, on <em>any</em> of that house's dogs. So one yard is never handed a second pool to buy, or a second fence; and a house with nothing left it can be offered is given a different kind of quest rather than a duplicate. The rule is the general "never re-offer something already owned", not a per-item carve-out. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/742">#742</a>)</p>
+<p><strong>Invariant — a house never owns more than one of the same purchasable Gift item.</strong> A delivered gift is permanent world state (<code>PlacedItems</code>), so the Gift subject pool is filtered <strong>per house</strong> before a subject is picked: never an item that house already owns, and never one it already has coming — an offered or accepted <code>BuyGift</code> quest that has not been delivered yet, on <em>any</em> of that house's dogs. So one yard is never handed a second pool to buy, or a second fence; and a house with nothing left it can be offered is simply not offered a gift (see <a href="#category-limits-per-house-949">category limits</a>). The rule is the general "never re-offer something already owned", not a per-item carve-out. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/742">#742</a>)</p>
+<h3 id="category-limits-per-house-949">Category limits per house (#949)<a class="headerlink" href="#category-limits-per-house-949" title="Permanent link">&para;</a></h3>
+<p><em>Source: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/949">#949</a>, Derek's answers of 2026-11-29.</em></p>
+<p>Every purchasable catalog item has a <strong>category</strong>, and a house may hold only so many of each. The limit is a <strong>count per category</strong>, not a value budget. It is fixed (it does not grow with house level) and applies <strong>per house</strong>: housemates share one yard, as <a href="https://github.com/derekwinters/lucas-doggiehood/issues/742">#742</a> already does.</p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Items</th>
+<th>Most a house may hold</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pool</td>
+<td>pool</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Fence</td>
+<td>fence</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Comfort</td>
+<td>bed, cushion, blanket</td>
+<td>1 (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>)</td>
+</tr>
+<tr>
+<td>Toy</td>
+<td>toy, ball, chew bone</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<p>The 3-toy limit fits inside the 6 toy slots each lot reserves (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>). Find-only items (the lost puppy) have no category and no limit.</p>
+<p><strong>Invariant — a house never holds more than a category's limit.</strong> "Holds" counts what the house owns (placed items and decorations) <strong>plus</strong> what is on its way, meaning an offered or accepted request not yet delivered, on <em>any</em> of its dogs. This is checked when a request is offered, so a house at its limit for a category is never asked for another item in it, and again when an older save loads. The <a href="#item-catalog">#742 rule</a> (never two of the same named gift) stays true alongside it.</p>
+<p><strong>A full house gets no substitute.</strong> When a house can be offered no item request at all, its dogs are simply not given one. Nothing takes the request's place: no other quest type is swapped in and the other types are not made more likely, so a full house is not pushed toward bug removal. The board may then hold fewer quests than its target.</p>
+<p><strong>Older saves.</strong> When a save loads, a house holding more than a category's limit keeps the earliest placed items up to the limit. Each surplus item is removed and its catalog cost is added back to the player's coins, silently, with no message. A house within its limits is untouched and loading again refunds nothing more. Comfort items are trimmed the same way (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>); this extends it to pools, fences and toys.</p>
+<blockquote>
+<p><strong>How the spec is changing (#949).</strong> The item catalog used to say a house never owns two of the <em>same named</em> gift, and that a house with nothing left to be offered is handed a different kind of quest → it now says a house never holds more than a <em>category's</em> limit (pool 1, fence 1, comfort 1, toys 3), and a house with nothing to be offered is given no quest in its place and nothing else is boosted → because Derek wants limits by kind of thing as a flat count (no value budget), and a full house must not end up asking for bug removal most of the time.</p>
+</blockquote>
 <h3 id="cost-tiers-population-gated-317">Cost tiers — population-gated (#317)<a class="headerlink" href="#cost-tiers-population-gated-317" title="Permanent link">&para;</a></h3>
 <p><em>Source: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/317">#317</a>, decision 2026-07-28 (Derek).</em></p>
 <p>Purchasable-quest <strong>stake</strong> ramps with the neighborhood's size so a new player is never offered a request whose upfront cost they can't yet front. This is <strong>new cost tiers within the existing 3 quest types</strong>, <em>not</em> new quest mechanics — the <a href="../quest-content/#v10-quest-types">frozen-types rule</a> holds. There is <strong>no hidden level and no new persisted state</strong>: total dog population (<code>state.Dogs.Count</code>) is already known, and drives everything.</p>
@@ -2163,6 +2223,10 @@
 <li>[ ] Currency balance persists across sessions</li>
 <li>[ ] Completing a <strong>free-type</strong> quest (LostItem / PestControl) grants a flat 20 coins; completing a <strong>paid-type</strong> quest (BuyGift / DecorationRequest / fence) pays <code>round(cost × markup)</code> (default 1.5×) so it is net-positive — the <a href="#currency">earner model</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/626">#626</a>)</li>
 <li>[x] Paid quests are earners: BuyGift/DecorationRequest/fence completion pays <code>round(cost × TuningConfig.PaidQuestMarkup)</code>, every paid catalog entry pays back more than its cost (invariant), free types keep the flat payout, and no on-completion faucet/instant-replenish path is introduced (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/626">#626</a>)</li>
+<li>[ ] Every purchasable catalog item has a category and find-only items have none; the limits are pool 1, fence 1, comfort 1, toys 3 (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/949">#949</a>)</li>
+<li>[ ] A house is never offered an item in a category it already holds the limit of, counting what is on its way on any of its dogs (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/949">#949</a>)</li>
+<li>[ ] A house that can be offered no item request is given no substitute quest and no other type is boosted (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/949">#949</a>)</li>
+<li>[ ] Loading an older save trims pools, fences and toys above the limit, keeping the earliest and silently refunding each cost (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/949">#949</a>)</li>
 <li>[ ] Accepting a gift/decoration deducts its cost (30-50 coin range) up front and fails gracefully if the player can't afford it</li>
 <li>[x] A rotation system trickles quests in on a recurring boundary toward a population-scaled cap (<code>clamp(round(dogCount/3), 5, 12)</code>), adding <code>target × RefreshIntervalMinutes / (PacingWindowHours × 60)</code> per refresh via a persisted fractional error-diffusion accumulator (<code>GameState.QuestPacingAccumulator</code>, round-tripped by <code>SaveCodec</code>, legacy saves default to 0.0), guaranteeing at least one free-type quest on any refresh that adds a quest so the player is never soft-locked — the cadence, cap, and per-refresh trickle all live behind the <code>QuestPacingPolicy</code> seam (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/310">#310</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/543">#543</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/743">#743</a>)</li>
 <li>[ ] Completed quest state (delivered items, decorations) persists permanently — no reset logic tied to the daily rotation</li>
