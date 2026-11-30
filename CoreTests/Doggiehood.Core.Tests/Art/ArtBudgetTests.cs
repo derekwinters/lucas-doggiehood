@@ -6,18 +6,26 @@ namespace Doggiehood.Core.Tests.Art
     public class ArtBudgetTests
     {
         [Test]
-        public void MaxTrianglesPerMesh_IsTheAgreedLowPolyBudget()
+        public void ProvisionalMaxTrianglesPerMesh_IsTheSixThousandBackstop()
         {
-            // #6: the low-poly budget every imported mesh must stay under.
-            // 2000 triangles is generous for low-poly houses/dogs/props but
-            // firmly rules out high-poly/realistic assets.
-            Assert.That(ArtBudget.MaxTrianglesPerMesh, Is.EqualTo(2000));
+            // #799: provisional per-mesh backstop (v0.17 triage). Largest
+            // model going in is 4,820 tris. Per-scene limits come later
+            // from phone measurements (#910, #911, #912).
+            Assert.That(ArtBudget.ProvisionalMaxTrianglesPerMesh, Is.EqualTo(6000));
+        }
+
+        [Test]
+        public void BackstopCoversTheLargestApprovedModels()
+        {
+            Assert.That(ArtBudget.IsWithinBudget(4820), Is.True);
+            Assert.That(ArtBudget.IsWithinBudget(4740), Is.True);
         }
 
         [TestCase(0, true)]
-        [TestCase(1999, true)]
-        [TestCase(2000, true)]
-        [TestCase(2001, false)]
+        [TestCase(2001, true)]
+        [TestCase(5999, true)]
+        [TestCase(6000, true)]
+        [TestCase(6001, false)]
         [TestCase(50000, false)]
         public void IsWithinBudget_ComparesTriangleCountAgainstTheBudget(int triangles, bool expected)
         {

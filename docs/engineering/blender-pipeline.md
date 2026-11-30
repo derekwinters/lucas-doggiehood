@@ -40,7 +40,7 @@ From the repository root, this re-exports every set (houses, colour schemes, tre
 
 The rules are plain Python in `art-source/blender/export_rules.py`, covered by `python3 -m unittest discover -s art-source/blender/tests`, which needs no Blender.
 
-**Invariant — a triangle count never fails an export.** Counts are recorded, not enforced, until [#799](https://github.com/derekwinters/lucas-doggiehood/issues/799) sets the budget.
+**Invariant — a triangle count never fails an export.** Counts are recorded, not enforced by the export scripts; the only limit is the Unity-side backstop below.
 
 ## Headless Blender
 
@@ -105,7 +105,7 @@ Everything exports as **glTF 2.0**. FBX is not used.
 - Trees: every leaf material is `alphaMode: MASK` and `doubleSided`.
 - Props: every textured material has both a colour and a normal map, and nothing is double-sided.
 
-The house export runs the house checks described under *The one command*. The triangle budget is not checked; that is [#799](https://github.com/derekwinters/lucas-doggiehood/issues/799).
+The house export runs the house checks described under *The one command*. The triangle budget is not checked by the export; the Unity sweep enforces it (see *Triangle budget*).
 
 **Invariant — every committed model is reproducible from its script in the repo.** Running a set's export command against a clean checkout rewrites its committed files byte for byte. This was verified with two runs of each export on `bpy` 5.3.0. A different `bpy` version can change the bytes, so it is pinned.
 
@@ -131,7 +131,7 @@ Renders go to `out/` by default. Only the renders Derek approved are copied into
 
 Each export records triangle counts (`tri_count()` in the kit) in the set's stats JSON and README. The scripts do **not** check them against a limit.
 
-The only enforced limit today is in Unity: `ArtBudget.MaxTrianglesPerMesh` (2,000), checked by the `LowPolyBudgetTests` EditMode sweep over the meshes under `Assets/Art`. Many approved models exceed it; the colonial is 2,672 triangles finished. It is being replaced by the per-scene [art budget](../specs/world/art-style.md#art-budget), whose values [#799](https://github.com/derekwinters/lucas-doggiehood/issues/799) sets after measuring on a phone. Until then the cap stays as it is, and no over-cap model can be imported.
+The only enforced limit is in Unity: the **provisional per-mesh backstop of 6,000 triangles** (`ArtBudget.ProvisionalMaxTrianglesPerMesh`, [#799](https://github.com/derekwinters/lucas-doggiehood/issues/799)), checked by the `LowPolyBudgetTests` EditMode sweep over every mesh under `Assets/Art`, including `Assets/Art/Houses/Doggiehood/`. The largest model going in is base 10's framing at 4,820 triangles. The real per-scene [art budget](../specs/world/art-style.md#art-budget) is set later from phone measurements ([#910](https://github.com/derekwinters/lucas-doggiehood/issues/910), [#911](https://github.com/derekwinters/lucas-doggiehood/issues/911), [#912](https://github.com/derekwinters/lucas-doggiehood/issues/912)). A model over the backstop is changed, not exempted.
 
 ## From an approved model to Unity — partly Open
 
@@ -142,4 +142,4 @@ Open questions:
 - **The glTF importer.** The project (Unity 6000.3) has no glTF import package in `Packages/manifest.json` today, and Unity doesn't import glTF without one — [#776](https://github.com/derekwinters/lucas-doggiehood/issues/776).
 - **Import settings:** scale, axis and yaw, materials and scheme slots, double-sided alpha-clip leaves with coverage-preserving mipmaps, imported normals, read/write, and whether those settings live in committed `.meta` files. [Hand-Authoring Unity Serialized Assets](unity-serialization.md) currently says art model `.meta` files are *not* committed, so #776 has to reconcile that — [#776](https://github.com/derekwinters/lucas-doggiehood/issues/776).
 - **A load check:** an EditMode test that every part in the Core catalog loads by name with its attach points — [#776](https://github.com/derekwinters/lucas-doggiehood/issues/776).
-- **The art budget values** that imported models must meet — [#799](https://github.com/derekwinters/lucas-doggiehood/issues/799).
+- **The per-scene art budget values** that imported models must meet — [#912](https://github.com/derekwinters/lucas-doggiehood/issues/912).
