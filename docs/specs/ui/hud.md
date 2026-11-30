@@ -3,10 +3,11 @@
 *Wireframe issue: [#174](https://github.com/derekwinters/lucas-doggiehood/issues/174). Implements/covers: `HudOverlay`. Approved: Derek, 2026-07-23 (in-session).*
 *Mockup: [mockups/hud.html](mockups/hud.html).*
 *Status: **implemented** — the graybox chip was restyled to the full Candy Cottage [CurrencyChip](shared-components.md) chrome in [#296](https://github.com/derekwinters/lucas-doggiehood/issues/296) (`Assets/Scripts/Unity/HudOverlay.cs`, IMGUI).*
+*Next-quest countdown amendment: [#683](https://github.com/derekwinters/lucas-doggiehood/issues/683). Approved: Derek, 2026-11-29 (text spec + 1920×1200 mockup, on the issue). Status: **implemented** in `HudOverlay` (IMGUI).*
 
 ## Purpose
 
-The persistent heads-up layer drawn over the neighborhood on the primary target — a landscape tablet (device #22, 1920×1200 reference; see [Overview](index.md)). It is always on screen during play. Today it carries exactly one element, the currency chip; the layout reserves room for future HUD elements without re-deciding the chip's placement.
+The persistent heads-up layer drawn over the neighborhood on the primary target — a landscape tablet (device #22, 1920×1200 reference; see [Overview](index.md)). It is always on screen during play. It carries the currency chip and, while a quest slot is open, the next-quest countdown beside it ([#683](https://github.com/derekwinters/lucas-doggiehood/issues/683)); the toast lane is reserved in the opposite corner.
 
 ## Regions
 
@@ -14,7 +15,7 @@ The persistent heads-up layer drawn over the neighborhood on the primary target 
 |---|---|---|
 | Currency chip | The player's coin balance (coin token + tabular number), pinned to the top-right corner clear of the safe area | [CurrencyChip](shared-components.md) |
 | Toast lane | A reserved **top-left** lane the world/controls never occupy — where a single [toast notification](toast.md) slides in and out. Mirrors the currency chip's top-right reservation in the opposite corner; empty when no toast is showing | [Toast](toast.md) |
-| (reserved) future HUD elements | Nothing today — space intentionally left for later persistent HUD additions, so adding one does not disturb the chip's or the toast lane's anchor | — |
+| Next-quest countdown | A small pill showing the time until the next quest arrives, as `HH:MM`, with a quest speech-bubble icon. Pinned just inboard-left of the currency chip, on the chip/gear centreline. Shown only while a quest slot is open ([#683](https://github.com/derekwinters/lucas-doggiehood/issues/683)) | Theme chip shape ([CurrencyChip](shared-components.md)'s pill, smaller) |
 
 ## Anchors & layout constants
 
@@ -25,8 +26,17 @@ The persistent heads-up layer drawn over the neighborhood on the primary target 
 | `HudToastLaneAnchor` | `TopLeft` | Corner the reserved [toast lane](toast.md) pins to — mirrors `HudChipAnchor` in the opposite corner |
 | `HudToastLaneTopMarginPx` | `32` | Toast lane top inset — shares the chip/gear row so both top corners read as one HUD band |
 | `HudToastLaneLeftMarginPx` | `36` | Toast lane left inset (safe-area edge) |
+| `HudNextQuestAnchor` | `TopRight`, left of `CurrencyChip` | Where the next-quest countdown pins ([#683](https://github.com/derekwinters/lucas-doggiehood/issues/683)) |
+| `HudNextQuestGapPx` | `36` | Gap between the countdown's right edge and the currency chip's left edge |
+| `NextQuestChipHeightPx` | `64` | Countdown pill height (one size below the 88 px chip and gear) |
+| `NextQuestIconDiameterPx` | `44` | Speech-bubble icon |
+| `NextQuestFontPx` | `36` | Tabular `HH:MM` digits |
 
 The chip's own size (`CurrencyChip.HeightPx` = 88, `CurrencyChip.CoinDiameterPx` = 60, etc.) is owned by the shared [CurrencyChip](shared-components.md) component ([#173](https://github.com/derekwinters/lucas-doggiehood/issues/173)) and is not re-specified here — this page only places that component. The chip height matches the Settings gear beside it ([#440](https://github.com/derekwinters/lucas-doggiehood/issues/440)). The toast lane's own size (`ToastHeightPx` = 88, `ToastMaxWidthPx` = 640, etc.) and its dismiss/queue behavior are owned by the [Toast](toast.md) wireframe ([#562](https://github.com/derekwinters/lucas-doggiehood/issues/562)) — this page only reserves the lane; the lane margins here match the toast's own `ToastLaneTopMarginPx` / `ToastLaneLeftMarginPx`.
+
+The countdown's vertical centre equals the gear's and the chip's (y = 76 at the reference), so the three read as one row, and it grows leftward from its pinned right edge. It stays clear of the coin chip's floating `+N/−N` delta label, which rises below the coin chip. Its interior insets (icon inset, icon→text gap, text inset, per-character advance) are the CurrencyChip's own, scaled by `NextQuestChipHeightPx / HeightPx` (and the advance by `NextQuestFontPx / FontSizePx`), so the pill is that component one size down rather than a second set of numbers; the icon is the [SpeechBubbleIndicator](shared-components.md) mark scaled to `NextQuestIconDiameterPx`.
+
+> **How the spec is changing ([#683](https://github.com/derekwinters/lucas-doggiehood/issues/683)).** The HUD used to carry a "(reserved) future HUD elements" row with nothing in it → that space is now the next-quest countdown, a small `HH:MM` pill left of the coin chip → because an emptied-out board read as "the game has nothing left to do" rather than "more is coming soon." The chip, gear and toast-lane anchors are unchanged.
 
 ## Notes
 
@@ -37,4 +47,5 @@ The chip's own size (`CurrencyChip.HeightPx` = 88, `CurrencyChip.CoinDiameterPx`
 - **Coin balance-change animation ([#542](https://github.com/derekwinters/lucas-doggiehood/issues/542)).** On a `Wallet.Coins` change the chip counts its balance up/down to the new total and floats a transient signed delta label (`+N` Leaf / `−N` Coral) just **below** the chip that rises and fades. This is a sub-element and motion of the shared [CurrencyChip](shared-components.md#currency-chip-currencychip) component (owned there, not re-specified here); it is purely decorative and never blocks a tap, so it does not change the chip's anchor or the toast-lane reservation. The tween/rise math is Unity-independent (`Doggiehood.Core.Economy.CoinChipAnimation`); `HudOverlay` only reads and paints it.
 - **Toast lane ([#562](https://github.com/derekwinters/lucas-doggiehood/issues/562)).** The **top-left** corner is reserved for the single [toast notification](toast.md) — the same posture as the top-right `CurrencyChip` reservation, in the opposite corner. The lane shares the chip/gear's top margin (`HudToastLaneTopMarginPx` = 32) so both top corners read as one HUD band; it is empty when no toast is showing, and the world/controls never render into it. The toast itself (its regions, dismiss model, and sequential single-slot queue) is specified in the [Toast](toast.md) wireframe; this page only reserves the lane.
 - **Reference resolution.** Constants are authored at the 1920×1200 (16:10) reference per [Overview](index.md) ([#256](https://github.com/derekwinters/lucas-doggiehood/issues/256)); a Unity `CanvasScaler` scales from this so each px constant has a fixed meaning across tablet sizes.
+- **Next-quest countdown ([#683](https://github.com/derekwinters/lucas-doggiehood/issues/683)).** Shown only when there is an empty quest slot (`activeCount < TargetActiveCount`) and hidden when the board is full; hidden during onboarding until the reward chain releases the first real rotation. Format `HH:MM`, changing at most once a minute and rounded up — never a ticking seconds counter, and never `00:00` while a wait is running. Not interactive: it has no tap target (the gear stays the HUD's only tap zone) and never blocks a tap on the world. The wait and whether it shows are Core decisions (`QuestPacingPolicy.TimeUntilNextQuest(nowUtc, state)` and `NextQuestCountdown.Label` — see [Quest & Economy](../quests/economy.md)); `HudOverlay` only asks and paints. Until the switchable-theme system ([#966](https://github.com/derekwinters/lucas-doggiehood/issues/966)) lands it is painted in the current chip chrome (cream pill, Ink outline, hard drop-shadow); under the themes it is painted per theme (Collar & Tag: brushed steel pill; Jelly Toybox: glossy white pill) on the same rect.
 - Style itself (outlines, flat shadows, pill shapes, rounded type) lives in [Art & UI Style](../world/art-style.md); this page is layout only.

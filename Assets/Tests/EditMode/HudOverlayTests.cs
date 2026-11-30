@@ -1,4 +1,7 @@
+using System.Linq;
 using Doggiehood.Core.Economy;
+using Doggiehood.Core.Onboarding;
+using Doggiehood.Core.Quests;
 using Doggiehood.Core.World;
 using Doggiehood.Unity;
 using NUnit.Framework;
@@ -321,6 +324,119 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(CoinChipAnimation.DeltaRiseDistancePx, Is.EqualTo(48f), "rise distance");
             Assert.That(CoinChipAnimation.DeltaRiseDurationSec, Is.EqualTo(0.9f), "rise + fade duration");
             Assert.That(CoinChipAnimation.CountUpDurationSec, Is.EqualTo(0.5f), "count-up duration");
+        }
+
+        // --- Next-quest countdown (#683, hud.md) ---
+
+        private static readonly System.DateTime CountdownStartUtc =
+            new System.DateTime(2026, 11, 30, 9, 0, 0, System.DateTimeKind.Utc);
+
+        private static Rect ReferenceCountdownRect(string label)
+        {
+            var full = new Rect(0f, 0f, 1920f, 1200f);
+            var chip = HudOverlay.ComputeChipRect(1920f, 1200f, full, HudOverlay.ComputeChipWidth("128"));
+            return HudOverlay.ComputeNextQuestRect(chip, HudOverlay.ComputeNextQuestWidth(label));
+        }
+
+        private static GameState OnboardedStateWithARunningClock()
+        {
+            var state = GameState.CreateNew();
+            state.RestoreRewardChainStep(OnboardingRewardStep.Done);
+            state.RecordQuestRefreshTimerStart(CountdownStartUtc);
+            return state;
+        }
+
+        [Test]
+        public void NextQuestConstants_MatchTheApprovedWireframe()
+        {
+            // hud.md #683 wireframe (approved 2026-11-29).
+            Assert.That(HudOverlay.HudNextQuestAnchor, Is.EqualTo(HudCorner.TopRight));
+            Assert.That(HudOverlay.HudNextQuestGapPx, Is.EqualTo(36f));
+            Assert.That(HudOverlay.NextQuestChipHeightPx, Is.EqualTo(64f));
+            Assert.That(HudOverlay.NextQuestIconDiameterPx, Is.EqualTo(44f));
+            Assert.That(HudOverlay.NextQuestFontPx, Is.EqualTo(36));
+        }
+
+        [Test]
+        public void NextQuestCountdown_PinsLeftOfTheCurrencyChip_ByTheWireframeGap()
+        {
+            var full = new Rect(0f, 0f, 1920f, 1200f);
+            var chip = HudOverlay.ComputeChipRect(1920f, 1200f, full, HudOverlay.ComputeChipWidth("128"));
+            var countdown = ReferenceCountdownRect("01:00");
+
+            Assert.That(chip.xMin - countdown.xMax, Is.EqualTo(HudOverlay.HudNextQuestGapPx),
+                "HudNextQuestGapPx between the countdown's right edge and the chip's left edge");
+            Assert.That(countdown.height, Is.EqualTo(HudOverlay.NextQuestChipHeightPx));
+        }
+
+        [Test]
+        public void NextQuestCountdown_SharesTheChipAndGearCentreline()
+        {
+            var gear = HudOverlay.ComputeGearRect(1920f, 1200f);
+            var countdown = ReferenceCountdownRect("01:00");
+
+            Assert.That(countdown.center.y, Is.EqualTo(gear.center.y), "one row with the chip and gear");
+            Assert.That(countdown.center.y, Is.EqualTo(76f), "y = 76 at the 1920x1200 reference");
+        }
+
+        [Test]
+        public void NextQuestCountdown_GrowsLeftward_KeepingItsRightEdgePinned()
+        {
+            var shortLabel = ReferenceCountdownRect("01:00");
+            var longLabel = ReferenceCountdownRect("100:00");
+
+            Assert.That(longLabel.xMax, Is.EqualTo(shortLabel.xMax));
+            Assert.That(longLabel.width, Is.GreaterThan(shortLabel.width));
+        }
+
+        [Test]
+        public void NextQuestCountdown_IsNotATapTarget_AndStaysClearOfTheGearAndCoinDelta()
+        {
+            // Non-interactive: the gear is the only HUD tap zone (TapRouter), so
+            // a countdown clear of it can never absorb a world tap. It also
+            // stays clear of the coin chip's floating delta label below the chip.
+            var full = new Rect(0f, 0f, 1920f, 1200f);
+            var chip = HudOverlay.ComputeChipRect(1920f, 1200f, full, HudOverlay.ComputeChipWidth("128"));
+            var countdown = ReferenceCountdownRect("01:00");
+            var gear = HudOverlay.ComputeGearRect(1920f, 1200f);
+            var delta = HudOverlay.ComputeDeltaLabelRect(chip, 0f);
+
+            Assert.That(countdown.Overlaps(gear), Is.False, "clear of the gear's tap zone");
+            Assert.That(countdown.Overlaps(chip), Is.False, "clear of the currency chip");
+            Assert.That(countdown.Overlaps(delta), Is.False, "clear of the coin delta label");
+            Assert.That(typeof(HudOverlay).GetMethods().Any(m => m.Name.StartsWith("TapNextQuest")), Is.False,
+                "no tap handler exists for the countdown");
+        }
+
+        [Test]
+        public void NextQuestLabel_IsHHMM_WhileASlotIsOpen()
+        {
+            var overlay = host.AddComponent<HudOverlay>();
+            overlay.Init(OnboardedStateWithARunningClock());
+
+            Assert.That(overlay.NextQuestLabel(CountdownStartUtc), Is.EqualTo("01:00"),
+                "target 5 on an empty accumulator: one hour away");
+            Assert.That(overlay.NextQuestLabel(CountdownStartUtc.AddMinutes(15)), Is.EqualTo("00:45"));
+        }
+
+        [Test]
+        public void NextQuestLabel_IsHidden_DuringOnboarding()
+        {
+            var overlay = host.AddComponent<HudOverlay>();
+            overlay.Init(GameState.CreateNew());
+
+            Assert.That(overlay.NextQuestLabel(CountdownStartUtc), Is.Null);
+        }
+
+        [Test]
+        public void NextQuestLabel_IsHidden_OnAFullBoard()
+        {
+            var state = OnboardedStateWithARunningClock();
+            state.Quests.ForceRefresh(CountdownStartUtc, new System.Random(1));
+            var overlay = host.AddComponent<HudOverlay>();
+            overlay.Init(state);
+
+            Assert.That(overlay.NextQuestLabel(CountdownStartUtc), Is.Null);
         }
 
         private static void AssertHex(Color color, byte r, byte g, byte b, string what)

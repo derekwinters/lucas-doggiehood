@@ -58,6 +58,23 @@
   }
   .coin{width:60px;height:60px;border-radius:999px;background:var(--gold);border:4px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:22px;}
 
+  /* Next-quest countdown (#683) — CurrencyChip's pill one size down, pinned
+     HudNextQuestGapPx 36 inboard-left of the chip, on the chip/gear centreline
+     (y = 76): NextQuestChipHeightPx 64 -> top 44. Chip "128" is 205px wide (HudOverlay.ComputeChipWidth) with
+     its right edge at 1920-108 = 1812, so its left edge is 1607 and the
+     countdown's right edge is 1607-36 = 1571 -> right:349px. Icon 44, digits 36. */
+  .nq{
+    position:absolute; top:44px; right:349px; z-index:3;
+    display:inline-flex; align-items:center; gap:12px;
+    height:64px; padding:0 26px 0 10px; border-radius:999px;
+    background:var(--cream); border:5px solid var(--ink); box-shadow:0 8px 0 var(--ink);
+    font-size:36px; color:var(--ink); font-variant-numeric:tabular-nums; line-height:1;
+  }
+  .nq-bubble{position:relative;width:44px;height:44px;border-radius:999px;background:var(--cream);border:4px solid var(--ink);display:flex;align-items:center;justify-content:center;gap:5px;}
+  .nq-bubble::after{content:"";position:absolute;left:-2px;bottom:-4px;width:10px;height:10px;border-radius:999px;background:var(--ink);}
+  .nq-dot{width:6px;height:6px;border-radius:999px;background:var(--ink);}
+  .nq-label{position:absolute;top:130px;right:349px;font-size:20px;letter-spacing:.06em;text-transform:uppercase;color:var(--guide);background:color-mix(in srgb,var(--bg) 70%, transparent);padding:2px 12px;border-radius:9px;}
+
   /* reserved TOP-LEFT toast lane (#562) — mirrors the chip's top-right reservation.
      HudToastLaneTopMarginPx 32, HudToastLaneLeftMarginPx 36, ToastHeightPx 88, ToastMaxWidthPx 640. */
   .toast-lane{position:absolute;top:32px;left:36px;width:640px;height:88px;border:3px dashed color-mix(in srgb,var(--guide) 55%, transparent);border-radius:999px;pointer-events:none;z-index:3;}
@@ -94,6 +111,8 @@
       <div class="house h1"></div><div class="house h2"></div><div class="house h3"></div>
       <div class="safe"></div><div class="safe-label">safe area</div>
       <div class="toast-lane"></div><div class="toast-lane-label rounded">reserved toast lane (#562)</div>
+      <div class="nq rounded"><span class="nq-bubble"><span class="nq-dot"></span><span class="nq-dot"></span><span class="nq-dot"></span></span>00:45</div>
+      <div class="nq-label rounded">next quest (#683) — only while a slot is open</div>
       <div class="cc-chip rounded"><span class="coin rounded">◎</span>128</div>
     </div>
   </div>
@@ -108,6 +127,11 @@
         <tr><td>HudToastLaneAnchor</td><td class="val">TopLeft</td><td>reserved toast lane corner — mirrors the chip (#562)</td></tr>
         <tr><td>HudToastLaneTopMarginPx</td><td class="val">32</td><td>toast lane top inset (shares the chip/gear row)</td></tr>
         <tr><td>HudToastLaneLeftMarginPx</td><td class="val">36</td><td>toast lane left inset (safe-area edge)</td></tr>
+        <tr><td>HudNextQuestAnchor</td><td class="val">TopRight</td><td>next-quest countdown, left of the CurrencyChip (#683)</td></tr>
+        <tr><td>HudNextQuestGapPx</td><td class="val">36</td><td>countdown right edge → chip left edge</td></tr>
+        <tr><td>NextQuestChipHeightPx</td><td class="val">64</td><td>countdown pill (one size below the 88px chip/gear)</td></tr>
+        <tr><td>NextQuestIconDiameterPx</td><td class="val">44</td><td>speech-bubble icon</td></tr>
+        <tr><td>NextQuestFontPx</td><td class="val">36</td><td>tabular HH:MM digits</td></tr>
         <tr><td>&nbsp;↳ CurrencyChip.HeightPx</td><td class="val">88</td><td>the chip, matches the gear (a #173 constant)</td></tr>
         <tr><td>&nbsp;↳ CurrencyChip.CoinDiameterPx</td><td class="val">60</td><td>coin token (#173)</td></tr>
       </table>
@@ -115,11 +139,12 @@
         <h2>Regions</h2>
         <span class="pill">Currency chip — top-right</span>
         <span class="pill">Toast lane — top-left (reserved, #562)</span>
-        <span class="pill">(reserved) future HUD elements</span>
+        <span class="pill">Next-quest countdown — left of the chip (#683)</span>
       </div>
     </div>
     <div>
       <p class="note"><b>Judge the size here:</b> at 1:1 the chip is ~88px tall on a 1200px-tall screen — matching the Settings gear beside it and sharing its vertical centreline (#440).</p>
+      <p class="note"><b>Next-quest countdown (#683):</b> shown only while a quest slot is open; hidden on a full board and during onboarding. <code>HH:MM</code>, rounded up, never seconds. Not a tap target. Shares the chip/gear centreline (y = 76).</p>
       <p class="note"><b>Reference resolution:</b> 1920×1200 (16:10). A Unity <code>CanvasScaler</code> scales from this, so every px constant has a fixed meaning across tablet sizes.</p>
       <p class="note"><b>Retroactive:</b> keeps the shipped top-right anchor; supersedes the graybox 140×32 box. The old top banner is being removed (#207).</p>
     </div>
@@ -127,7 +152,7 @@
 
   <footer>
     Style baseline: “Candy Cottage” (#65) · component: <a href="#">CurrencyChip (#173)</a>. Anchor constants are born here (#161); EditMode tests assert the built chip against them.
-    <br><span class="status">Approved (Derek, 2026-07-23) (#174)</span>
+    <br><span class="status">Approved (Derek, 2026-07-23) (#174)</span> <span class="status">Next-quest countdown approved (Derek, 2026-11-29) (#683)</span>
   </footer>
 </div>
 </body>
