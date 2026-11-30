@@ -8,9 +8,9 @@ using UnityEngine;
 namespace Doggiehood.Unity.EditModeTests
 {
     /// <summary>
-    /// Automated low-poly style gate (#6): every mesh under the art asset
-    /// folders must stay within ArtBudget.MaxTrianglesPerMesh, and every
-    /// material must use an allowlisted low-poly-friendly shader. Runs over
+    /// Automated art budget gate (#6, #799): every mesh under the art asset
+    /// folders must stay within ArtBudget.ProvisionalMaxTrianglesPerMesh, and every
+    /// material must use an allowlisted shader. Runs over
     /// whatever assets exist, so it starts enforcing the moment the first
     /// real art lands.
     /// </summary>
@@ -18,7 +18,15 @@ namespace Doggiehood.Unity.EditModeTests
     {
         private static readonly string[] ArtFolders =
         {
-            "Assets/Art",
+            ArtBudget.ArtRoot,
+        };
+
+        private static readonly string[] RequiredCoveredFolders =
+        {
+            "Assets/Art/Houses/Doggiehood",
+            "Assets/Art/Houses/CityKitSuburban",
+            "Assets/Art/Vehicles",
+            "Assets/Art/Roads",
         };
 
         private static readonly string[] AllowedShaderPrefixes =
@@ -51,13 +59,66 @@ namespace Doggiehood.Unity.EditModeTests
                     var triangles = mesh.triangles.Length / 3;
                     if (!ArtBudget.IsWithinBudget(triangles))
                     {
-                        offenders.Add($"{path} ({mesh.name}): {triangles} tris > {ArtBudget.MaxTrianglesPerMesh}");
+                        offenders.Add($"{path} ({mesh.name}): {triangles} tris > {ArtBudget.ProvisionalMaxTrianglesPerMesh}");
                     }
                 }
             }
 
             Assert.That(offenders, Is.Empty,
-                "Meshes exceed the low-poly budget:\n" + string.Join("\n", offenders));
+                "Meshes exceed the art budget backstop:\n" + string.Join("\n", offenders));
+        }
+
+        [Test]
+        public void ATestMeshJustOverTheBackstop_FailsTheSweep()
+        {
+            var mesh = BuildMeshWithTriangles(ArtBudget.ProvisionalMaxTrianglesPerMesh + 1);
+            try
+            {
+                Assert.That(ArtBudget.IsWithinBudget(mesh.triangles.Length / 3), Is.False);
+            }
+            finally
+            {
+                Object.DestroyImmediate(mesh);
+            }
+        }
+
+        [Test]
+        public void ATestMeshAtTheBackstop_PassesTheSweep()
+        {
+            var mesh = BuildMeshWithTriangles(ArtBudget.ProvisionalMaxTrianglesPerMesh);
+            try
+            {
+                Assert.That(ArtBudget.IsWithinBudget(mesh.triangles.Length / 3), Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(mesh);
+            }
+        }
+
+        [Test]
+        public void TheSweepRoot_ContainsTheHouseAndWorldArtFolders()
+        {
+            foreach (var folder in RequiredCoveredFolders)
+            {
+                Assert.That(folder.StartsWith(ArtBudget.ArtRoot + "/"), Is.True,
+                    folder + " is outside the sweep root " + ArtBudget.ArtRoot);
+                Assert.That(ArtFolders.Any(root => folder.StartsWith(root + "/")), Is.True);
+            }
+        }
+
+        private static Mesh BuildMeshWithTriangles(int triangles)
+        {
+            var vertices = new Vector3[] { Vector3.zero, Vector3.right, Vector3.up };
+            var indices = new int[triangles * 3];
+            for (var i = 0; i < triangles; i++)
+            {
+                indices[i * 3] = 0;
+                indices[i * 3 + 1] = 1;
+                indices[i * 3 + 2] = 2;
+            }
+
+            return new Mesh { vertices = vertices, triangles = indices };
         }
 
         [Test]
