@@ -94,6 +94,12 @@ jobs:
       - name: Unit-test required-check reachability
         run: python3 -m unittest discover -s .github/scripts/tests -p "test_required_checks_reachable.py"
 
+      # Dependabot config guard (#757); needs PyYAML to parse the config.
+      - name: Unit-test the Dependabot config
+        run: |
+          python3 -m pip install pyyaml
+          python3 -m unittest discover -s .github/scripts/tests -p "test_dependabot_config.py"
+
       - name: Check for Unity license secret
         id: license
         env:

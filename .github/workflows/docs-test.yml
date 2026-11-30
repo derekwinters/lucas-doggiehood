@@ -106,5 +106,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The unfiltered discover also loads test_dependabot_config.py (#757), which needs PyYAML.
+      - name: Install PyYAML
+        run: python3 -m pip install pyyaml
+
       - name: Run docs-reconciliation gate unit tests
         run: python3 -m unittest discover -s .github/scripts/tests

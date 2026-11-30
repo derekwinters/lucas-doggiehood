@@ -1,0 +1,49 @@
+# Dependabot version updates (#757). See docs/engineering/ci-cd.md#dependency-updates.
+# Unity's Packages/manifest.json is not covered: Dependabot has no UPM ecosystem.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    labels:
+      - skip-docs
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      github-actions-minor-patch:
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: nuget
+    directory: /CoreTests/Doggiehood.Core.Tests
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    labels:
+      - skip-docs
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      nuget-minor-patch:
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: pip
+    directory: /docs
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    labels:
+      - skip-docs
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      pip-minor-patch:
+        update-types:
+          - minor
+          - patch

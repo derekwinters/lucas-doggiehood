@@ -112,6 +112,17 @@ Three workflows come from [ai-sdlc](https://github.com/derekwinters/ai-sdlc), De
 
 Neither new gate is a required check yet. Doggiehood's issue pipeline (`gatekeeper-*`, `dashboard.yml`) is not from ai-sdlc yet either — that cutover is [#760](https://github.com/derekwinters/lucas-doggiehood/issues/760).
 
+## Dependency updates
+
+`.github/dependabot.yml` ([#757](https://github.com/derekwinters/lucas-doggiehood/issues/757)) turns on Dependabot version updates for the three ecosystems it supports here: `github-actions` (workflow action versions), `nuget` (the `CoreTests/Doggiehood.Core.Tests` test packages) and `pip` (`docs/requirements.txt`, the mkdocs toolchain). Unity's `Packages/manifest.json` is out of scope because Dependabot has no Unity Package Manager ecosystem.
+
+- **Quiet by default.** Weekly schedule, at most three open PRs per ecosystem, and minor plus patch updates are grouped into one PR per ecosystem. Major bumps arrive as their own PR so each can be reviewed alone.
+- **Title prefix.** Every entry sets `commit-message.prefix: chore` with `include: scope`, giving `chore(deps): bump ...`, which passes `pr-title-lint`. `chore` is deliberate: dependency bumps do not cut a release on their own.
+- **`skip-docs` label.** Every entry applies `skip-docs` through `labels:`, so the label exists when the PR is created and the docs gate passes without a human.
+- **Secrets caveat.** Workflow runs triggered by Dependabot cannot read repository Actions secrets, so the Unity EditMode and PR-build jobs (which need `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`) fail on Dependabot PRs until those are also added as **Dependabot secrets**. That is a manual settings task tracked in the `Direct Involvement Needed` milestone.
+
+`.github/scripts/tests/test_dependabot_config.py` pins the config: each ecosystem and directory is present, every entry uses the `chore` prefix with scope and the `skip-docs` label, and every named directory holds a manifest Dependabot can read.
+
 ## Geometry/tuning literal check
 
 **`geometry-lint.yml`** enforces the [named-values rule](tech-stack.md#geometry-layout-and-tuning-values-are-named-variables) ([#161](https://github.com/derekwinters/lucas-doggiehood/issues/161)): on any PR touching `Assets/**` (or the check itself), it runs `.github/scripts/check_geometry_literals.py`, a conservative backstop that flags f-suffixed float literals of magnitude ≥ 3 sitting in method bodies rather than named declarations. It ratchets against `.github/scripts/geometry_literals_baseline.txt` so pre-existing literals are tolerated while newly introduced ones fail the job; the check's own stdlib-only unit tests run in the same job. Regenerate the baseline as literals get named with `--update-baseline`.
