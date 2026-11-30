@@ -1463,6 +1463,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#packages" class="md-nav__link">
+    <span class="md-ellipsis">
+      Packages
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#target-platform" class="md-nav__link">
     <span class="md-ellipsis">
       Target platform
@@ -1889,6 +1898,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#packages" class="md-nav__link">
+    <span class="md-ellipsis">
+      Packages
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#target-platform" class="md-nav__link">
     <span class="md-ellipsis">
       Target platform
@@ -2015,6 +2033,8 @@
 <h2 id="engine">Engine<a class="headerlink" href="#engine" title="Permanent link">&para;</a></h2>
 <p><strong>Unity 6 LTS</strong>, using <strong>Unity Personal</strong> (free) — this is a non-commercial project well under the revenue/funding threshold that gates paid tiers. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/71">#71</a>)</p>
 <p>CI builds use <a href="https://github.com/game-ci/unity-builder"><code>game-ci/unity-builder</code></a>, activated with a Personal license file generated once and stored as a GitHub secret.</p>
+<h2 id="packages">Packages<a class="headerlink" href="#packages" title="Permanent link">&para;</a></h2>
+<p><strong>glTFast (<code>com.unity.cloud.gltfast</code>, pinned 6.7.1)</strong> imports the Blender models (<code>.glb</code>, <code>.gltf</code>). It is Unity's official glTF package, runs offline and makes no network calls, so it fits <a href="../../specs/product-scope/">Product Scope</a>. The pin lives in <code>Packages/manifest.json</code>; see <a href="../blender-pipeline/#from-an-approved-model-to-unity-partly-open">Blender Pipeline</a> for import settings and axis convention (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/776">#776</a>).</p>
 <h2 id="target-platform">Target platform<a class="headerlink" href="#target-platform" title="Permanent link">&para;</a></h2>
 <p>Android. Application ID: <strong><code>com.derekwinters.doggiehood</code></strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/80">#80</a>) — permanent once published, debug builds apply an <code>applicationIdSuffix</code> (e.g. <code>.debug</code>) so they can install side-by-side with release builds on the same device.</p>
 <p>Since CI builds APKs directly with <code>game-ci/unity-builder</code> (no exported Gradle project to add a <code>buildTypes { debug { ... } }</code> block to), the suffix is applied at Unity build time instead: an editor build hook (<code>Assets/Scripts/Unity/Editor/DebugApplicationIdBuildProcessor.cs</code>) appends <code>.debug</code> to <code>PlayerSettings.Android.applicationIdentifier</code> before the build and restores the permanent id afterward. Two channels can ask for it — the <code>DOGGIEHOOD_DEBUG_BUILD</code> environment variable for local and editor builds, and the <code>-doggiehoodDebugBuild</code> switch on Unity's command line for CI, which is the only one that reaches the editor inside game-ci's build container (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/734">#734</a>; see <a href="../ci-cd/#pr-debug-builds">ci-cd.md</a>). <code>pr-build.yml</code> and <code>rc-build.yml</code> pass the switch and then verify the finished APK's applicationId before uploading it; the release build asks through neither channel, so it always ships the bare <code>com.derekwinters.doggiehood</code> id.</p>
