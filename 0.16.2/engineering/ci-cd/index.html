@@ -1640,6 +1640,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#dependency-updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      Dependency updates
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#geometrytuning-literal-check" class="md-nav__link">
     <span class="md-ellipsis">
       Geometry/tuning literal check
@@ -1928,6 +1937,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#dependency-updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      Dependency updates
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#geometrytuning-literal-check" class="md-nav__link">
     <span class="md-ellipsis">
       Geometry/tuning literal check
@@ -2078,6 +2096,15 @@
 <li><strong><code>docs-build.yml</code></strong> (check <code>docs-build / build</code>): <code>mkdocs build --strict</code> on every PR and every push to <code>main</code>. It builds and stops; publishing is still <code>docs-publish.yml</code>.</li>
 </ul>
 <p>Neither new gate is a required check yet. Doggiehood's issue pipeline (<code>gatekeeper-*</code>, <code>dashboard.yml</code>) is not from ai-sdlc yet either — that cutover is <a href="https://github.com/derekwinters/lucas-doggiehood/issues/760">#760</a>.</p>
+<h2 id="dependency-updates">Dependency updates<a class="headerlink" href="#dependency-updates" title="Permanent link">&para;</a></h2>
+<p><code>.github/dependabot.yml</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/757">#757</a>) turns on Dependabot version updates for the three ecosystems it supports here: <code>github-actions</code> (workflow action versions), <code>nuget</code> (the <code>CoreTests/Doggiehood.Core.Tests</code> test packages) and <code>pip</code> (<code>docs/requirements.txt</code>, the mkdocs toolchain). Unity's <code>Packages/manifest.json</code> is out of scope because Dependabot has no Unity Package Manager ecosystem.</p>
+<ul>
+<li><strong>Quiet by default.</strong> Weekly schedule, at most three open PRs per ecosystem, and minor plus patch updates are grouped into one PR per ecosystem. Major bumps arrive as their own PR so each can be reviewed alone.</li>
+<li><strong>Title prefix.</strong> Every entry sets <code>commit-message.prefix: chore</code> with <code>include: scope</code>, giving <code>chore(deps): bump ...</code>, which passes <code>pr-title-lint</code>. <code>chore</code> is deliberate: dependency bumps do not cut a release on their own.</li>
+<li><strong><code>skip-docs</code> label.</strong> Every entry applies <code>skip-docs</code> through <code>labels:</code>, so the label exists when the PR is created and the docs gate passes without a human.</li>
+<li><strong>Secrets caveat.</strong> Workflow runs triggered by Dependabot cannot read repository Actions secrets, so the Unity EditMode and PR-build jobs (which need <code>UNITY_LICENSE</code>, <code>UNITY_EMAIL</code>, <code>UNITY_PASSWORD</code>) fail on Dependabot PRs until those are also added as <strong>Dependabot secrets</strong>. That is a manual settings task tracked in the <code>Direct Involvement Needed</code> milestone.</li>
+</ul>
+<p><code>.github/scripts/tests/test_dependabot_config.py</code> pins the config: each ecosystem and directory is present, every entry uses the <code>chore</code> prefix with scope and the <code>skip-docs</code> label, and every named directory holds a manifest Dependabot can read.</p>
 <h2 id="geometrytuning-literal-check">Geometry/tuning literal check<a class="headerlink" href="#geometrytuning-literal-check" title="Permanent link">&para;</a></h2>
 <p><strong><code>geometry-lint.yml</code></strong> enforces the <a href="../tech-stack/#geometry-layout-and-tuning-values-are-named-variables">named-values rule</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/161">#161</a>): on any PR touching <code>Assets/**</code> (or the check itself), it runs <code>.github/scripts/check_geometry_literals.py</code>, a conservative backstop that flags f-suffixed float literals of magnitude ≥ 3 sitting in method bodies rather than named declarations. It ratchets against <code>.github/scripts/geometry_literals_baseline.txt</code> so pre-existing literals are tolerated while newly introduced ones fail the job; the check's own stdlib-only unit tests run in the same job. Regenerate the baseline as literals get named with <code>--update-baseline</code>.</p>
 <h2 id="test-suites-tests">Test suites (<code>tests</code>)<a class="headerlink" href="#test-suites-tests" title="Permanent link">&para;</a></h2>
