@@ -2,7 +2,7 @@
 
 *Epic: [#171](https://github.com/derekwinters/lucas-doggiehood/issues/171). Process: [UI Design Process](../../engineering/ui-design-process.md).*
 
-This section is the **layout contract** for the game's UI. Where [Art & UI Style](../world/art-style.md) settles visual *style* (the "Candy Cottage" direction), the pages here settle *layout* — the regions each screen has, how they're anchored, and their sizes/margins as named constants.
+This section is the **layout contract** for the game's UI. Where [Art & UI Style](../world/art-style.md) settles visual *style* (two switchable themes, Collar & Tag and Jelly Toybox — [#966](https://github.com/derekwinters/lucas-doggiehood/issues/966); older per-screen pages that say "Candy Cottage" describe the retired look, whose layout constants still hold), the pages here settle *layout* — the regions each screen has, how they're anchored, and their sizes/margins as named constants.
 
 Every page here is a distilled, **approved** wireframe. Nothing lands in this section until it has gone through the [UI Design Process](../../engineering/ui-design-process.md) loop (propose → review → approve → distill). A development agent implementing a UI screen treats the matching page here as authoritative for layout; if a screen has no page here yet, that's the [gate](../../engineering/ui-design-process.md#the-gate) — stop and flag rather than inventing a layout.
 

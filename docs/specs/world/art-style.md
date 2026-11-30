@@ -2,7 +2,7 @@
 
 *Issues: [#64](https://github.com/derekwinters/lucas-doggiehood/issues/64) (world/house style), [#65](https://github.com/derekwinters/lucas-doggiehood/issues/65) (UI chrome)*
 
-The house and world palette below is implemented: the neighborhood renders real [Kenney City Kit Suburban](https://kenney.nl/assets/city-kit-suburban) (CC0) models, staged under `Assets/Art/Houses/CityKitSuburban/`. The UI chrome direction ("Candy Cottage") is still a decided-but-not-yet-implemented spec for the components listed below.
+The house and world palette below is implemented: the neighborhood renders real [Kenney City Kit Suburban](https://kenney.nl/assets/city-kit-suburban) (CC0) models, staged under `Assets/Art/Houses/CityKitSuburban/`. The UI chrome is a switchable theme system with two themes, **Collar & Tag** (default) and **Jelly Toybox** ([#966](https://github.com/derekwinters/lucas-doggiehood/issues/966)); it replaces the earlier "Candy Cottage" look.
 
 ## Art direction
 
@@ -13,7 +13,7 @@ The world art upgrade moves the game in two steps:
 - **From Kenney kit textures to Blender models with real surface textures.** World models are written as Blender Python scripts under `art-source/blender/` and exported from there, replacing the Kenney City Kit Suburban houses described below.
 - **From the bright, saturated palette to realistic colour schemes.** Houses use the 12 realistic American-suburban schemes approved with the house concepts (`art-source/blender/colour-schemes.json`), in place of the bright/saturated palette below.
 
-Until the upgrade lands, the sections below describe what the game ships today. This change covers the world art only; the UI chrome direction ("Candy Cottage") below is unchanged.
+Until the upgrade lands, the sections below describe what the game ships today. This change covers the world art only; the UI chrome themes below are unaffected.
 
 ## Art budget
 
@@ -67,17 +67,44 @@ Unlike a house — whose tint is a **deterministic per-id roll** (`HouseVariantA
 
 **The backyard pool is a graybox placeholder ([#740](https://github.com/derekwinters/lucas-doggiehood/issues/740)).** A delivered `pool` gift renders as a two-part primitive — a gray open-topped shell with a blue interior surface inset within it and sitting slightly below the rim — sized from the rendered adult dog rather than from hand-picked meters, and coloured from named `Palette` entries (`PoolShellHex`, `PoolWaterHex`) the way `DecorationView` picks its graybox colours. It is a stand-in in the same spirit as the graybox yard decorations and the lost-item sphere: the real pool model is a separate art-asset task, like the [toy](https://github.com/derekwinters/lucas-doggiehood/issues/332)/[ball](https://github.com/derekwinters/lucas-doggiehood/issues/410) meshes. The placement rules and the yard-item invariant it obeys live in [World & Neighborhood → Backyard pool](world.md#backyard-pool).
 
-## UI chrome direction: "Candy Cottage"
+## UI chrome: switchable themes
 
-This section owns UI *style* only. UI **layout** — a screen's regions, anchors, and named size/margin constants — lives in the [UI Wireframes](../ui/index.md) section and follows the [UI Design Process](../../engineering/ui-design-process.md) (wireframe approved before any code). The style rules below are pulled forward as the shared baseline on [Shared UI Components](../ui/shared-components.md); every per-screen wireframe references them rather than restating them.
+This section owns UI *style* only. UI **layout** — a screen's regions, anchors, and named size/margin constants — lives in the [UI Wireframes](../ui/index.md) section and follows the [UI Design Process](../../engineering/ui-design-process.md) (wireframe approved before any code). The style rules below are the shared baseline on [Shared UI Components](../ui/shared-components.md); every per-screen wireframe references them rather than restating them.
 
-Thick dark outlines on all UI chrome, flat hard drop-shadows (no blur), chunky pill-shaped buttons and chips, bold rounded sans-serif type. A sticker-book feel, chosen specifically over a flatter "paper-craft" alternative for its legibility and match with the bright/saturated palette and toy-shelf look the game had when it was chosen. ([#65](https://github.com/derekwinters/lucas-doggiehood/issues/65))
+The game's 2D layer (every dialog, popup, button, chip, marker and the HUD) is **laid out once and painted by the active theme** ([#966](https://github.com/derekwinters/lucas-doggiehood/issues/966)). Two themes ship, the player switches between them on the [Settings Theme tab](../ui/settings.md), the choice is saved with the local save (one `theme=` line, **Collar & Tag** when absent), and it applies live: open UI repaints at once, with no restart. Dev-only overlays (the tuning menu and the performance readout) are not themed.
 
-The "thick dark outline" is a **true constant-width contour stroke** — an even band that follows the rounded contour around every corner — not an offset-copy approximation, whose four shifted stamps read as uneven/flattened corners. See the [constant-width contour band](../ui/shared-components.md#outline-a-constant-width-contour-band-616) on Shared UI Components ([#616](https://github.com/derekwinters/lucas-doggiehood/issues/616)).
+**Invariant — A theme changes how a screen is painted, never how it is laid out.** Every wireframe's regions, anchors, sizes and tap targets are identical under every theme. A test builds each overlay under both themes and asserts the same rects.
 
-Applies to: the currency chip, the speech bubble indicator, the dialogue box, decoration/gift choice buttons, and should extend to menus/settings for consistency.
+**Invariant — Every themed element has a definition in every theme.** A screen asks for an element by role (panel, primary button, name tag, coin, …), never for a colour. Adding an element to one theme without the other fails a Core test rather than a playtest.
 
-A reference mockup exists at [this artifact](https://claude.ai/code/artifact/e3f24c36-85e3-4301-a099-c16c8ecc47f0), showing both the chosen "Candy Cottage" direction and the rejected "Flat Paper-Craft" alternative for contrast.
+**Invariant — Switching theme never changes gameplay or any saved state other than the theme choice.** A Core test asserts the save differs by exactly the `theme=` line.
+
+### Theme 1: Collar & Tag (default)
+
+The UI is made of dog gear.
+
+- **Buttons are dog bones:** a thin middle bar about half the button height (56 px on a 96 px button at the 1920x1200 reference) with two round knobs on each end that stick out above and below the bar. Small buttons scale the same way, and the **tap target is the full button rect**, not just the bar. Role colours: positive leaf `#78AE34`, primary/spend collar red `#D64545`, neutral bone `#EFE0C2`, disabled `#DCD6CB` with dimmed text.
+- **Name tags and tab labels** are thin brushed-steel bones (light `#F4F7F9` to `#AEB9C4`) with the same proportions.
+- **Panels:** cream `#FFF6E5` fill, a red `#D64545` collar band across the top with a row of steel studs, soft drop shadow, no outline band. Navy `#22313F` text, collar-red headings.
+- **Coin and emblems** (lock, star) are brass dog tags (`#F8DE90` to `#C69628`) with an embossed paw; emblems hang from a small steel ring.
+- **HUD:** the coin chip and toast are brushed-steel pills; the Settings gear sits on a tennis ball; switches use a tennis-ball knob on a leaf track.
+- **Portraits** (welcome medal, profile, resident rows) get a two-step steel ring.
+- **Type:** Lilita One for names, headings and buttons; Nunito for body.
+
+### Theme 2: Jelly Toybox
+
+A glossy candy-toy look.
+
+- **Buttons and chips:** full pills with a vertical gradient, a top highlight and bottom bevel, a white rim and a dark-blue drop shadow. Positive lime `#A2EE62` to `#3FAD27`, primary orange `#FFC861` to `#FF7A1A`, neutral `#F6F8FC` to `#BCC8DB`.
+- **Panels:** sky-blue gradient `#6CCBFF` to `#2F87E6` with a white rim, holding white content cards; white headings with a `#1A5DB5` drop.
+- **Name tags:** a pink pill `#FF8CD9` to `#D63AA8`. Coin and emblems: glossy gold. Settings gear: a glossy blue disc.
+- **Type:** Baloo 2 extra-bold throughout.
+
+### Fonts
+
+Lilita One, Nunito and Baloo 2 are bundled under `Assets/UI/Fonts/Resources/` (all SIL Open Font License, credited in `THIRD_PARTY_NOTICES.md`) and loaded at runtime through `Resources.Load` — never an editor-only built-in font ([#291](https://github.com/derekwinters/lucas-doggiehood/issues/291) precedent). DejaVu Sans stays bundled as the fallback for glyphs the theme fonts lack.
+
+> **How the spec is changing (#966).** This section used to specify one UI look, "Candy Cottage" (thick dark outlines on everything, flat hard drop-shadows, chunky pills, one palette), and every screen was painted that way directly → it now specifies a **theme system** with two looks, Collar & Tag (the default) and Jelly Toybox, where each screen is laid out once and the active theme paints it, plus three invariants (layout never changes with theme, every element is defined in every theme, switching never touches anything but the theme choice) → because Derek chose two new looks and wanted the player to be able to switch between them, and without "paint, not layout" as a rule a second look would have meant a second copy of every screen. Candy Cottage is retired as a player-facing look: its layout constants stay shared, and its outline-and-hard-shadow paint lives on as part of Jelly Toybox's rim and shadow. The UI-art rebuild issues ([#842](https://github.com/derekwinters/lucas-doggiehood/issues/842) to [#849](https://github.com/derekwinters/lucas-doggiehood/issues/849), epic [#850](https://github.com/derekwinters/lucas-doggiehood/issues/850)) still describe recreating Candy Cottage and are untouched here; retargeting them is a separate decision.
 
 ## Build checklist
 
@@ -86,8 +113,9 @@ A reference mockup exists at [this artifact](https://claude.ai/code/artifact/e3f
 - [x] Zone-built houses (id ≥ 5) render a real kit model — a deterministic rolled ladder (one of five) plus a curated-palette color-multiply tint (one of 20), assigned once and persisted across upgrades ([#299](https://github.com/derekwinters/lucas-doggiehood/issues/299)) — instead of the graybox box
 - [x] Delivery trucks render the Car Kit mesh tinted with a curated standard car color (`Palette.CarColorHex`) picked per-spawn and kept distinct between concurrent trucks — a material color-multiply, not persisted like a house tint ([#601](https://github.com/derekwinters/lucas-doggiehood/issues/601))
 - [ ] Backyard pool renders a real model instead of the graybox gray-shell/blue-interior primitive pair ([#740](https://github.com/derekwinters/lucas-doggiehood/issues/740) ships the placeholder; the real mesh is a separate art task)
-- [ ] UI components (buttons, chips, dialogue box) use thick dark outlines + flat hard drop-shadows *(in progress: the HUD currency chip lands the full chrome — thick Ink outline + hard drop-shadow — in [#296](https://github.com/derekwinters/lucas-doggiehood/issues/296); the confirmation dialog [#343](https://github.com/derekwinters/lucas-doggiehood/issues/343), the conversation dialogue box + action/choice buttons [#408](https://github.com/derekwinters/lucas-doggiehood/issues/408), and the [house profile](../ui/house-profile.md) + [dog profile](../ui/dog-profile.md) [#465](https://github.com/derekwinters/lucas-doggiehood/issues/465) now carry it; remaining screens' buttons still to come)*
-- [ ] Currency chip, speech bubble icon, dialogue box, and choice buttons all follow the Candy Cottage direction *(currency chip done — [#296](https://github.com/derekwinters/lucas-doggiehood/issues/296); dialogue box and choice buttons done — [#408](https://github.com/derekwinters/lucas-doggiehood/issues/408); the house/dog profiles done — [#465](https://github.com/derekwinters/lucas-doggiehood/issues/465); speech bubble icon remains)*
-- [x] Menus/settings screens follow the same UI chrome for consistency *(the Settings panel lands the full Candy Cottage chrome — thick Ink outlines, flat hard drop-shadows, rounded panel + pill tabs/close/action and the shared palette — in [#298](https://github.com/derekwinters/lucas-doggiehood/issues/298), via the UGUI `CandyChromeUgui` helper)*
+- [x] UI components (buttons, chips, dialogue box) are painted by the active theme ([#966](https://github.com/derekwinters/lucas-doggiehood/issues/966)); history of the earlier Candy Cottage pass *(: the HUD currency chip lands the full chrome — thick Ink outline + hard drop-shadow — in [#296](https://github.com/derekwinters/lucas-doggiehood/issues/296); the confirmation dialog [#343](https://github.com/derekwinters/lucas-doggiehood/issues/343), the conversation dialogue box + action/choice buttons [#408](https://github.com/derekwinters/lucas-doggiehood/issues/408), and the [house profile](../ui/house-profile.md) + [dog profile](../ui/dog-profile.md) [#465](https://github.com/derekwinters/lucas-doggiehood/issues/465) now carry it; remaining screens' buttons still to come)*
+- [ ] Currency chip, speech bubble icon, dialogue box, and choice buttons all follow the active theme *(currency chip done — [#296](https://github.com/derekwinters/lucas-doggiehood/issues/296); dialogue box and choice buttons done — [#408](https://github.com/derekwinters/lucas-doggiehood/issues/408); the house/dog profiles done — [#465](https://github.com/derekwinters/lucas-doggiehood/issues/465); speech bubble icon remains)*
+- [x] Menus/settings screens follow the same UI chrome for consistency *(the Settings panel landed the themed chrome — thick Ink outlines, flat hard drop-shadows, rounded panel + pill tabs/close/action and the shared palette — in [#298](https://github.com/derekwinters/lucas-doggiehood/issues/298), via the UGUI `CandyChromeUgui` helper)*
 - [x] Provisional 6,000-triangle per-mesh backstop, enforced by the EditMode sweep ([#799](https://github.com/derekwinters/lucas-doggiehood/issues/799))
 - [ ] Per-scene limits (triangles, draw calls and texture memory on screen at the default camera) set from on-device measurement and enforced by an EditMode test and a phone frame-time check ([#912](https://github.com/derekwinters/lucas-doggiehood/issues/912))
+- [x] Two switchable UI themes, Collar & Tag (default) and Jelly Toybox, with a Settings Theme tab, a saved `theme=` choice, live repaint, the three invariants enforced by tests, and the bundled fonts ([#966](https://github.com/derekwinters/lucas-doggiehood/issues/966))
