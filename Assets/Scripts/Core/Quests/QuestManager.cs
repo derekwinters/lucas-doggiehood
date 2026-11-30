@@ -204,6 +204,14 @@ namespace Doggiehood.Core.Quests
         /// arithmetic of its own.</summary>
         public TimeSpan? TimeUntilNextQuest => pacing.TimeUntilNextQuest(state);
 
+        /// <summary>#683: the HUD countdown — time from
+        /// <paramref name="nowUtc"/> until the next quest lands, or null when
+        /// the readout is hidden (full board, or onboarding still running). The
+        /// pacing seam's
+        /// <see cref="QuestPacingPolicy.TimeUntilNextQuest(DateTime, GameState)"/>,
+        /// surfaced here so the HUD does no arithmetic of its own.</summary>
+        public TimeSpan? TimeUntilNextQuestAt(DateTime nowUtc) => pacing.TimeUntilNextQuest(nowUtc, state);
+
         /// <summary>#310/#543/#704: the recurring refresh boundary, and the
         /// only place the refresh clock is maintained. Three things happen
         /// here, in order:

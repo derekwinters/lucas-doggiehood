@@ -23,11 +23,13 @@ namespace Doggiehood.Core.Quests
     /// against a full board. Each refresh a fractional amount
     /// (<see cref="PerRefreshRate"/>, driven by <see cref="AdvanceAccumulator(double, long, GameState, out double)"/>)
     /// trickles in, replacing the old 8h all-or-nothing batch. This is a
-    /// boundary <em>check</em>, not a
-    /// timer/countdown/expiry — nothing is ever removed and no quest can fail,
-    /// so it stays inside the "no timer or fail condition anywhere" constraint
-    /// (economy.md #28). UTC-only, so a device-timezone change can neither
-    /// double-fire nor stall it.</para>
+    /// boundary <em>check</em>, never an expiry — nothing is ever removed and
+    /// no quest can fail, so it stays inside economy.md's invariant that
+    /// nothing the player holds ever expires or fails (#28, reworded by #683).
+    /// A visible countdown to the next arrival is allowed and is
+    /// <see cref="TimeUntilNextQuest(DateTime, GameState)"/>: it counts down to
+    /// something arriving, never to something being taken away. UTC-only, so a
+    /// device-timezone change can neither double-fire nor stall it.</para>
     ///
     /// <para><b>Window over interval</b> (#743): the pacing window is the
     /// authority and the refresh interval is only granularity. One window's
@@ -238,8 +240,9 @@ namespace Doggiehood.Core.Quests
         ///
         /// <para>Always at least one whole interval and always a whole multiple
         /// of one, because a quest can only ever arrive on a boundary. This is
-        /// game-rules arithmetic, not drawing: #683 paints it and carries no
-        /// Core logic of its own. Pure — reads
+        /// game-rules arithmetic, not drawing: #683 measures it from the
+        /// running clock (<see cref="TimeUntilNextQuest(DateTime, GameState)"/>)
+        /// and the HUD only paints that. Pure — reads
         /// <see cref="GameState.QuestPacingAccumulator"/> and nothing else, and
         /// never a wall clock.</para></summary>
         public TimeSpan? TimeUntilNextQuest(GameState state)
@@ -257,6 +260,52 @@ namespace Doggiehood.Core.Quests
             }
 
             return TimeSpan.FromTicks(EconomyNumbers.RefreshInterval.Ticks * refreshes);
+        }
+
+        /// <summary>#683: the wall-clock countdown the HUD paints — how long
+        /// from <paramref name="nowUtc"/> until the next real quest lands.
+        /// <see cref="TimeUntilNextQuest(GameState)"/> counts whole intervals
+        /// from the refresh clock's start
+        /// (<see cref="GameState.QuestRefreshTimerStartedUtc"/>, the instant the
+        /// carried accumulator applies from), so the arrival is
+        /// <c>timerStart + thatWait</c> and the answer is the time left until
+        /// then.
+        ///
+        /// <para><b>Invariant — the countdown never lies about a quest.</b> It
+        /// is derived from the same accumulator and the same timer the refresh
+        /// itself uses (<see cref="QuestManager.TickPacing"/>), never a separate
+        /// clock, so the boundary it names is the one that delivers.</para>
+        ///
+        /// <para>Null — the readout is hidden — when the board is at
+        /// <see cref="TargetActiveCount"/> (no empty slot) or while the
+        /// onboarding reward chain is unfinished (the rotation is suppressed, so
+        /// there is no next drop). Clamped at zero once the boundary has passed
+        /// but the tick has not yet run, and never longer than the whole wait
+        /// when the device clock reads before the persisted start (mirrors
+        /// <see cref="ElapsedRefreshIntervals"/>' guard 1). With the board short
+        /// but no clock stamped yet, the next pacing tick starts it, so the
+        /// answer is the whole wait. UTC only: <paramref name="nowUtc"/> is
+        /// injected and never read from <c>DateTime.Now</c>.</para></summary>
+        public TimeSpan? TimeUntilNextQuest(DateTime nowUtc, GameState state)
+        {
+            if (!state.RewardChain.IsComplete)
+            {
+                return null;
+            }
+
+            var wholeWait = TimeUntilNextQuest(state);
+            if (!wholeWait.HasValue || !state.QuestRefreshTimerStartedUtc.HasValue)
+            {
+                return wholeWait;
+            }
+
+            var remaining = state.QuestRefreshTimerStartedUtc.Value + wholeWait.Value - nowUtc;
+            if (remaining < TimeSpan.Zero)
+            {
+                return TimeSpan.Zero;
+            }
+
+            return remaining > wholeWait.Value ? wholeWait.Value : remaining;
         }
 
         /// <summary>#317: the population-gated purchasable subject pool for a

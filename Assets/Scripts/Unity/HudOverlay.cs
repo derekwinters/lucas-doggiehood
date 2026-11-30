@@ -1,5 +1,6 @@
 using System;
 using Doggiehood.Core.Economy;
+using Doggiehood.Core.Quests;
 using Doggiehood.Core.World;
 using UnityEngine;
 
@@ -72,6 +73,34 @@ namespace Doggiehood.Unity
         public const float HudToastLaneTopMarginPx = 32f;
         public const float HudToastLaneLeftMarginPx = 36f;
 
+        // --- Next-quest countdown (hud.md #683) ---
+        // A smaller CurrencyChip-shaped pill pinned just inboard-left of the
+        // currency chip, on the chip/gear centreline, showing HH:MM until the
+        // next quest lands. The five wireframe constants are below; the pill's
+        // interior insets are the CurrencyChip's own, scaled to the smaller
+        // height (and the digit advance to the smaller font), so the pill is the
+        // same component one size down rather than a new set of numbers.
+        public const HudCorner HudNextQuestAnchor = HudCorner.TopRight;
+        public const float HudNextQuestGapPx = 36f;        // countdown right edge -> chip left edge
+        public const float NextQuestChipHeightPx = 64f;    // one size below the 88 px chip and gear
+        public const float NextQuestIconDiameterPx = 44f;  // quest speech-bubble icon
+        public const int NextQuestFontPx = 36;             // tabular HH:MM digits
+
+        public const float NextQuestPaddingLeftPx = PaddingLeftPx * NextQuestChipHeightPx / HeightPx;
+        public const float NextQuestPaddingRightPx = PaddingRightPx * NextQuestChipHeightPx / HeightPx;
+        public const float NextQuestIconGapPx = IconGapPx * NextQuestChipHeightPx / HeightPx;
+        public const float NextQuestCharAdvancePx = DigitAdvancePx * NextQuestFontPx / FontSizePx;
+
+        // The icon is the shared SpeechBubbleIndicator (shared-components.md:
+        // bubble 104, tail 24, dots 13) drawn at NextQuestIconDiameterPx, so the
+        // HUD reads as "quests" with the same mark the dogs wear.
+        public const float SpeechBubbleDiameterPx = 104f;
+        public const float SpeechBubbleTailSizePx = 24f;
+        public const float SpeechBubbleDotDiameterPx = 13f;
+        public const int SpeechBubbleDotCount = 3;
+        public const float SpeechBubbleDotPitchDiameters = 2f;   // dot centre spacing, in dot diameters
+        public const float NextQuestIconScale = NextQuestIconDiameterPx / SpeechBubbleDiameterPx;
+
         // --- Fixed Candy Cottage palette (shared-components.md) ---
         public static readonly Color InkColor = new Color32(0x2E, 0x2A, 0x26, 0xFF);
         public static readonly Color CreamColor = new Color32(0xFF, 0xF3, 0xD9, 0xFF);
@@ -122,6 +151,7 @@ namespace Doggiehood.Unity
         // so the onboarding coach bar draws identical chrome without duplication.
         private static GUIStyle labelStyle;
         private static GUIStyle deltaLabelStyle;
+        private static GUIStyle nextQuestLabelStyle;
 
         private GameState state;
 
@@ -289,6 +319,44 @@ namespace Doggiehood.Unity
             return new Rect(x, y, chipWidth, HeightPx);
         }
 
+        /// <summary>#683: the next-quest countdown text at
+        /// <paramref name="nowUtc"/> — <c>HH:MM</c> until the next quest lands,
+        /// or <c>null</c> when the readout is hidden (no empty quest slot, or
+        /// onboarding still running). Core decides both the wait and whether it
+        /// shows; this only asks.</summary>
+        public string NextQuestLabel(DateTime nowUtc)
+        {
+            if (state == null)
+            {
+                return null;
+            }
+
+            var wait = state.Quests.TimeUntilNextQuestAt(nowUtc);
+            return wait.HasValue ? NextQuestCountdown.Label(wait.Value) : null;
+        }
+
+        /// <summary>#683: the countdown pill's width, derived from its regions
+        /// the same way as <see cref="ComputeChipWidth"/>: outline both sides +
+        /// icon inset + icon + gap + the tabular text + text inset.</summary>
+        public static float ComputeNextQuestWidth(string label)
+        {
+            var chars = label == null ? 0 : label.Length;
+            return 2f * OutlineThicknessPx + NextQuestPaddingLeftPx + NextQuestIconDiameterPx
+                + NextQuestIconGapPx + chars * NextQuestCharAdvancePx + NextQuestPaddingRightPx;
+        }
+
+        /// <summary>#683: the countdown pill rect — its right edge
+        /// <see cref="HudNextQuestGapPx"/> inboard-left of the currency chip's
+        /// left edge, and vertically centred on the chip's (and so the gear's)
+        /// centreline, so the three read as one row. Grows leftward. IMGUI
+        /// top-left origin.</summary>
+        public static Rect ComputeNextQuestRect(Rect chip, float width)
+        {
+            var rightEdge = chip.xMin - HudNextQuestGapPx;
+            var y = chip.center.y - NextQuestChipHeightPx / 2f;
+            return new Rect(rightEdge - width, y, width, NextQuestChipHeightPx);
+        }
+
         /// <summary>Raises <see cref="GearTapped"/>; the IMGUI gear button
         /// calls this, and tests drive it directly.</summary>
         public void TapGear()
@@ -308,6 +376,15 @@ namespace Doggiehood.Unity
             var chip = ComputeChipRect(Screen.width, Screen.height, Screen.safeArea, width);
             DrawChip(chip, label);
             DrawDelta(chip);
+
+            // #683: painted only while Core says a slot is open; no hit target
+            // (a label, not a button), so it never blocks a tap on the world.
+            // The HH:MM text changes at most once a minute by construction.
+            var nextQuest = NextQuestLabel(DateTime.UtcNow);
+            if (nextQuest != null)
+            {
+                DrawNextQuest(ComputeNextQuestRect(chip, ComputeNextQuestWidth(nextQuest)), nextQuest);
+            }
 
             var gear = ComputeGearRect(Screen.width, Screen.height);
             DrawGear(gear);
@@ -417,6 +494,74 @@ namespace Doggiehood.Unity
             GUI.color = new Color(1f, 1f, 1f, animation.Alpha(animElapsedSec));
             GUI.Label(rect, animation.DeltaText, style);
             GUI.color = previous;
+        }
+
+        /// <summary>#683: draws the next-quest countdown pill, back to front:
+        /// hard straight-down shadow, Ink outline, cream fill, the speech-bubble
+        /// icon, then the tabular <c>HH:MM</c>. The same chrome as the currency
+        /// chip, one size down. Decorative only — no hit target.</summary>
+        private void DrawNextQuest(Rect pill, string label)
+        {
+            var shadow = new Rect(pill.x, pill.y + ShadowOffsetPx, pill.width, pill.height);
+            CandyChrome.DrawStadium(shadow, InkColor);
+            CandyChrome.DrawStadium(pill, InkColor);
+
+            var fill = new Rect(
+                pill.x + OutlineThicknessPx,
+                pill.y + OutlineThicknessPx,
+                pill.width - 2f * OutlineThicknessPx,
+                pill.height - 2f * OutlineThicknessPx);
+            CandyChrome.DrawStadium(fill, CreamColor);
+
+            var iconX = pill.x + OutlineThicknessPx + NextQuestPaddingLeftPx;
+            var iconY = pill.center.y - NextQuestIconDiameterPx / 2f;
+            DrawSpeechBubbleIcon(new Rect(iconX, iconY, NextQuestIconDiameterPx, NextQuestIconDiameterPx));
+
+            var textX = iconX + NextQuestIconDiameterPx + NextQuestIconGapPx;
+            var textRight = pill.xMax - OutlineThicknessPx - NextQuestPaddingRightPx;
+            var textRect = new Rect(textX, pill.y, Mathf.Max(0f, textRight - textX), pill.height);
+            GUI.Label(textRect, label, NextQuestLabelStyle());
+        }
+
+        /// <summary>#683: the SpeechBubbleIndicator mark at icon size — an
+        /// Ink-ringed cream bubble with an Ink tail at its lower left and three
+        /// Ink "…" dots, every size scaled from the shared component's
+        /// constants by <see cref="NextQuestIconScale"/>.</summary>
+        private static void DrawSpeechBubbleIcon(Rect icon)
+        {
+            var tail = SpeechBubbleTailSizePx * NextQuestIconScale;
+            CandyChrome.DrawCircle(new Rect(icon.x, icon.yMax - tail, tail, tail), InkColor);
+            CandyChrome.DrawCircle(icon, InkColor);
+
+            var inner = icon.width - 2f * CoinOutlineThicknessPx;
+            CandyChrome.DrawCircle(
+                new Rect(icon.x + CoinOutlineThicknessPx, icon.y + CoinOutlineThicknessPx, inner, inner),
+                CreamColor);
+
+            var dot = SpeechBubbleDotDiameterPx * NextQuestIconScale;
+            var pitch = dot * SpeechBubbleDotPitchDiameters;
+            var firstX = icon.center.x - pitch * (SpeechBubbleDotCount - 1) / 2f;
+            for (var i = 0; i < SpeechBubbleDotCount; i++)
+            {
+                DrawInkDisc(firstX + i * pitch, icon.center.y, dot);
+            }
+        }
+
+        private static GUIStyle NextQuestLabelStyle()
+        {
+            if (nextQuestLabelStyle == null)
+            {
+                nextQuestLabelStyle = new GUIStyle
+                {
+                    font = Resources.Load<Font>(LabelFontResource),
+                    fontSize = NextQuestFontPx,
+                    fontStyle = FontStyle.Bold,
+                    alignment = TextAnchor.MiddleLeft,
+                };
+                nextQuestLabelStyle.normal.textColor = InkColor;
+            }
+
+            return nextQuestLabelStyle;
         }
 
         private static GUIStyle DeltaLabelStyle()
