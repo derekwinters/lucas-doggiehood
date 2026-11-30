@@ -1,0 +1,40 @@
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Doggiehood.Core.Art
+{
+    /// <summary>
+    /// Constants for the committed model import settings (#776). Every
+    /// glb/gltf under <see cref="ModelRoots"/> carries a hand-authored .meta
+    /// whose GUID is the MD5 of its asset path, so it is stable across
+    /// machines and re-derivable (art-source/blender/write_unity_meta.py
+    /// writes the same value).
+    /// </summary>
+    public static class ModelImportMeta
+    {
+        /// <summary>Folders whose models are imported by glTFast with the
+        /// committed settings.</summary>
+        public static readonly string[] ModelRoots =
+        {
+            "Assets/Art/Houses/Doggiehood",
+            "Assets/Art/World",
+        };
+
+        /// <summary>Pinned com.unity.cloud.gltfast version.</summary>
+        public const string GltfastVersion = "6.7.1";
+
+        /// <summary>GUID of glTFast's GltfImporter script (its .cs.meta).</summary>
+        public const string GltfastImporterGuid = "715df9372183c47e389bb6e19fbc3b52";
+
+        public static string GuidForAssetPath(string assetPath)
+        {
+            using (var md5 = MD5.Create())
+            {
+                var hash = md5.ComputeHash(Encoding.UTF8.GetBytes(assetPath));
+                var sb = new StringBuilder(hash.Length * 2);
+                foreach (var b in hash) sb.Append(b.ToString("x2"));
+                return sb.ToString();
+            }
+        }
+    }
+}

@@ -19,6 +19,24 @@ namespace Doggiehood.Core.Art
         /// </summary>
         public const int ProvisionalMaxTrianglesPerMesh = 6000;
 
+        /// <summary>
+        /// Shader-name prefixes a material under <see cref="ArtRoot"/> may
+        /// use (the EditMode sweep checks it). <c>glTF/PbrMetallicRoughness</c>
+        /// is the built-in-pipeline shader glTFast's importer assigns to every
+        /// imported .glb/.gltf material (#776); it is listed by exact name
+        /// rather than a <c>glTF/</c> wildcard so only what the import
+        /// produces is allowed.
+        /// </summary>
+        public static readonly string[] AllowedShaderPrefixes =
+        {
+            "Standard",
+            "Unlit/",
+            "Mobile/",
+            "UI/",
+            "Sprites/",
+            "glTF/PbrMetallicRoughness",
+        };
+
         public static bool IsWithinBudget(int triangleCount)
         {
             return triangleCount <= ProvisionalMaxTrianglesPerMesh;

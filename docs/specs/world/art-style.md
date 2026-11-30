@@ -21,6 +21,7 @@ The game has to run smoothly on Android phones, so models are bounded by a **per
 
 - **What is capped:** what is on screen at the default camera — **triangles**, **draw calls** and **texture memory** — on a real phone.
 - **Backstop:** a **per-mesh sanity cap**, so one runaway model is caught without measuring a whole scene. It is **provisionally 6,000 triangles** (`ArtBudget.ProvisionalMaxTrianglesPerMesh`, [#799](https://github.com/derekwinters/lucas-doggiehood/issues/799)): 6,000 passes, 6,001 fails. The largest model going in is base 10's framing at 4,820 triangles; the largest tree is 4,740.
+- **Shaders:** every material under `Assets/Art` must use an allowlisted shader (`ArtBudget.AllowedShaderPrefixes`: `Standard`, `Unlit/`, `Mobile/`, `UI/`, `Sprites/` and glTFast's `glTF/PbrMetallicRoughness`).
 - **How it is checked:** an EditMode test for the static limits, and a frame-time check on a real phone.
 
 The **per-scene numbers are not set yet**: they come from the phone-measurement follow-ups (debug overlay [#910](https://github.com/derekwinters/lucas-doggiehood/issues/910), on-device measurement [#911](https://github.com/derekwinters/lucas-doggiehood/issues/911), per-scene limits [#912](https://github.com/derekwinters/lucas-doggiehood/issues/912)). The EditMode sweep (`LowPolyBudgetTests`) enforces the backstop over everything under `Assets/Art`, including `Assets/Art/Houses/Doggiehood/` and the world art folders.
@@ -30,6 +31,8 @@ The **per-scene numbers are not set yet**: they come from the phone-measurement 
 > **How the spec is changing ([#798](https://github.com/derekwinters/lucas-doggiehood/issues/798)).** This page used to describe the world only as Kenney kit models in a **bright & saturated** palette under a **low-poly** rule, with the only budget a per-mesh triangle cap → it now states the new direction (**clean, stylized 3D with realistic colours and real textures; cozy, not photoreal**), the move to Blender models with real textures and realistic colour schemes, and a **per-scene art budget measured on the device** with a per-mesh backstop and an invariant that over-budget models are changed, not exempted → because Derek retired the low-poly rule on [#796](https://github.com/derekwinters/lucas-doggiehood/issues/796) and chose this direction and budget option B there.
 
 > **How the spec is changing ([#799](https://github.com/derekwinters/lucas-doggiehood/issues/799)).** The per-mesh backstop used to be the old 2,000-triangle low-poly cap, which several approved Blender models exceed → it is now a **provisional 6,000-triangle backstop**, with the per-scene limits still to come → because the real budget needs phone measurements, and Derek agreed in v0.17 triage (2026-11-26) to unblock the new models in the meantime.
+
+> **How the spec is changing ([#776](https://github.com/derekwinters/lucas-doggiehood/issues/776)).** The material shader allowlist was only in a test and covered `Standard`, `Unlit/`, `Mobile/`, `UI/` and `Sprites/` → it is now written here and in `ArtBudget`, and adds `glTF/PbrMetallicRoughness` → because glTFast assigns that shader to every imported glTF material, which would otherwise fail all 50 house models.
 
 ## Color palette
 

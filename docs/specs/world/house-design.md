@@ -285,7 +285,7 @@ Besides those marked above:
 - [ ] Blender pipeline conventions page and one-command export ([#774](https://github.com/derekwinters/lucas-doggiehood/issues/774), [#775](https://github.com/derekwinters/lucas-doggiehood/issues/775))
 - [ ] Garage model replaces the addition ([#780](https://github.com/derekwinters/lucas-doggiehood/issues/780)), and the ranch's built-in garage moves to its level-2 piece ([#785](https://github.com/derekwinters/lucas-doggiehood/issues/785))
 - [ ] Derek approves every house model ([#784](https://github.com/derekwinters/lucas-doggiehood/issues/784))
-- [ ] Unity import settings and load checks for house parts ([#776](https://github.com/derekwinters/lucas-doggiehood/issues/776))
+- [x] Unity import settings and load checks for house parts ([#776](https://github.com/derekwinters/lucas-doggiehood/issues/776))
 - [x] Core resolves each house's appearance (base, scheme, build state); a vacant house resolves to framing, an occupied one to finished. Installed pieces join the appearance in [#778](https://github.com/derekwinters/lucas-doggiehood/issues/778) ([#777](https://github.com/derekwinters/lucas-doggiehood/issues/777))
 - [ ] A vacant house renders its own framing version, not a tint ([#609](https://github.com/derekwinters/lucas-doggiehood/issues/609))
 - [x] Each upgrade installs the next piece on the fixed path (garage, deck, patio) at its attach point; costs and slots unchanged ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778))

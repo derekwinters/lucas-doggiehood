@@ -154,7 +154,15 @@ namespace Doggiehood.Core.World
         /// </summary>
         public static float ModelYawDegrees(GridPoint facing)
         {
-            return (float)(Math.Atan2(facing.X, facing.Z) * 180.0 / Math.PI) + ModelYawOffsetDegrees;
+            return ModelYawDegrees(facing, ModelYawOffsetDegrees);
+        }
+
+        /// <summary><see cref="ModelYawDegrees(GridPoint)"/> for a model with
+        /// its own yaw correction (Blender houses, #776:
+        /// <c>BlenderModelAxes.YawOffsetDegrees</c>).</summary>
+        public static float ModelYawDegrees(GridPoint facing, float modelYawOffsetDegrees)
+        {
+            return (float)(Math.Atan2(facing.X, facing.Z) * 180.0 / Math.PI) + modelYawOffsetDegrees;
         }
 
         /// <summary>

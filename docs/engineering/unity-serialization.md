@@ -16,6 +16,8 @@ Before writing a block you haven't written before, find real-world `ProjectSetti
 
 The repo convention for **art models** (FBX/PNG under `Assets/Art/`) is to *not* commit `.meta` files for binaries — Unity generates them locally and nothing depends on the GUID.
 
+**Exception — glTFast models.** The `.glb` and `.gltf` files under `Assets/Art/Houses/Doggiehood/` and `Assets/Art/World/` **do** commit their `.meta`, to pin import settings (`ScriptedImporter` block, keys taken from glTFast's `GltfImporter` source) and a deterministic GUID (MD5 of the asset path). `python3 art-source/blender/write_unity_meta.py` writes them, and `ModelImportMetaTests` fails if one is missing or off. See [Blender Pipeline](blender-pipeline.md#from-an-approved-model-to-unity-partly-open).
+
 That convention **inverts** the moment anything references the asset by GUID (`ProjectSettings.asset`, a scene, another asset): the `.meta` must be hand-authored with a **pinned GUID** and committed, or every machine generates a different GUID and the reference breaks. Current pinned-GUID assets: the app icon, its adaptive layers, and the splash cover art (all under `Assets/Art/Icon/` and `Assets/Art/Splash/`).
 
 ### 2. Sprite references use `fileID: 21300000` — and sprite IDs must be pinned
