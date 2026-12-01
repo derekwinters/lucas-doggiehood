@@ -86,7 +86,8 @@ The UI is made of dog gear.
 - **Buttons are dog bones:** a thin middle bar about half the button height (56 px on a 96 px button at the 1920x1200 reference) with two round knobs on each end that stick out above and below the bar. Small buttons scale the same way, and the **tap target is the full button rect**, not just the bar. Role colours: positive leaf `#78AE34`, primary/spend collar red `#D64545`, neutral bone `#EFE0C2`, disabled `#DCD6CB` with dimmed text.
 - **Name tags and tab labels** are thin brushed-steel bones (light `#F4F7F9` to `#AEB9C4`) with the same proportions.
 - **Panels:** cream `#FFF6E5` fill, a red `#D64545` collar band across the top with a row of steel studs, soft drop shadow, no outline band. Navy `#22313F` text, collar-red headings.
-- **Coin and emblems** (lock, star) are brass dog tags (`#F8DE90` to `#C69628`) with an embossed paw; emblems hang from a small steel ring.
+- **Coin:** a brass [Bone Coin](#coin-token-bone-coin) — a round coin with a raised rim and an embossed bone.
+- **Emblems** (lock, star) are brass dog tags (`#F8DE90` to `#C69628`) with an embossed paw; emblems hang from a small steel ring.
 - **HUD:** the coin chip and toast are brushed-steel pills; the Settings gear sits on a tennis ball; switches use a tennis-ball knob on a leaf track.
 - **Portraits** (welcome medal, profile, resident rows) get a two-step steel ring.
 - **Type:** Lilita One for names, headings and buttons; Nunito for body.
@@ -97,8 +98,43 @@ A glossy candy-toy look.
 
 - **Buttons and chips:** full pills with a vertical gradient, a top highlight and bottom bevel, a white rim and a dark-blue drop shadow. Positive lime `#A2EE62` to `#3FAD27`, primary orange `#FFC861` to `#FF7A1A`, neutral `#F6F8FC` to `#BCC8DB`.
 - **Panels:** sky-blue gradient `#6CCBFF` to `#2F87E6` with a white rim, holding white content cards; white headings with a `#1A5DB5` drop.
-- **Name tags:** a pink pill `#FF8CD9` to `#D63AA8`. Coin and emblems: glossy gold. Settings gear: a glossy blue disc.
+- **Name tags:** a pink pill `#FF8CD9` to `#D63AA8`. Coin: a glossy gold [Bone Coin](#coin-token-bone-coin) with an orange bone. Emblems: glossy gold. Settings gear: a glossy blue disc.
 - **Type:** Baloo 2 extra-bold throughout.
+
+### Coin token: Bone Coin
+
+The coin (`UiElement.Coin`) is the **Bone Coin**, approved by Derek on 2026-11-30 ([#1023](https://github.com/derekwinters/lucas-doggiehood/issues/1023)) after two review rounds. It is one token everywhere a coin appears: the HUD [currency chip](../ui/shared-components.md#currency-chip-currencychip) and the [toast](../ui/toast.md) (60 px), the [onboarding reward](../ui/onboarding-reward.md) button (56 px), and the cost on the [confirmation dialog](../ui/confirmation-dialog.md)'s **Yes** (40 px). Those sizes belong to the UI pages; this section owns only how the coin is painted.
+
+![The approved Bone Coin, close up: Collar & Tag (top) and Jelly Toybox (bottom)](images/coin-bone.png)
+
+![The Bone Coin at true in-game size (60, 56 and 40 px) and in context on the HUD chip and a Yes button, in both themes](images/coin-bone-true-size.png)
+
+**Shape (both themes).** Coordinates are in a 100×100 box.
+
+- A **round coin**: circle centred at (50, 50), radius 46. Not a tag, no hanging ring, no notched or milled edge.
+- A **raised inner rim**: a thin ring at radius ≈ 38, inside the edge.
+- One **chunky dog bone** stamped across the face, rotated **35°** so it rises from lower-left to upper-right: a 48×14 bar with two round knobs (radius 8.5) at each end, spanning about **70%** of the coin's diameter, centred on the coin.
+- **No numbers, letters or words** on the coin.
+
+**Collar & Tag paint (brass).**
+
+- Face: a top-to-bottom brass gradient `#F8DE90` → `#C69628`, with a soft pale sheen at the top-left.
+- Outer edge: an outline in `#8F6610`.
+- Inner rim: a line in `#9C7212` with a `#FFF6D2` highlight just below it.
+- Bone, embossed: fill gradient `#EDC965` → `#B5841C`; a highlight copy of the bone in `#FFF6D2` offset up-left, and a shadow copy in `#8F6610` at about 75% opacity offset down-right.
+- No drop shadow: the coin's shadow offset stays 0, as it is today.
+
+**Jelly Toybox paint (glossy gold).**
+
+- Face: a top-to-bottom gradient `#FFE27A` → `#F2A81A` (the existing gold top and bottom).
+- A white rim about 3.5% of the coin's diameter, and a dark-navy `#12306B` drop edge below the coin.
+- Inner rim: a line in `#E0900E` with a `#FFF3B0` highlight.
+- Bone: fill gradient `#F08A12` → `#C85A06`, with a soft `#A84A00` shadow below it.
+- Gloss: a glossy white highlight band over the top of the coin, plus a small white specular glint at the upper-left.
+
+**Invariant — The coin's emblem is a single shape that stays recognisable at 40 px; it never carries numbers or words.** The balance and every amount stay live text beside the coin, never baked into it.
+
+> **How the spec is changing (#1023).** This page used to say the Collar & Tag coin was a brass dog tag with an embossed paw (sharing one line with the lock and star emblems), and the Jelly Toybox coin was just "glossy gold" → it now specifies the coin on its own as a **round coin with a raised rim and a stamped bone**, with its shape and paint for both themes, while the emblems keep their old description → because Derek and Lucas reviewed seven original coin concepts over two rounds and chose the Bone Coin, and the face of the coin had never been specified, so [#843](https://github.com/derekwinters/lucas-doggiehood/issues/843) had nothing to draw.
 
 ### Fonts
 
@@ -119,3 +155,4 @@ Lilita One, Nunito and Baloo 2 are bundled under `Assets/UI/Fonts/Resources/` (a
 - [x] Provisional 6,000-triangle per-mesh backstop, enforced by the EditMode sweep ([#799](https://github.com/derekwinters/lucas-doggiehood/issues/799))
 - [ ] Per-scene limits (triangles, draw calls and texture memory on screen at the default camera) set from on-device measurement and enforced by an EditMode test and a phone frame-time check ([#912](https://github.com/derekwinters/lucas-doggiehood/issues/912))
 - [x] Two switchable UI themes, Collar & Tag (default) and Jelly Toybox, with a Settings Theme tab, a saved `theme=` choice, live repaint, the three invariants enforced by tests, and the bundled fonts ([#966](https://github.com/derekwinters/lucas-doggiehood/issues/966))
+- [ ] The coin token is drawn as the approved [Bone Coin](#coin-token-bone-coin) in both themes, legible at 60, 56 and 40 px ([#843](https://github.com/derekwinters/lucas-doggiehood/issues/843); design approved in [#1023](https://github.com/derekwinters/lucas-doggiehood/issues/1023))
