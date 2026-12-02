@@ -18,8 +18,11 @@ them to `.../UiChrome/hud/<theme>/`; the one `coin-60` sprite draws every coin i
 The world markers (`speech-bubble`, `lock-gold`, `lock-grey`) are in the game too
 ([#959](https://github.com/derekwinters/lucas-doggiehood/issues/959)): the same script copies
 them to `.../UiChrome/markers/<theme>/`.
-The dialogue, profile, popup and Settings art is not in the game yet: its own
-follow-up issues swap it in.
+The onboarding coach pieces (`coach-bar`, `paw-badge`, and the shared `gesture-arrow`) are in
+the game too ([#960](https://github.com/derekwinters/lucas-doggiehood/issues/960)): the same
+script copies them to `.../UiChrome/onboarding/<theme>/` and `.../UiChrome/onboarding/shared/`.
+The conversation panel needed no new piece; it draws the kit's panel, name tag and buttons.
+The profile, popup and Settings art is not in the game yet: its own follow-up issues swap it in.
 
 **Source of truth.** Every colour comes from the shipped paint table,
 `Assets/Scripts/Core/Ui/UiThemes.cs`, and every paint size (rim, shadow, gloss, collar
@@ -185,8 +188,9 @@ it is a full pill. When the phase-title tab is shown the bar grows to 152 px or 
 9-slice stretches the middle row, so the corners keep their 44 px radius and the collar band
 stays inside them. Layers: `shadow`, `rim`, `fill`, `collar-band`, `studs` (the PNG leaves
 the studs out, exactly like the kit `panel`; place `collar-stud` exports at sixths of the
-band). The game's IMGUI coach painter skips the collar band today; the art carries it
-because the paint table gives `CoachCard` the band.
+band). The art carries the band because the paint table gives `CoachCard` the band; since
+#960 the game draws it, with the studs placed on it the same way (the procedural fallback
+still skips it).
 
 **Paw badge.** The emblem disc (the Jelly Toybox rim sits inside the 52 px edge, as
 `ThemedGui` draws it) and a separate `paw` layer: `OnboardingOverlay.DrawPawBadge`'s paw, a
@@ -200,11 +204,10 @@ with the 6 px ink stroke (`ArrowOutlineThicknessPx`) centred on its edge and rou
 corners, so the artboard is 3 px larger on every side. Layers: `fill`, `outline`. The 0.92
 see-through (`ArrowFillOpacity`) is not baked in: the game applies it when drawing.
 
-**Replaces a Kenney source.** The arrow replaces the Kenney CC0 `arrowRight` sprite the game
-tints gold in code today (`Assets/Art/UI/Onboarding/GestureArrow/Resources/arrowRight.png`).
-No Kenney geometry is traced or reused. Swapping the export in and removing `arrowRight.png`
-is [#960](https://github.com/derekwinters/lucas-doggiehood/issues/960)'s job; nothing under
-`Assets/` changes here.
+**Replaces a Kenney source.** The arrow replaced the Kenney CC0 `arrowRight` sprite the game
+used to tint gold in code (`Assets/Art/UI/Onboarding/GestureArrow/Resources/arrowRight.png`).
+No Kenney geometry is traced or reused. [#960](https://github.com/derekwinters/lucas-doggiehood/issues/960)
+swapped the export in and removed `arrowRight.png` and its `TintedIcon` recolour.
 
 **Reference renders.** `coach-reference` and `conversation-panel-reference` show how the
 pieces fit, composed only from kit pieces and the paw badge: each piece is one top-level

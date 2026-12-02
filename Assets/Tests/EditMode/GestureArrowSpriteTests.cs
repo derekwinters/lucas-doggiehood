@@ -1,4 +1,6 @@
-using Doggiehood.Unity;
+using System.IO;
+using Doggiehood.Core.Art;
+using Doggiehood.Core.Ui;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -6,69 +8,57 @@ using UnityEngine;
 namespace Doggiehood.Unity.EditModeTests
 {
     /// <summary>
-    /// #615: the onboarding gesture-arrow coach now renders the Kenney "Game
-    /// Icons" <c>arrowRight</c> sprite (tinted gold, rotated to the four
-    /// directions) instead of a procedurally-drawn chevron. These guard the
-    /// imported asset and the runtime tint loader at the serialization level,
-    /// per docs/engineering/unity-serialization.md — the same shape as the
-    /// #178 lock-icon precedent (a readable Default Texture2D loaded via
-    /// <see cref="Resources"/> and recolored by <see cref="TintedIcon"/>).
+    /// #960: the onboarding gesture arrow is the approved #845 vector arrow,
+    /// one export for both themes, imported through the #957 chrome-kit path
+    /// (<see cref="UiChromeKit.GestureArrow"/>, loaded by
+    /// <see cref="ChromeKitSprites"/>). The Kenney <c>arrowRight</c> sprite it
+    /// replaces (#615, tinted gold in code) is gone: nothing loads it and the
+    /// file is deleted. Serialization-level guards, per
+    /// docs/engineering/unity-serialization.md.
     /// </summary>
     public class GestureArrowSpriteTests
     {
-        private const string ArrowAssetPath =
+        private const string RetiredKenneyArrowPath =
             "Assets/Art/UI/Onboarding/GestureArrow/Resources/arrowRight.png";
-        private const string ArrowGuid = "840118b2a316449da6c55614a6c0adcc";
+        private const string RetiredKenneyArrowResource = "arrowRight";
+        private const long SpriteFileId = 21300000;
 
         [Test]
-        public void ArrowTexture_ExistsAtItsPinnedPathAndGuid_AndIsReadable()
+        public void TheNewArrow_ImportsAtItsPinnedPathGuidAndSpriteId()
         {
-            AssetDatabase.ImportAsset(ArrowAssetPath, ImportAssetOptions.ForceSynchronousImport);
-            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(ArrowAssetPath);
-            Assert.That(texture, Is.Not.Null,
-                $"the gesture arrow texture is missing or unimportable at {ArrowAssetPath}");
+            var path = UiChromeKit.AssetPath(UiChromeKit.GestureArrow);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            Assert.That(sprite, Is.Not.Null, path + " is missing or does not import as a Sprite");
 
-            Assert.That(AssetDatabase.AssetPathToGUID(ArrowAssetPath), Is.EqualTo(ArrowGuid),
-                "the arrow's GUID drifted from its pinned value");
-
-            // TintedIcon.Recolor calls GetPixels32, which requires the source
-            // texture be Read/Write enabled — assert it at the .meta level so a
-            // bad re-import that drops isReadable can't ship a black arrow.
-            var metaYaml = System.IO.File.ReadAllText(ArrowAssetPath + ".meta");
-            Assert.That(metaYaml, Does.Match(@"isReadable: 1\b"),
-                "the arrow texture must be Read/Write enabled for TintedIcon.Recolor to read its pixels");
+            Assert.That(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(sprite, out var guid, out long fileId), Is.True);
+            Assert.That(guid, Is.EqualTo(ModelImportMeta.GuidForAssetPath(path)), "the arrow's GUID drifted");
+            Assert.That(fileId, Is.EqualTo(SpriteFileId), "the arrow's Sprite ID is not pinned");
+            Assert.That(sprite.border, Is.EqualTo(Vector4.zero), "drawn whole and rotated, never 9-sliced");
         }
 
         [Test]
-        public void TryLoadGestureArrowSprite_ResolvesTheTexture_TintedToTheGestureGoldFill()
+        public void TheGestureGroup_LoadsTheNewArrow()
         {
-            AssetDatabase.ImportAsset(ArrowAssetPath, ImportAssetOptions.ForceSynchronousImport);
+            ChromeKitSprites.ResetLoader();
+            AssetDatabase.ImportAsset(UiChromeKit.AssetPath(UiChromeKit.GestureArrow), ImportAssetOptions.ForceSynchronousImport);
+            var center = new Vector2(OnboardingOverlay.CoachWidthPx, OnboardingOverlay.GestureCenterYPx);
 
-            var loaded = OnboardingOverlay.TryLoadGestureArrowSprite(out var arrowSprite);
+            Assert.That(OnboardingOverlay.TryGestureArrowArt(center, 1f, out var draw), Is.True);
+            Assert.That(draw.Sprite, Is.SameAs(ChromeKitSprites.Load(UiChromeKit.GestureArrow)));
+        }
 
-            Assert.That(loaded, Is.True, "the gesture arrow sprite must resolve from Resources");
-            Assert.That(arrowSprite, Is.Not.Null);
+        [Test]
+        public void NothingLoadsTheKenneyArrowAnyMore_TheFileIsDeleted()
+        {
+            Assert.That(File.Exists(RetiredKenneyArrowPath), Is.False, "the Kenney arrowRight.png is retired (#960)");
+            Assert.That(File.Exists(RetiredKenneyArrowPath + ".meta"), Is.False);
+            Assert.That(Resources.Load<Texture2D>(RetiredKenneyArrowResource), Is.Null,
+                "no arrowRight Resources key is left to load");
 
-            // TintedIcon.Recolor replaces every opaque pixel's RGB with the tint
-            // (keeping the source alpha as the arrow's shape). Every opaque pixel
-            // should therefore carry the gold GestureFillColor.
-            var expected = (Color32)OnboardingOverlay.GestureFillColor;
-            var pixels = arrowSprite.texture.GetPixels32();
-            var opaqueFound = false;
-            foreach (var pixel in pixels)
-            {
-                if (pixel.a == 0)
-                {
-                    continue;
-                }
-
-                opaqueFound = true;
-                Assert.That(pixel.r, Is.EqualTo(expected.r), "opaque pixel red is the gold tint");
-                Assert.That(pixel.g, Is.EqualTo(expected.g), "opaque pixel green is the gold tint");
-                Assert.That(pixel.b, Is.EqualTo(expected.b), "opaque pixel blue is the gold tint");
-            }
-
-            Assert.That(opaqueFound, Is.True, "the arrow sprite has an opaque shape to tint");
+            var overlaySource = File.ReadAllText("Assets/Scripts/Unity/OnboardingOverlay.cs");
+            Assert.That(overlaySource, Does.Not.Contain("\"" + RetiredKenneyArrowResource + "\""),
+                "the overlay no longer names the Kenney arrow");
         }
     }
 }

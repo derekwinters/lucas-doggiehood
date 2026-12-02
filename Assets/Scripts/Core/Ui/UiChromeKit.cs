@@ -16,6 +16,10 @@ namespace Doggiehood.Core.Ui
     /// gear button and coin token, under <c>UiChrome/hud/&lt;theme&gt;/</c>.
     /// #959 adds the world markers (#844): the speech bubble and the gold and
     /// grey expansion locks, under <c>UiChrome/markers/&lt;theme&gt;/</c>.
+    /// #960 adds the onboarding coach (#845): the coach bar (the
+    /// <see cref="UiElement.CoachCard"/>) and the paw badge under
+    /// <c>UiChrome/onboarding/&lt;theme&gt;/</c>, and the one gesture arrow
+    /// under <c>UiChrome/onboarding/shared/</c>.
     /// </summary>
     public static class UiChromeKit
     {
@@ -103,6 +107,27 @@ namespace Doggiehood.Core.Ui
         private const int SpeechBubbleShadowPx = 5;    // below the disc
         private const int LockBoxPx = 100;             // the gold and grey locks share one artboard
 
+        // --- Onboarding coach (#845), under UiChrome/onboarding/<theme>/: README
+        // "Conversation panel and onboarding coach" and "9-slice borders" ---
+        private const string OnboardingFolder = "onboarding";
+        private const int CoachBarWidthPx = 900;      // OnboardingOverlay.CoachWidthPx
+        private const int CoachBarHeightPx = 88;      // OnboardingOverlay.CoachHeightPx
+        private const int CoachBarBorderPx = 50;
+        private const int CoachBarBottomPx = 58;
+        private const int PawBadgeDiscPx = 52;        // OnboardingOverlay.PawDiameterPx
+        private const int PawBadgeShadowPx = 5;       // below the disc
+        private const int GestureArrowLengthPx = 200; // OnboardingOverlay.ArrowLengthPx
+        private const int GestureArrowHeadPx = 56;    // OnboardingOverlay.ArrowHeadSizePx
+        private const int GestureArrowStrokeMarginPx = 3; // half the 6 px ink outline, centred on the edge
+
+        // --- Collar & Tag collar band, as ThemedElement paints it and the
+        // panel and coach-bar SVGs draw it: studs centred at sixths of the band ---
+        private const float CollarBandTopInsetPx = 12f;
+        private const float CollarBandHeightPx = 16f;
+        private const float CollarBandSideInsetPx = 18f;
+        private const int CollarStudCount = 5;
+        private const float Half = 2f;
+
         // --- Scrim and collar stud ---
         private const int ScrimSizePx = 16;
         private const int CollarStudSizePx = 8;
@@ -123,7 +148,19 @@ namespace Doggiehood.Core.Ui
         private static readonly Dictionary<(UiThemeId, UiMarker), UiKitSprite> Markers =
             new Dictionary<(UiThemeId, UiMarker), UiKitSprite>();
 
+        private static readonly Dictionary<UiThemeId, UiKitSprite> PawBadges = new Dictionary<UiThemeId, UiKitSprite>();
+
         private static readonly List<UiKitSprite> Everything = new List<UiKitSprite>();
+
+        // #960: one arrow for both themes; the game rotates it to the four
+        // directions and applies the see-through itself.
+        private static readonly UiKitSprite GestureArrowSprite = new UiKitSprite(
+            ResourceFolder + "/" + OnboardingFolder + "/" + SharedFolder + "/gesture-arrow",
+            NoMarginPx, NoMarginPx, NoMarginPx, NoMarginPx,
+            GestureArrowLengthPx + GestureArrowStrokeMarginPx + GestureArrowStrokeMarginPx,
+            GestureArrowHeadPx + GestureArrowStrokeMarginPx + GestureArrowStrokeMarginPx,
+            GestureArrowStrokeMarginPx, GestureArrowStrokeMarginPx, GestureArrowLengthPx, GestureArrowHeadPx,
+            fixedHeight: true);
 
         private static readonly UiKitSprite ScrimSprite = new UiKitSprite(
             ResourceFolder + "/" + SharedFolder + "/scrim",
@@ -174,10 +211,52 @@ namespace Doggiehood.Core.Ui
                 AddMarker(theme, UiMarker.SpeechBubble, "speech-bubble", SpeechBubbleDiscPx, SpeechBubbleShadowPx);
                 AddMarker(theme, UiMarker.LockGold, "lock-gold", LockBoxPx, NoMarginPx);
                 AddMarker(theme, UiMarker.LockGrey, "lock-grey", LockBoxPx, NoMarginPx);
+
+                AddPiece(theme, UiElement.CoachCard, OnboardingFolder + "/", "coach-bar", CoachBarWidthPx, CoachBarHeightPx,
+                    CoachBarBorderPx, CoachBarBottomPx, EdgeMarginPx, fixedHeight: false);
+                AddPawBadge(theme);
             }
 
             Everything.Add(ScrimSprite);
             Everything.Add(CollarStudSprite);
+            Everything.Add(GestureArrowSprite);
+        }
+
+        /// <summary>#960: the onboarding coach's paw badge (#845) in
+        /// <paramref name="theme"/>: the emblem disc with its paw baked in, drawn
+        /// whole. Not the <see cref="UiElement.Emblem"/> mapping, so other
+        /// emblems (the reward medal) keep their own paint.</summary>
+        public static UiKitSprite PawBadge(UiThemeId theme)
+        {
+            return PawBadges[theme];
+        }
+
+        /// <summary>#960: the onboarding gesture arrow (#845), pointing right:
+        /// one export for both themes, drawn whole and rotated. Its tap rect is
+        /// the wireframe arrow, <c>ArrowLengthPx</c> by <c>ArrowHeadSizePx</c>.</summary>
+        public static UiKitSprite GestureArrow => GestureArrowSprite;
+
+        /// <summary>#960: where the five Collar &amp; Tag studs go on a band
+        /// baked into a 9-sliced panel or coach bar whose own (tap) rect is
+        /// <paramref name="tap"/>, at <paramref name="scale"/>: centred at
+        /// sixths of the band, which sits <c>12</c> px down and <c>18</c> px in
+        /// from each side, <c>16</c> px tall (the same band
+        /// <c>ThemedElement</c> paints in UGUI).</summary>
+        public static IReadOnlyList<UiRect> CollarStudRects(UiRect tap, float scale)
+        {
+            var bandLeft = tap.Left + CollarBandSideInsetPx * scale;
+            var bandWidth = tap.Width - CollarBandSideInsetPx * scale * Half;
+            var centreY = tap.Top + (CollarBandTopInsetPx + CollarBandHeightPx / Half) * scale;
+            var half = CollarStudSizePx * scale / Half;
+
+            var studs = new List<UiRect>(CollarStudCount);
+            for (var i = 1; i <= CollarStudCount; i++)
+            {
+                var centreX = bandLeft + bandWidth * i / (CollarStudCount + 1);
+                studs.Add(new UiRect(centreX - half, centreY - half, centreX + half, centreY + half));
+            }
+
+            return studs;
         }
 
         /// <summary>Every export the game imports, for the import guards.</summary>
@@ -286,6 +365,19 @@ namespace Doggiehood.Core.Ui
                 NoMarginPx, NoMarginPx, NoMarginPx, NoMarginPx,
                 sizePx, sizePx + shadowPx, NoMarginPx, NoMarginPx, sizePx, sizePx, fixedHeight: false);
             Markers[(theme, marker)] = sprite;
+            Everything.Add(sprite);
+        }
+
+        // #960: the coach's paw badge, drawn whole: the 52 px disc at the
+        // artboard's top-left (any rim is inside it) with its shadow below.
+        private static void AddPawBadge(UiThemeId theme)
+        {
+            var sprite = new UiKitSprite(
+                ResourcePath(theme, OnboardingFolder + "/", "paw-badge"),
+                NoMarginPx, NoMarginPx, NoMarginPx, NoMarginPx,
+                PawBadgeDiscPx, PawBadgeDiscPx + PawBadgeShadowPx, NoMarginPx, NoMarginPx, PawBadgeDiscPx, PawBadgeDiscPx,
+                fixedHeight: true);
+            PawBadges[theme] = sprite;
             Everything.Add(sprite);
         }
 

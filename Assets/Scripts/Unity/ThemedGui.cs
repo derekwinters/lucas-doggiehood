@@ -25,6 +25,11 @@ namespace Doggiehood.Unity
     /// <para>#958: the HUD's chip, toast card, gear button and coin token are
     /// kit elements too. The coin's export has no margin (its rim is in the
     /// art), so it fills the token's whole rect.</para>
+    ///
+    /// <para>#960: the onboarding coach bar is a kit element too, 9-sliced at
+    /// the overlay's screen scale, with Collar &amp; Tag's studs placed on its
+    /// baked collar band; the paw badge and the gesture arrow are catalog
+    /// sprites drawn whole (<see cref="TryWhole"/>).</para>
     /// </summary>
     public static class ThemedGui
     {
@@ -35,15 +40,22 @@ namespace Doggiehood.Unity
         private const float HalfDivisor = 2f;
         private const float Whole = 1f;
 
+        /// <summary>No screen scaling: the element is laid out at the 1920x1200
+        /// reference, or the piece scales with its own height.</summary>
+        public const float ReferenceScale = 1f;
+
         /// <summary>#957: a kit sprite ready to draw: its texture, the full
-        /// artboard rect, and the slices that cover it.</summary>
+        /// artboard rect, and the slices that cover it. #960: plus the art's own
+        /// (tap) rect and the scale it is drawn at.</summary>
         public readonly struct KitDraw
         {
-            public KitDraw(Sprite sprite, Rect artboard, IReadOnlyList<UiNineSlicePatch> patches)
+            public KitDraw(Sprite sprite, Rect artboard, IReadOnlyList<UiNineSlicePatch> patches, Rect tap, float scale)
             {
                 Sprite = sprite;
                 Artboard = artboard;
                 Patches = patches;
+                Tap = tap;
+                Scale = scale;
             }
 
             public Sprite Sprite { get; }
@@ -53,6 +65,12 @@ namespace Doggiehood.Unity
             public Rect Artboard { get; }
 
             public IReadOnlyList<UiNineSlicePatch> Patches { get; }
+
+            /// <summary>Where the art's own rect (its tap rect) lands.</summary>
+            public Rect Tap { get; }
+
+            /// <summary>Screen px per 1x art px.</summary>
+            public float Scale { get; }
         }
 
         /// <summary>#957: how <paramref name="element"/> would be drawn from the
@@ -61,11 +79,22 @@ namespace Doggiehood.Unity
         /// Pure, so it is testable outside OnGUI.</summary>
         public static bool TryKit(Rect rect, UiElement element, out KitDraw draw)
         {
+            return TryKit(rect, element, ReferenceScale, out draw);
+        }
+
+        /// <summary>#960: as <see cref="TryKit(Rect, UiElement, out KitDraw)"/>
+        /// for an overlay laid out at <paramref name="referenceScale"/> screen px
+        /// per reference px. A piece that stretches both ways (the coach bar)
+        /// keeps its corners, rim and shadow in reference px, so they scale with
+        /// the screen like the rest of the overlay; a fixed-height piece already
+        /// scales with its own height.</summary>
+        public static bool TryKit(Rect rect, UiElement element, float referenceScale, out KitDraw draw)
+        {
             draw = default;
             var style = UiTheme.Style(element);
-            var rim = style.RimWidthPx;
+            var rim = style.RimWidthPx * referenceScale;
             var fill = new UiRect(rect.xMin + rim, rect.yMin + rim, rect.xMax - rim, rect.yMax - rim);
-            if (!UiChromeKit.TryGet(UiTheme.Active, element, fill.Height, out var info))
+            if (!UiChromeKit.TryGet(UiTheme.Active, element, fill.Height / referenceScale, out var info))
             {
                 return false;
             }
@@ -78,13 +107,60 @@ namespace Doggiehood.Unity
 
             // #958: a margin-less export (the coin) fills the whole rect.
             var tap = UiNineSlice.TapRect(new UiRect(rect.xMin, rect.yMin, rect.xMax, rect.yMax), rim, info);
-            var scale = info.ScaleFor(tap.Height);
+            var scale = info.FixedHeight ? info.ScaleFor(tap.Height) : referenceScale;
+            draw = Build(sprite, info, tap, scale);
+            return true;
+        }
+
+        /// <summary>#960: how a catalog sprite that is not a themed element (the
+        /// coach's paw badge, the gesture arrow) would be drawn whole with its
+        /// own (tap) rect at <paramref name="tap"/>, scaled to that rect's
+        /// height; false when it cannot load.</summary>
+        public static bool TryWhole(Rect tap, UiKitSprite info, out KitDraw draw)
+        {
+            draw = default;
+            var sprite = ChromeKitSprites.Load(info);
+            if (sprite == null)
+            {
+                return false;
+            }
+
+            var target = new UiRect(tap.xMin, tap.yMin, tap.xMax, tap.yMax);
+            draw = Build(sprite, info, target, info.ScaleFor(target.Height));
+            return true;
+        }
+
+        /// <summary>#960: where the five Collar &amp; Tag studs go on a kit
+        /// element whose paint has the collar band (the band is baked into the
+        /// art, the studs are not, so 9-slicing cannot smear them); empty for
+        /// any other element or theme.</summary>
+        public static IReadOnlyList<Rect> CollarStudRects(KitDraw kit, UiElement element)
+        {
+            var studs = new List<Rect>();
+            if (UiTheme.Style(element).Decoration != UiDecoration.CollarBandWithStuds
+                || !UiChromeKit.TryGetCollarStud(UiTheme.Active, out _))
+            {
+                return studs;
+            }
+
+            var tap = new UiRect(kit.Tap.xMin, kit.Tap.yMin, kit.Tap.xMax, kit.Tap.yMax);
+            foreach (var stud in UiChromeKit.CollarStudRects(tap, kit.Scale))
+            {
+                studs.Add(Rect.MinMaxRect(stud.Left, stud.Top, stud.Right, stud.Bottom));
+            }
+
+            return studs;
+        }
+
+        private static KitDraw Build(Sprite sprite, UiKitSprite info, UiRect tap, float scale)
+        {
             var board = UiNineSlice.Artboard(tap, info, scale);
-            draw = new KitDraw(
+            return new KitDraw(
                 sprite,
                 Rect.MinMaxRect(board.Left, board.Top, board.Right, board.Bottom),
-                UiNineSlice.Patches(board, info, scale));
-            return true;
+                UiNineSlice.Patches(board, info, scale),
+                Rect.MinMaxRect(tap.Left, tap.Top, tap.Right, tap.Bottom),
+                scale);
         }
 
         /// <summary>#957: a slice's source (the sprite's own 0..1 space, y down)
@@ -104,11 +180,22 @@ namespace Doggiehood.Unity
         /// the caller puts its content.</summary>
         public static Rect Draw(Rect rect, UiElement element)
         {
+            return Draw(rect, element, ReferenceScale);
+        }
+
+        /// <summary>#960: as <see cref="Draw(Rect, UiElement)"/> for an overlay
+        /// laid out at <paramref name="referenceScale"/> (see
+        /// <see cref="TryKit(Rect, UiElement, float, out KitDraw)"/>). A kit
+        /// element with Collar &amp; Tag's collar band gets its five studs
+        /// placed on the baked band.</summary>
+        public static Rect Draw(Rect rect, UiElement element, float referenceScale)
+        {
             var style = UiTheme.Style(element);
 
-            if (TryKit(rect, element, out var kit))
+            if (TryKit(rect, element, referenceScale, out var kit))
             {
                 DrawKit(kit);
+                DrawCollarStuds(kit, element);
                 var inset = style.RimWidthPx;
                 return new Rect(rect.x + inset, rect.y + inset, rect.width - inset * HalfDivisor, rect.height - inset * HalfDivisor);
             }
@@ -156,9 +243,10 @@ namespace Doggiehood.Unity
             return style;
         }
 
-        // Each slice through the current GUI.color, so a caller's fade still
-        // applies to the kit art.
-        private static void DrawKit(KitDraw kit)
+        /// <summary>Draws <paramref name="kit"/>'s slices, each through the
+        /// current GUI.color, so a caller's fade (or the gesture arrow's
+        /// see-through) still applies to the kit art.</summary>
+        public static void DrawKit(KitDraw kit)
         {
             var texture = kit.Texture;
             var size = new Vector2(texture.width, texture.height);
@@ -167,6 +255,34 @@ namespace Doggiehood.Unity
             {
                 var dest = Rect.MinMaxRect(patch.Dest.Left, patch.Dest.Top, patch.Dest.Right, patch.Dest.Bottom);
                 GUI.DrawTextureWithTexCoords(dest, texture, TexCoords(textureRect, size, patch.Source));
+            }
+        }
+
+        // #960: the studs from the kit's stud sprite, or plain stud-coloured
+        // discs if that one sprite cannot load.
+        private static void DrawCollarStuds(KitDraw kit, UiElement element)
+        {
+            var studs = CollarStudRects(kit, element);
+            if (studs.Count == 0)
+            {
+                return;
+            }
+
+            UiChromeKit.TryGetCollarStud(UiTheme.Active, out var studInfo);
+            var studArt = ChromeKitSprites.Load(studInfo);
+            foreach (var stud in studs)
+            {
+                if (studArt != null)
+                {
+                    var texture = studArt.texture;
+                    var whole = new UiRect(0f, 0f, Whole, Whole);
+                    GUI.DrawTextureWithTexCoords(stud, texture,
+                        TexCoords(studArt.textureRect, new Vector2(texture.width, texture.height), whole));
+                }
+                else
+                {
+                    CandyChrome.DrawCircle(stud, UiTheme.ToColor(Doggiehood.Core.Art.ColorRgb.Parse(UiThemes.CollarStudHex)));
+                }
             }
         }
 

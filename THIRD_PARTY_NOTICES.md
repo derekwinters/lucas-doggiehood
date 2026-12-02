@@ -26,27 +26,6 @@ as a courtesy. These models replace the graybox primitive house geometry
 for the four starting houses (issue #122, toward the low-poly art style,
 issue #6).
 
-## Game Icons (Kenney)
-
-- **Files:** `Assets/Art/UI/Onboarding/GestureArrow/Resources/arrowRight.png`
-- **Asset:** Game Icons
-- **Author:** Kenney (www.kenney.nl)
-- **Source:** https://kenney.nl/assets/game-icons
-- **License:** CC0 1.0 Universal (Public Domain Dedication) —
-  https://creativecommons.org/publicdomain/zero/1.0/
-
-> "Game icon pack by Kenney Vleugels (www.kenney.nl), License: (CC0). You
-> may use these graphics in personal and commercial projects. Credit
-> (Kenney or www.kenney.nl) would be nice but is not mandatory."
-
-No attribution is legally required under CC0, but Kenney is credited here
-as a courtesy. The `arrowRight` icon is the onboarding gesture-arrow
-coach's directional arrow — tinted gold and rotated to the four directions
-during the pan/zoom onboarding steps (issue #615), replacing the former
-procedurally-drawn chevron. It is recolored at runtime via
-`TintedIcon.Recolor`. (The `locked` icon that once marked the map-expansion
-lock left the game in issue #959, replaced by the drawn #844 lock art.)
-
 ## Car Kit (Kenney)
 
 - **Files:** the Car Kit **standard road vehicle** models at

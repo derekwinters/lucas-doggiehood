@@ -59,9 +59,9 @@ namespace Doggiehood.Unity
 
         // --- Phase-title tab (#451, onboarding-overlay.md "Phase-title region") ---
         // An overlapping gold tab at the bar's top-left naming the current
-        // onboarding PHASE, styled like the DialogueBox name tag but drawn
-        // procedurally via CandyChrome (the coach bar is IMGUI, not the UGUI
-        // shell). Replaces the former trailing step-dots. Values are the approved
+        // onboarding PHASE, styled like the DialogueBox name tag and drawn from
+        // the same kit name-tag art (#960) on IMGUI via ThemedGui (the coach bar
+        // is IMGUI, not the UGUI shell). Replaces the former trailing step-dots. Values are the approved
         // constants from the spec table, authored at the 1920x1200 reference; no
         // inline geometry literals (#161).
         public const float PhaseTitleLeftInsetPx = 34f;   // tab inset from bar's left edge
@@ -90,17 +90,11 @@ namespace Doggiehood.Unity
         public const float ZoomFarOffsetPx = 220f;        // zoom arrow distance, farthest
         public const float ArrowFillOpacity = 0.92f;      // keeps the map faintly readable
 
-        // Gold fill (Decision 1): distinct from the coach bar's own chrome so the
-        // gesture reads as "do this", not decoration.
-        public static readonly Color GestureFillColor = CandyChrome.GoldColor;
-
-        // #615: the gesture arrow is now the imported Kenney "Game Icons"
-        // arrowRight sprite (Assets/Art/UI/Onboarding/GestureArrow/Resources/
-        // arrowRight.png), tinted gold and rotated to the four directions,
-        // replacing the former procedurally-drawn chevron. Loaded by name from
-        // Resources so it ships in the Android build, the way the retired
-        // Kenney lock icon was (#178; replaced by drawn art in #959).
-        public const string GestureArrowResource = "arrowRight";
+        // #960: the gesture arrow is the approved #845 vector arrow
+        // (UiChromeKit.GestureArrow, one export for both themes), gold with its
+        // ink outline baked in (Decision 1's gold), drawn ArrowLengthPx by
+        // ArrowHeadSizePx and rotated to the four directions. It replaces the
+        // Kenney arrowRight sprite #615 tinted gold in code.
 
         // Direction the canonical (points +x / right) arrow is rotated to, in
         // GUI degrees (clockwise, y-down): right, down, left, up.
@@ -121,19 +115,6 @@ namespace Doggiehood.Unity
         /// <see cref="OnboardingStep.Pan"/> is the enum's zero value, matching the
         /// live first step after <see cref="Init"/>.</summary>
         private OnboardingStep lastGestureStep;
-
-        /// <summary>#615: the gold-tinted Kenney arrow sprite, loaded once from
-        /// Resources on first draw via <see cref="TryLoadGestureArrowSprite"/>
-        /// and reused across every beat and direction (the per-direction spin is
-        /// a GUI rotation, not a separate texture). Null if the asset can't
-        /// resolve — a defensive no-op that simply draws no arrow, never a
-        /// crash.</summary>
-        private Sprite gestureArrowSprite;
-
-        /// <summary>#615: whether the one-time load in
-        /// <see cref="EnsureGestureArrowSprite"/> has run, so a failed load
-        /// isn't retried every frame.</summary>
-        private bool gestureArrowLoadAttempted;
 
         private static GUIStyle messageStyle;
         private static GUIStyle phaseTitleStyle;
@@ -634,97 +615,111 @@ namespace Doggiehood.Unity
             return new Vector2(v.x * cos - v.y * sin, v.x * sin + v.y * cos);
         }
 
-        /// <summary>#615: draws the gold-tinted Kenney arrow sprite centered at
-        /// <paramref name="center"/> and rotated to <paramref name="directionDeg"/>
-        /// (0 = the source's native "points right"), in place of the former
-        /// procedural shaft+chevron. The sprite is square, drawn
-        /// <see cref="ArrowLengthPx"/> across (scaled from the reference), at
-        /// <see cref="ArrowFillOpacity"/> so the map stays faintly readable
-        /// beneath it. Positioning and the per-beat direction are unchanged — only
-        /// the arrow visual is swapped. No-op if the sprite couldn't load.</summary>
-        private void DrawArrow(Vector2 center, float directionDeg, float scale)
+        /// <summary>#960: the unrotated (pointing right) arrow's rect, centred at
+        /// <paramref name="center"/>: <see cref="ArrowLengthPx"/> along its axis
+        /// by <see cref="ArrowHeadSizePx"/> across, scaled from the reference.
+        /// The art's ink outline hangs just outside it.</summary>
+        public static Rect ComputeArrowRect(Vector2 center, float scale)
         {
-            EnsureGestureArrowSprite();
-            if (gestureArrowSprite == null)
+            var length = ArrowLengthPx * scale;
+            var span = ArrowHeadSizePx * scale;
+            return new Rect(center.x - length / 2f, center.y - span / 2f, length, span);
+        }
+
+        /// <summary>#960: how the shared #845 gesture arrow would be drawn
+        /// (unrotated) at <paramref name="center"/>; false when the sprite can't
+        /// load, and then no arrow is drawn (there is no designed stand-in, as
+        /// before). Public static so EditMode tests can assert it without a
+        /// running player loop.</summary>
+        public static bool TryGestureArrowArt(Vector2 center, float scale, out ThemedGui.KitDraw draw)
+        {
+            return ThemedGui.TryWhole(ComputeArrowRect(center, scale), UiChromeKit.GestureArrow, out draw);
+        }
+
+        /// <summary>#960: draws the #845 gesture arrow centered at
+        /// <paramref name="center"/> and rotated to <paramref name="directionDeg"/>
+        /// (0 = the art's native "points right"), at <see cref="ArrowFillOpacity"/>
+        /// so the map stays faintly readable beneath it. Positioning and the
+        /// per-beat direction are unchanged; only the arrow art is swapped. No-op
+        /// if the sprite couldn't load.</summary>
+        private static void DrawArrow(Vector2 center, float directionDeg, float scale)
+        {
+            if (!TryGestureArrowArt(center, scale, out var arrow))
             {
                 return;
             }
-
-            var size = ArrowLengthPx * scale;
-            var rect = new Rect(center.x - size / 2f, center.y - size / 2f, size, size);
 
             var previousMatrix = GUI.matrix;
             GUIUtility.RotateAroundPivot(directionDeg, center);
 
             var previousColor = GUI.color;
-            GUI.color = new Color(1f, 1f, 1f, ArrowFillOpacity);
-            GUI.DrawTexture(rect, gestureArrowSprite.texture, ScaleMode.StretchToFill, alphaBlend: true);
+            GUI.color = new Color(previousColor.r, previousColor.g, previousColor.b, previousColor.a * ArrowFillOpacity);
+            ThemedGui.DrawKit(arrow);
             GUI.color = previousColor;
 
             GUI.matrix = previousMatrix;
         }
 
-        /// <summary>#615: loads the gold-tinted gesture arrow sprite once, on the
-        /// first draw, caching the result (success or failure) so a missing asset
-        /// doesn't re-attempt the Resources load every frame.</summary>
-        private void EnsureGestureArrowSprite()
+        /// <summary>#960: how the coach bar would be drawn from the active
+        /// theme's #845 art in <paramref name="coach"/> (9-sliced, so it still
+        /// grows to fit), at the overlay's <paramref name="scale"/>; false when
+        /// the sprite can't load and the theme's procedural card is drawn
+        /// instead. Public static so EditMode tests can assert it.</summary>
+        public static bool TryCoachBarArt(Rect coach, float scale, out ThemedGui.KitDraw draw)
         {
-            if (gestureArrowLoadAttempted)
-            {
-                return;
-            }
-
-            gestureArrowLoadAttempted = true;
-            TryLoadGestureArrowSprite(out gestureArrowSprite);
+            return ThemedGui.TryKit(coach, UiElement.CoachCard, scale, out draw);
         }
 
-        /// <summary>#615: resolves the imported Kenney <c>arrowRight</c> texture
-        /// from Resources and recolors it to <see cref="GestureFillColor"/>
-        /// (Candy Cottage gold) via <see cref="TintedIcon.Recolor"/> — the
-        /// tinted-icon path #178 first used for the since-retired Kenney
-        /// expansion-lock icon (#959). Returns
-        /// false, with a null out-sprite, if the texture can't load — there is no
-        /// procedural stand-in now, so a missing asset simply draws no arrow.
-        /// Public static so the wiring is EditMode-testable without a running
-        /// player loop.</summary>
-        public static bool TryLoadGestureArrowSprite(out Sprite arrowSprite)
+        /// <summary>#960: the paw badge's rect in a coach bar at
+        /// <paramref name="coach"/>: <see cref="PawDiameterPx"/> across, at the
+        /// left of the content row (inside the outline and
+        /// <see cref="CoachPadXPx"/>), centred in the row below the tab.</summary>
+        public static Rect ComputePawRect(Rect coach, float scale)
         {
-            arrowSprite = null;
+            var contentLeft = coach.x + (OutlineThicknessPx + CoachPadXPx) * scale;
+            var contentCenterY = (ContentTop(coach, scale) + ContentBottom(coach, scale)) / 2f;
+            var pawDiameter = PawDiameterPx * scale;
+            return new Rect(contentLeft, contentCenterY - pawDiameter / 2f, pawDiameter, pawDiameter);
+        }
 
-            var baseTexture = Resources.Load<Texture2D>(GestureArrowResource);
-            if (baseTexture == null)
-            {
-                return false;
-            }
+        /// <summary>#960: how the paw badge would be drawn from the active
+        /// theme's #845 art, its paw baked in; false when the sprite can't load
+        /// and the procedural emblem and paw are drawn instead.</summary>
+        public static bool TryPawBadgeArt(Rect badge, out ThemedGui.KitDraw draw)
+        {
+            return ThemedGui.TryWhole(badge, UiChromeKit.PawBadge(UiTheme.Active), out draw);
+        }
 
-            arrowSprite = TintedIcon.Recolor(baseTexture, GestureFillColor);
-            return true;
+        // #451: the content row sits below the tab's overlap and above the
+        // bottom padding, so a wrapped two-line message clears the tab.
+        private static float ContentTop(Rect coach, float scale)
+        {
+            return coach.y + PhaseTitleContentTopPaddingPx * scale;
+        }
+
+        private static float ContentBottom(Rect coach, float scale)
+        {
+            return coach.yMax - PhaseTitleContentBottomPaddingPx * scale;
         }
 
         /// <summary>Draws the coach bar in the active theme (#297/#451/#966), back
-        /// to front: the themed card (cream pill in Collar &amp; Tag, sky pill in
-        /// Jelly Toybox), the leading emblem with its paw and the message text in
-        /// a content row inset below the tab, then the overlapping top-left
-        /// phase-title name tag. All chrome is procedural (CandyChrome) — no
-        /// external raster art.</summary>
+        /// to front: the themed card, the leading paw badge and the message text
+        /// in a content row inset below the tab, then the overlapping top-left
+        /// phase-title name tag. #960: the card, the badge and the tab are the
+        /// theme's #845 / kit art, each falling back to the procedural paint
+        /// when its sprite can't load. The message stays live text.</summary>
         private void DrawCoachBar(Rect coach, float scale)
         {
             var outline = OutlineThicknessPx * scale;
 
-            ThemedGui.Draw(coach, UiElement.CoachCard);
+            ThemedGui.Draw(coach, UiElement.CoachCard, scale);
 
             var padX = CoachPadXPx * scale;
-            var contentLeft = coach.x + outline + padX;
             var contentRight = coach.xMax - outline - padX;
+            var contentTop = ContentTop(coach, scale);
+            var contentBottom = ContentBottom(coach, scale);
 
-            // #451: the content row sits below the tab's overlap and above the
-            // bottom padding, so a wrapped two-line message clears the tab.
-            var contentTop = coach.y + PhaseTitleContentTopPaddingPx * scale;
-            var contentBottom = coach.yMax - PhaseTitleContentBottomPaddingPx * scale;
-            var contentCenterY = (contentTop + contentBottom) / 2f;
-
-            var pawDiameter = PawDiameterPx * scale;
-            var pawRect = new Rect(contentLeft, contentCenterY - pawDiameter / 2f, pawDiameter, pawDiameter);
+            var pawRect = ComputePawRect(coach, scale);
             DrawPawBadge(pawRect, scale);
 
             var gap = CoachGapPx * scale;
@@ -760,12 +755,18 @@ namespace Doggiehood.Unity
             GUI.Label(tab, title, style);
         }
 
-        /// <summary>The coach emblem: a themed disc (brass tag / glossy gold) with
-        /// a procedural paw-print (one pad + three toes) in the emblem's text
-        /// colour — no emoji glyph or raster art, so it renders identically on
-        /// device.</summary>
+        /// <summary>The coach emblem. #960: the theme's #845 paw-badge art, paw
+        /// included. Fallback: a themed disc (brass tag / glossy gold) with a
+        /// procedural paw-print (one pad + three toes) in the emblem's text
+        /// colour — no emoji glyph, so it renders identically on device.</summary>
         private static void DrawPawBadge(Rect badge, float scale)
         {
+            if (TryPawBadgeArt(badge, out var art))
+            {
+                ThemedGui.DrawKit(art);
+                return;
+            }
+
             ThemedGui.Draw(badge, UiElement.Emblem);
             var pawColor = UiTheme.ToColor(UiTheme.Style(UiElement.Emblem).TextColor);
 

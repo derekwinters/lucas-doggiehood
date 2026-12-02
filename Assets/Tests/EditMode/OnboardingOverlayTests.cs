@@ -601,13 +601,10 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(OnboardingOverlay.ArrowFillOpacity, Is.EqualTo(0.92f).Within(0.0001f), "fill opacity");
         }
 
-        [Test]
-        public void GestureFill_IsGold_DistinctFromTheCoachBarChrome()
-        {
-            // Decision 1 in the approved proposal: Gold fill, not Cream/Leaf, so
-            // the gesture cue reads as an action prompt rather than decoration.
-            AssertHex(OnboardingOverlay.GestureFillColor, 0xFF, 0xC2, 0x3C, "Gold gesture fill");
-        }
+        // #960: the gesture arrow's gold fill (Decision 1) is baked into the
+        // #845 arrow art now, held by art-source/ui/test_build_coach.py
+        // (test_gesture_arrow_is_gold_with_an_ink_outline_and_no_baked_opacity),
+        // so the game no longer carries a tint colour for it.
 
         [Test]
         public void ComputePanArrowCenter_SweepsAlongEachAxis_FromTheGestureAnchor()
@@ -761,14 +758,6 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(overlay.CurrentStep, Is.EqualTo(OnboardingStep.TapBubble));
             Assert.That(overlay.ShouldDrawGesture, Is.False,
                 "the arrows vanish the instant the real zoom advances past the movement steps");
-        }
-
-        private static void AssertHex(Color color, byte r, byte g, byte b, string what)
-        {
-            var c32 = (Color32)color;
-            Assert.That(c32.r, Is.EqualTo(r), what + " red channel");
-            Assert.That(c32.g, Is.EqualTo(g), what + " green channel");
-            Assert.That(c32.b, Is.EqualTo(b), what + " blue channel");
         }
     }
 }

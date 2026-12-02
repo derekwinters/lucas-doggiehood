@@ -24,6 +24,13 @@ are drawn whole on world-space quads, so they have no border; at 200 pixels
 per unit the 2x lock is one world unit across, the size the Kenney lock it
 replaces had.
 
+#960 adds the onboarding coach (#845): coach-bar (9-sliced) and paw-badge
+from art-source/ui/onboarding/<theme>/png/ to .../UiChrome/onboarding/<theme>/,
+and the one gesture-arrow from art-source/ui/onboarding/shared/png/ to
+.../UiChrome/onboarding/shared/. The badge and the arrow are drawn whole, so
+they have no border. The conversation panel needs no new piece: it is the
+kit's panel, name tag and buttons.
+
 The list of pieces mirrors Core's UiChromeKit catalog; the Core test
 UiChromeKitImportTests fails if the two drift or a copy goes stale. Pressed
 buttons are not imported: no screen shows a pressed state yet.
@@ -53,6 +60,9 @@ HUD_SET = "hud"
 HUD_PIECES = ("hud-chip", "toast", "gear-button", "coin-60")
 MARKER_SET = "markers"
 MARKER_PIECES = ("speech-bubble", "lock-gold", "lock-grey")
+ONBOARDING_SET = "onboarding"
+ONBOARDING_PIECES = ("coach-bar", "paw-badge")
+ONBOARDING_SHARED_PIECES = ("gesture-arrow",)
 
 ROW = re.compile(r"^\| `(?P<name>[a-z0-9/-]+)` \| (?P<l>\d+) \| (?P<t>\d+) \| (?P<r>\d+) \| (?P<b>\d+) \|", re.M)
 
@@ -194,6 +204,11 @@ def pieces():
     for theme in THEMES:
         for piece in MARKER_PIECES:
             yield MARKER_SET, "%s/%s" % (MARKER_SET, theme), piece
+    for theme in THEMES:
+        for piece in ONBOARDING_PIECES:
+            yield ONBOARDING_SET, "%s/%s" % (ONBOARDING_SET, theme), piece
+    for piece in ONBOARDING_SHARED_PIECES:
+        yield ONBOARDING_SET, "%s/shared" % ONBOARDING_SET, piece
 
 
 def borders():
