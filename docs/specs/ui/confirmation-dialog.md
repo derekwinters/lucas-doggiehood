@@ -2,6 +2,7 @@
 
 *Wireframe issue: [#344](https://github.com/derekwinters/lucas-doggiehood/issues/344). Implements/covers: `ConfirmationDialog` (reusable overlay). Approved: Derek, 2026-07-28 (in-session).*
 *Mockup: [mockups/confirmation-dialog.html](mockups/confirmation-dialog.html).*
+*Art: [#961](https://github.com/derekwinters/lucas-doggiehood/issues/961) confirms the dialog draws each theme's approved art in both Collar & Tag and Jelly Toybox, as the [#846](https://github.com/derekwinters/lucas-doggiehood/issues/846) references compose it: the kit panel shell, the shared scrim swatch, the kit 96 px **No** (Neutral) and **Yes** (Positive, or Disabled when the spend can't succeed), and the one Bone Coin token as the cost badge on **Yes** ([#958](https://github.com/derekwinters/lucas-doggiehood/issues/958)). #846 needed no new piece for it. A disabled **Yes** still shows its coin and amount and is still non-interactable ([#690](https://github.com/derekwinters/lucas-doggiehood/issues/690)). The title, body, labels and cost amount stay live text, a sprite that can't load falls back to the theme's procedural paint, and the layout below is unchanged and the same in both themes.*
 
 ## Purpose
 
