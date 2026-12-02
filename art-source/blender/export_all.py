@@ -16,7 +16,9 @@ the approved bug into Assets/Art/Pests/bug/Resources/ (export_rules.pest_copy_li
 is rebuilt with pests/bug/export_bug.py), and the approved delivery truck and package into
 Assets/Art/Vehicles/delivery-truck/Resources/ and Assets/Art/Items/package/Resources/
 (export_rules.truck_copy_list() / package_copy_list(), #930; rebuilt with
-vehicles/delivery-truck/export_truck.py and items/package/export_package.py).
+vehicles/delivery-truck/export_truck.py and items/package/export_package.py), and the approved
+bed, cushion and blanket into Assets/Art/Items/<item>/Resources/ (export_rules.item_copy_list(),
+#932; rebuilt with items/<item>/export_<item>.py).
 
 Every step runs even if an earlier one fails, so one pass reports everything; the command then
 exits non-zero naming each failed step and copies nothing. The house export checks each part
@@ -62,13 +64,14 @@ def main(argv=None):
                                   R.truck_copy_list(), "truck")
                     + R.copy_listed(os.path.join(REPO_ROOT, R.PACKAGE_SRC),
                                     os.path.join(REPO_ROOT, R.PACKAGE_DEST), R.package_copy_list(), "package"))
+        items = R.copy_items(REPO_ROOT)
     except R.CheckFailed as e:
         print("EXPORT FAILED: %s" % e, file=sys.stderr)
         return 1
     print("exported %d steps; copied %d house models into %s, %d road files into %s, %d dog files into %s"
-          ", %d pest files into %s and %d delivery models into %s and %s"
+          ", %d pest files into %s, %d delivery models into %s and %s and %d comfort item files into %s"
           % (len(steps), len(copied), R.HOUSE_DEST, len(roads), R.ROAD_DEST, dogs, R.DOG_DEST_ROOT,
-             len(pests), R.PEST_DEST, len(delivery), R.TRUCK_DEST, R.PACKAGE_DEST))
+             len(pests), R.PEST_DEST, len(delivery), R.TRUCK_DEST, R.PACKAGE_DEST, items, R.ITEM_DEST_ROOT))
     return 0
 
 

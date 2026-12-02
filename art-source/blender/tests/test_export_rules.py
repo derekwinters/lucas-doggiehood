@@ -450,5 +450,65 @@ class DeliveryCopyList(unittest.TestCase):
                 R.copy_listed(src, dst, R.package_copy_list(), "package")
 
 
+class ComfortItemCopyList(unittest.TestCase):
+    """#932: the approved bed (#411), cushion (#412) and blanket (#413) go into
+    Assets/Art/Items/<item>/Resources/, keeping the kit's exports/ + textures/ layout so the bed's
+    ../textures/ URIs still resolve; review renders, stats and colour lists stay in art-source."""
+
+    REPO = os.path.normpath(os.path.join(TESTS, "..", "..", ".."))
+
+    def test_the_three_comfort_items_are_copied_into_their_own_resources_folders(self):
+        self.assertEqual(sorted(R.COMFORT_ITEMS), ["bed", "blanket", "cushion"])
+        self.assertEqual(R.item_src("bed"), "art-source/blender/items/bed")
+        self.assertEqual(R.item_dest("bed"), "Assets/Art/Items/bed/Resources")
+
+    def test_each_item_copies_its_models_and_nothing_from_review_or_stats(self):
+        self.assertEqual(sorted(R.item_copy_list("bed")), [
+            "exports/dog_bed.bin", "exports/dog_bed.gltf",
+            "textures/bed_cover_color.png", "textures/bed_cover_normal.png",
+            "textures/bed_fleece_color.png", "textures/bed_fleece_normal.png"])
+        self.assertEqual(sorted(R.item_copy_list("cushion")),
+                         ["exports/item_cushion.bin", "exports/item_cushion.gltf"])
+        self.assertEqual(sorted(R.item_copy_list("blanket")), [
+            "exports/blanket_green.glb", "exports/blanket_navy.glb",
+            "exports/blanket_purple.glb", "exports/blanket_red.glb"])
+
+    def test_every_texture_a_copied_model_references_is_copied_too(self):
+        import json
+        for item in R.COMFORT_ITEMS:
+            files = set(R.item_copy_list(item))
+            src = os.path.join(self.REPO, R.item_src(item))
+            for f in files:
+                self.assertTrue(os.path.isfile(os.path.join(src, f)), "%s: %s" % (item, f))
+                if not f.endswith(".gltf"):
+                    continue
+                with open(os.path.join(src, f)) as h:
+                    gltf = json.load(h)
+                for image in gltf.get("images", []):
+                    ref = os.path.normpath(os.path.join(os.path.dirname(f), image["uri"])).replace(os.sep, "/")
+                    self.assertIn(ref, files, "%s: %s" % (item, f))
+
+    def test_copy_item_keeps_the_layout_and_removes_stale_files_but_keeps_meta(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            for f in R.item_copy_list("bed"):
+                os.makedirs(os.path.join(src, os.path.dirname(f)), exist_ok=True)
+                with open(os.path.join(src, f), "wb") as h:
+                    h.write(f.encode())
+            os.makedirs(os.path.join(dst, "exports"))
+            open(os.path.join(dst, "exports", "old_bed.gltf"), "wb").close()
+            open(os.path.join(dst, "exports", "dog_bed.gltf.meta"), "wb").close()
+            copied = R.copy_item(src, dst, "bed")
+            self.assertEqual(sorted(copied), sorted(R.item_copy_list("bed")))
+            exports = sorted(os.listdir(os.path.join(dst, "exports")))
+            self.assertEqual(exports, ["dog_bed.bin", "dog_bed.gltf", "dog_bed.gltf.meta"])
+            with open(os.path.join(dst, "textures", "bed_cover_color.png"), "rb") as h:
+                self.assertEqual(h.read(), b"textures/bed_cover_color.png")
+
+    def test_copy_item_fails_loudly_when_an_export_is_missing(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            with self.assertRaises(R.CheckFailed):
+                R.copy_item(src, dst, "cushion")
+
+
 if __name__ == "__main__":
     unittest.main()

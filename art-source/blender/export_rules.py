@@ -359,6 +359,60 @@ def copy_listed(src_dir, dest_dir, wanted, what):
     return list(wanted)
 
 
+# The approved comfort items (#411 bed, #412 cushion, #413 blanket), #932: each item's models go
+# into Assets/Art/Items/<item>/Resources/ with the kit's own layout (exports/, textures/), so the
+# bed's ../textures/ URIs still resolve. Loaded by name (Core: ComfortItemModels). Review renders,
+# stats and the colour lists stay in art-source.
+ITEM_SRC_ROOT = "art-source/blender/items"
+ITEM_DEST_ROOT = "Assets/Art/Items"
+COMFORT_ITEMS = {
+    "bed": ["exports/dog_bed.gltf", "exports/dog_bed.bin",
+            "textures/bed_cover_color.png", "textures/bed_cover_normal.png",
+            "textures/bed_fleece_color.png", "textures/bed_fleece_normal.png"],
+    "cushion": ["exports/item_cushion.gltf", "exports/item_cushion.bin"],
+    "blanket": ["exports/blanket_%s.glb" % c for c in ("navy", "red", "green", "purple")],
+}
+
+
+def item_src(item):
+    return "%s/%s" % (ITEM_SRC_ROOT, item)
+
+
+def item_dest(item):
+    return "%s/%s/Resources" % (ITEM_DEST_ROOT, item)
+
+
+def item_copy_list(item):
+    return list(COMFORT_ITEMS[item])
+
+
+def copy_item(src_dir, dest_dir, item):
+    """Copy exactly one comfort item's listed files from its kit folder src_dir, keeping their
+    relative layout; remove any other file (except Unity .meta files) from dest_dir's
+    subfolders. Returns the names."""
+    wanted = item_copy_list(item)
+    missing = [f for f in wanted if not os.path.isfile(os.path.join(src_dir, f))]
+    if missing:
+        raise CheckFailed("%d %s export(s) missing from %s: %s" % (len(missing), item, src_dir,
+                                                                  ", ".join(missing)))
+    for sub in sorted({os.path.dirname(f) for f in wanted}):
+        d = os.path.join(dest_dir, sub)
+        os.makedirs(d, exist_ok=True)
+        for f in os.listdir(d):
+            path = os.path.join(d, f)
+            if os.path.isfile(path) and not f.endswith(UNITY_META) and "%s/%s" % (sub, f) not in wanted:
+                os.remove(path)
+    for f in wanted:
+        shutil.copyfile(os.path.join(src_dir, f), os.path.join(dest_dir, f))
+    return wanted
+
+
+def copy_items(root):
+    """Copy every approved comfort item into Assets. Returns the number of files copied."""
+    return sum(len(copy_item(os.path.join(root, item_src(i)), os.path.join(root, item_dest(i)), i))
+               for i in COMFORT_ITEMS)
+
+
 class Step:
     def __init__(self, name, argv):
         self.name, self.argv = name, argv

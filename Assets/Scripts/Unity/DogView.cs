@@ -719,6 +719,11 @@ namespace Doggiehood.Unity
 
             if (restApproach.HasArrived)
             {
+                // #932: lie on the item's model, at its rest height above the
+                // yard ground: not floating over it, not sunk into it.
+                transform.position = new Vector3(transform.position.x,
+                    DecorationView.GroundHeight + ComfortItemModels.RestHeightFor(restApproach.Target.ItemName),
+                    transform.position.z);
                 Dog.TryRest(comfortDecorationSelected: true);
                 restApproach = null;
             }
