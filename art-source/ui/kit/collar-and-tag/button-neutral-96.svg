@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="332" height="116" viewBox="0 0 332 116">
+<title>collar-and-tag/button-neutral-96</title>
+
+<g id="shadow"><path d="M46 31H286A20 20 0 1 1 306 51V67A20 20 0 1 1 286 87H46A20 20 0 1 1 26 67V51A20 20 0 1 1 46 31Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="fill"><path d="M46 26H286A20 20 0 1 1 306 46V62A20 20 0 1 1 286 82H46A20 20 0 1 1 26 62V46A20 20 0 1 1 46 26Z" fill="#EFE0C2"/></g>
+<g id="icon-slot" data-x="54" data-center-y="54" data-gap="16"/>
+</svg>

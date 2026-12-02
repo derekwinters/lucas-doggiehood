@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="652" height="380" viewBox="0 0 652 380">
+<title>jelly-toybox/panel</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="366"><stop offset="0" stop-color="#6CCBFF"/><stop offset="1" stop-color="#2F87E6"/></linearGradient></defs>
+<g id="shadow"><path d="M46 8H606A46 46 0 0 1 652 54V334A46 46 0 0 1 606 380H46A46 46 0 0 1 0 334V54A46 46 0 0 1 46 8Z" fill="#12306B" fill-opacity="0.45"/></g>
+<g id="rim"><path d="M46 0H606A46 46 0 0 1 652 46V326A46 46 0 0 1 606 372H46A46 46 0 0 1 0 326V46A46 46 0 0 1 46 0Z" fill="#FFFFFF"/></g>
+<g id="fill"><path d="M46 6H606A40 40 0 0 1 646 46V326A40 40 0 0 1 606 366H46A40 40 0 0 1 6 326V46A40 40 0 0 1 46 6Z" fill="url(#fill-gradient)"/></g>
+</svg>
