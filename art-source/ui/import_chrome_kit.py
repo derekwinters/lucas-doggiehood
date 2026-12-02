@@ -31,6 +31,13 @@ and the one gesture-arrow from art-source/ui/onboarding/shared/png/ to
 they have no border. The conversation panel needs no new piece: it is the
 kit's panel, name tag and buttons.
 
+#961 adds the popups' own pieces (#846): close-button, portrait-ring-176 (the
+welcome medal) and portrait-ring-72 (the member chips) from
+art-source/ui/shared/<theme>/png/ to .../UiChrome/shared/<theme>/. #847 drew
+them and the profile and Settings screens reuse them. They are drawn whole, so
+they have no border. Everything else in the two popups is already a kit, HUD
+or shared piece.
+
 The list of pieces mirrors Core's UiChromeKit catalog; the Core test
 UiChromeKitImportTests fails if the two drift or a copy goes stale. Pressed
 buttons are not imported: no screen shows a pressed state yet.
@@ -63,6 +70,8 @@ MARKER_PIECES = ("speech-bubble", "lock-gold", "lock-grey")
 ONBOARDING_SET = "onboarding"
 ONBOARDING_PIECES = ("coach-bar", "paw-badge")
 ONBOARDING_SHARED_PIECES = ("gesture-arrow",)
+SHARED_SET = "shared"
+SHARED_PIECES = ("close-button", "portrait-ring-176", "portrait-ring-72")
 
 ROW = re.compile(r"^\| `(?P<name>[a-z0-9/-]+)` \| (?P<l>\d+) \| (?P<t>\d+) \| (?P<r>\d+) \| (?P<b>\d+) \|", re.M)
 
@@ -209,6 +218,9 @@ def pieces():
             yield ONBOARDING_SET, "%s/%s" % (ONBOARDING_SET, theme), piece
     for piece in ONBOARDING_SHARED_PIECES:
         yield ONBOARDING_SET, "%s/shared" % ONBOARDING_SET, piece
+    for theme in THEMES:
+        for piece in SHARED_PIECES:
+            yield SHARED_SET, "%s/%s" % (SHARED_SET, theme), piece
 
 
 def borders():

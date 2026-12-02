@@ -194,10 +194,11 @@ namespace Doggiehood.Core.Tests.Ui
             // README gives their sizes in prose (checked above), not the table.
             // #959: so are the world markers (UiChromeKitMarkerTests), and
             // #960: the coach's paw badge and gesture arrow (UiChromeKitOnboardingTests).
+            // #961: the close button and round portrait rings (UiChromeKitPopupTests).
             var notStretched = new[]
             {
                 "/collar-stud", "/gear-button", "/coin-60", "/speech-bubble", "/lock-gold", "/lock-grey",
-                "/paw-badge", "/gesture-arrow",
+                "/paw-badge", "/gesture-arrow", "/close-button", "/portrait-ring-176", "/portrait-ring-72",
             };
             foreach (var sprite in UiChromeKit.All.Where(s => !notStretched.Any(s.ResourcePath.EndsWith)))
             {

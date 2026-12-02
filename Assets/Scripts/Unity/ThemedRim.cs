@@ -18,6 +18,7 @@ namespace Doggiehood.Unity
 
         private const float RingWidthMultiplier = 2f;
         private const float SmallestOverridePx = 0f;
+        private const float HiddenAlpha = 0f;
 
         /// <summary>Applies <paramref name="style"/>'s rim to
         /// <paramref name="fill"/>. A non-negative <paramref name="rimOverridePx"/>
@@ -29,6 +30,44 @@ namespace Doggiehood.Unity
             var twoStep = style.Decoration == UiDecoration.TwoStepRing && rimWidth > 0f;
             CandyChromeUgui.AddOutline(fill, cornerRadiusPx, rimWidth, UiTheme.ToColor(style.RimColor));
             ApplyRing(fill, cornerRadiusPx, rimWidth, twoStep, UiTheme.ToColor(style.FillTop));
+        }
+
+        /// <summary>#961: makes the rim band and any outer step invisible while
+        /// keeping their geometry, for a fill whose ring is drawn by kit art
+        /// instead (the art carries both bands).</summary>
+        public static void Hide(GameObject fill)
+        {
+            var band = CandyChromeUgui.OutlineInk(fill);
+            if (band == null)
+            {
+                return;
+            }
+
+            band.color = Invisible(band.color);
+            var ring = FindRing(fill, band);
+            if (ring != null)
+            {
+                ring.color = Invisible(ring.color);
+            }
+        }
+
+        private static Color Invisible(Color color)
+        {
+            color.a = HiddenAlpha;
+            return color;
+        }
+
+        // The outer step sits directly behind the rim band, named after the fill.
+        private static Image FindRing(GameObject fill, Image band)
+        {
+            var bandIndex = band.rectTransform.GetSiblingIndex();
+            if (bandIndex <= 0)
+            {
+                return null;
+            }
+
+            var previous = band.rectTransform.parent.GetChild(bandIndex - 1);
+            return previous.name == fill.name + RingSuffix ? previous.GetComponent<Image>() : null;
         }
 
         // The second, outer step of a two-step ring: a wider band directly
@@ -44,15 +83,7 @@ namespace Doggiehood.Unity
             var ringName = fill.name + RingSuffix;
             var parent = band.rectTransform.parent;
             var bandIndex = band.rectTransform.GetSiblingIndex();
-            Image ring = null;
-            if (bandIndex > 0)
-            {
-                var previous = parent.GetChild(bandIndex - 1);
-                if (previous.name == ringName)
-                {
-                    ring = previous.GetComponent<Image>();
-                }
-            }
+            var ring = FindRing(fill, band);
 
             if (ring == null)
             {

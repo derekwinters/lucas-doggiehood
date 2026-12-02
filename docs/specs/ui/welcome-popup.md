@@ -3,6 +3,7 @@
 *Wireframe issue: [#439](https://github.com/derekwinters/lucas-doggiehood/issues/439). Implements/covers: `WelcomePopup`. Approved: Derek, 2026-07-31 ([proposal](https://github.com/derekwinters/lucas-doggiehood/issues/439#issuecomment-5147513906) + [decisions](https://github.com/derekwinters/lucas-doggiehood/issues/439#issuecomment-5147589722), [`/approve` on #439](https://github.com/derekwinters/lucas-doggiehood/issues/439#issuecomment-5148148003)) — authoritative layout contract.*
 *Amended: the **Close (✕)** region and `CloseButtonSizePx` were added by [#671](https://github.com/derekwinters/lucas-doggiehood/issues/671), drafted under `/propose` and approved by Derek, 2026-08-07 — part of the authoritative contract.*
 *Mockup: [mockups/welcome-popup.html](mockups/welcome-popup.html).*
+*Art: [#961](https://github.com/derekwinters/lucas-doggiehood/issues/961) draws the pop-up from each theme's approved art in both Collar & Tag and Jelly Toybox, as the [#846](https://github.com/derekwinters/lucas-doggiehood/issues/846) references compose it: the kit panel shell, the shared scrim swatch, the kit 96 px Positive **Say hi!**, and the [#847](https://github.com/derekwinters/lucas-doggiehood/issues/847) close button and round portrait rings (`portrait-ring-176` around the medal, `portrait-ring-72` around each member chip). The rings are hollow, so the graybox portrait still shows through them. Names, the heading, the meta line, the labels and the ✕ stay live text, and the ✕ is still a live 72 px button. A sprite that can't load falls back to the theme's procedural paint, and the layout below is unchanged and the same in both themes.*
 
 ## Purpose
 
@@ -14,12 +15,14 @@ A **modal celebration panel** — *"Welcome to the neighborhood!"* — raised wh
 |---|---|---|
 | Scrim | Full-screen dim behind the panel; tapping it dismisses **without panning** so the celebration is never a trap | — |
 | Close | Top-right ✕ dismiss affordance, flush in the card's corner. Dismisses **without** panning the camera and **without** opening the house profile — the visible counterpart to the scrim tap ([#671](https://github.com/derekwinters/lucas-doggiehood/issues/671)) | [Shared panel chrome](shared-components.md) |
-| Portrait badge | A single round medal overlapping the panel's top edge, carrying the new dog's (household head's) portrait — a **graybox dog silhouette now**; a real tinted dog-model portrait is a fast-follow (see Notes) | Reuses the Candy Cottage baseline (thick outline, hard shadow) from [Shared UI Components](shared-components.md) |
+| Portrait badge | A single round medal overlapping the panel's top edge, carrying the new dog's (household head's) portrait — a **graybox dog silhouette now**; a real tinted dog-model portrait is a fast-follow (see Notes) | The theme's round portrait ring art (`portrait-ring-176`, [#961](https://github.com/derekwinters/lucas-doggiehood/issues/961)) around the portrait |
 | Heading | The fixed celebratory headline — *"Welcome to the neighborhood!"* | [Shared panel chrome](shared-components.md) |
 | Name | The new dog's name, or the household's names for a multi-dog move-in (e.g. *"Biscuit & Pepper"*) | [Shared panel chrome](shared-components.md) |
 | Meta | One dynamic line: breed · household composition / which house (e.g. *"French Bulldog · moved in next door"*, *"French Bulldog family of 2"*, *"moved in — 3 dogs"*) | [Shared panel chrome](shared-components.md) |
-| Member-chip row | A row of small named portrait chips, one per dog in the household — the household head keeps the big portrait badge. **Hidden entirely for a single-dog move-in.** | Reuses the [chip shape](shared-components.md) baseline |
+| Member-chip row | A row of small named portrait chips, one per dog in the household — the household head keeps the big portrait badge. **Hidden entirely for a single-dog move-in.** | The theme's small round portrait ring art (`portrait-ring-72`, [#961](https://github.com/derekwinters/lucas-doggiehood/issues/961)) around each chip |
 | Action | One positive/leaf pill button — **"Say hi!"** — which dismisses, pans the camera to the new house, **and** opens that house's [profile](house-profile.md) ([#604](https://github.com/derekwinters/lucas-doggiehood/issues/604)) | [PillButton](shared-components.md#pill-button-pillbutton) |
+
+> **How the spec is changing (#961).** The Portrait badge and Member-chip row rows used to say they reuse the Candy Cottage outline-and-shadow baseline and the chip shape → they now say each is drawn inside the theme's round portrait ring art → because Candy Cottage is retired and the approved #846/#847 ring art is now wired in; the sizes, positions and hidden-for-single rule are unchanged.
 
 ## Anchors & layout constants
 

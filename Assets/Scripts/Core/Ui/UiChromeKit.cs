@@ -20,6 +20,11 @@ namespace Doggiehood.Core.Ui
     /// <see cref="UiElement.CoachCard"/>) and the paw badge under
     /// <c>UiChrome/onboarding/&lt;theme&gt;/</c>, and the one gesture arrow
     /// under <c>UiChrome/onboarding/shared/</c>.
+    /// #961 adds the popups' own pieces (#846 composes the rest from the kit,
+    /// the scrim and the coin): the close button and the two round portrait
+    /// rings (the welcome medal, the member chips) that #847 drew, under
+    /// <c>UiChrome/shared/&lt;theme&gt;/</c>. The rings are hollow: the
+    /// portrait still draws in their opening.
     /// </summary>
     public static class UiChromeKit
     {
@@ -120,6 +125,16 @@ namespace Doggiehood.Core.Ui
         private const int GestureArrowHeadPx = 56;    // OnboardingOverlay.ArrowHeadSizePx
         private const int GestureArrowStrokeMarginPx = 3; // half the 6 px ink outline, centred on the edge
 
+        // --- Popups (#846): the shared pieces #847 drew, under
+        // UiChrome/shared/<theme>/: README "Profile cards and the shared close
+        // button and portrait frames" ---
+        private const int CloseButtonSizePx = 72;      // WelcomePopup.CloseButtonSizePx (and the profiles')
+        private const int CloseButtonShadowPx = 5;     // below the disc
+        private const int MedalRingOpeningPx = 176;    // WelcomePopup.PortraitDiameterPx
+        private const int MedalRingMarginPx = 16;      // Collar & Tag's 8 px ring plus its 8 px outer step
+        private const int MemberRingOpeningPx = 72;    // WelcomePopup.MemberChipDiameterPx
+        private const int MemberRingMarginPx = 10;     // the 5 px ring plus its 5 px outer step
+
         // --- Collar & Tag collar band, as ThemedElement paints it and the
         // panel and coach-bar SVGs draw it: studs centred at sixths of the band ---
         private const float CollarBandTopInsetPx = 12f;
@@ -149,6 +164,11 @@ namespace Doggiehood.Core.Ui
             new Dictionary<(UiThemeId, UiMarker), UiKitSprite>();
 
         private static readonly Dictionary<UiThemeId, UiKitSprite> PawBadges = new Dictionary<UiThemeId, UiKitSprite>();
+
+        // #961: the round portrait rings by opening diameter. Exact sizes only:
+        // the square profile frames are not round rings.
+        private static readonly Dictionary<(UiThemeId, int), UiKitSprite> PortraitRings =
+            new Dictionary<(UiThemeId, int), UiKitSprite>();
 
         private static readonly List<UiKitSprite> Everything = new List<UiKitSprite>();
 
@@ -215,6 +235,10 @@ namespace Doggiehood.Core.Ui
                 AddPiece(theme, UiElement.CoachCard, OnboardingFolder + "/", "coach-bar", CoachBarWidthPx, CoachBarHeightPx,
                     CoachBarBorderPx, CoachBarBottomPx, EdgeMarginPx, fixedHeight: false);
                 AddPawBadge(theme);
+
+                AddCloseButton(theme);
+                AddPortraitRing(theme, MedalRingOpeningPx, MedalRingMarginPx);
+                AddPortraitRing(theme, MemberRingOpeningPx, MemberRingMarginPx);
             }
 
             Everything.Add(ScrimSprite);
@@ -276,6 +300,11 @@ namespace Doggiehood.Core.Ui
             if (Array.IndexOf(ButtonElements, element) >= 0)
             {
                 return Buttons.TryGetValue((theme, element, NearestButtonHeight(heightPx)), out sprite);
+            }
+
+            if (element == UiElement.PortraitRing)
+            {
+                return PortraitRings.TryGetValue((theme, (int)Math.Round(heightPx)), out sprite);
             }
 
             return Pieces.TryGetValue((theme, element), out sprite);
@@ -378,6 +407,34 @@ namespace Doggiehood.Core.Ui
                 PawBadgeDiscPx, PawBadgeDiscPx + PawBadgeShadowPx, NoMarginPx, NoMarginPx, PawBadgeDiscPx, PawBadgeDiscPx,
                 fixedHeight: true);
             PawBadges[theme] = sprite;
+            Everything.Add(sprite);
+        }
+
+        // #961: the close button (#847), drawn whole: the 72 px disc with the
+        // rim margin around it and the shadow below, as a kit button is.
+        private static void AddCloseButton(UiThemeId theme)
+        {
+            var side = CloseButtonSizePx + EdgeMarginPx + EdgeMarginPx;
+            var sprite = new UiKitSprite(
+                ResourcePath(theme, SharedFolder + "/", "close-button"),
+                NoMarginPx, NoMarginPx, NoMarginPx, NoMarginPx,
+                side, side + CloseButtonShadowPx, EdgeMarginPx, EdgeMarginPx, CloseButtonSizePx, CloseButtonSizePx,
+                fixedHeight: true);
+            Pieces[(theme, UiElement.CloseButton)] = sprite;
+            Everything.Add(sprite);
+        }
+
+        // #961: a round portrait ring (#847), drawn whole and hollow: the
+        // opening is the portrait's own rect, centred, with the ring around it.
+        private static void AddPortraitRing(UiThemeId theme, int openingPx, int marginPx)
+        {
+            var side = openingPx + marginPx + marginPx;
+            var sprite = new UiKitSprite(
+                ResourcePath(theme, SharedFolder + "/", "portrait-ring-" + openingPx),
+                NoMarginPx, NoMarginPx, NoMarginPx, NoMarginPx,
+                side, side, marginPx, marginPx, openingPx, openingPx,
+                fixedHeight: true, hollow: true);
+            PortraitRings[(theme, openingPx)] = sprite;
             Everything.Add(sprite);
         }
 

@@ -20,7 +20,8 @@ namespace Doggiehood.Core.Ui
             int tapY,
             int tapWidth,
             int tapHeight,
-            bool fixedHeight)
+            bool fixedHeight,
+            bool hollow = false)
         {
             ResourcePath = resourcePath;
             BorderLeft = borderLeft;
@@ -34,6 +35,7 @@ namespace Doggiehood.Core.Ui
             TapWidth = tapWidth;
             TapHeight = tapHeight;
             FixedHeight = fixedHeight;
+            Hollow = hollow;
         }
 
         /// <summary>The path <c>Resources.Load</c> takes (no extension).</summary>
@@ -65,6 +67,12 @@ namespace Doggiehood.Core.Ui
         /// stretched sideways only, so a shorter or taller element scales the
         /// whole piece. Panels, cards and the scrim stretch both ways.</summary>
         public bool FixedHeight { get; }
+
+        /// <summary>#961: a frame whose tap rect is a see-through opening (the
+        /// welcome medal and member-chip rings): the element's own fill, the
+        /// portrait, still draws inside it, so a painter keeps that fill visible
+        /// instead of hiding it under the art.</summary>
+        public bool Hollow { get; }
 
         /// <summary>Artboard beyond the tap rect on each side: room for the rim
         /// and, below, the drop shadow.</summary>

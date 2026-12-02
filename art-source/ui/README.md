@@ -22,7 +22,10 @@ The onboarding coach pieces (`coach-bar`, `paw-badge`, and the shared `gesture-a
 the game too ([#960](https://github.com/derekwinters/lucas-doggiehood/issues/960)): the same
 script copies them to `.../UiChrome/onboarding/<theme>/` and `.../UiChrome/onboarding/shared/`.
 The conversation panel needed no new piece; it draws the kit's panel, name tag and buttons.
-The profile, popup and Settings art is not in the game yet: its own follow-up issues swap it in.
+The popups' own pieces (`close-button`, `portrait-ring-176`, `portrait-ring-72`) are in the game too
+([#961](https://github.com/derekwinters/lucas-doggiehood/issues/961)): the same script copies them to
+`.../UiChrome/shared/<theme>/`; the rest of each popup is kit, HUD and scrim art already in the game.
+The profile and Settings art is not in the game yet: its own follow-up issues swap it in.
 
 **Source of truth.** Every colour comes from the shipped paint table,
 `Assets/Scripts/Core/Ui/UiThemes.cs`, and every paint size (rim, shadow, gloss, collar
