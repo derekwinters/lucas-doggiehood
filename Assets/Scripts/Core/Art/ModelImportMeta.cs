@@ -20,6 +20,8 @@ namespace Doggiehood.Core.Art
             "Assets/Art/World",
             "Assets/Art/Dogs",
             PestRoot,
+            "Assets/Art/Vehicles/delivery-truck",
+            "Assets/Art/Items",
         };
 
         /// <summary>The pests' model root (#927). Every model here holds its

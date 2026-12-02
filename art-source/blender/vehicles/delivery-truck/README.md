@@ -6,8 +6,10 @@ material multiply, the word "Delivery" on both long sides, four separate wheels 
 on their axles and a rear door that swings open. There is no driver or anyone else in it. It is built by a Blender Python
 script, following [`docs/engineering/blender-pipeline.md`](../../../../docs/engineering/blender-pipeline.md).
 
-**Status: waiting for Derek's review on #924.** Nothing here is imported by Unity (the
-folder is outside `Assets/`). Using it in the game is #930.
+**Status: approved (#924) and in the game (#930).** `exports/delivery_truck.glb` is copied into
+`Assets/Art/Vehicles/delivery-truck/Resources/` by `art-source/blender/export_all.py`
+(`export_rules.truck_copy_list()`), imported mesh-only, and loaded by `DeliveryTruckView`
+(Core: `DeliveryTruckModel` holds the node names and figures below, checked against this file).
 
 ## Files
 
@@ -101,8 +103,8 @@ right (kerb) side is −X. The exported glTF is Y-up with the front at +Z
 | `DH_Truck_lettering_outline` | `#1E2226` | the lettering's outline, 3 mm under the fill | no |
 
 Flat colours only, no textures. Only `delivery_truck` and `door_rear` use the body
-material, so the body tint never reaches the lettering. Today's `DeliveryTruckView.ApplyCarColor` tints **every** renderer, so #930
-has to tint only `DH_Truck_body`.
+material, so the body tint never reaches the lettering. `DeliveryTruckView.ApplyCarColor` tints only
+`DH_Truck_body` (#930).
 
 ## Triangles
 

@@ -1,12 +1,12 @@
 # Delivery package (#410)
 
-The taped cardboard parcel the delivery truck drops at a dog's front door. Today the game drops a
-plain white 0.6 m graybox cube (`DeliveryTruckView.DropPackage`); #930 swaps this model in and
-animates it hopping from the truck to the doorstep. Nothing in this folder is imported by Unity
-(it is outside `Assets/`). It follows `docs/engineering/blender-pipeline.md`.
+The taped cardboard parcel the delivery truck drops at a dog's front door. It follows
+`docs/engineering/blender-pipeline.md`.
 
-**Status: built, waiting for Derek to approve the renders on #410.** Approved renders are copied
-into `review/` (none yet).
+**Status: approved (#410) and in the game (#930).** `exports/package.glb` is copied into
+`Assets/Art/Items/package/Resources/` by `art-source/blender/export_all.py`
+(`export_rules.package_copy_list()`), imported mesh-only, and dropped by `PackageView`, which
+hops it from the truck to the doorstep (Core: `DeliveryPackageModel`).
 
 ## The model
 

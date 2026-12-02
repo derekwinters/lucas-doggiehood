@@ -8,7 +8,7 @@ namespace Doggiehood.Unity
 {
     /// <summary>
     /// The delivery truck (#30, #538): drives in along the ROAD, stops at the
-    /// road point nearest the dog's front door to drop a package cube at that
+    /// road point nearest the dog's front door to drop a package at that
     /// door, and drives away along the same road (the view destroys itself
     /// off-screen). It never leaves the roadway — the approach path comes from
     /// <see cref="DeliveryTruckRoute"/> over the real road geometry, not a
@@ -29,43 +29,49 @@ namespace Doggiehood.Unity
     /// acquires every band of the crossing at once, before entering it
     /// (<see cref="RouteManoeuvres"/> / <see cref="RoadManoeuvre"/> in Core), and
     /// holds them until its tail is clear of the far side.
+    ///
+    /// #930: the body is the approved Blender truck (#924): only its body
+    /// material takes the car colour, its four wheels turn by the distance
+    /// driven (<see cref="WheelRoll"/>), and at the stop it runs the drop-off
+    /// (<see cref="DeliveryDropOff"/>): the rear door opens, the package hops
+    /// to the doorstep, the door shuts, and only then does the truck drive on.
+    /// The package owns its hop and completes the delivery when it lands.
     /// </summary>
     public sealed class DeliveryTruckView : MonoBehaviour
     {
         private const float Speed = 8f;
         private const float ArriveDistance = 0.2f;
 
-        // Fixed vertical offsets (unrelated to the #471 door-position bug):
-        // the truck body rides at TruckHeight; the dropped package rests at
-        // PackageHeight so it sits on the ground rather than clipping through.
+        // Fixed vertical offset (unrelated to the #471 door-position bug): the
+        // truck root rides at TruckHeight.
         private const float TruckHeight = 0.7f;
-        private const float PackageHeight = 0.3f;
 
-        // #547: the truck body is the staged Kenney Car Kit "delivery" model,
-        // loaded by name like every other kit model (road/house/fence/tree).
-        private const string ModelResourceName = "delivery";
+        // #930: the package lands on the ground at the door; the Blender
+        // parcel's pivot is on its base, so this is where its pivot goes.
+        private const float GroundHeight = 0f;
 
-        // Uniform kit scale, mirroring WorldBuilder.HouseKitScale's discipline
-        // (#145): one fixed number so the truck reads at a believable size next
-        // to the house kit rather than per-axis stretching. #660: the figure now
-        // lives in Core, because it is not a free visual dial — it is bounded by
-        // DeliveryTruckFootprint.MaxBodyLength (the truck must fit between an
-        // intersection's two crosswalk bands, or two oncoming trucks deadlock),
-        // and that bound is pinned by Core tests. Still subject to an on-device
-        // look against the houses (#547).
-        public const float ModelScale = DeliveryTruckFootprint.ModelScale;
+        // #930: the truck body is the approved Blender truck (#924), loaded by
+        // name like the Blender houses and roads. #547 used the Kenney Car Kit
+        // "delivery" model.
+        private const string ModelResourceName = DeliveryTruckModel.ResourcePath;
 
-        // The Kenney kit models carry ground-level (base) pivots — the road and
-        // house loaders place them straight at the surface (WorldBuilder). The
-        // truck ROOT rides at TruckHeight (DeliverTo), so the model child is
-        // lowered by that much to seat its wheels on the ground.
+        // Uniform model scale. #660: the truck's size is not a free visual dial
+        // — it is bounded by DeliveryTruckFootprint.MaxBodyLength (the truck
+        // must fit between an intersection's two crosswalk bands, or two
+        // oncoming trucks deadlock), and that bound is pinned by Core tests.
+        // #930: the Blender truck is exported at exactly the footprint's
+        // nominal size, so it is placed unscaled; an EditMode test ties its
+        // measured body back to the footprint.
+        public const float ModelScale = DeliveryTruckModel.ModelScale;
+
+        // The Blender truck's pivot is on the ground. The truck ROOT rides at
+        // TruckHeight (DeliverTo), so the model child is lowered by that much
+        // to seat its wheels on the ground.
         private const float ModelGroundOffsetY = -TruckHeight;
 
-        // Drive() aims the root's +Z down the travel direction each tick; this
-        // yaw aligns the model's front with that +Z. Confirmed on-device (a kit
-        // model authored facing the opposite local axis would drive tail-first —
-        // a one-constant correction, e.g. 180f).
-        private const float ModelForwardYawOffsetDegrees = 0f;
+        // Drive() aims the root's +Z down the travel direction each tick; a
+        // Blender model already faces +Z (#776), so it needs no yaw.
+        private const float ModelForwardYawOffsetDegrees = BlenderModelAxes.YawOffsetDegrees;
 
         // The pre-#547 graybox footprint, kept for the fallback path so the
         // truck is never invisible when the model can't load. #660: left at its
@@ -186,8 +192,37 @@ namespace Doggiehood.Unity
         private CarFollowing following;
         private float legTravelSign = 1f;
 
+        // #930: the wheels (turned by the distance driven), the rear door
+        // (swung by the drop-off), and the drop-off at the stop. Empty / null
+        // on the graybox path, which has no parts to move.
+        private readonly List<Transform> wheels = new List<Transform>();
+        private readonly WheelRoll wheelRoll = new WheelRoll(DeliveryTruckModel.WheelRadius);
+        private DeliveryDropOff dropOff;
+
+        /// <summary>#930: true once the truck has reached its stop and handed
+        /// the package over for its hop to the door. The quest completes later,
+        /// when that package lands (<see cref="PackageView.HasLanded"/>).</summary>
         public bool HasDelivered { get; private set; }
+
         public bool IsGone { get; private set; }
+
+        /// <summary>#930: true while the truck is stopped for its drop-off —
+        /// door opening, package hopping, door closing.</summary>
+        public bool IsDroppingOff => dropOff != null && !dropOff.IsComplete;
+
+        /// <summary>#930: the package this truck handed over at its stop (null
+        /// before then, or once that package has removed itself).</summary>
+        public PackageView DroppedPackage { get; private set; }
+
+        /// <summary>#930: the four wheels, which turn as the truck drives.</summary>
+        public IReadOnlyList<Transform> Wheels => wheels;
+
+        /// <summary>#930: the rear door, which swings open for the drop-off.</summary>
+        public Transform RearDoor { get; private set; }
+
+        /// <summary>#930: metres this truck has driven since it was dispatched;
+        /// the wheels' turn is derived from it.</summary>
+        public float DistanceDriven { get; private set; }
 
         /// <summary>#600: true while the truck is driving a road leg — i.e. it
         /// participates in car-following and can be a leader/follower this tick.
@@ -268,6 +303,7 @@ namespace Doggiehood.Unity
                 visual.transform.localRotation = Quaternion.Euler(0f, ModelForwardYawOffsetDegrees, 0f);
                 visual.transform.localScale = Vector3.one * ModelScale;
                 ApplyCarColor(visual, view.CarColorHex);
+                view.FindMovingParts(visual.transform);
 
                 // #639: measure the real body now, while the root is still
                 // unrotated and before Drive() starts aiming it.
@@ -359,7 +395,7 @@ namespace Doggiehood.Unity
             routeManoeuvres = RouteManoeuvres.Resolve(roads, network, routePoints);
 
             stopIndex = route.Inbound.Count - 1;
-            doorPosition = new Vector3(doorTarget.x, TruckHeight, doorTarget.z);
+            doorPosition = new Vector3(doorTarget.x, GroundHeight, doorTarget.z);
             onDelivered = deliveredCallback;
 
             transform.position = waypoints[0];
@@ -370,7 +406,7 @@ namespace Doggiehood.Unity
             // itself, so the truck starts already at its stop.
             if (stopIndex == 0 && !HasDelivered)
             {
-                DropPackage();
+                BeginDropOff();
             }
 
             BeginLeg();
@@ -402,6 +438,20 @@ namespace Doggiehood.Unity
                 return;
             }
 
+            // #930: stopped for the drop-off. The truck stays put (keeping any
+            // crosswalk claim and its place in the queue) until the door is
+            // shut again, then drives on from its stop.
+            if (IsDroppingOff)
+            {
+                TickDropOff(deltaTime);
+                if (!IsDroppingOff)
+                {
+                    LeaveTheStop();
+                }
+
+                return;
+            }
+
             if (targetIndex >= waypoints.Count)
             {
                 Finish();
@@ -418,14 +468,22 @@ namespace Doggiehood.Unity
                 return;
             }
 
-            // Snap exactly onto the waypoint on arrival, drop at the stop, and
-            // advance to the next leg (releasing the finished leg's claims).
+            // Snap exactly onto the waypoint on arrival. At the stop, begin the
+            // drop-off and stay here until it is done (#930); otherwise advance
+            // to the next leg.
             transform.position = target;
             if (targetIndex == stopIndex && !HasDelivered)
             {
-                DropPackage();
+                BeginDropOff();
+                return;
             }
 
+            AdvanceToNextLeg();
+        }
+
+        /// <summary>Moves on from the waypoint just reached to the next leg.</summary>
+        private void AdvanceToNextLeg()
+        {
             // #673: reaching a waypoint must NOT release anything. At an
             // intersection the waypoint IS the turn point, so releasing here left
             // the truck sitting in the middle of the box holding nothing — and
@@ -440,6 +498,17 @@ namespace Doggiehood.Unity
             }
 
             BeginLeg();
+        }
+
+        /// <summary>#930: the drop-off is done and the door is shut. Drive on
+        /// from the stop — unless the truck started at its stop (the entry
+        /// opening was the stop), in which case it is already on its way.</summary>
+        private void LeaveTheStop()
+        {
+            if (targetIndex == stopIndex)
+            {
+                AdvanceToNextLeg();
+            }
         }
 
         /// <summary>The truck has reached its exit opening: tear the view down
@@ -623,55 +692,121 @@ namespace Doggiehood.Unity
         }
 
         /// <summary>#601: applies the chosen standard car color as a material
-        /// color-multiply over the truck model's renderers — the exact
-        /// <c>WorldBuilder.ApplyPaletteTint</c> technique the houses use (clone
-        /// each renderer's <c>sharedMaterial</c> and set its <c>.color</c>), so
-        /// the kit model's light base reads as the assigned color.</summary>
+        /// color-multiply — a tinted copy of the material with its base colour
+        /// set, the technique the houses use (<see cref="HouseSchemePainter"/>).
+        /// #930: only the Blender truck's body material takes it (Core:
+        /// <see cref="DeliveryTruckModel.TakesCarColour"/>); its white base
+        /// multiplies to exactly the car colour, and the lettering, glass,
+        /// tyres and trim keep their own colours.</summary>
         private static void ApplyCarColor(GameObject visual, string colorHex)
         {
+            var colour = CoreColors.FromHex(colorHex);
             foreach (var renderer in visual.GetComponentsInChildren<Renderer>())
             {
-                var material = renderer.sharedMaterial != null
-                    ? new Material(renderer.sharedMaterial)
-                    : new Material(Shader.Find("Standard"));
-                material.color = CoreColors.FromHex(colorHex);
-                renderer.sharedMaterial = material;
+                var materials = renderer.sharedMaterials;
+                var changed = false;
+                for (var i = 0; i < materials.Length; i++)
+                {
+                    if (materials[i] == null || !DeliveryTruckModel.TakesCarColour(materials[i].name))
+                    {
+                        continue;
+                    }
+
+                    var tinted = new Material(materials[i]) { name = materials[i].name };
+                    foreach (var property in HouseSchemePainter.ColourProperties)
+                    {
+                        if (tinted.HasProperty(property))
+                        {
+                            tinted.SetColor(property, colour);
+                        }
+                    }
+
+                    materials[i] = tinted;
+                    changed = true;
+                }
+
+                if (changed)
+                {
+                    renderer.sharedMaterials = materials;
+                }
+            }
+        }
+
+        /// <summary>#930: finds the wheels and the rear door in the spawned
+        /// model by their node names (Core: <see cref="DeliveryTruckModel"/>),
+        /// wherever glTFast put them in the hierarchy.</summary>
+        private void FindMovingParts(Transform model)
+        {
+            foreach (var part in model.GetComponentsInChildren<Transform>(true))
+            {
+                if (Array.IndexOf(DeliveryTruckModel.WheelNodeNames, part.name) >= 0)
+                {
+                    wheels.Add(part);
+                }
+                else if (part.name == DeliveryTruckModel.DoorNodeName)
+                {
+                    RearDoor = part;
+                }
             }
         }
 
         private void Drive(Vector3 target, float deltaTime)
         {
+            var before = transform.position;
             transform.position = Vector3.MoveTowards(transform.position, target, Speed * deltaTime);
             var direction = target - transform.position;
             if (direction.sqrMagnitude > 0.001f)
             {
                 transform.rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
             }
+
+            RollWheels(Vector3.Distance(before, transform.position));
         }
 
-        private void DropPackage()
+        /// <summary>#930: turns the wheels by the distance just driven (Core:
+        /// <see cref="WheelRoll"/>); a truck that didn't move leaves them be.</summary>
+        private void RollWheels(float distance)
         {
-            var package = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            package.name = "Package";
-            package.transform.SetParent(transform.parent);
-            package.transform.localScale = Vector3.one * 0.6f;
-            package.transform.position = new Vector3(doorPosition.x, PackageHeight, doorPosition.z);
+            DistanceDriven += distance;
+            wheelRoll.Advance(distance);
+            var spin = Quaternion.Euler(wheelRoll.AngleDegrees, 0f, 0f);
+            foreach (var wheel in wheels)
+            {
+                wheel.localRotation = spin;
+            }
+        }
 
-            // #471: make the delivered package routable/tappable — it previously
-            // carried no IInteractable, so TapRouter swallowed taps on it.
-            // #703: PackageView also owns the box's short visible beat and then
-            // removes it. The package is parented to the world root above so it
-            // can outlive the truck (deliberate); nothing here destroys it, and
-            // nothing here should — a truck that is torn down mid-beat must not
-            // be able to strand a permanent tap-swallowing cube at the door.
-            package.AddComponent<PackageView>();
-
+        /// <summary>#930: the truck has reached its stop. It hands the package
+        /// over — parented to the world root, not the truck, so the truck's
+        /// teardown can never strand it (#703) — to hop from the back of the
+        /// truck to the door, and starts its own drop-off (door open, wait,
+        /// door shut). The package completes the delivery when it lands.</summary>
+        private void BeginDropOff()
+        {
             HasDelivered = true;
+            dropOff = new DeliveryDropOff();
             Doggiehood.Core.Audio.AudioEventBus.Publish(Doggiehood.Core.Audio.SfxEvent.TruckArrival);
-            Doggiehood.Core.Audio.AudioEventBus.Publish(Doggiehood.Core.Audio.SfxEvent.ItemDelivered);
+
             var callback = onDelivered;
             onDelivered = null;
-            callback?.Invoke();
+            // The floor of the cargo hold, just inside the rear door (on the
+            // graybox, which has no hold, the middle of its rear face).
+            var sillDepth = RearDoor != null ? DeliveryTruckModel.CargoSillDepth : -BodyLength / 2f;
+            var sill = transform.TransformPoint(new Vector3(
+                0f, ModelGroundOffsetY + DeliveryTruckModel.CargoSillHeight, sillDepth));
+            DroppedPackage = PackageView.Drop(transform.parent, sill, doorPosition, callback);
+        }
+
+        /// <summary>#930: one frame of the drop-off: the rear door swings as
+        /// Core says. The package runs its own hop on the same timing.</summary>
+        private void TickDropOff(float deltaTime)
+        {
+            dropOff.Advance(deltaTime);
+            if (RearDoor != null)
+            {
+                RearDoor.localRotation = Quaternion.Euler(
+                    0f, dropOff.DoorOpenFraction * DeliveryTruckModel.DoorOpenYawDegrees, 0f);
+            }
         }
     }
 }

@@ -4,6 +4,7 @@ using Doggiehood.Core.World;
 using Doggiehood.Unity;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Doggiehood.Unity.EditModeTests
 {
@@ -83,7 +84,10 @@ namespace Doggiehood.Unity.EditModeTests
         {
             // #547: the graybox-fallback seam is static; never leave it forced
             // on for the next test (which expects the real model to load).
+            // #930: the package has the same seam, plus one that makes its hop fail.
             DeliveryTruckView.ForcePrimitiveFallback = false;
+            PackageView.ForcePrimitiveFallback = false;
+            PackageView.FailHopForTests = false;
         }
 
         [Test]
@@ -268,36 +272,43 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void DeliveryModelResource_Resolves()
+        public void DeliveryModelResources_Resolve()
         {
-            // #547: the swap depends on the staged Car Kit "delivery" model
-            // loading by name (Assets/Art/Vehicles/CarKit/Resources/delivery.fbx),
-            // exactly like the road/house kit models. Guard that the asset is
-            // present and loadable so the model path — not the fallback — is the
-            // one that renders in the neighborhood.
-            var model = Resources.Load<GameObject>("delivery");
-            Assert.That(model, Is.Not.Null,
-                "Resources.Load<GameObject>(\"delivery\") must resolve the staged Car Kit model");
+            // #930: the truck and package are the approved Blender models
+            // (#924, #410), loaded by name like the house and road models. Guard
+            // that both are present and loadable so the model paths — not the
+            // fallbacks — are the ones that render in the neighborhood.
+            Assert.That(Resources.Load<GameObject>(DeliveryTruckModel.ResourcePath), Is.Not.Null,
+                "the Blender delivery truck must resolve from Resources");
+            Assert.That(Resources.Load<GameObject>(DeliveryPackageModel.ResourcePath), Is.Not.Null,
+                "the Blender package must resolve from Resources");
         }
 
         [Test]
-        public void Spawn_RendersTheKitModel_NotAPrimitiveCube()
+        public void Spawn_RendersTheBlenderTruck_WithFourWheelsAndARearDoor()
         {
-            // #547: Spawn must instantiate the staged "delivery" model under the
-            // truck root, not build a graybox primitive cube.
+            // #930: Spawn instantiates the Blender truck under the truck root —
+            // not a graybox primitive cube — and finds the four wheels and the
+            // rear door it turns.
             var root = new GameObject("truck-test-root");
             try
             {
                 var truck = DeliveryTruckView.Spawn(root.transform);
 
                 var model = truck.transform.Find("Model");
-                Assert.That(model, Is.Not.Null, "the truck must carry the kit model as a 'Model' child");
+                Assert.That(model, Is.Not.Null, "the truck must carry the model as a 'Model' child");
                 Assert.That(truck.transform.Find("Graybox"), Is.Null,
                     "no graybox fallback should be built when the model loads");
                 Assert.That(truck.GetComponent<MeshFilter>(), Is.Null,
                     "the truck root must not itself be a primitive cube");
                 Assert.That(model.GetComponentInChildren<Renderer>(), Is.Not.Null,
-                    "the kit model must contribute a renderer");
+                    "the model must contribute a renderer");
+
+                Assert.That(truck.Wheels.Select(w => w.name),
+                    Is.EquivalentTo(DeliveryTruckModel.WheelNodeNames), "all four wheels are found");
+                Assert.That(truck.Wheels.All(w => w.IsChildOf(model)), Is.True);
+                Assert.That(truck.RearDoor, Is.Not.Null, "the rear door is found");
+                Assert.That(truck.RearDoor.name, Is.EqualTo(DeliveryTruckModel.DoorNodeName));
             }
             finally
             {
@@ -306,12 +317,13 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void Spawn_TintsTheModelWithAStandardCarColor()
+        public void Spawn_TintsOnlyTheTrucksBody_WithAStandardCarColor()
         {
             // #601: a spawned truck picks one of the curated standard car colors
-            // (Palette.CarColorHex) and applies it as a material color-multiply
-            // over the kit model's renderers — the same ApplyPaletteTint path the
-            // houses use — so trucks aren't all identical.
+            // (Palette.CarColorHex) and applies it as a material color-multiply.
+            // #930: on the Blender truck only the body material (body and rear
+            // door) takes it — the lettering, glass, tyres and trim keep their
+            // own colours.
             var root = new GameObject("truck-test-root");
             try
             {
@@ -323,13 +335,277 @@ namespace Doggiehood.Unity.EditModeTests
                     "the exposed hex matches the assigned car-color index");
 
                 var expected = CoreColors.FromHex(truck.CarColorHex);
-                var renderers = model.GetComponentsInChildren<Renderer>();
-                Assert.That(renderers, Is.Not.Empty, "the kit model contributes renderers to tint");
-                foreach (var renderer in renderers)
+                var tinted = 0;
+                var untinted = 0;
+                foreach (var renderer in model.GetComponentsInChildren<Renderer>())
                 {
-                    Assert.That(renderer.sharedMaterial.color, Is.EqualTo(expected),
-                        "each model renderer carries the assigned car color as a material multiply");
+                    foreach (var material in renderer.sharedMaterials)
+                    {
+                        if (DeliveryTruckModel.TakesCarColour(material.name))
+                        {
+                            Assert.That(BaseColour(material), Is.EqualTo(expected),
+                                "the body carries the assigned car color as a material multiply");
+                            tinted++;
+                        }
+                        else
+                        {
+                            Assert.That(BaseColour(material), Is.Not.EqualTo(expected),
+                                material.name + " keeps its own colour");
+                            untinted++;
+                        }
+                    }
                 }
+
+                Assert.That(tinted, Is.GreaterThanOrEqualTo(2), "the body and the rear door are tinted");
+                Assert.That(untinted, Is.GreaterThan(0), "the rest of the truck is not");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        /// <summary>The first base-colour property a material carries (glTFast's
+        /// own shaders, URP Lit, or Standard) — the one the tint is written to.</summary>
+        private static Color BaseColour(Material material)
+        {
+            var property = HouseSchemePainter.ColourProperties.First(material.HasProperty);
+            return material.GetColor(property);
+        }
+
+        [Test]
+        public void TheWheelsTurnAsTheTruckDrives_AndStopWhileItIsStopped()
+        {
+            // #930: the wheels spin in step with the truck's speed, and stop
+            // when it stops (here, for the drop-off at its stop).
+            var root = new GameObject("truck-test-root");
+            try
+            {
+                var truck = DeliveryTruckView.Spawn(root.transform);
+                truck.DeliverTo(new Vector3(14f, 0f, 14f), OriginMap(), OriginNetwork(), () => { });
+                var wheel = truck.Wheels[0];
+                var parked = wheel.localRotation;
+
+                truck.Tick(0.05f);
+                Assert.That(Quaternion.Angle(parked, wheel.localRotation), Is.GreaterThan(1f),
+                    "a driving truck's wheels turn");
+
+                var expected = new WheelRoll(DeliveryTruckModel.WheelRadius);
+                expected.Advance(truck.DistanceDriven);
+                Assert.That(Quaternion.Angle(wheel.localRotation, Quaternion.Euler(expected.AngleDegrees, 0f, 0f)),
+                    Is.LessThan(0.01f), "the wheel's turn is derived from the distance driven");
+
+                for (var step = 0; step < 2000 && !truck.IsDroppingOff; step++)
+                {
+                    truck.Tick(0.05f);
+                }
+
+                Assert.That(truck.IsDroppingOff, Is.True, "the truck reached its stop");
+                var stopped = wheel.localRotation;
+                truck.Tick(0.05f);
+                truck.Tick(0.05f);
+                Assert.That(Quaternion.Angle(stopped, wheel.localRotation), Is.LessThan(0.01f),
+                    "a stopped truck's wheels stop");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void AtItsStop_TheRearDoorOpens_ThenShutsBeforeTheTruckDrivesOff()
+        {
+            // #930: the drop-off: the rear door opens, stays open while the
+            // package hops, shuts, and only then does the truck drive on.
+            var root = new GameObject("truck-test-root");
+            try
+            {
+                var truck = DeliveryTruckView.Spawn(root.transform);
+                truck.DeliverTo(new Vector3(14f, 0f, 14f), OriginMap(), OriginNetwork(), () => { });
+                var shut = truck.RearDoor.localRotation;
+
+                for (var step = 0; step < 2000 && !truck.IsDroppingOff; step++)
+                {
+                    truck.Tick(0.05f);
+                }
+
+                var stop = truck.transform.position;
+                var widestOpen = 0f;
+                for (var t = 0f; t < DeliveryDropOff.TotalSeconds - 0.1f; t += 0.05f)
+                {
+                    truck.Tick(0.05f);
+                    widestOpen = Mathf.Max(widestOpen, Quaternion.Angle(shut, truck.RearDoor.localRotation));
+                    Assert.That(Vector3.Distance(truck.transform.position, stop), Is.LessThan(0.001f),
+                        "the truck stays put until its door is shut");
+                }
+
+                Assert.That(widestOpen, Is.EqualTo(DeliveryTruckModel.DoorOpenYawDegrees).Within(1f),
+                    "the door swings fully open");
+
+                for (var step = 0; step < 20 && truck.IsDroppingOff; step++)
+                {
+                    truck.Tick(0.05f);
+                }
+
+                Assert.That(Quaternion.Angle(shut, truck.RearDoor.localRotation), Is.LessThan(0.01f),
+                    "the door is shut again");
+                truck.Tick(0.05f);
+                Assert.That(Vector3.Distance(truck.transform.position, stop), Is.GreaterThan(0f),
+                    "and then the truck drives off");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void ThePackageHopsFromTheTruckToTheDoor_AndTheQuestCompletesWhenItLands()
+        {
+            // #930: the package travels in an arc from the back of the truck to
+            // the doorstep; the delivered callback (which completes the quest)
+            // fires once, when it lands — not when the truck stops.
+            var root = new GameObject("truck-test-root");
+            try
+            {
+                var truck = DeliveryTruckView.Spawn(root.transform);
+                var door = new Vector3(14f, 0f, 14f);
+                var delivered = 0;
+                truck.DeliverTo(door, OriginMap(), OriginNetwork(), () => delivered++);
+
+                for (var step = 0; step < 2000 && !truck.HasDelivered; step++)
+                {
+                    truck.Tick(0.05f);
+                }
+
+                var package = truck.DroppedPackage;
+                Assert.That(package, Is.Not.Null, "the truck hands a package over at its stop");
+                Assert.That(package.transform.parent, Is.EqualTo(root.transform),
+                    "the package belongs to the world, not the truck (#703)");
+                Assert.That(delivered, Is.Zero, "the quest does not complete when the truck stops");
+
+                var start = package.transform.position;
+                var flatStart = new Vector2(start.x, start.z);
+                var flatDoor = new Vector2(door.x, door.z);
+                var highest = float.MinValue;
+                for (var step = 0; step < 200 && !package.HasLanded; step++)
+                {
+                    truck.Tick(0.05f);
+                    package.Tick(0.05f);
+                    if (!package.HasLanded)
+                    {
+                        Assert.That(delivered, Is.Zero, "nothing completes while the package is in the air");
+                        highest = Mathf.Max(highest, package.transform.position.y);
+                    }
+                }
+
+                Assert.That(package.HasLanded, Is.True, "the package lands");
+                Assert.That(delivered, Is.EqualTo(1), "the quest completes once, on landing");
+                Assert.That(Vector2.Distance(flatStart, flatDoor), Is.GreaterThan(1f),
+                    "the hop starts at the truck, not at the door");
+                Assert.That(highest, Is.GreaterThan(start.y), "it travels in an arc, not along the ground");
+                Assert.That(package.transform.position.x, Is.EqualTo(door.x).Within(0.0001f));
+                Assert.That(package.transform.position.z, Is.EqualTo(door.z).Within(0.0001f));
+
+                for (var t = 0f; t < DeliveredPackageLifetime.VisibleSeconds / 2f; t += 0.05f)
+                {
+                    package.Tick(0.05f);
+                }
+
+                Assert.That(delivered, Is.EqualTo(1), "and never again");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void IfTheHopCannotRun_ThePackageStillLands_AndTheQuestStillCompletes()
+        {
+            // #677/#930: one quest's failure is contained — a hop that throws
+            // lands the gift straight away instead of stranding the quest.
+            var root = new GameObject("truck-test-root");
+            try
+            {
+                PackageView.FailHopForTests = true;
+                var truck = DeliveryTruckView.Spawn(root.transform);
+                var door = new Vector3(14f, 0f, 14f);
+                var delivered = 0;
+                truck.DeliverTo(door, OriginMap(), OriginNetwork(), () => delivered++);
+
+                for (var step = 0; step < 2000 && !truck.HasDelivered; step++)
+                {
+                    truck.Tick(0.05f);
+                }
+
+                LogAssert.ignoreFailingMessages = true;
+                var package = truck.DroppedPackage;
+                package.Tick(0.05f);
+
+                Assert.That(package.HasLanded, Is.True);
+                Assert.That(delivered, Is.EqualTo(1));
+                Assert.That(package.transform.position.x, Is.EqualTo(door.x).Within(0.0001f));
+                Assert.That(package.transform.position.z, Is.EqualTo(door.z).Within(0.0001f));
+            }
+            finally
+            {
+                PackageView.FailHopForTests = false;
+                LogAssert.ignoreFailingMessages = false;
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void ThePackage_FallsBackToAGrayboxCube_AndStillLandsAndGoes_WhenTheModelCannotLoad()
+        {
+            // #930: the package is never invisible and never permanent: if the
+            // model can't load, the graybox cube hops, lands and leaves on time.
+            var root = new GameObject("truck-test-root");
+            try
+            {
+                PackageView.ForcePrimitiveFallback = true;
+                var package = DeliverAPackage(root, new Vector3(14f, 0f, 14f));
+
+                Assert.That(package.transform.Find("Graybox"), Is.Not.Null);
+                Assert.That(package.transform.Find("Model"), Is.Null);
+                Assert.That(package.GetComponentsInChildren<Collider>(), Has.Length.EqualTo(1),
+                    "the cube's own collider is removed; the package's box is the one tap target");
+
+                TickPackage(package, DeliveredPackageLifetime.VisibleSeconds * 2f);
+                Assert.That(root.transform.Find("Package"), Is.Null, "it removes itself, collider and all");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void ThePackage_RendersTheBlenderModel_WithAColliderOfItsSize()
+        {
+            // #930: the package is the approved Blender parcel (#410), resting
+            // on the ground, tappable through a box collider of its own size.
+            var root = new GameObject("truck-test-root");
+            try
+            {
+                var package = DeliverAPackage(root, new Vector3(14f, 0f, 14f));
+
+                var model = package.transform.Find("Model");
+                Assert.That(model, Is.Not.Null, "the package carries the Blender model as a 'Model' child");
+                Assert.That(model.GetComponentInChildren<Renderer>(), Is.Not.Null);
+                Assert.That(package.transform.position.y, Is.EqualTo(0f).Within(0.0001f),
+                    "the model's pivot is on the ground, so the package sits at ground height");
+
+                var colliders = package.GetComponentsInChildren<Collider>();
+                Assert.That(colliders, Has.Length.EqualTo(1), "one tap collider, on the package itself");
+                var box = colliders[0] as BoxCollider;
+                Assert.That(box, Is.Not.Null);
+                Assert.That(box.gameObject, Is.EqualTo(package.gameObject));
+                Assert.That(box.size, Is.EqualTo(new Vector3(
+                    DeliveryPackageModel.SizeX, DeliveryPackageModel.SizeY, DeliveryPackageModel.SizeZ)));
+                Assert.That(box.center.y, Is.EqualTo(DeliveryPackageModel.SizeY / 2f).Within(0.0001f));
             }
             finally
             {
@@ -602,19 +878,33 @@ namespace Doggiehood.Unity.EditModeTests
 
                 truck.DeliverTo(housePosition, OriginMap(), OriginNetwork(), () => delivered++);
 
+                // #930: the delivery completes when the package lands at the
+                // door, a hop after the truck stops; the package ticks itself.
                 var reachedHouse = false;
+                PackageView package = null;
+                var landed = false;
                 for (var step = 0; step < 2000 && !truck.IsGone; step++)
                 {
                     truck.Tick(0.05f);
                     if (truck.HasDelivered && !reachedHouse)
                     {
                         reachedHouse = true;
-                        Assert.That(delivered, Is.EqualTo(1), "delivery callback fires exactly once, at the door");
+                        package = truck.DroppedPackage;
+                    }
+
+                    if (package != null && !landed)
+                    {
+                        package.Tick(0.05f);
+                        landed = package.HasLanded;
+                        Assert.That(delivered, Is.EqualTo(landed ? 1 : 0),
+                            "delivery callback fires exactly once, when the package lands at the door");
                     }
                 }
 
                 Assert.That(reachedHouse, Is.True, "truck never reached the house");
-                Assert.That(truck.IsGone, Is.True, "truck never drove away");
+                Assert.That(landed, Is.True, "package landed at the door");
+                Assert.That(delivered, Is.EqualTo(1), "delivery callback fires exactly once");
+                Assert.That(truck == null || truck.IsGone, Is.True, "truck never drove away");
                 Assert.That(root.transform.Find("Package"), Is.Not.Null, "package left at the door");
             }
             finally
@@ -639,10 +929,7 @@ namespace Doggiehood.Unity.EditModeTests
 
                 truck.DeliverTo(doorTarget, OriginMap(), OriginNetwork(), () => { });
 
-                for (var step = 0; step < 2000 && !truck.HasDelivered; step++)
-                {
-                    truck.Tick(0.05f);
-                }
+                DriveUntilLanded(truck);
 
                 var package = root.transform.Find("Package");
                 Assert.That(package, Is.Not.Null, "package left at the door");
@@ -670,10 +957,7 @@ namespace Doggiehood.Unity.EditModeTests
                 var truck = DeliveryTruckView.Spawn(root.transform);
                 truck.DeliverTo(new Vector3(14f, 0f, 14f), OriginMap(), OriginNetwork(), () => { });
 
-                for (var step = 0; step < 2000 && !truck.HasDelivered; step++)
-                {
-                    truck.Tick(0.05f);
-                }
+                DriveUntilLanded(truck);
 
                 var package = root.transform.Find("Package");
                 Assert.That(package, Is.Not.Null, "package left at the door");
@@ -714,10 +998,7 @@ namespace Doggiehood.Unity.EditModeTests
                 var truck = DeliveryTruckView.Spawn(root.transform);
                 truck.DeliverTo(new Vector3(14f, 0f, 14f), OriginMap(), OriginNetwork(), () => { });
 
-                for (var step = 0; step < 2000 && !truck.HasDelivered; step++)
-                {
-                    truck.Tick(0.05f);
-                }
+                DriveUntilLanded(truck);
 
                 var package = root.transform.Find("Package");
                 Assert.That(package, Is.Not.Null, "package left at the door");
@@ -768,14 +1049,30 @@ namespace Doggiehood.Unity.EditModeTests
             var truck = DeliveryTruckView.Spawn(root.transform);
             truck.DeliverTo(door, OriginMap(), OriginNetwork(), () => { });
 
+            var package = DriveUntilLanded(truck);
+            Assert.That(package, Is.Not.Null, "package left at the door");
+            return package;
+        }
+
+        /// <summary>#930: drives a dispatched truck to its stop and ticks the
+        /// package it hands over until that package has landed at the door
+        /// (the package runs its own hop, as it does in play).</summary>
+        private static PackageView DriveUntilLanded(DeliveryTruckView truck)
+        {
             for (var step = 0; step < 2000 && !truck.HasDelivered; step++)
             {
                 truck.Tick(0.05f);
             }
 
-            var package = root.transform.Find("Package");
-            Assert.That(package, Is.Not.Null, "package left at the door");
-            return package.GetComponent<PackageView>();
+            var package = truck.DroppedPackage;
+            for (var step = 0; step < 200 && package != null && !package.HasLanded; step++)
+            {
+                truck.Tick(0.05f);
+                package.Tick(0.05f);
+            }
+
+            Assert.That(package != null && package.HasLanded, Is.True, "the package landed at the door");
+            return package;
         }
 
         /// <summary>Steps a package's own beat by <paramref name="seconds"/>, in
@@ -844,12 +1141,7 @@ namespace Doggiehood.Unity.EditModeTests
                 var truck = DeliveryTruckView.Spawn(root.transform);
                 truck.DeliverTo(new Vector3(14f, 0f, 14f), OriginMap(), OriginNetwork(), () => { });
 
-                for (var step = 0; step < 2000 && !truck.HasDelivered; step++)
-                {
-                    truck.Tick(0.05f);
-                }
-
-                var package = root.transform.Find("Package").GetComponent<PackageView>();
+                var package = DriveUntilLanded(truck);
                 TickPackage(package, DeliveredPackageLifetime.VisibleSeconds / 2f);
 
                 // The truck vanishes mid-beat (its route ends, it is torn down).

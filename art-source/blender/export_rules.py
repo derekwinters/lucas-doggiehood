@@ -325,6 +325,40 @@ def copy_pests(src_dir, dest_dir):
     return wanted
 
 
+# The approved delivery truck (#924) and package (#410), #930: each one self-contained .glb (the
+# package's textures embedded), loaded by name (Core: DeliveryTruckModel, DeliveryPackageModel).
+# Review renders and stats stay in art-source.
+TRUCK_SRC = "art-source/blender/vehicles/delivery-truck/exports"
+TRUCK_DEST = "Assets/Art/Vehicles/delivery-truck/Resources"
+PACKAGE_SRC = "art-source/blender/items/package/exports"
+PACKAGE_DEST = "Assets/Art/Items/package/Resources"
+
+
+def truck_copy_list():
+    return ["delivery_truck.glb"]
+
+
+def package_copy_list():
+    return ["package.glb"]
+
+
+def copy_listed(src_dir, dest_dir, wanted, what):
+    """Copy exactly the listed files from src_dir; remove any other file (except Unity .meta
+    files) from dest_dir. Returns the names."""
+    missing = [f for f in wanted if not os.path.isfile(os.path.join(src_dir, f))]
+    if missing:
+        raise CheckFailed("%d %s export(s) missing from %s: %s" % (len(missing), what, src_dir,
+                                                                  ", ".join(missing)))
+    os.makedirs(dest_dir, exist_ok=True)
+    for f in os.listdir(dest_dir):
+        path = os.path.join(dest_dir, f)
+        if os.path.isfile(path) and not f.endswith(UNITY_META) and f not in wanted:
+            os.remove(path)
+    for f in wanted:
+        shutil.copyfile(os.path.join(src_dir, f), os.path.join(dest_dir, f))
+    return list(wanted)
+
+
 class Step:
     def __init__(self, name, argv):
         self.name, self.argv = name, argv

@@ -419,5 +419,36 @@ class PestCopyList(unittest.TestCase):
                 R.copy_pests(src, dst)
 
 
+class DeliveryCopyList(unittest.TestCase):
+    """#930: the approved delivery truck (#924) and package (#410), each one self-contained .glb, go
+    into their own Resources folders; their review renders and stats stay in art-source."""
+
+    def test_the_truck_and_package_go_into_their_resources_folders(self):
+        self.assertEqual(R.TRUCK_SRC, "art-source/blender/vehicles/delivery-truck/exports")
+        self.assertEqual(R.TRUCK_DEST, "Assets/Art/Vehicles/delivery-truck/Resources")
+        self.assertEqual(R.PACKAGE_SRC, "art-source/blender/items/package/exports")
+        self.assertEqual(R.PACKAGE_DEST, "Assets/Art/Items/package/Resources")
+
+    def test_only_the_models_are_copied(self):
+        self.assertEqual(R.truck_copy_list(), ["delivery_truck.glb"])
+        self.assertEqual(R.package_copy_list(), ["package.glb"])
+
+    def test_copy_delivery_copies_the_list_and_removes_stale_files_but_keeps_meta(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            for f in R.truck_copy_list() + ["delivery_truck_stats.json"]:
+                with open(os.path.join(src, f), "wb") as h:
+                    h.write(f.encode())
+            open(os.path.join(dst, "old_truck.glb"), "wb").close()
+            open(os.path.join(dst, "delivery_truck.glb.meta"), "wb").close()
+            copied = R.copy_listed(src, dst, R.truck_copy_list(), "truck")
+            self.assertEqual(copied, R.truck_copy_list())
+            self.assertEqual(sorted(os.listdir(dst)), ["delivery_truck.glb", "delivery_truck.glb.meta"])
+
+    def test_copy_delivery_fails_loudly_when_an_export_is_missing(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            with self.assertRaises(R.CheckFailed):
+                R.copy_listed(src, dst, R.package_copy_list(), "package")
+
+
 if __name__ == "__main__":
     unittest.main()
