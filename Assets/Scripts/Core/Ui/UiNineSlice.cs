@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Doggiehood.Core.Ui
@@ -80,8 +81,14 @@ namespace Doggiehood.Core.Ui
                 for (var column = 0; column < SliceCount; column++)
                 {
                     var target = new UiRect(xs[column], ys[row], xs[column + 1], ys[row + 1]);
-                    var source = new UiRect(us[column], vs[row], us[column + 1], vs[row + 1]);
-                    if (target.Width <= None || target.Height <= None || source.Width <= None || source.Height <= None)
+                    // #960: only an empty destination is skipped. A sprite whose
+                    // borders span its whole artboard (the coach bar) has a
+                    // zero-size middle source; drawn larger, that seam line is
+                    // stretched across the gap, as UGUI's sliced image does.
+                    // Clamped so float rounding never inverts it.
+                    var source = new UiRect(us[column], vs[row],
+                        Math.Max(us[column], us[column + 1]), Math.Max(vs[row], vs[row + 1]));
+                    if (target.Width <= None || target.Height <= None)
                     {
                         continue;
                     }
