@@ -305,5 +305,91 @@ class RoadCopyList(unittest.TestCase):
         self.assertIn("export:roads", names)
 
 
+class DogCopyList(unittest.TestCase):
+    """#922: each breed's in-use models, motion clips and textures go into its own Resources
+    subfolder (every breed's textures share file names), keeping the kit's relative layout so
+    each .gltf's texture URIs still resolve."""
+
+    BREEDS = {
+        "golden-retriever": ("dog_golden", ("default", "light", "dark")),
+        "labrador": ("dog_labrador", ("yellow", "black", "chocolate")),
+        "german-shepherd": ("dog_shepherd", ("default", "black")),
+        "beagle": ("dog_beagle", ("default", "light")),
+        "french-bulldog": ("dog_frenchie", ("default",)),
+        "puggle": ("dog_puggle", ("default", "black", "light")),
+        "chihuahua": ("dog_chihuahua", ("default", "black")),
+        "frenchton": ("dog_frenchton", ("default", "dark", "light")),
+    }
+    REPO = os.path.normpath(os.path.join(TESTS, "..", "..", ".."))
+
+    def test_the_eight_approved_breeds_are_copied(self):
+        self.assertEqual(sorted(R.DOG_BREEDS), sorted(self.BREEDS))
+
+    def test_each_breed_goes_into_its_own_resources_subfolder(self):
+        self.assertEqual(R.dog_dest("labrador"), "Assets/Art/Dogs/labrador/Resources/labrador")
+        self.assertEqual(R.dog_src("labrador"), "art-source/blender/dogs/labrador")
+
+    def test_every_coat_the_lod_and_the_motion_clips_are_copied(self):
+        for breed, (stem, coats) in self.BREEDS.items():
+            files = R.dog_copy_list(breed)
+            for coat in coats:
+                self.assertIn("exports/%s_%s.gltf" % (stem, coat), files)
+                self.assertIn("exports/%s_%s.bin" % (stem, coat), files)
+                self.assertIn("textures/dog_fur_%s_color.png" % coat, files)
+                self.assertIn("textures/dog_fur_lod1_%s_color.png" % coat, files)
+            for f in ("exports/%s_lod1.gltf" % stem, "exports/%s_lod1.bin" % stem,
+                      "motion/exports/%s_anim.gltf" % stem, "motion/exports/%s_anim.bin" % stem,
+                      "textures/dog_fur_normal.png", "textures/dog_fur_lod1_normal.png",
+                      "textures/dog_trim_color.png"):
+                self.assertIn(f, files, breed)
+            self.assertEqual(len(files), len(set(files)))
+            self.assertEqual(len(files), 4 * len(coats) + 7, breed)
+
+    def test_review_renders_stats_and_masks_stay_in_art_source(self):
+        for breed in self.BREEDS:
+            for f in R.dog_copy_list(breed):
+                self.assertNotIn("review", f)
+                self.assertFalse(f.endswith(".json") or f.endswith("_mask.png"), f)
+
+    def test_every_texture_a_copied_model_references_is_copied_too(self):
+        import json
+        for breed in self.BREEDS:
+            files = set(R.dog_copy_list(breed))
+            src = os.path.join(self.REPO, R.dog_src(breed))
+            for f in files:
+                if not f.endswith(".gltf"):
+                    continue
+                with open(os.path.join(src, f)) as h:
+                    gltf = json.load(h)
+                for image in gltf.get("images", []):
+                    ref = os.path.normpath(os.path.join(os.path.dirname(f), image["uri"])).replace(os.sep, "/")
+                    self.assertIn(ref, files, "%s: %s" % (breed, f))
+
+    def _source(self, src, breed):
+        for f in R.dog_copy_list(breed):
+            os.makedirs(os.path.join(src, os.path.dirname(f)), exist_ok=True)
+            with open(os.path.join(src, f), "wb") as h:
+                h.write(f.encode())
+
+    def test_copy_dog_copies_the_list_and_removes_stale_files_but_keeps_meta(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            self._source(src, "beagle")
+            os.makedirs(os.path.join(dst, "exports"))
+            open(os.path.join(dst, "exports", "dog_beagle_old.gltf"), "wb").close()
+            open(os.path.join(dst, "exports", "dog_beagle_default.gltf.meta"), "wb").close()
+            copied = R.copy_dog(src, dst, "beagle")
+            self.assertEqual(sorted(copied), sorted(R.dog_copy_list("beagle")))
+            exports = os.listdir(os.path.join(dst, "exports"))
+            self.assertNotIn("dog_beagle_old.gltf", exports)
+            self.assertIn("dog_beagle_default.gltf.meta", exports)
+            with open(os.path.join(dst, "motion", "exports", "dog_beagle_anim.gltf"), "rb") as h:
+                self.assertEqual(h.read(), b"motion/exports/dog_beagle_anim.gltf")
+
+    def test_copy_dog_fails_loudly_when_an_export_is_missing(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            with self.assertRaises(R.CheckFailed):
+                R.copy_dog(src, dst, "beagle")
+
+
 if __name__ == "__main__":
     unittest.main()

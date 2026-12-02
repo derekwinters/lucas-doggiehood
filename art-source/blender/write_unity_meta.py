@@ -7,13 +7,20 @@ roots (#776). No Blender needed. Run from the repository root:
 The GUID is the MD5 of the asset path (Core: ModelImportMeta.GuidForAssetPath),
 so it is stable and re-derivable. Keys are glTFast 6.7.1's GltfImporter
 serialized fields: editorImportSettings, importSettings, instantiationSettings
-(mask 2 = ComponentType.Mesh: no cameras, lights or animation).
+(mask 2 = ComponentType.Mesh: no cameras, lights or animation). A dog breed's motion clips
+file (*_anim.gltf, #922; Core: ModelImportMeta.IsAnimated) instead imports its clips:
+mask 6 = Mesh | Animation, animationMethod 2 = Mecanim (generic AnimationClip sub-assets).
 """
 import hashlib
 import os
 import sys
 
-MODEL_ROOTS = ("Assets/Art/Houses/Doggiehood", "Assets/Art/World")
+MODEL_ROOTS = ("Assets/Art/Houses/Doggiehood", "Assets/Art/World", "Assets/Art/Dogs")
+ANIMATED_SUFFIX = "_anim.gltf"
+MASK_MESH = 2
+MASK_MESH_AND_ANIMATION = 6
+ANIMATION_NONE = 0
+ANIMATION_MECANIM = 2
 IMPORTER_GUID = "715df9372183c47e389bb6e19fbc3b52"  # glTFast GltfImporter.cs.meta
 
 TEMPLATE = """fileFormatVersion: 2
@@ -30,15 +37,25 @@ ScriptedImporter:
     generateSecondaryUVSet: 0
   importSettings:
     nodeNameMethod: 1
-    animationMethod: 0
+    animationMethod: {animation}
     generateMipMaps: 1
     anisotropicFilterLevel: 1
   instantiationSettings:
-    mask: 2
+    mask: {mask}
     layer: 0
     skinUpdateWhenOffscreen: 1
     lightIntensityFactor: 1
     sceneObjectCreation: 2
+"""
+
+FOLDER_TEMPLATE = """fileFormatVersion: 2
+guid: {guid}
+folderAsset: yes
+DefaultImporter:
+  externalObjects: {{}}
+  userData:
+  assetBundleName:
+  assetBundleVariant:
 """
 
 
@@ -50,12 +67,21 @@ def main():
     written = 0
     for root in MODEL_ROOTS:
         for dirpath, _, files in os.walk(root):
+            folder = dirpath.replace(os.sep, "/")
+            if not os.path.exists(folder + ".meta"):
+                # A folder a copy step created (#922): same deterministic GUID rule.
+                with open(folder + ".meta", "w", newline="\n") as f:
+                    f.write(FOLDER_TEMPLATE.format(guid=guid_for(folder)))
             for name in sorted(files):
                 if os.path.splitext(name)[1].lower() not in (".glb", ".gltf"):
                     continue
                 path = os.path.join(dirpath, name).replace(os.sep, "/")
+                animated = path.endswith(ANIMATED_SUFFIX)
                 with open(path + ".meta", "w", newline="\n") as f:
-                    f.write(TEMPLATE.format(guid=guid_for(path), importer=IMPORTER_GUID))
+                    f.write(TEMPLATE.format(
+                        guid=guid_for(path), importer=IMPORTER_GUID,
+                        mask=MASK_MESH_AND_ANIMATION if animated else MASK_MESH,
+                        animation=ANIMATION_MECANIM if animated else ANIMATION_NONE))
                 written += 1
     print("wrote %d .meta files" % written)
     return 0

@@ -18,7 +18,18 @@ namespace Doggiehood.Core.Art
         {
             "Assets/Art/Houses/Doggiehood",
             "Assets/Art/World",
+            "Assets/Art/Dogs",
         };
+
+        /// <summary>File-name ending of a dog breed's motion clips file (#922):
+        /// the one kind of model that imports its animations.</summary>
+        public const string AnimatedModelSuffix = "_anim.gltf";
+
+        /// <summary>True for a model whose committed .meta imports its
+        /// animation clips (mask Mesh | Animation, Mecanim); every other model
+        /// imports meshes only.</summary>
+        public static bool IsAnimated(string assetPath) =>
+            assetPath.EndsWith(AnimatedModelSuffix, System.StringComparison.Ordinal);
 
         /// <summary>Pinned com.unity.cloud.gltfast version.</summary>
         public const string GltfastVersion = "6.7.1";

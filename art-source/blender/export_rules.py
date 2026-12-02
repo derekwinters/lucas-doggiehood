@@ -8,6 +8,7 @@ export_all.py and export_houses.py apply these to the real models:
     here (the budget check belongs to #799),
   - the list of house files copied into Assets/Art/Houses/Doggiehood/Resources/,
   - the list of road-kit files copied into Assets/Art/World/roads/Resources/ (#809),
+  - the list of each dog breed's files copied into Assets/Art/Dogs/<breed>/Resources/<breed>/ (#922),
   - the plan of export and review-render steps the single command runs,
   - the material names a house or piece export may use (#906): DH_<slot> for a colour-scheme
     slot, DH_<shade> for a derived shade listed in colour-schemes.json, or one of the
@@ -224,6 +225,76 @@ def copy_roads(src_dir, dest_dir):
     for f in wanted:
         shutil.copyfile(os.path.join(src_dir, f), os.path.join(dest_dir, f))
     return wanted
+
+
+# The approved dog breeds (#922): kit folder -> (file stem, coats, default first). Each breed's
+# models, motion clips and textures go into Assets/Art/Dogs/<folder>/Resources/<folder>/ with
+# the kit's own layout (exports/, motion/exports/, textures/), so every .gltf's relative texture
+# URIs still resolve. The extra <folder> level keeps Resources load paths unique: every breed's
+# textures share file names.
+DOG_SRC_ROOT = "art-source/blender/dogs"
+DOG_DEST_ROOT = "Assets/Art/Dogs"
+DOG_BREEDS = {
+    "golden-retriever": ("dog_golden", ("default", "light", "dark")),
+    "labrador": ("dog_labrador", ("yellow", "black", "chocolate")),
+    "german-shepherd": ("dog_shepherd", ("default", "black")),
+    "beagle": ("dog_beagle", ("default", "light")),
+    "french-bulldog": ("dog_frenchie", ("default",)),
+    "puggle": ("dog_puggle", ("default", "black", "light")),
+    "chihuahua": ("dog_chihuahua", ("default", "black")),
+    "frenchton": ("dog_frenchton", ("default", "dark", "light")),
+}
+DOG_SUBDIRS = ("exports", "motion/exports", "textures")
+
+
+def dog_src(breed):
+    return "%s/%s" % (DOG_SRC_ROOT, breed)
+
+
+def dog_dest(breed):
+    return "%s/%s/Resources/%s" % (DOG_DEST_ROOT, breed, breed)
+
+
+def dog_copy_list(breed):
+    """The files copied for one breed, relative to its kit folder: each coat's model and its
+    full and LOD colour textures, the LOD model, the motion clips, and the shared normal and
+    trim textures. Review renders, stats and the fur masks stay in art-source."""
+    stem, coats = DOG_BREEDS[breed]
+    files = []
+    for coat in coats:
+        files += ["exports/%s_%s.gltf" % (stem, coat), "exports/%s_%s.bin" % (stem, coat),
+                  "textures/dog_fur_%s_color.png" % coat, "textures/dog_fur_lod1_%s_color.png" % coat]
+    files += ["exports/%s_lod1.gltf" % stem, "exports/%s_lod1.bin" % stem,
+              "motion/exports/%s_anim.gltf" % stem, "motion/exports/%s_anim.bin" % stem,
+              "textures/dog_fur_normal.png", "textures/dog_fur_lod1_normal.png",
+              "textures/dog_trim_color.png"]
+    return files
+
+
+def copy_dog(src_dir, dest_dir, breed):
+    """Copy exactly one breed's listed files from its kit folder src_dir; remove any other file
+    (except Unity .meta files) from dest_dir's subfolders. Returns the names."""
+    wanted = dog_copy_list(breed)
+    missing = [f for f in wanted if not os.path.isfile(os.path.join(src_dir, f))]
+    if missing:
+        raise CheckFailed("%d %s export(s) missing from %s: %s" % (len(missing), breed, src_dir,
+                                                                  ", ".join(missing)))
+    for sub in DOG_SUBDIRS:
+        d = os.path.join(dest_dir, sub)
+        os.makedirs(d, exist_ok=True)
+        for f in os.listdir(d):
+            path = os.path.join(d, f)
+            if os.path.isfile(path) and not f.endswith(UNITY_META) and "%s/%s" % (sub, f) not in wanted:
+                os.remove(path)
+    for f in wanted:
+        shutil.copyfile(os.path.join(src_dir, f), os.path.join(dest_dir, f))
+    return wanted
+
+
+def copy_dogs(root):
+    """Copy every approved breed into Assets. Returns the number of files copied."""
+    return sum(len(copy_dog(os.path.join(root, dog_src(b)), os.path.join(root, dog_dest(b)), b))
+               for b in DOG_BREEDS)
 
 
 class Step:
