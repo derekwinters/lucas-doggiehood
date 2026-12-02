@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="105" viewBox="0 0 100 105">
+<title>hud/collar-and-tag/gear-button</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="94"><stop offset="0" stop-color="#CFE23E"/><stop offset="1" stop-color="#A9BF22"/></linearGradient></defs>
+<g id="shadow"><path d="M50 11H50A44 44 0 0 1 94 55V55A44 44 0 0 1 50 99H50A44 44 0 0 1 6 55V55A44 44 0 0 1 50 11Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="fill"><path d="M50 6H50A44 44 0 0 1 94 50V50A44 44 0 0 1 50 94H50A44 44 0 0 1 6 50V50A44 44 0 0 1 50 6Z" fill="url(#fill-gradient)"/></g>
+<g id="gear-glyph"><path d="M72.231 44.101A7 7 0 1 1 72.231 55.899A23 23 0 0 1 69.89 61.549A7 7 0 1 1 61.549 69.89A23 23 0 0 1 55.899 72.231A7 7 0 1 1 44.101 72.231A23 23 0 0 1 38.451 69.89A7 7 0 1 1 30.11 61.549A23 23 0 0 1 27.769 55.899A7 7 0 1 1 27.769 44.101A23 23 0 0 1 30.11 38.451A7 7 0 1 1 38.451 30.11A23 23 0 0 1 44.101 27.769A7 7 0 1 1 55.899 27.769A23 23 0 0 1 61.549 30.11A7 7 0 1 1 69.89 38.451A23 23 0 0 1 72.231 44.101ZM59 50A9 9 0 1 1 41 50A9 9 0 1 1 59 50Z" fill="#22313F" fill-rule="evenodd"/></g>
+</svg>

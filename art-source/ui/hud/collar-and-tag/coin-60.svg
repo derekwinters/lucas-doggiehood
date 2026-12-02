@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 100 100">
+<title>hud/collar-and-tag/coin-60</title>
+<defs><linearGradient id="coin-face" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="96"><stop offset="0" stop-color="#F8DE90"/><stop offset="1" stop-color="#C69628"/></linearGradient><linearGradient id="coin-bone" gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="78"><stop offset="0" stop-color="#EDC965"/><stop offset="1" stop-color="#B5841C"/></linearGradient><clipPath id="coin-face-clip"><circle cx="50" cy="50" r="46"/></clipPath></defs>
+<g id="face"><circle cx="50" cy="50" r="46" fill="url(#coin-face)"/></g>
+<g id="sheen"><ellipse cx="36" cy="30" rx="20" ry="11" transform="rotate(-35 36 30)" fill="#FFF6D2" fill-opacity="0.35" clip-path="url(#coin-face-clip)"/></g>
+<g id="edge"><circle cx="50" cy="50" r="44.5" fill="none" stroke="#8F6610" stroke-width="3"/></g>
+<g id="inner-rim"><circle cx="50" cy="50" r="38" fill="none" stroke="#9C7212" stroke-width="2"/><circle cx="50" cy="50" r="36.4" fill="none" stroke="#FFF6D2" stroke-width="1.2"/></g>
+<g id="bone-shadow"><path d="M28.325 60.032L67.645 32.5L75.675 43.968L36.355 71.5ZM36.825 60.032A8.5 8.5 0 1 1 19.825 60.032A8.5 8.5 0 1 1 36.825 60.032ZM76.145 32.5A8.5 8.5 0 1 1 59.145 32.5A8.5 8.5 0 1 1 76.145 32.5ZM84.175 43.968A8.5 8.5 0 1 1 67.175 43.968A8.5 8.5 0 1 1 84.175 43.968ZM44.855 71.5A8.5 8.5 0 1 1 27.855 71.5A8.5 8.5 0 1 1 44.855 71.5Z" fill="#8F6610" fill-opacity="0.75"/></g>
+<g id="bone-highlight"><path d="M25.125 56.832L64.445 29.3L72.475 40.768L33.155 68.3ZM33.625 56.832A8.5 8.5 0 1 1 16.625 56.832A8.5 8.5 0 1 1 33.625 56.832ZM72.945 29.3A8.5 8.5 0 1 1 55.945 29.3A8.5 8.5 0 1 1 72.945 29.3ZM80.975 40.768A8.5 8.5 0 1 1 63.975 40.768A8.5 8.5 0 1 1 80.975 40.768ZM41.655 68.3A8.5 8.5 0 1 1 24.655 68.3A8.5 8.5 0 1 1 41.655 68.3Z" fill="#FFF6D2"/></g>
+<g id="bone"><path d="M26.325 58.032L65.645 30.5L73.675 41.968L34.355 69.5ZM34.825 58.032A8.5 8.5 0 1 1 17.825 58.032A8.5 8.5 0 1 1 34.825 58.032ZM74.145 30.5A8.5 8.5 0 1 1 57.145 30.5A8.5 8.5 0 1 1 74.145 30.5ZM82.175 41.968A8.5 8.5 0 1 1 65.175 41.968A8.5 8.5 0 1 1 82.175 41.968ZM42.855 69.5A8.5 8.5 0 1 1 25.855 69.5A8.5 8.5 0 1 1 42.855 69.5Z" fill="url(#coin-bone)"/></g>
+</svg>

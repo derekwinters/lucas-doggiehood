@@ -269,11 +269,15 @@ class CoinTest(unittest.TestCase):
         self.assertAlmostEqual(kit.JELLY_COIN_RIM / (2 * kit.COIN_RADIUS), 0.035, places=3)
 
     def test_coin_stays_inside_its_artboard(self):
+        # The Jelly Toybox drop edge is the only part below the r=46 coin; it still
+        # ends inside the 100-unit box, and the round coin leaves the corners empty.
+        self.assertLessEqual(kit.COIN_CENTRE + kit.COIN_RADIUS + kit.JELLY_COIN_DROP, 100)
         for theme in THEMES:
             a = rgba(kit.coin_svg(theme, 60), 1)[..., 3]
             self.assertEqual(a.shape, (60, 60))
-            border = list(a[0]) + list(a[-1]) + list(a[:, 0]) + list(a[:, -1])
-            self.assertLessEqual(max(border), 8, theme)
+            for y, x in ((0, 0), (0, -1), (-1, 0), (-1, -1)):
+                self.assertEqual(a[y, x], 0, f"{theme}: corner {y},{x}")
+            self.assertEqual(int(a[0].max()), 0, f"{theme}: nothing above the coin")
 
     def test_bone_still_reads_as_a_rising_bone_at_40px(self):
         # Invariant (art-style.md): the coin's emblem is a single shape that stays

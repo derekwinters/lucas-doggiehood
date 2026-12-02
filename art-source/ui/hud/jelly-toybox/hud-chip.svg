@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="217" height="105" viewBox="0 0 217 105">
+<title>hud/jelly-toybox/hud-chip</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="94"><stop offset="0" stop-color="#F6F8FC"/><stop offset="1" stop-color="#BCC8DB"/></linearGradient><clipPath id="fill-clip"><path d="M50 6H167A44 44 0 0 1 211 50V50A44 44 0 0 1 167 94H50A44 44 0 0 1 6 50V50A44 44 0 0 1 50 6Z"/></clipPath></defs>
+<g id="shadow"><path d="M50 5H167A50 50 0 0 1 217 55V55A50 50 0 0 1 167 105H50A50 50 0 0 1 0 55V55A50 50 0 0 1 50 5Z" fill="#12306B" fill-opacity="0.45"/></g>
+<g id="rim"><path d="M50 0H167A50 50 0 0 1 217 50V50A50 50 0 0 1 167 100H50A50 50 0 0 1 0 50V50A50 50 0 0 1 50 0Z" fill="#FFFFFF"/></g>
+<g id="fill"><path d="M50 6H167A44 44 0 0 1 211 50V50A44 44 0 0 1 167 94H50A44 44 0 0 1 6 50V50A44 44 0 0 1 50 6Z" fill="url(#fill-gradient)"/></g>
+<g id="highlight" clip-path="url(#fill-clip)"><path d="M40.4 12H176.6A26.4 19 0 0 1 203 31V31A26.4 19 0 0 1 176.6 50H40.4A26.4 19 0 0 1 14 31V31A26.4 19 0 0 1 40.4 12Z" fill="#FFFFFF" fill-opacity="0.38"/></g>
+<g id="coin-slot" data-x="26" data-center-y="50" data-diameter="60"/>
+</svg>

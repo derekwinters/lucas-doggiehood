@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="217" height="105" viewBox="0 0 217 105">
+<title>hud/collar-and-tag/hud-chip</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="94"><stop offset="0" stop-color="#F4F7F9"/><stop offset="1" stop-color="#AEB9C4"/></linearGradient></defs>
+<g id="shadow"><path d="M50 11H167A44 44 0 0 1 211 55V55A44 44 0 0 1 167 99H50A44 44 0 0 1 6 55V55A44 44 0 0 1 50 11Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="fill"><path d="M50 6H167A44 44 0 0 1 211 50V50A44 44 0 0 1 167 94H50A44 44 0 0 1 6 50V50A44 44 0 0 1 50 6Z" fill="url(#fill-gradient)"/></g>
+<g id="coin-slot" data-x="26" data-center-y="50" data-diameter="60"/>
+</svg>

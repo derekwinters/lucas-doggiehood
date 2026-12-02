@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Build the UI chrome kit (#842): layered SVG sources and 1x/2x PNG exports for the
-shared buttons, chip, panel shell, content cards, name tag and scrim, in both UI
-themes (Collar & Tag and Jelly Toybox).
+"""Build the UI chrome kit (#842) and the HUD art (#843): layered SVG sources and 1x/2x
+PNG exports for the shared buttons, chip, panel shell, content cards, name tag and
+scrim, plus the HUD currency chip, Settings gear button, toast card and the Bone Coin
+token, in both UI themes (Collar & Tag and Jelly Toybox).
 
 Deterministic: every output is written from scratch from the constants below, and
 `--check` re-renders everything in memory and compares it byte for byte with the files
@@ -19,12 +20,15 @@ reference.
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KIT = "kit"
+HUD = "hud"
+OUTPUT_FOLDERS = (KIT, HUD)
 
 COLLAR = "collar-and-tag"
 JELLY = "jelly-toybox"
@@ -48,6 +52,11 @@ SOURCE_HEX = {
     "CollarBandHex": "#D64545",
     "CollarStudHex": "#F4F7F9",
     "ShadowNavy": "#22313F",
+    "Navy": "#22313F",
+    "TennisBall": "#CFE23E",
+    "TennisBallDark": "#A9BF22",
+    "BrassLight": "#F8DE90",
+    "BrassDark": "#C69628",
     # Jelly Toybox
     "SkyTop": "#6CCBFF",
     "SkyBottom": "#2F87E6",
@@ -59,6 +68,10 @@ SOURCE_HEX = {
     "CandyNeutralBottom": "#BCC8DB",
     "PinkTop": "#FF8CD9",
     "PinkBottom": "#D63AA8",
+    "GoldTop": "#FFE27A",
+    "GoldBottom": "#F2A81A",
+    "DiscBlueTop": "#63C2FF",
+    "DiscBlueBottom": "#1E6FD6",
     "JellyDisabledTop": "#E4E8EE",
     "JellyDisabledBottom": "#BFC6D1",
     "JellyCardWhite": "#FFFFFF",
@@ -119,11 +132,80 @@ PANE_SIZE, PANE_RADIUS = (320, 200), 28            # SettingsPanel PaneRadiusPx
 ROW_SIZE, ROW_RADIUS = (480, 96), 24               # ResidentRowRadiusPx
 STAT_TILE_SIZE, STAT_TILE_RADIUS = (200, 120), 24  # StatTileRadiusPx
 
+# HUD (#843): docs/specs/ui/hud.md, toast.md and shared-components.md -> CurrencyChip.
+HUD_CHIP_SIZE = (205, 88)         # HeightPx 88; width = ComputeChipWidth("128"), the hud.html sample
+GEAR_SIZE = 88                    # GearButtonSizePx
+TOAST_SIZE = (640, 88)            # ToastHeightPx 88; the toast.html sample (stretches to ToastMaxWidthPx 1080)
+COIN_SLOT_INSET = 6 + 14          # OutlineThicknessPx + PaddingLeftPx (= ToastPaddingLeftPx)
+COIN_SLOT_DIAMETER = 60           # CoinDiameterPx / ToastCoinDiameterPx
+
+# Gear glyph (HudOverlay.DrawGearIcon): tooth discs orbiting a body disc, hub hole.
+GEAR_TOOTH_COUNT = 8              # GearToothCount
+GEAR_BODY_DIAMETER = 46           # GearBodyDiameterPx
+GEAR_TOOTH_DIAMETER = 14          # GearToothDiameterPx
+GEAR_TOOTH_ORBIT = 26             # GearToothOrbitRadiusPx
+GEAR_HUB_DIAMETER = 18            # GearHubDiameterPx
+GEAR_GLYPH_COLOUR = {"collar-and-tag": "Navy", "jelly-toybox": "White"}  # GearButton text colour
+COIN_SLOT_PIECES = {"hud-chip", "toast"}
+
+# --------------------------------------------------------------------------
+# The coin token: the approved Bone Coin (#1023; docs/specs/world/art-style.md ->
+# "Coin token: Bone Coin"). Drawn in a 100x100 box, exported at each in-game size.
+# --------------------------------------------------------------------------
+COIN_SIZES = (60, 56, 40)         # HUD chip and toast; onboarding reward button; Yes cost badge
+COIN_BOX = 100
+COIN_CENTRE = 50
+COIN_RADIUS = 46
+COIN_INNER_RIM_RADIUS = 38
+COIN_INNER_RIM_WIDTH = 2
+COIN_INNER_RIM_HIGHLIGHT_GAP = 1.6   # the pale line sits just inside the rim line
+COIN_INNER_RIM_HIGHLIGHT_WIDTH = 1.2
+COIN_EDGE_WIDTH = 3                  # Collar & Tag outer outline, inside the r=46 circle
+BONE_BAR = (48, 14)
+BONE_KNOB_RADIUS = 8.5
+BONE_ANGLE = 35                      # rises from lower-left to upper-right
+BONE_HIGHLIGHT_OFFSET = (-1.2, -1.2) # Collar & Tag emboss: highlight copy up-left
+BONE_SHADOW_OFFSET = (2, 2)          # Collar & Tag emboss: shadow copy down-right
+BONE_SHADOW_ALPHA = 0.75
+JELLY_BONE_SHADOW_OFFSET = (0, 3)    # Jelly Toybox: soft shadow straight below the bone
+JELLY_BONE_SHADOW_ALPHA = 0.55
+JELLY_COIN_RIM = 0.035 * 2 * COIN_RADIUS  # white rim, 3.5% of the coin's diameter
+JELLY_COIN_DROP = 3                  # navy drop edge below the coin
+SHEEN = (36, 30, 20, 11, 0.35)       # Collar & Tag pale sheen: cx, cy, rx, ry, opacity
+GLOSS = (50, 27, 31, 15, 0.35)       # Jelly Toybox gloss band over the top: cx, cy, rx, ry, opacity
+GLINT = (30, 31, 6, 3.6, 0.85)       # Jelly Toybox specular glint, upper-left
+HIGHLIGHT_TILT = -BONE_ANGLE         # sheen and glint lean with the bone
+
+# Face gradient per theme: UiThemes constants (the coin's existing top and bottom).
+COIN_FACE = {"collar-and-tag": ("BrassLight", "BrassDark"), "jelly-toybox": ("GoldTop", "GoldBottom")}
+# Every other coin colour, exactly as the Bone Coin spec gives it.
+COIN_HEX = {
+    "collar-and-tag": {
+        "edge": "#8F6610",
+        "inner-rim": "#9C7212",
+        "inner-rim-highlight": "#FFF6D2",
+        "bone-top": "#EDC965",
+        "bone-bottom": "#B5841C",
+        "bone-highlight": "#FFF6D2",
+        "bone-shadow": "#8F6610",
+        "sheen": "#FFF6D2",
+    },
+    "jelly-toybox": {
+        "drop-edge": "#12306B",
+        "inner-rim": "#E0900E",
+        "inner-rim-highlight": "#FFF3B0",
+        "bone-top": "#F08A12",
+        "bone-bottom": "#C85A06",
+        "bone-shadow": "#A84A00",
+    },
+}
+
 ROLES = ("positive", "primary", "neutral", "disabled")
 PRESSABLE_ROLES = ("positive", "primary", "neutral")
 THEME_ONLY = {"collar-stud"}
 
-LAYERS = ("shadow", "rim", "fill", "highlight", "collar-band", "studs", "icon-slot")
+LAYERS = ("shadow", "rim", "fill", "highlight", "collar-band", "studs", "icon-slot",
+          "coin-slot", "gear-glyph")
 
 
 @dataclass(frozen=True)
@@ -159,6 +241,11 @@ STYLES = {
         "name-tag": _collar("bone", "SteelLight", "SteelDark", shadow=SHADOW_SMALL),
         "chip": _collar("pill", "SteelLight", "SteelDark"),
         "collar-stud": _collar("disc", "CollarStudHex"),
+        # HUD (#843). The toast takes the panel's colours (#1025) but stays a pill
+        # with the small shadow and no collar band.
+        "hud-chip": _collar("pill", "SteelLight", "SteelDark", shadow=SHADOW_SMALL),
+        "gear-button": _collar("disc", "TennisBall", "TennisBallDark", shadow=SHADOW_SMALL),
+        "toast": _collar("pill", "PanelCream", shadow=SHADOW_SMALL),
     },
     JELLY: {
         "panel": _jelly("rect", "SkyTop", "SkyBottom", SHADOW_LARGE, highlight=False),
@@ -172,6 +259,9 @@ STYLES = {
                                   SHADOW_SMALL, highlight=False),
         "name-tag": _jelly("pill", "PinkTop", "PinkBottom", SHADOW_SMALL),
         "chip": _jelly("pill", "CandyNeutralTop", "CandyNeutralBottom", 0),
+        "hud-chip": _jelly("pill", "CandyNeutralTop", "CandyNeutralBottom", SHADOW_SMALL),
+        "gear-button": _jelly("disc", "DiscBlueTop", "DiscBlueBottom", SHADOW_SMALL),
+        "toast": _jelly("pill", "SkyTop", "SkyBottom", SHADOW_SMALL, highlight=False),
     },
 }
 
@@ -187,10 +277,12 @@ class Piece:
     fill_radius: float
     pressed: bool
     nine_slice: tuple | None  # (left, top, right, bottom) borders, px at 1x
+    folder: str = KIT
 
     @property
     def key(self) -> str:
-        return f"{self.theme}/{self.name}"
+        prefix = "" if self.folder == KIT else f"{self.folder}/"
+        return f"{prefix}{self.theme}/{self.name}"
 
     @property
     def rim_rect(self) -> tuple:
@@ -216,7 +308,7 @@ def _margins(element: str) -> tuple:
     return side, side, bottom
 
 
-def _piece(theme, name, element, size, radius, pressed=False, stretch=True):
+def _piece(theme, name, element, size, radius, pressed=False, stretch=True, folder=KIT):
     style = STYLES[theme][element]
     w, h = size
     side, top, bottom = _margins(element)
@@ -229,7 +321,7 @@ def _piece(theme, name, element, size, radius, pressed=False, stretch=True):
         corner = radius
         t = top + corner
         nine = (side + corner, t, side + corner, canvas[1] - t if style.shape != "rect" else bottom + corner)
-    return Piece(theme, name, style, canvas, tap, fill, radius, pressed, nine)
+    return Piece(theme, name, style, canvas, tap, fill, radius, pressed, nine, folder)
 
 
 def pieces() -> list:
@@ -259,6 +351,17 @@ def _normalise(p: Piece) -> Piece:
     if p.nine_slice is None:
         return p
     return replace(p, nine_slice=tuple(int(v) if float(v).is_integer() else v for v in p.nine_slice))
+
+
+def hud_pieces() -> list:
+    """The HUD chrome (#843): built from the kit's own styles and layer builder."""
+    out = []
+    for theme in THEMES:
+        out.append(_piece(theme, "hud-chip", "hud-chip", HUD_CHIP_SIZE, HUD_CHIP_SIZE[1] / 2, folder=HUD))
+        out.append(_piece(theme, "gear-button", "gear-button", (GEAR_SIZE, GEAR_SIZE), GEAR_SIZE / 2,
+                          stretch=False, folder=HUD))
+        out.append(_piece(theme, "toast", "toast", TOAST_SIZE, TOAST_SIZE[1] / 2, folder=HUD))
+    return [_normalise(p) for p in out]
 
 
 def piece(theme: str, name: str) -> Piece:
@@ -383,10 +486,162 @@ def svg_for(p: Piece, only: set | None = None) -> str:
         body.append(f'<g id="icon-slot" data-x="{n(x + BUTTON_PADDING_X)}" data-center-y="{n(y + h / 2)}" '
                     f'data-gap="{BUTTON_ICON_GAP}"/>')
 
+    if keep("coin-slot") and p.name in COIN_SLOT_PIECES:
+        x, y, _, h = p.fill
+        # Empty on purpose: the game draws the coin token (coin-<size> exports) here.
+        body.append(f'<g id="coin-slot" data-x="{n(x + COIN_SLOT_INSET)}" data-center-y="{n(y + h / 2)}" '
+                    f'data-diameter="{COIN_SLOT_DIAMETER}"/>')
+
+    if keep("gear-glyph") and p.name == "gear-button":
+        x, y, w, h = p.fill
+        colour = SOURCE_HEX[GEAR_GLYPH_COLOUR[p.theme]]
+        body.append(f'<g id="gear-glyph"><path d="{gear_glyph_path(x + w / 2, y + h / 2)}" '
+                    f'fill="{colour}" fill-rule="evenodd"/></g>')
+
     defs_xml = f"<defs>{''.join(defs)}</defs>" if defs else ""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{n(W)}" height="{n(H)}" '
             f'viewBox="0 0 {n(W)} {n(H)}">\n<title>{p.key}</title>\n{defs_xml}\n'
             + "\n".join(body) + "\n</svg>\n")
+
+
+def gear_glyph_path(cx: float, cy: float) -> str:
+    """One outline for HudOverlay's gear: GEAR_TOOTH_COUNT tooth discs fused onto the
+    body disc, plus the hub as a second subpath (an evenodd hole)."""
+    body_r, tooth_r, d = GEAR_BODY_DIAMETER / 2, GEAR_TOOTH_DIAMETER / 2, GEAR_TOOTH_ORBIT
+    # where a tooth circle crosses the body circle, as an angle either side of the tooth
+    a = (d * d + body_r * body_r - tooth_r * tooth_r) / (2 * d)
+    half = math.atan2(math.sqrt(body_r * body_r - a * a), a)
+
+    def on_body(t):
+        return f"{n(cx + body_r * math.cos(t))} {n(cy + body_r * math.sin(t))}"
+
+    parts = []
+    for i in range(GEAR_TOOTH_COUNT):
+        t = 2 * math.pi * i / GEAR_TOOTH_COUNT
+        nxt = 2 * math.pi * (i + 1) / GEAR_TOOTH_COUNT
+        if i == 0:
+            parts.append(f"M{on_body(t - half)}")
+        parts.append(f"A{n(tooth_r)} {n(tooth_r)} 0 1 1 {on_body(t + half)}")
+        parts.append(f"A{n(body_r)} {n(body_r)} 0 0 1 {on_body(nxt - half)}")
+    parts.append("Z")
+    hub = GEAR_HUB_DIAMETER / 2
+    parts.append(_circle_subpath(cx, cy, hub))
+    return "".join(parts)
+
+
+def _circle_subpath(cx, cy, r) -> str:
+    return (f"M{n(cx + r)} {n(cy)}A{n(r)} {n(r)} 0 1 1 {n(cx - r)} {n(cy)}"
+            f"A{n(r)} {n(r)} 0 1 1 {n(cx + r)} {n(cy)}Z")
+
+
+# --------------------------------------------------------------------------
+# Coin
+# --------------------------------------------------------------------------
+def _rotate(x, y):
+    """Rotate a point about the coin centre so the bone rises BONE_ANGLE degrees
+    from lower-left to upper-right (screen y points down)."""
+    t = math.radians(BONE_ANGLE)
+    return (COIN_CENTRE + x * math.cos(t) + y * math.sin(t),
+            COIN_CENTRE - x * math.sin(t) + y * math.cos(t))
+
+
+def bone_coin_path(dx: float = 0, dy: float = 0) -> str:
+    """The stamped bone as one path: the bar plus a knob centred on each corner of
+    the bar, all wound the same way so the nonzero fill is their union (one shape,
+    so a translucent copy never doubles up where the parts overlap)."""
+    bw, bh = BONE_BAR[0] / 2, BONE_BAR[1] / 2
+    corners = [(-bw, -bh), (bw, -bh), (bw, bh), (-bw, bh)]
+    pts = [_rotate(x, y) for x, y in corners]
+    out = "M" + "L".join(f"{n(x + dx)} {n(y + dy)}" for x, y in pts) + "Z"
+    for x, y in corners:
+        cx, cy = _rotate(x, y)
+        out += _circle_subpath(cx + dx, cy + dy, BONE_KNOB_RADIUS)
+    return out
+
+
+def _bone_extent_y() -> tuple:
+    bw, bh = BONE_BAR[0] / 2, BONE_BAR[1] / 2
+    ys = [_rotate(x, y)[1] for x in (-bw, bw) for y in (-bh, bh)]
+    return min(ys) - BONE_KNOB_RADIUS, max(ys) + BONE_KNOB_RADIUS
+
+
+def _vgrad(gid, top, bottom, y0, y1) -> str:
+    return (f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{n(y0)}" '
+            f'x2="0" y2="{n(y1)}"><stop offset="0" stop-color="{top}"/>'
+            f'<stop offset="1" stop-color="{bottom}"/></linearGradient>')
+
+
+def _ring(r, width, colour, cy=COIN_CENTRE) -> str:
+    return (f'<circle cx="{n(COIN_CENTRE)}" cy="{n(cy)}" r="{n(r)}" fill="none" '
+            f'stroke="{colour}" stroke-width="{n(width)}"/>')
+
+
+def _ellipse(spec, colour, clip="", tilt=HIGHLIGHT_TILT) -> str:
+    cx, cy, rx, ry, opacity = spec
+    turn = f'transform="rotate({n(tilt)} {n(cx)} {n(cy)})" ' if tilt else ""
+    return (f'<ellipse cx="{n(cx)}" cy="{n(cy)}" rx="{n(rx)}" ry="{n(ry)}" '
+            f'{turn}fill="{colour}" fill-opacity="{n(opacity)}"{clip}/>')
+
+
+def coin_canvas(theme: str, size: int) -> tuple:
+    return (size, size)
+
+
+def coin_svg(theme: str, size: int, only: set | None = None) -> str:
+    """The Bone Coin at `size` px, drawn in its 100-unit box. Every part is a named
+    group; `only` keeps just those groups (used by the tests)."""
+    keep = (lambda layer: only is None or layer in only)
+    c, hexes = COIN_CENTRE, COIN_HEX[theme]
+    top, bottom = (SOURCE_HEX[name] for name in COIN_FACE[theme])
+    jelly = theme == JELLY
+    face_r = COIN_RADIUS - JELLY_COIN_RIM if jelly else COIN_RADIUS
+    by0, by1 = _bone_extent_y()
+    defs = [
+        _vgrad("coin-face", top, bottom, c - face_r, c + face_r),
+        _vgrad("coin-bone", hexes["bone-top"], hexes["bone-bottom"], by0, by1),
+        f'<clipPath id="coin-face-clip"><circle cx="{n(c)}" cy="{n(c)}" r="{n(face_r)}"/></clipPath>',
+    ]
+    clip = ' clip-path="url(#coin-face-clip)"'
+    groups = []
+
+    def add(layer, xml):
+        if keep(layer):
+            groups.append(f'<g id="{layer}">{xml}</g>')
+
+    rim_line = _ring(COIN_INNER_RIM_RADIUS, COIN_INNER_RIM_WIDTH, hexes["inner-rim"])
+    rim_light = _ring(COIN_INNER_RIM_RADIUS - COIN_INNER_RIM_HIGHLIGHT_GAP, COIN_INNER_RIM_HIGHLIGHT_WIDTH,
+                      hexes["inner-rim-highlight"])
+    face = f'<circle cx="{n(c)}" cy="{n(c)}" r="{n(face_r)}" fill="url(#coin-face)"/>'
+    bone = f'<path d="{bone_coin_path()}" fill="url(#coin-bone)"/>'
+    if jelly:
+        white = SOURCE_HEX["White"]
+        add("drop-edge", f'<circle cx="{n(c)}" cy="{n(c + JELLY_COIN_DROP)}" r="{n(COIN_RADIUS)}" '
+                         f'fill="{hexes["drop-edge"]}"/>')
+        add("rim", f'<circle cx="{n(c)}" cy="{n(c)}" r="{n(COIN_RADIUS)}" fill="{white}"/>')
+        add("face", face)
+        add("gloss", _ellipse(GLOSS, white, clip, tilt=0))  # under the bone, so the bone stays solid
+        add("inner-rim", rim_line + rim_light)
+        sx, sy = JELLY_BONE_SHADOW_OFFSET
+        add("bone-shadow", f'<path d="{bone_coin_path(sx, sy)}" fill="{hexes["bone-shadow"]}" '
+                           f'fill-opacity="{n(JELLY_BONE_SHADOW_ALPHA)}"/>')
+        add("bone", bone)
+        add("glint", _ellipse(GLINT, white))
+    else:
+        add("face", face)
+        add("sheen", _ellipse(SHEEN, hexes["sheen"], clip))
+        edge_r = COIN_RADIUS - COIN_EDGE_WIDTH / 2
+        add("edge", _ring(edge_r, COIN_EDGE_WIDTH, hexes["edge"]))
+        add("inner-rim", rim_line + rim_light)
+        sx, sy = BONE_SHADOW_OFFSET
+        add("bone-shadow", f'<path d="{bone_coin_path(sx, sy)}" fill="{hexes["bone-shadow"]}" '
+                           f'fill-opacity="{n(BONE_SHADOW_ALPHA)}"/>')
+        hx, hy = BONE_HIGHLIGHT_OFFSET
+        add("bone-highlight", f'<path d="{bone_coin_path(hx, hy)}" fill="{hexes["bone-highlight"]}"/>')
+        add("bone", bone)
+    key = f"{HUD}/{theme}/coin-{size}"
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+            f'viewBox="0 0 {COIN_BOX} {COIN_BOX}">\n<title>{key}</title>\n<defs>{"".join(defs)}</defs>\n'
+            + "\n".join(groups) + "\n</svg>\n")
 
 
 def scrim_svg() -> str:
@@ -417,6 +672,10 @@ def expected_outputs() -> dict:
     sources = [(f"{KIT}/{p.theme}", p.name, svg_for(p), svg_for(p, only=set(LAYERS) - PNG_OMITS))
                for p in pieces()]
     sources.append((f"{KIT}/{SHARED}", "scrim", scrim_svg(), scrim_svg()))
+    sources += [(f"{HUD}/{p.theme}", p.name, svg_for(p), svg_for(p, only=set(LAYERS) - PNG_OMITS))
+                for p in hud_pieces()]
+    sources += [(f"{HUD}/{theme}", f"coin-{size}", coin_svg(theme, size), coin_svg(theme, size))
+                for theme in THEMES for size in COIN_SIZES]
     for folder, name, svg, png_svg in sources:
         out[f"{folder}/{name}.svg"] = svg.encode("utf-8")
         for label, scale in SCALES.items():
@@ -434,9 +693,11 @@ def check(outputs: dict | None = None) -> list:
             problems.append(f"missing: {rel}")
         elif path.read_bytes() != data:
             problems.append(f"stale: {rel}")
-    kit_dir = HERE / KIT
-    if kit_dir.exists():
-        for path in sorted(kit_dir.rglob("*")):
+    for folder in OUTPUT_FOLDERS:
+        out_dir = HERE / folder
+        if not out_dir.exists():
+            continue
+        for path in sorted(out_dir.rglob("*")):
             rel = path.relative_to(HERE).as_posix()
             if path.is_file() and rel not in outputs:
                 problems.append(f"unexpected: {rel}")
@@ -458,7 +719,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     if not args.check:
         written = build()
-        print(f"wrote {len(written)} files under {HERE.name}/{KIT}/")
+        print(f"wrote {len(written)} files under {HERE.name}/{KIT}/ and {HERE.name}/{HUD}/")
     problems = check()
     if problems:
         print(f"self-check FAILED: {len(problems)} problem(s)")

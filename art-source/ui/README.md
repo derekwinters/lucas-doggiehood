@@ -1,4 +1,4 @@
-# art-source/ui — the UI chrome kit, as layered vector art
+# art-source/ui — the UI chrome kit and HUD art, as layered vector art
 
 The shared building blocks every dialog and popup is made from — buttons, chip, panel
 shell, content cards, name tag and scrim — drawn as layered SVG in both UI themes,
@@ -58,6 +58,61 @@ bone notches included.
 a 9-sliced image would smear them. Place five `collar-stud` exports on the band instead,
 centred at 1/6, 2/6 … 5/6 of its width (`ThemedElement` does the same).
 
+## HUD pieces
+
+The always-on-screen HUD art ([#843](https://github.com/derekwinters/lucas-doggiehood/issues/843)):
+the currency chip, the Settings gear button, the toast card and the coin token, one SVG
+per theme under `hud/<theme>/` with 1× and 2× PNGs under `hud/<theme>/png/`. The chip, gear
+and toast are built by the kit's own layer builder (same `shadow`, `rim`, `fill` and
+`highlight` drawing as the kit chip), so they follow every kit rule above. Sizes come from
+`docs/specs/ui/hud.md`, `toast.md` and `shared-components.md` → CurrencyChip, and both
+themes share one artboard and tap rect per piece.
+
+| Piece | Files | `UiThemes` element | Collar & Tag | Jelly Toybox |
+|---|---|---|---|---|
+| Currency chip | `hud-chip` (88 px tall; 205 px sample, the hud.html "128" chip; stretches sideways) | `HudChip` | brushed-steel pill, 5 px shadow | neutral candy pill, white rim, gloss, 5 px shadow |
+| Settings gear button | `gear-button` (88 px, not stretched) | `GearButton` | tennis-ball disc (plain, no seam lines), 5 px shadow | glossy blue disc, white rim, gloss, 5 px shadow |
+| Gear glyph | the `gear-glyph` layer inside `gear-button` | `GearButton` text colour | navy `Navy` | white `White` |
+| Toast card | `toast` (88 px tall; 640 px sample, the toast.html toast; stretches up to `ToastMaxWidthPx` 1080) | `Toast`, in the **panel's** colours ([#1025](https://github.com/derekwinters/lucas-doggiehood/issues/1025)) | cream `PanelCream` pill, 5 px shadow, no collar band | sky-gradient pill, white rim, no gloss, 5 px shadow |
+| Coin token | `coin-60` (HUD chip and toast), `coin-56` (onboarding reward button), `coin-40` (Yes cost badge) | `Coin` | brass Bone Coin | glossy gold Bone Coin |
+
+**Coin slot.** `hud-chip` and `toast` carry an empty `coin-slot` group where the game draws
+the coin: `OutlineThicknessPx` + `PaddingLeftPx` = 20 px in from the tap rect's left edge,
+vertically centred, 60 px across. Place a `coin-60` export there. The balance and the toast
+message stay live text.
+
+**Gear glyph.** HudOverlay's procedural gear as one vector shape: 8 teeth 14 px across on
+a 26 px orbit, fused to a 46 px body, with an 18 px hub. The hub is a real hole, so the
+disc's own fill shows through it (the game paints the hub in the fill colour).
+
+**Coin token (Bone Coin).** Drawn to the approved spec in `docs/specs/world/art-style.md`
+→ "Coin token: Bone Coin" ([#1023](https://github.com/derekwinters/lucas-doggiehood/issues/1023)),
+in a 100×100 box exported at each in-game size: a round coin (radius 46), a raised inner
+rim (radius 38) and one chunky bone (48×14 bar, four knobs of radius 8.5) rising 35° from
+lower-left to upper-right, about 70% of the coin across. No numbers or words. Layers:
+`face`, `sheen`, `edge`, `inner-rim`, `bone-shadow`, `bone-highlight`, `bone` (Collar & Tag);
+`drop-edge`, `rim`, `face`, `gloss`, `inner-rim`, `bone-shadow`, `bone`, `glint` (Jelly
+Toybox). A test renders the 40 px coin and checks the bone still reads as one rising,
+elongated shape with a clearly darker edge.
+
+| Theme | Part | Hex |
+|---|---|---|
+| Collar & Tag | Face (`BrassLight` → `BrassDark`) | #F8DE90 → #C69628 |
+| Collar & Tag | Outer edge, 3 units wide | #8F6610 |
+| Collar & Tag | Inner rim line, with its highlight just inside | #9C7212, #FFF6D2 |
+| Collar & Tag | Bone (top → bottom) | #EDC965 → #B5841C |
+| Collar & Tag | Bone emboss: highlight copy up-left, shadow copy down-right at 0.75 | #FFF6D2, #8F6610 |
+| Collar & Tag | Pale sheen, top-left, at 0.35 | #FFF6D2 |
+| Jelly Toybox | Face (`GoldTop` → `GoldBottom`) | #FFE27A → #F2A81A |
+| Jelly Toybox | White rim (3.5% of the diameter) and navy drop edge 3 units below | #FFFFFF, #12306B |
+| Jelly Toybox | Inner rim line, with its highlight just inside | #E0900E, #FFF3B0 |
+| Jelly Toybox | Bone (top → bottom), with a soft shadow 3 units below at 0.55 | #F08A12 → #C85A06, #A84A00 |
+| Jelly Toybox | Gloss band over the top (under the bone) at 0.35, and a glint upper-left at 0.85 | #FFFFFF |
+
+**Delta label.** The floating `+N` / `−N` under the chip is live text, so it has no art.
+Its colours are the theme's Positive and Primary button tops (`HudOverlay.DeltaColor`):
+`LeafGreen` / `CollarRed` in Collar & Tag, `LimeTop` / `OrangeTop` in Jelly Toybox.
+
 ## Palette
 
 Every colour the kit uses, by its `UiThemes.cs` name.
@@ -68,23 +123,28 @@ Every colour the kit uses, by its `UiThemes.cs` name.
 | Collar & Tag | `CollarRed` | #D64545 | Primary/spend button |
 | Collar & Tag | `BoneCream` | #EFE0C2 | Neutral button |
 | Collar & Tag | `DisabledGrey` | #DCD6CB | Disabled button |
-| Collar & Tag | `PanelCream` | #FFF6E5 | Panel fill |
+| Collar & Tag | `PanelCream` | #FFF6E5 | Panel fill, toast |
 | Collar & Tag | `PaneCream` | #F6EAD0 | Pane and stat tile |
 | Collar & Tag | `RowCream` | #FFFBF1 | Row |
-| Collar & Tag | `SteelLight` → `SteelDark` | #F4F7F9 → #AEB9C4 | Name tag and chip (brushed steel) |
+| Collar & Tag | `SteelLight` → `SteelDark` | #F4F7F9 → #AEB9C4 | Name tag, chip and HUD chip (brushed steel) |
 | Collar & Tag | `CollarBandHex` | #D64545 | Collar band |
 | Collar & Tag | `CollarStudHex` | #F4F7F9 | Studs |
 | Collar & Tag | `ShadowNavy` | #22313F | Shadow, at 0.28 opacity |
+| Collar & Tag | `Navy` | #22313F | Gear glyph (the gear button's text colour) |
+| Collar & Tag | `TennisBall` → `TennisBallDark` | #CFE23E → #A9BF22 | Gear button |
+| Collar & Tag | `BrassLight` → `BrassDark` | #F8DE90 → #C69628 | Coin face |
 | Jelly Toybox | `LimeTop` → `LimeBottom` | #A2EE62 → #3FAD27 | Positive button |
 | Jelly Toybox | `OrangeTop` → `OrangeBottom` | #FFC861 → #FF7A1A | Primary/spend button |
-| Jelly Toybox | `CandyNeutralTop` → `CandyNeutralBottom` | #F6F8FC → #BCC8DB | Neutral button and chip |
+| Jelly Toybox | `CandyNeutralTop` → `CandyNeutralBottom` | #F6F8FC → #BCC8DB | Neutral button, chip and HUD chip |
 | Jelly Toybox | `JellyDisabledTop` → `JellyDisabledBottom` | #E4E8EE → #BFC6D1 | Disabled button |
 | Jelly Toybox | `PinkTop` → `PinkBottom` | #FF8CD9 → #D63AA8 | Name tag |
-| Jelly Toybox | `SkyTop` → `SkyBottom` | #6CCBFF → #2F87E6 | Panel fill |
+| Jelly Toybox | `SkyTop` → `SkyBottom` | #6CCBFF → #2F87E6 | Panel fill, toast |
+| Jelly Toybox | `DiscBlueTop` → `DiscBlueBottom` | #63C2FF → #1E6FD6 | Gear button |
+| Jelly Toybox | `GoldTop` → `GoldBottom` | #FFE27A → #F2A81A | Coin face |
 | Jelly Toybox | `JellyCardWhite` | #FFFFFF | Pane and row |
 | Jelly Toybox | `JellyCardTint` | #EAF5FF | Stat tile |
 | Jelly Toybox | `JellyRim` | #FFFFFF | Rim (6 px) |
-| Jelly Toybox | `White` | #FFFFFF | Gloss highlight, at 0.38 opacity |
+| Jelly Toybox | `White` | #FFFFFF | Gloss highlight, at 0.38 opacity; gear glyph |
 | Jelly Toybox | `JellyShadow` | #12306B | Shadow, at 0.45 opacity |
 | Both (not themed) | `ScrimColor` | #2E2A26 | Scrim, at 0.46 opacity (`ConfirmationDialog.ScrimColor`; not in `UiThemes`) |
 
@@ -101,7 +161,7 @@ bottom. Each border covers the artboard margin (rim and shadow) plus the corner,
 later Unity swap can stretch the centre without distorting corners, rim or shadow.
 Buttons, chips and name tags have a fixed height per export, so their top and bottom
 borders add up to the full height and they stretch sideways only. The scrim stretches
-everywhere (borders 0). `collar-stud` is not stretched.
+everywhere (borders 0). `collar-stud`, `gear-button` and the coins are not stretched.
 
 | Export | Left | Top | Right | Bottom | Artboard | Tap rect |
 |---|---|---|---|---|---|---|
@@ -160,6 +220,13 @@ everywhere (borders 0). `collar-stud` is not stretched.
 | `jelly-toybox/row` | 24 | 24 | 24 | 24 | 480×96 | 480×96 at (0, 0) |
 | `jelly-toybox/stat-tile` | 24 | 24 | 24 | 24 | 200×120 | 200×120 at (0, 0) |
 | `shared/scrim` | 0 | 0 | 0 | 0 | 16×16 | — |
+| `hud/collar-and-tag/hud-chip` | 50 | 50 | 50 | 55 | 217×105 | 205×88 at (6, 6) |
+| `hud/collar-and-tag/toast` | 50 | 50 | 50 | 55 | 652×105 | 640×88 at (6, 6) |
+| `hud/jelly-toybox/hud-chip` | 50 | 50 | 50 | 55 | 217×105 | 205×88 at (6, 6) |
+| `hud/jelly-toybox/toast` | 50 | 50 | 50 | 55 | 652×105 | 640×88 at (6, 6) |
+
+Not stretched: `gear-button` is a 100×105 artboard with its 88×88 tap rect at (6, 6);
+`coin-60`, `coin-56` and `coin-40` are exactly their size, with no margin.
 
 ## Rebuilding
 
@@ -170,11 +237,12 @@ python3 art-source/ui/build_kit.py --check    # self-check only: exit 1 on drift
 python3 -m unittest discover -s art-source/ui -p 'test_*.py'
 ```
 
-The self-check renders the whole kit in memory and compares it byte for byte with the
-files in `kit/`, reporting any export that is **missing**, **stale** or **unexpected**.
+The self-check renders the whole kit and the HUD art in memory and compares it byte for
+byte with the files in `kit/` and `hud/`, reporting any export that is **missing**, **stale** or **unexpected**.
 All sizes and paint values are named constants at the top of `build_kit.py`; change them
 there and rebuild, never edit an export by hand. Byte-identical output holds for a given
 toolchain: the committed files were built with Python 3.13, CairoSVG 2.9.1 (cairo 1.18.0),
 Pillow 13 and NumPy 2.5; a different cairo version may anti-alias slightly differently.
 
-Everything in `kit/` is committed (SVGs and PNGs, about 1 MB).
+Everything in `kit/` and `hud/` is committed (SVGs and PNGs, about 1.3 MB).
+`test_build_kit.py` covers the kit and `test_build_hud.py` the HUD pieces and coin.
