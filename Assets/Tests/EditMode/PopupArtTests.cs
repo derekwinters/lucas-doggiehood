@@ -16,9 +16,9 @@ namespace Doggiehood.Unity.EditModeTests
     /// the #847 close button and round portrait rings (the welcome medal and the
     /// member chips). The rings are hollow, so the portrait still shows through
     /// them. Costs, names, labels and the ✕ stay live text, a sprite that cannot
-    /// load falls back to the theme's procedural paint (#966), and every rect is
-    /// the same whatever the theme and whether the art loads (the #966 layout
-    /// invariant). The retired onboarding reward panel gets no art.
+    /// load falls back to the theme's procedural paint (#966), and in each theme
+    /// every rect is the same whether the art loads or not (the art is paint
+    /// only). The retired onboarding reward panel gets no art.
     /// Each test builds its own canvas, so none depends on the loaded scene.
     /// </summary>
     public class PopupArtTests
@@ -313,17 +313,23 @@ namespace Doggiehood.Unity.EditModeTests
 
         // --- layout invariant ---
 
+        // The art is paint only: in each theme, every popup rect is the same
+        // whether the art loads or not. Not compared across themes: a card
+        // laid out fresh grows with its text, measured in that theme's font
+        // (Nunito vs Baloo 2), which predates this art; the live-switch layout
+        // invariant is ThemeSwitchingTests'.
         [Test]
-        public void EveryPopupRect_IsTheSame_InBothThemes_WithOrWithoutTheArt()
+        public void EveryPopupRect_IsTheSame_WithOrWithoutTheArt_InEachTheme()
         {
-            var reference = PopupRects();
+            foreach (var theme in Themes)
+            {
+                UiTheme.Set(theme);
+                ChromeKitSprites.ResetLoader();
+                var withArt = PopupRects();
 
-            UiTheme.Set(UiThemeId.JellyToybox);
-            AssertSameRects(reference, PopupRects(), "Jelly Toybox");
-
-            UiTheme.ResetToDefault();
-            ChromeKitSprites.OverrideLoaderForTests(_ => null);
-            AssertSameRects(reference, PopupRects(), "procedural fallback");
+                ChromeKitSprites.OverrideLoaderForTests(_ => null);
+                AssertSameRects(withArt, PopupRects(), theme + " procedural fallback");
+            }
         }
 
         private List<(string, Rect, Vector2)> PopupRects()
