@@ -8,7 +8,8 @@ then each set's review renders into DIR (default art-source/blender/out/review, 
 copy the renders Derek approves into a set's review/ folder). Then copies the approved house
 models into Assets/Art/Houses/Doggiehood/Resources/ (export_rules.house_copy_list()) and the
 road kit, with its textures beside it, into Assets/Art/World/roads/Resources/
-(export_rules.road_copy_list(), #809).
+(export_rules.road_copy_list(), #809), and colour-schemes.json beside the house models so
+Unity repaints each house from the same data (#906).
 
 Every step runs even if an earlier one fails, so one pass reports everything; the command then
 exits non-zero naming each failed step and copies nothing. The house export checks each part
@@ -45,6 +46,8 @@ def main(argv=None):
         R.run_steps(steps, lambda s: R.run_subprocess(s, REPO_ROOT))
         copied = R.copy_houses(os.path.join(REPO_ROOT, R.EXPORTS_DIR),
                                os.path.join(REPO_ROOT, R.HOUSE_DEST))
+        R.copy_colour_schemes(os.path.join(REPO_ROOT, R.COLOUR_SCHEMES_PATH),
+                              os.path.join(REPO_ROOT, R.COLOUR_SCHEMES_DEST))
         roads = R.copy_roads(os.path.join(REPO_ROOT, R.ROAD_SRC), os.path.join(REPO_ROOT, R.ROAD_DEST))
     except R.CheckFailed as e:
         print("EXPORT FAILED: %s" % e, file=sys.stderr)

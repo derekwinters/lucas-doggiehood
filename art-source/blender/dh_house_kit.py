@@ -105,11 +105,31 @@ COMMON = {
 #   chimney     chimney masonry             flowerbox  window-box planter
 #   flower_a/b  the two flower colours in the window boxes
 #   deck        deck boards and stairs      patio_a/b  the two paver tones
-# Derived (not stored): roof_cap/course lines, door_panel and deck_dark are
-# the slot colour darkened by DERIVED_DARKEN.
+# Derived (not stored): roof_cap/course lines, door_panel, deck_dark and
+# roof_seam are a slot colour times a factor (DERIVED_SHADES).
+#
+# Exported material names (#906) are DH_<slot> or DH_<derived shade>, never
+# the scheme's name, so Unity can repaint any house in any scheme. A few
+# palette keys are named differently from their slot (SLOT_FOR_KEY).
 # ---------------------------------------------------------------------------
 
 DERIVED_DARKEN = 0.80
+DECK_DARK_FACTOR = 0.78
+ROOF_SEAM_FACTOR = 1.22
+DERIVED_SHADES = {
+    "roof_cap": ("roof", DERIVED_DARKEN),
+    "door_panel": ("door", DERIVED_DARKEN),
+    "deck_dark": ("deck", DECK_DARK_FACTOR),
+    "roof_seam": ("roof", ROOF_SEAM_FACTOR),
+}
+SLOT_FOR_KEY = {"brick": "chimney", "stone_a": "patio_a", "stone_b": "patio_b"}
+MATERIAL_PREFIX = "DH_"
+PALETTE_KEY_PROP = "dh_palette_key"
+
+
+def export_material_name(key):
+    """The scheme-independent material name a palette key exports under."""
+    return MATERIAL_PREFIX + SLOT_FOR_KEY.get(key, key)
 
 # Round 1 (candy-bright). SUPERSEDED: rejected in favour of round 2
 # (COLOR_SCHEMES below, approved 2026-11-21, #814). Kept only for comparison /
@@ -240,13 +260,13 @@ def scheme_palette(scheme):
         # realistic schemes get calmer leaves and glass than the candy round
         "leaf": COMMON["leaf"] if "roof_style" not in scheme else "#4F8A3C",
         "glass": COMMON["glass"] if "roof_style" not in scheme else "#A8D2E6",
-        "roof_seam": darken(scheme["roof"], 1.22),
-        "siding": scheme["siding"], "roof": scheme["roof"], "roof_cap": darken(scheme["roof"]),
+        "roof_seam": darken(scheme["roof"], ROOF_SEAM_FACTOR),
+        "siding": scheme["siding"], "roof": scheme["roof"], "roof_cap": darken(scheme["roof"], DERIVED_DARKEN),
         "trim": scheme["trim"], "shutter": scheme["shutter"],
-        "door": scheme["door"], "door_panel": darken(scheme["door"]),
+        "door": scheme["door"], "door_panel": darken(scheme["door"], DERIVED_DARKEN),
         "brick": scheme["chimney"], "flowerbox": scheme["flowerbox"],
         "flower_a": scheme["flower_a"], "flower_b": scheme["flower_b"],
-        "deck": scheme["deck"], "deck_dark": darken(scheme["deck"], 0.78),
+        "deck": scheme["deck"], "deck_dark": darken(scheme["deck"], DECK_DARK_FACTOR),
         "stone_a": scheme["patio_a"], "stone_b": scheme["patio_b"],
     })
     return p
@@ -322,16 +342,6 @@ def roof_mask(style):
     return path
 
 
-def tinted_texture(style, hex_color):
-    from PIL import Image, ImageChops
-    path = os.path.join(TEX_DIR, "roof_%s_%s.png" % (style, hex_color.lstrip("#").upper()))
-    if not os.path.exists(path):
-        mask = Image.open(roof_mask(style)).convert("RGB")
-        col = Image.new("RGB", mask.size, hex_color)
-        ImageChops.multiply(mask, col).save(path)
-    return path
-
-
 def hex_rgba(h):
     h = h.lstrip("#")
     srgb = [int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
@@ -340,18 +350,27 @@ def hex_rgba(h):
 
 
 def material(name, hex_color, roughness=0.85, texture=None):
+    """A flat-colour material, or (with `texture`) the neutral roof mask multiplied by the
+    colour, which glTF exports as baseColorTexture x baseColorFactor (#906)."""
     mat = bpy.data.materials.get(name)
     if mat is None:
         mat = bpy.data.materials.new(name)
         mat.use_nodes = True
-    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    nodes = mat.node_tree.nodes
+    bsdf = nodes.get("Principled BSDF")
     col = hex_rgba(hex_color)
     bsdf.inputs["Base Color"].default_value = col
     if texture:
-        tn = mat.node_tree.nodes.new("ShaderNodeTexImage")
+        tn = nodes.new("ShaderNodeTexImage")
         tn.image = bpy.data.images.load(texture, check_existing=True)
         tn.interpolation = "Linear"
-        mat.node_tree.links.new(tn.outputs["Color"], bsdf.inputs["Base Color"])
+        tint = nodes.new("ShaderNodeMix")
+        tint.data_type = "RGBA"
+        tint.blend_type = "MULTIPLY"
+        tint.inputs["Factor"].default_value = 1.0
+        tint.inputs[7].default_value = col          # B (colour) of the RGBA mix
+        mat.node_tree.links.new(tn.outputs["Color"], tint.inputs[6])
+        mat.node_tree.links.new(tint.outputs[2], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = roughness
     if "Specular IOR Level" in bsdf.inputs:
         bsdf.inputs["Specular IOR Level"].default_value = 0.2
@@ -444,9 +463,10 @@ class MeshBuilder:
         bm.free()
         pid = self.palette.get("_id", "")
         for key in self.mat_names:
-            tex = tinted_texture(style, self.palette[key]) if (textured and key == "roof") else None
-            me.materials.append(material("DH_%s%s" % (pid + "_" if pid else "", key),
-                                         self.palette[key], texture=tex))
+            tex = roof_mask(style) if (textured and key == "roof") else None
+            mat = material("DH_%s%s" % (pid + "_" if pid else "", key), self.palette[key], texture=tex)
+            mat[PALETTE_KEY_PROP] = key
+            me.materials.append(mat)
         for p in me.polygons:
             p.use_smooth = False
         ob = bpy.data.objects.new(self.name, me)
@@ -1147,13 +1167,30 @@ def attach_point(name, loc, parent=None):
 
 
 def export_glb(path, objects):
+    """Export with scheme-independent material names (#906): each material is renamed to
+    export_material_name(<its palette key>) for the export and restored after, so a scene
+    holding several schemes still renders each in its own colours."""
     bpy.ops.object.select_all(action="DESELECT")
+    selected = []
     for o in objects:
         o.select_set(True)
+        selected.append(o)
         for c in o.children:
             c.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True,
-                              export_apply=True, export_yup=True)
+            selected.append(c)
+    mats = {m for o in selected if o.type == "MESH" for m in o.data.materials if m is not None}
+    renamed = []
+    for m in sorted(mats, key=lambda m: m.name):
+        key = m.get(PALETTE_KEY_PROP)
+        if key is not None:
+            renamed.append((m, m.name))
+            m.name = export_material_name(key)
+    try:
+        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True,
+                                  export_apply=True, export_yup=True)
+    finally:
+        for m, name in reversed(renamed):
+            m.name = name
 
 
 def ground_plane(size, hex_color, z=-0.005, name="Ground"):
