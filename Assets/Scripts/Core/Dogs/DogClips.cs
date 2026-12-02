@@ -17,6 +17,8 @@ namespace Doggiehood.Core.Dogs
         PlayBow,
         LieDown,
         LieIdle,
+        Swim,
+        Shake,
     }
 
     /// <summary>
@@ -55,6 +57,7 @@ namespace Doggiehood.Core.Dogs
                 case DogClip.SitDown:
                 case DogClip.LieDown:
                 case DogClip.PlayBow:
+                case DogClip.Shake:
                     return false;
                 default:
                     return true;
@@ -73,6 +76,21 @@ namespace Doggiehood.Core.Dogs
                     return Settle(current, currentFinished, DogClip.LieDown, DogClip.LieIdle);
                 default:
                     return isMoving ? DogClip.Walk : DogClip.Idle;
+            }
+        }
+
+        /// <summary>#921: the clip for a dog at its pool. The hops over the rim
+        /// are a short tween with no clip of their own, so the dog holds Idle.</summary>
+        public static DogClip ForPoolSwim(PoolSwimPhase phase)
+        {
+            switch (phase)
+            {
+                case PoolSwimPhase.Swimming:
+                    return DogClip.Swim;
+                case PoolSwimPhase.Shaking:
+                    return DogClip.Shake;
+                default:
+                    return DogClip.Idle;
             }
         }
 
