@@ -55,6 +55,12 @@ namespace Doggiehood.Unity
         /// QuestDirector's scripted walk home).</summary>
         private const float MovingSpeedThreshold = 0.05f;
 
+        /// <summary>Graybox fallback poses (#66): the capsule is authored
+        /// standing on end, so idle pitches it flat; sitting pitches it
+        /// less.</summary>
+        private const float FallbackIdlePitchDegrees = 90f;
+        private const float FallbackSitPitchDegrees = 45f;
+
         public Dog Dog { get; private set; }
 
         private WanderBehavior wander;
@@ -344,7 +350,7 @@ namespace Doggiehood.Unity
                 return;
             }
 
-            var idle = Quaternion.Euler(90f, 0f, 0f);
+            var idle = Quaternion.Euler(FallbackIdlePitchDegrees, 0f, 0f);
 
             switch (Dog.State)
             {
@@ -355,7 +361,7 @@ namespace Doggiehood.Unity
                     body.localRotation = Quaternion.Euler(0f, 0f, 90f);
                     break;
                 case DogState.Sit:
-                    body.localRotation = Quaternion.Euler(45f, 0f, 0f);
+                    body.localRotation = Quaternion.Euler(FallbackSitPitchDegrees, 0f, 0f);
                     break;
                 default:
                     body.localRotation = idle;
