@@ -291,8 +291,8 @@ namespace Doggiehood.Unity.EditModeTests
         {
             var rect = new Rect(0f, 0f, 260f, 56f);
 
-            Assert.That(ThemedGui.TryKit(rect, UiElement.HudChip, out _), Is.False,
-                "the HUD chip's art arrives with the HUD issue; until then it is procedural");
+            Assert.That(ThemedGui.TryKit(rect, UiElement.TabActive, out _), Is.False,
+                "the tabs' art arrives with the Settings issue; until then they are procedural");
 
             ChromeKitSprites.OverrideLoaderForTests(_ => null);
             Assert.That(ThemedGui.TryKit(rect, UiElement.NameTag, out _), Is.False);
@@ -371,9 +371,9 @@ namespace Doggiehood.Unity.EditModeTests
         [Test]
         public void AnElementTheKitDoesNotDraw_KeepsItsProceduralPaint()
         {
-            var image = NewImage("coin", ButtonHeightPx, ButtonHeightPx);
+            var image = NewImage("knob", ButtonHeightPx, ButtonHeightPx);
 
-            ThemedElement.ApplyShaped(image, UiElement.Coin, ButtonHeightPx);
+            ThemedElement.ApplyShaped(image, UiElement.ToggleKnob, ButtonHeightPx);
 
             Assert.That(KitChild(image), Is.Null);
             Assert.That(image.color.a, Is.EqualTo(1f));

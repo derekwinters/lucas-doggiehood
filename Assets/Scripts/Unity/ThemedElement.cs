@@ -234,7 +234,8 @@ namespace Doggiehood.Unity
             }
 
             ApplyHighlight(style.HasHighlight && !fromKit, radius);
-            ApplyPaw(style.HasPaw, UiTheme.ToColor(Doggiehood.Core.Art.ColorRgb.Parse(UiThemes.PawHex)));
+            // #958: the kit's Bone Coin has no paw; the paw is fallback paint only.
+            ApplyPaw(style.HasPaw && !fromKit, UiTheme.ToColor(Doggiehood.Core.Art.ColorRgb.Parse(UiThemes.PawHex)));
             ApplyCollarBand(style.Decoration == UiDecoration.CollarBandWithStuds, fromKit);
             ApplyKit(kit, kitInfo);
         }

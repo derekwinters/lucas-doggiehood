@@ -32,6 +32,32 @@ namespace Doggiehood.Core.Tests.Ui
         }
 
         [Test]
+        public void TapRect_IsInsideTheThemesRim_ForAnExportWhoseRimHangsInItsMargin()
+        {
+            // #958: the IMGUI painters draw a procedural rim inside the rect, so
+            // a kit piece's tap rect lands where the procedural fill was.
+            UiChromeKit.TryGet(UiThemeId.JellyToybox, UiElement.HudChip, 88f, out var chip);
+            var element = new UiRect(10f, 20f, 210f, 108f);
+
+            var tap = UiNineSlice.TapRect(element, 6f, chip);
+
+            Assert.That((tap.Left, tap.Top, tap.Right, tap.Bottom), Is.EqualTo((16f, 26f, 204f, 102f)));
+        }
+
+        [Test]
+        public void TapRect_IsTheWholeRect_ForAMarginlessExport_WhoseRimIsInsideTheArt()
+        {
+            // #958: the coin token is exactly its size, rim and all, so it fills
+            // the token's rect whatever rim the theme's procedural coin has.
+            UiChromeKit.TryGet(UiThemeId.JellyToybox, UiElement.Coin, 60f, out var coin);
+            var element = new UiRect(10f, 20f, 70f, 80f);
+
+            var tap = UiNineSlice.TapRect(element, 6f, coin);
+
+            Assert.That((tap.Left, tap.Top, tap.Right, tap.Bottom), Is.EqualTo((10f, 20f, 70f, 80f)));
+        }
+
+        [Test]
         public void Artboard_ScalesItsMargins_WithTheElement()
         {
             var tap = new UiRect(0f, 0f, 384f, 112f);

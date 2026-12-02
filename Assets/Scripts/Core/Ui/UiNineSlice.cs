@@ -29,6 +29,22 @@ namespace Doggiehood.Core.Ui
         private const float Whole = 1f;
         private const float None = 0f;
 
+        /// <summary>#958: where <paramref name="sprite"/>'s tap rect lands for an
+        /// IMGUI element laid out in <paramref name="element"/>, whose
+        /// procedural paint draws a rim of <paramref name="rimPx"/> inside that
+        /// rect: inside the rim (where the procedural fill was), so the art's
+        /// own rim hangs in its margin; or the whole rect for a margin-less
+        /// export, whose rim is inside the art.</summary>
+        public static UiRect TapRect(UiRect element, float rimPx, UiKitSprite sprite)
+        {
+            if (!sprite.HasMargin)
+            {
+                return element;
+            }
+
+            return new UiRect(element.Left + rimPx, element.Top + rimPx, element.Right - rimPx, element.Bottom - rimPx);
+        }
+
         /// <summary>The sprite's whole artboard around an element whose own
         /// (tap) rect is <paramref name="tap"/>, at <paramref name="scale"/>.</summary>
         public static UiRect Artboard(UiRect tap, UiKitSprite sprite, float scale)

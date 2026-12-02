@@ -3,6 +3,7 @@
 *Wireframe issue: [#174](https://github.com/derekwinters/lucas-doggiehood/issues/174). Implements/covers: `HudOverlay`. Approved: Derek, 2026-07-23 (in-session).*
 *Mockup: [mockups/hud.html](mockups/hud.html).*
 *Status: **implemented** — the graybox chip was restyled to the full Candy Cottage [CurrencyChip](shared-components.md) chrome in [#296](https://github.com/derekwinters/lucas-doggiehood/issues/296) (`Assets/Scripts/Unity/HudOverlay.cs`, IMGUI).*
+*Art: [#958](https://github.com/derekwinters/lucas-doggiehood/issues/958) draws the currency chip, the next-quest pill, the coin token and the Settings gear from each theme's approved HUD art ([#843](https://github.com/derekwinters/lucas-doggiehood/issues/843)), falling back to the theme's procedural paint when a sprite cannot load. Paint only: every rect, the gear's 88 px tap target and the reserved toast lane are unchanged, and the balance, delta label and countdown stay live text.*
 *Next-quest countdown amendment: [#683](https://github.com/derekwinters/lucas-doggiehood/issues/683). Approved: Derek, 2026-11-29 (text spec + 1920×1200 mockup, on the issue). Status: **implemented** in `HudOverlay` (IMGUI).*
 
 ## Purpose

@@ -27,10 +27,12 @@ namespace Doggiehood.Unity
     /// it out (hud.md wireframe #174 keeps the top-right anchor and the shared
     /// <c>CurrencyChip</c> constants).
     ///
-    /// Kept on IMGUI (the gear is already IMGUI): the chip's rounded chrome is
-    /// drawn procedurally from a single runtime-generated white circle texture
-    /// (tinted per layer, capped-and-stretched into a stadium), with no external
-    /// raster art. No decision logic here — the balance text comes from Core,
+    /// Kept on IMGUI (the gear is already IMGUI). #958: the chip, coin token and
+    /// gear are drawn from the active theme's approved HUD art (#843) through
+    /// <see cref="ThemedGui"/>, 9-sliced where they stretch; when a sprite
+    /// cannot load they fall back to the theme's procedural paint (a runtime
+    /// white circle texture, tinted per layer and capped-and-stretched into a
+    /// stadium). No decision logic here — the balance text comes from Core,
     /// read live off the wallet each frame (never cached). Every geometry/style
     /// value is a named constant (#161), asserted by EditMode tests.
     /// </summary>
@@ -385,14 +387,27 @@ namespace Doggiehood.Unity
             }
         }
 
+        /// <summary>#958: whether the gear's glyph is drawn in code. The approved
+        /// gear art (#843) has the glyph baked in, so it is only drawn in code
+        /// over the procedural fallback disc, when that art cannot load.</summary>
+        public static bool DrawsProceduralGearGlyph(Rect gear)
+        {
+            return !ThemedGui.TryKit(gear, UiElement.GearButton, out _);
+        }
+
         /// <summary>Draws the gear button in the active theme (#966): a tennis
-        /// ball in Collar &amp; Tag, a glossy blue disc in Jelly Toybox, then the
-        /// procedural toothed-disc gear icon in that element's text colour. All
-        /// procedural (CandyChrome) — no font glyph, no external raster art.</summary>
+        /// ball in Collar &amp; Tag, a glossy blue disc in Jelly Toybox. #958: from
+        /// the theme's approved gear art, glyph included; when that cannot load,
+        /// the procedural disc plus the procedural toothed-disc glyph in the
+        /// element's text colour (CandyChrome, no font glyph).</summary>
         private void DrawGear(Rect gear)
         {
+            var proceduralGlyph = DrawsProceduralGearGlyph(gear);
             ThemedGui.Draw(gear, UiElement.GearButton);
-            DrawGearIcon(gear.center);
+            if (proceduralGlyph)
+            {
+                DrawGearIcon(gear.center);
+            }
         }
 
         /// <summary>The procedural gear icon: <c>GearToothCount</c> tooth-discs
