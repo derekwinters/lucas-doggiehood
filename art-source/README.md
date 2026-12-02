@@ -47,6 +47,11 @@ and grey, which replaces the Kenney `locked.png` silhouette. Every colour and pa
 from the shipped theme paint table; the game does not use these files yet. Our own work;
 the cleanup below does not apply. Details: `ui/README.md`.
 
+The app icon is rebuilt the same way under `ui/icon/` (#849): the launcher icon traced into
+named vector layers (scene, dog, bandana), split into Android's adaptive foreground and
+background, with 1024 px PNGs at today's names and a mask preview sheet, built by
+`ui/icon/build_icon.py`. Nothing under `Assets/` uses it yet.
+
 ## Cleanup later (TODO)
 
 This is a raw dump kept so the assets aren't lost — it is **not** the final home.
