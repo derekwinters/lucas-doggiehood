@@ -4,7 +4,7 @@
 
 ## Movement
 
-Dogs wander/patrol the streets and are visibly roaming the neighborhood; the player can approach and interact with them. ([#8](https://github.com/derekwinters/lucas-doggiehood/issues/8)) Wander spans the **whole unlocked map**, not just the starting intersection: it is a node-to-node random walk over the sidewalk/crosswalk [walk network](../world/sidewalks.md), which derives its roads from the live multi-tile `Map`, so once a zone is unlocked dogs explore its sidewalks too — already-spawned dogs pick up the new tiles without re-spawning ([#398](https://github.com/derekwinters/lucas-doggiehood/issues/398)). **Wander now depends on the dog's own house ([#430](https://github.com/derekwinters/lucas-doggiehood/issues/430)):** `WanderBehavior` carries the dog's `HouseId`, and a house's front walkway is a wander candidate *only* for that house's own resident dog — so a dog may step onto its own walkway, while every other dog keeps excluding all front walkways and never detours onto a neighbor's lot. (Dogs actually entering the house or reaching the backyard remains out of scope, a possible later follow-up.)
+Dogs wander/patrol the streets and are visibly roaming the neighborhood; the player can approach and interact with them. ([#8](https://github.com/derekwinters/lucas-doggiehood/issues/8)) Wander spans the **whole unlocked map**, not just the starting intersection: it is a node-to-node random walk over the sidewalk/crosswalk [walk network](../world/sidewalks.md), which derives its roads from the live multi-tile `Map`, so once a zone is unlocked dogs explore its sidewalks too — already-spawned dogs pick up the new tiles without re-spawning ([#398](https://github.com/derekwinters/lucas-doggiehood/issues/398)). **Wander now depends on the dog's own house ([#430](https://github.com/derekwinters/lucas-doggiehood/issues/430)):** `WanderBehavior` carries the dog's `HouseId`, and a house's front walkway is a wander candidate *only* for that house's own resident dog — so a dog may step onto its own walkway, while every other dog keeps excluding all front walkways and never detours onto a neighbor's lot. Wander itself still never enters a house or a back yard; a dog gets into its own back yard only on a [back-yard trip](#going-into-the-back-yard) ([#937](https://github.com/derekwinters/lucas-doggiehood/issues/937)).
 
 Some dogs are placed inside houses rather than out on the street, visible looking out through a window, rather than roaming. ([#9](https://github.com/derekwinters/lucas-doggiehood/issues/9))
 
@@ -80,6 +80,34 @@ This is a **generic** rule, not a truck-only hack: the claim is keyed per crossw
 
 The following rule **composes under** the crosswalk gate: it keeps the follower physically behind a stopped leader on the approach, and once the leader releases the crosswalk and pulls away, the follower closes the gap (after its one-second delay) and then claims the crosswalk itself. Like the crosswalk rule, the decision lives in Core (`CarFollowing` for the gap + start-up delay in along-road coordinates; `RoadTraffic` picks each follower's immediate leader), and the owning `QuestDirector` holds the **set** of active trucks and feeds each follower its leader's position every tick — the `DeliveryTruckView` only converts positions and drives.
 
+### Going into the back yard
+
+> **How the spec is changing ([#937](https://github.com/derekwinters/lucas-doggiehood/issues/937)).** It used to say dogs entering the house or reaching the back yard was out of scope → it now says a dog can go into its own back yard, through its own house, and back → because swimming in the pool ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921)), playing with delivered toys ([#929](https://github.com/derekwinters/lucas-doggiehood/issues/929)) and back-yard play ([#180](https://github.com/derekwinters/lucas-doggiehood/issues/180)) all need a dog in its back yard, and Derek described the route on #180: go back to the house, go through it, then enter the back yard.
+
+A **back-yard trip** (`BackYardTrip`, in Core) takes a dog from wherever it is to a target in its own back yard and back again:
+
+1. It walks the walk network to its own front door (the same route as the [walk home](#movement), `WalkHomeRoute`).
+2. It fades out at the door and spends a short beat inside the house.
+3. It fades in at its house's fixed back-door spot ([World: back door and yard path](../world/world.md#back-door-and-yard-path)).
+4. It walks the yard path to its target, clear of the house, the fence and yard objects.
+5. Leaving is the same in reverse: back along the yard path, fade out at the back door, a beat inside, fade in at the front door. The dog is then back on the street and wanders from its walkway as usual.
+
+The trip either waits at the target until the feature that sent the dog says it is done, or comes back by itself after a dwell time the caller sets. While a dog is on a trip it does not wander and does not set off to rest; the trip alone moves it. Nothing about a trip is saved: a dog loaded mid-trip starts back on the sidewalks.
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `BackYardTrip.FadeSeconds` | `0.5` | How long a dog takes to fade out or in at a door |
+| `BackYardTrip.InHouseSeconds` | `1.5` | The beat a dog spends inside the house between doors |
+| `DogView.DebugYardDwellSeconds` | `5` | How long the debug hook leaves a dog in its yard |
+
+Nothing in the game sends a dog on a trip yet; the features above will. Until then a debug-only hook (the dog's **Debug: send into back yard** context menu in the Unity Editor) sends a dog toward the middle of its back yard.
+
+The fade is shown by the dog shrinking away where it stands, and its renderers switching off while it is inside. The breed models' glTF materials have no transparent mode set up in the built-in render pipeline, so a true see-through fade is left for when the render-pipeline choice is settled.
+
+**Invariant — a dog only ever enters its own house and its own back yard** ([#937](https://github.com/derekwinters/lucas-doggiehood/issues/937)). It goes in at its own front door, comes out at its own back door, and its yard path never leaves its own back yard (see [World](../world/world.md#back-door-and-yard-path)).
+
+**Invariant — a dog in the house or the back yard can always get back to the neighbourhood** ([#937](https://github.com/derekwinters/lucas-doggiehood/issues/937), the "a dog is never left waiting forever" rule from [#677](https://github.com/derekwinters/lucas-doggiehood/issues/677)). If no yard path to the target can be planned, the dog comes back out of its front door instead of into the yard, rather than getting stuck.
+
 ## Population
 
 Across the 4 starting houses: most houses have a parent dog + puppy, some houses have just one dog, and some have 2-3 dogs. This variety sets up quests like "lost my puppy" naturally. ([#34](https://github.com/derekwinters/lucas-doggiehood/issues/34)) See [Dog Roster & Names](roster-names.md) for the actual starting cast.
@@ -133,6 +161,7 @@ No separate animation is needed for: conversation start (the speech bubble appea
 - [x] Each dog renders its own breed's Blender model in its saved coat at its breed's game scale, plays the clip for its state, and shows the low-detail model when zoomed out; a moved-in dog rolls one of its breed's coats, and breed sizes keep their order with the smallest adult at least 80% of the tallest (#922)
 - [ ] Only dogs are interactable in the world — no other animal/person NPCs
 - [ ] Rest, sit, idle/wander, and window-watching poses are all implemented
+- [x] A dog can go into its own back yard through its own house and back: in at its front door, out at its back-door spot, along a yard path, and the same way in reverse, with named fade and in-house durations; an unplannable yard path sends it back out of its front door, and nothing about the trip is saved ([#937](https://github.com/derekwinters/lucas-doggiehood/issues/937))
 - [ ] Dog walks home and sits after accepting a "buy me X" quest, until the delivery truck arrives
 - [x] The dog enters the waiting pose **only at its own front door** — a walk home planned over the live network ends there or fails loudly, every leg of it stays on the walk network (no beeline across yards to reach the route), and a delivery that can't be carried out releases the dog instead of leaving it sitting forever (#677)
 - [ ] A vehicle and a dog never occupy the same point on a crosswalk — first-come right-of-way: the second to arrive yields (a dog waits at its curb, a vehicle stops short of the crosswalk's near edge) until the first crosses and releases it (#546). A vehicle yields at its **front bumper**, not its centre: its stop is set back by half its measured body length plus a stop gap, so its whole footprint stays off the band (#639)
