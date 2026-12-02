@@ -135,8 +135,19 @@ namespace Doggiehood.Unity.EditModeTests
         [Test]
         public void TheBubbleSprite_FacesTheLiveCamera_UnderFreeRotation()
         {
-            var view = NewDog(out var host);
+            // A scene another fixture left open (SceneContractTests opens
+            // Main.unity) carries its own CameraRig at the default yaw. The
+            // game only ever has one rig, so hide any other for this test and
+            // the bubble resolves the rig under test, as it would in play.
+            var otherRigs = Object.FindObjectsByType<CameraRig>(FindObjectsSortMode.None)
+                .Select(r => r.gameObject).ToList();
+            foreach (var other in otherRigs)
+            {
+                other.SetActive(false);
+            }
+
             var rigObject = new GameObject("yaw-rig", typeof(Camera), typeof(CameraRig));
+            var view = NewDog(out var host);
             try
             {
                 var rig = rigObject.GetComponent<CameraRig>();
@@ -154,6 +165,10 @@ namespace Doggiehood.Unity.EditModeTests
             {
                 Object.DestroyImmediate(rigObject);
                 Object.DestroyImmediate(host);
+                foreach (var other in otherRigs)
+                {
+                    other.SetActive(true);
+                }
             }
         }
 
