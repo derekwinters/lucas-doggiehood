@@ -36,12 +36,13 @@ namespace Doggiehood.Core.World
     /// The graybox backyard pool a delivered "pool" gift leaves in a dog's
     /// yard (#740): its dimensions and where it goes.
     ///
-    /// Dimensions are derived from the RENDERED ADULT DOG — the shared Cube
-    /// Pets model at <c>DogView</c>'s adult scale — rather than hand-picked
-    /// meters, so retuning the dog scale retunes the pool with it (Derek's
-    /// direction: "a cylinder about the height of a dog, about the width of
-    /// two dogs, have a gray outer surface, and blue interior that is
-    /// slightly lower than the rest of the cylinder").
+    /// Dimensions were derived from the rendered adult dog of the time — the
+    /// shared Cube Pets model at <c>DogView</c>'s adult scale — rather than
+    /// hand-picked meters (Derek's direction: "a cylinder about the height of
+    /// a dog, about the width of two dogs, have a gray outer surface, and blue
+    /// interior that is slightly lower than the rest of the cylinder"). #922
+    /// replaced that model with each breed's own and kept these numbers, so
+    /// yard placement doesn't move: they no longer follow the dog's scale.
     ///
     /// Placement follows the <see cref="YardLandscaping"/> pattern exactly,
     /// including its two-tier split: <see cref="TryFindPosition"/> is pure

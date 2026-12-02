@@ -39,7 +39,7 @@ The **per-scene numbers are not set yet**: they come from the phone-measurement 
 
 **Bright & saturated** (the current palette, which the [art direction](#art-direction) replaces with realistic colour schemes). Bold, punchy colors that read clearly at a distance and skew playful rather than naturalistic — not the muted/earthy or soft-pastel alternatives that were considered. ([#64](https://github.com/derekwinters/lucas-doggiehood/issues/64))
 
-Environment surfaces (grass, street, sidewalk, crosswalk) carry this palette as hex constants on `Doggiehood.Core.Art.Palette`. Dog coats carry it as per-breed hex data. Houses carry it through the kit's own hand-painted textures (below), not through Core-owned hex color data.
+Environment surfaces (grass, street, sidewalk, crosswalk) carry this palette as hex constants on `Doggiehood.Core.Art.Palette`. Dogs wear their breed model's own textured coats ([#922](https://github.com/derekwinters/lucas-doggiehood/issues/922), see [Dogs](#dogs) below); the per-breed hex tints remain only for the graybox fallback. Houses carry it through the kit's own hand-painted textures (below), not through Core-owned hex color data.
 
 ## House architecture
 
@@ -66,6 +66,10 @@ Unlike a house — whose tint is a **deterministic per-id roll** (`HouseVariantA
 ## Yard objects
 
 **The backyard pool is a graybox placeholder ([#740](https://github.com/derekwinters/lucas-doggiehood/issues/740)).** A delivered `pool` gift renders as a two-part primitive — a gray open-topped shell with a blue interior surface inset within it and sitting slightly below the rim — sized from the rendered adult dog rather than from hand-picked meters, and coloured from named `Palette` entries (`PoolShellHex`, `PoolWaterHex`) the way `DecorationView` picks its graybox colours. It is a stand-in in the same spirit as the graybox yard decorations and the lost-item sphere: the real pool model is a separate art-asset task, like the [toy](https://github.com/derekwinters/lucas-doggiehood/issues/332)/[ball](https://github.com/derekwinters/lucas-doggiehood/issues/410) meshes. The placement rules and the yard-item invariant it obeys live in [World & Neighborhood → Backyard pool](world.md#backyard-pool).
+
+## Dogs
+
+**Every breed is its own Blender model ([#922](https://github.com/derekwinters/lucas-doggiehood/issues/922)).** The dog kit (`art-source/blender/dogs/`) builds each approved breed with its coats, a low-detail (LOD1) model and its motion clips. The one command (`python3 art-source/blender/export_all.py`) copies each breed's coat models, LOD, motion file and the textures they use into `Assets/Art/Dogs/<breed>/Resources/<breed>/`, keeping the kit's `exports/`, `motion/exports/` and `textures/` layout so every `.gltf`'s relative texture paths still resolve; the extra `<breed>` folder keeps Resources load paths unique, because every breed's textures share file names. Review renders, stats and the fur masks stay in `art-source/`. glTFast imports them with committed settings (`write_unity_meta.py`): the coat and LOD models import meshes only, like the houses; each breed's `*_anim.gltf` imports its clips as generic (Mecanim) clips (`instantiationSettings.mask` 6 = Mesh | Animation, `importSettings.animationMethod` 2), which `DogView` plays on the coat and LOD models through a `PlayableGraph`. Which model, coat, size, clip and detail level a dog shows is decided in Core (`DogModelCatalog`, `DogSizes`, `DogClips`, `DogModelLod`); see [Dog Behavior → Breeds & personality](../dogs/behavior.md#breeds-personality).
 
 ## UI chrome: switchable themes
 

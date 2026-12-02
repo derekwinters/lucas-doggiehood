@@ -11,11 +11,12 @@ namespace Doggiehood.Unity
     /// the quest's hidden world position. Tapping it forwards to Core,
     /// which decides whether the quest completes. No hints, no radar.
     ///
-    /// #335: a lost "puppy" reuses the shared Cube Pets dog model (the same
-    /// asset every roster dog renders, see <see cref="DogView"/>), tinted and
-    /// scaled slightly smaller than a puppy dog, staying in place with a slow
-    /// look-around yaw. Every other subject (toy #332, ball #333 — no reusable
-    /// model) still renders the graybox sphere fallback.
+    /// #335 / #922: a lost "puppy" is a puppy of the quest dog's own breed
+    /// and coat (the same <see cref="DogModelRig"/> every roster dog renders
+    /// through, see <see cref="DogView"/>), at puppy scale, staying in place
+    /// with a slow look-around yaw while its Idle clip plays. Every other
+    /// subject (toy #332, ball #333 — no reusable model) still renders the
+    /// graybox sphere fallback.
     ///
     /// #311: also offers a screen-space padded tap fallback
     /// (<see cref="TryHandleLostItemTap"/>), checked by TapRouter ahead of
@@ -37,28 +38,13 @@ namespace Doggiehood.Unity
         private const int BoundsCornerCount = 8;
 
         /// <summary>The one Lost-eligible subject with a reusable model (#335):
-        /// a lost "puppy" renders the shared Cube Pets dog model rather than
-        /// the graybox sphere. toy (#332) / ball (#333) have no reusable model
-        /// and keep the sphere fallback.</summary>
+        /// a lost "puppy" renders its quest dog's breed model rather than the
+        /// graybox sphere. toy (#332) / ball (#333) have no reusable model and
+        /// keep the sphere fallback.</summary>
         private const string PuppyItemName = "puppy";
 
-        /// <summary>Resources-relative path to the shared Kenney Cube Pets dog
-        /// model — the same asset <see cref="DogView"/> loads for every roster
-        /// dog (see DogView.CubePetsModelResourcePath). Resources.Load paths
-        /// are relative to the Resources folder, so the file name is the whole
-        /// path.</summary>
-        private const string CubePetsModelResourcePath = "animal-dog";
-
-        /// <summary>#335: the lost puppy reuses the shared dog model but reads
-        /// as "slightly smaller" than a puppy DOG (DogView scales puppies to
-        /// 0.55) per Derek's direction. Named per rule #161.</summary>
-        public const float PuppyModelScale = 0.4f;
-
-        /// <summary>Warm light-brown tint for the lost puppy — there is no
-        /// owning Dog to source a breed coat from, so the model gets its own
-        /// puppy-ish coat. Multiplies over the model's white base colormap
-        /// the same way <see cref="DogView"/>'s PaintModel does.</summary>
-        private static readonly Color PuppyCoat = CoreColors.FromHex("#D9A066");
+        // #922: the puppy's breed model and Idle clip; null for the sphere.
+        private DogModelRig rig;
 
         /// <summary>#335 (optional "consider"): a slow in-place yaw so the
         /// puppy appears to look around while staying put. Rotation only —
@@ -117,39 +103,61 @@ namespace Doggiehood.Unity
             return Attach(go, state, quest, looksAround: false);
         }
 
-        /// <summary>#335: a lost "puppy" reuses the shared Cube Pets dog model
-        /// (mirroring <see cref="DogView"/>'s importable path): an empty
-        /// interactable root with the tinted, slightly-smaller model as a
-        /// "Body" child, a fitted tap collider on the root so TapRouter's
-        /// raycast can hit it, and a slow in-place look-around. If the model
-        /// can't be loaded (a test seam / missing asset) it degrades to the
-        /// sphere fallback so the item is still findable.</summary>
+        /// <summary>#335 / #922: a lost "puppy" is a puppy of the quest dog's
+        /// own breed and coat (mirroring <see cref="DogView"/>'s model path):
+        /// an empty interactable root with the breed model at puppy scale as
+        /// its "Body" child, a fitted tap collider on the root so TapRouter's
+        /// raycast can hit it, and a slow in-place look-around. If the quest
+        /// dog or its model can't be found (a test seam / missing asset) it
+        /// degrades to the sphere fallback so the item is still findable.</summary>
         private static LostItemView SpawnPuppy(GameState state, Quest quest, Transform parent)
         {
-            var model = Resources.Load<GameObject>(CubePetsModelResourcePath);
-            if (model == null)
+            var questDog = FindDog(state, quest.DogName);
+            if (questDog == null)
             {
                 return SpawnSphere(state, quest, parent);
             }
 
             var go = new GameObject("LostItem - " + quest.ItemName);
             go.transform.SetParent(parent);
-            // Ground-level pivot, like DogView's imported-model path — the
-            // puppy stands on the ground rather than floating like the sphere.
+            // Ground-level pivot, like DogView's model path — the puppy
+            // stands on the ground rather than floating like the sphere.
             go.transform.position = new Vector3(
                 quest.HiddenItemPosition.Value.X, 0f, quest.HiddenItemPosition.Value.Z);
 
-            var body = Object.Instantiate(model, go.transform).transform;
-            body.name = "Body";
-            body.localPosition = Vector3.zero;
-            body.localScale = Vector3.one * PuppyModelScale;
-            PaintModel(body.gameObject, PuppyCoat);
+            var rig = DogModelRig.TryCreate(
+                questDog.Breed, questDog.Coat, isPuppy: true, go.transform, "LostPuppy." + quest.Id);
+            if (rig == null)
+            {
+                Object.DestroyImmediate(go);
+                return SpawnSphere(state, quest, parent);
+            }
 
-            // The imported FBX has no collider, so add a fitted box while the
-            // root still has identity rotation and unit scale (#148 pattern).
-            TapColliders.AddFitted(go, body.gameObject);
+            // The imported model has no collider, so add a fitted box while
+            // the root still has identity rotation and unit scale (#148).
+            TapColliders.AddFitted(go, rig.Root);
 
-            return Attach(go, state, quest, looksAround: true);
+            var view = Attach(go, state, quest, looksAround: true);
+            view.rig = rig;
+            return view;
+        }
+
+        private static Doggiehood.Core.Dogs.Dog FindDog(GameState state, string name)
+        {
+            if (state == null)
+            {
+                return null;
+            }
+
+            foreach (var dog in state.Dogs)
+            {
+                if (dog.Name == name)
+                {
+                    return dog;
+                }
+            }
+
+            return null;
         }
 
         private static LostItemView Attach(GameObject go, GameState state, Quest quest, bool looksAround)
@@ -259,7 +267,7 @@ namespace Doggiehood.Unity
 
         /// <summary>Paints a glow primitive with a translucent clone of the
         /// standard material so the ring blends over the surface rather than
-        /// occluding it — mirrors <see cref="PaintModel"/> but for the glow's
+        /// occluding it — a translucent clone of the item's material for the glow's
         /// see-through look.</summary>
         private static void PaintGlow(GameObject part, Color color)
         {
@@ -290,25 +298,22 @@ namespace Doggiehood.Unity
             return glowRoot != null && renderer.transform.IsChildOf(glowRoot);
         }
 
-        /// <summary>Tints every renderer on the imported model by cloning its
-        /// material and overwriting .color, preserving the model's colormap
-        /// texture so it multiplies cleanly with the coat tint — the same
-        /// approach as <see cref="DogView"/>.PaintModel.</summary>
-        private static void PaintModel(GameObject root, Color color)
-        {
-            foreach (var renderer in root.GetComponentsInChildren<Renderer>())
-            {
-                var material = renderer.sharedMaterial != null
-                    ? new Material(renderer.sharedMaterial)
-                    : new Material(Shader.Find("Standard"));
-                material.color = color;
-                renderer.sharedMaterial = material;
-            }
-        }
-
         private void Update()
         {
             TickLookAround(Time.deltaTime);
+            if (rig != null)
+            {
+                rig.Tick(Time.deltaTime, 1f);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            // Leaked PlayableGraphs spam errors on domain reload/exit.
+            if (rig != null)
+            {
+                rig.Dispose();
+            }
         }
 
         /// <summary>#335 (optional): advances the puppy's slow in-place yaw by

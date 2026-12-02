@@ -17,7 +17,7 @@ namespace Doggiehood.Unity
     /// sun. Roads render as the Blender road kit (#809) and houses as
     /// City Kit Suburban models when importable (#122, toward #6),
     /// falling back to the original graybox primitives otherwise — the same
-    /// pattern DogView uses for the Cube Pets model (#119). All positions,
+    /// pattern DogView uses for the breed models (#922). All positions,
     /// counts, styles, and lighting values come from Core either way, so
     /// the art swap changes no logic: WalkNetwork, Sidewalk geometry, and
     /// dog spawn positions are untouched.

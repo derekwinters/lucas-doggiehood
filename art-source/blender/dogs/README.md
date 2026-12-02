@@ -2,7 +2,9 @@
 
 Every dog model is built by the same scripts in `kit/`. A breed is a folder here holding a
 **`breed.py` of plain data** — its proportions, shapes, colours, sit, lie, gaits and names — plus the
-outputs the kit writes for it. Nothing here is imported by Unity (the folder is outside `Assets/`).
+outputs the kit writes for it. Nothing here is imported by Unity (the folder is outside `Assets/`): the one
+command (`export_all.py`) copies each approved breed's in-use exports and textures into
+`Assets/Art/Dogs/<breed>/Resources/<breed>/` (`export_rules.dog_copy_list()`, #922).
 It follows `docs/engineering/blender-pipeline.md`.
 
 | Folder | What it is |

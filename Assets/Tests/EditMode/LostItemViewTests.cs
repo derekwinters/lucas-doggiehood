@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Doggiehood.Core.Art;
+using Doggiehood.Core.Dogs;
 using Doggiehood.Core.Quests;
 using Doggiehood.Core.World;
 using Doggiehood.Unity;
@@ -15,10 +16,10 @@ namespace Doggiehood.Unity.EditModeTests
         /// projecting the item's world bounds to screen space (#311/#335).</summary>
         private const int BoundsCornerCount = 8;
 
-        /// <summary>DogView scales a puppy DOG to this (a bare literal in
-        /// DogView.Init); the lost-item puppy must read as "slightly smaller"
-        /// than a puppy dog per Derek's #335 direction.</summary>
-        private const float PuppyDogScale = 0.55f;
+        /// <summary>The quest dog every test quest names: a German Shepherd in
+        /// the starting roster (#922: the lost puppy is its breed).</summary>
+        private const string QuestDogName = "Zeus";
+        private const Breed QuestDogBreed = Breed.GermanShepherd;
 
         private GameState state;
         private GameObject parent;
@@ -44,7 +45,7 @@ namespace Doggiehood.Unity.EditModeTests
         private static Quest LostItemQuestAt(string itemName, GridPoint position)
         {
             return new Quest(
-                1, QuestType.LostItem, "Zeus", itemName,
+                1, QuestType.LostItem, QuestDogName, itemName,
                 Array.Empty<string>(), position, null, null);
         }
 
@@ -61,24 +62,22 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void SpawnForPuppy_UsesTheImportedDogModel_NotAPrimitiveSphere()
+        public void SpawnForPuppy_UsesTheQuestDogsOwnBreedModel_NotAPrimitiveSphere()
         {
-            // #335: a lost-puppy quest must show the real shared Cube Pets dog
-            // model (reused from DogView), not the generic graybox sphere every
-            // other lost item still uses.
+            // #335 / #922: a lost-puppy quest shows the quest dog's own breed
+            // model (the same one DogView renders), so the puppy you find looks
+            // like its family — not the graybox sphere every other lost item
+            // still uses.
             var view = LostItemView.Spawn(state, LostItemQuest("puppy"), parent.transform);
 
             var body = view.transform.Find("Body");
             Assert.That(body, Is.Not.Null, "the puppy lost-item must instantiate a 'Body' child from the model");
 
-            var meshFilter = body.GetComponentInChildren<MeshFilter>();
-            Assert.That(meshFilter, Is.Not.Null);
-            Assert.That(meshFilter.sharedMesh, Is.Not.Null);
-            Assert.That(meshFilter.sharedMesh.name.ToLowerInvariant(), Does.Not.Contain("sphere"),
-                "the puppy must be the imported dog mesh, not a primitive sphere");
-
-            Assert.That(body.GetComponentInChildren<MeshRenderer>(), Is.Not.Null,
-                "the imported puppy model renders through a MeshRenderer");
+            Assert.That(body.GetComponentsInChildren<SkinnedMeshRenderer>(true), Is.Not.Empty,
+                "the puppy must be the breed's skinned model, not a primitive sphere");
+            Assert.That(body.GetComponentsInChildren<Transform>(true).Select(t => t.name),
+                Does.Contain(DogModelCatalog.ArmatureName(QuestDogBreed)),
+                "the puppy is the quest dog's own breed");
         }
 
         [Test]
@@ -113,19 +112,17 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void SpawnForPuppy_UsesANamedScaleConstant_SmallerThanAPuppyDog()
+        public void SpawnForPuppy_IsAPuppyOfTheQuestDogsBreed()
         {
-            // Derek's #335 direction: "the same dog model we use for puppies,
-            // but make it slightly smaller."
-            Assert.That(LostItemView.PuppyModelScale, Is.LessThan(PuppyDogScale),
-                "the lost-item puppy must be slightly smaller than a puppy dog (0.55)");
-
+            // #922 (supersedes #335's "slightly smaller" 0.4): the lost puppy
+            // renders at puppy scale, 0.55 of its own breed's adult.
             var view = LostItemView.Spawn(state, LostItemQuest("puppy"), parent.transform);
             var body = view.transform.Find("Body");
+            var expected = DogSizes.Scale(QuestDogBreed, isPuppy: true);
 
-            Assert.That(body.localScale.x, Is.EqualTo(LostItemView.PuppyModelScale).Within(0.0001f));
-            Assert.That(body.localScale.y, Is.EqualTo(LostItemView.PuppyModelScale).Within(0.0001f));
-            Assert.That(body.localScale.z, Is.EqualTo(LostItemView.PuppyModelScale).Within(0.0001f));
+            Assert.That(body.localScale.x, Is.EqualTo(expected).Within(0.0001f));
+            Assert.That(body.localScale.y, Is.EqualTo(expected).Within(0.0001f));
+            Assert.That(body.localScale.z, Is.EqualTo(expected).Within(0.0001f));
         }
 
         [Test]

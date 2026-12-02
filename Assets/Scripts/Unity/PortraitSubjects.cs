@@ -8,19 +8,17 @@ namespace Doggiehood.Unity
     /// <summary>
     /// Prepares the tinted model a <see cref="PortraitCamera"/> snapshots for a
     /// profile box (#464): a house's ACTUAL current kit model (its variant +
-    /// upgrade level + vacancy tint) or a dog's shared model tinted to its breed
-    /// coat. Resolution and tinting reuse the SAME code the world render uses —
+    /// upgrade level + vacancy tint) or a dog's own breed model in its coat
+    /// (#922). Resolution and tinting reuse the SAME code the world render uses —
     /// the model name comes from the Core.Art <see cref="HouseModelResolver"/>
     /// and the house tint stack from <see cref="WorldBuilder.ApplyHouseTints"/> —
     /// so a portrait can never drift from the house standing in the world. When
     /// a kit model can't load (e.g. assets not staged), it falls back to a
     /// tinted primitive, mirroring WorldBuilder's own graybox fallback.
     /// </summary>
-    internal static class PortraitSubjects
+    public static class PortraitSubjects
     {
-        /// <summary>Shared Cube Pets model, the same Resources path
-        /// <see cref="DogView"/> loads for every roster dog (#119).</summary>
-        private const string DogModelResourcePath = "animal-dog";
+        private const string PortraitDogName = "PortraitDog";
 
         internal static GameObject ForHouse(House house)
         {
@@ -45,25 +43,27 @@ namespace Doggiehood.Unity
             return fallback;
         }
 
-        internal static GameObject ForDog(Dog dog)
+        /// <summary>#922: the dog's own breed model in its saved coat, through
+        /// the same <see cref="DogModelRig"/> <see cref="DogView"/> uses, posed
+        /// on the first frame of its Idle clip. The portrait is a still, so the
+        /// rig's PlayableGraph is released at once; the bones keep the pose.</summary>
+        public static GameObject ForDog(Dog dog)
         {
-            var coat = BreedCoats.ForDog(dog);
-            var model = WorldBuilder.ForcePrimitiveFallback
+            var rig = WorldBuilder.ForcePrimitiveFallback
                 ? null
-                : Resources.Load<GameObject>(DogModelResourcePath);
+                : DogModelRig.TryCreate(dog.Breed, dog.Coat, dog.IsPuppy, null, "PortraitDog." + dog.Name);
 
-            if (model != null)
+            if (rig != null)
             {
-                var visual = Object.Instantiate(model);
-                visual.name = "PortraitDog";
-                PaintModel(visual, coat);
-                return visual;
+                rig.Dispose();
+                rig.Root.name = PortraitDogName;
+                return rig.Root;
             }
 
             // Graybox fallback, mirroring DogView: a coat-tinted capsule.
             var fallback = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            fallback.name = "PortraitDog";
-            PaintModel(fallback, coat);
+            fallback.name = PortraitDogName;
+            PaintModel(fallback, BreedCoats.ForDog(dog));
             return fallback;
         }
 
