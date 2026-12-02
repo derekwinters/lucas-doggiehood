@@ -160,7 +160,16 @@ namespace Doggiehood.Core.Expansion
             var breed = PickHeadBreed(activeDogs, rng);
             var name = NamePool.PickName(rng, namesInUse);
             var headPersonality = PickPersonality(rng);
-            return new Dog(name, breed, headPersonality, houseId, isPuppy: false);
+            return new Dog(name, breed, headPersonality, houseId, isPuppy: false, coat: RollCoat(breed, rng));
+        }
+
+        /// <summary>#922: a dog that moves in rolls one of its own breed's
+        /// coats from the move-in seed; it is saved in <see cref="Dog.Coat"/>,
+        /// so it never changes afterwards. Easter-egg dogs skip this.</summary>
+        private static CoatColor RollCoat(Breed breed, Random rng)
+        {
+            var coats = Art.DogModelCatalog.Coats(breed);
+            return coats[rng.Next(coats.Count)];
         }
 
         private Breed PickHeadBreed(IReadOnlyList<Dog> activeDogs, Random rng)
@@ -180,7 +189,7 @@ namespace Doggiehood.Core.Expansion
         {
             var name = NamePool.PickName(rng, namesInUse);
             var personality = PickPersonality(rng);
-            return new Dog(name, breed, personality, houseId, isPuppy);
+            return new Dog(name, breed, personality, houseId, isPuppy, RollCoat(breed, rng));
         }
 
         private static HouseholdComposition PickComposition(Random rng)
