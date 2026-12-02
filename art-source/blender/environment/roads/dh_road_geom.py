@@ -30,6 +30,7 @@ edges), never re-typed here. Core's own derivations are followed exactly:
 Marking dimensions (MARKS) are not in Core; they are the kit's own and only
 place paint, never change a footprint.
 """
+import json
 import math
 import os
 import re
@@ -56,8 +57,17 @@ def _core_edges():
     return out
 
 
+def _core_stops():
+    """Each tile type's stopping approaches from Core's own rule (IntersectionStops, #837),
+    as dumped by core_dump/ into core_geometry.json (check_geometry.py --refresh). A rule is
+    logic, not a constant, so it is read from Core's output rather than parsed from source."""
+    tiles = json.load(open(os.path.join(HERE, "core_geometry.json")))["tiles"]
+    return {t: tuple(v["stops"]) for t, v in tiles.items()}
+
+
 WD = _core_consts()
 TILE_EDGES = _core_edges()                       # {type: ("North", ...)}, includes GreenSpace
+STOPS = _core_stops()                            # {type: ("North", ...)}: the approaches that stop
 ROAD_TYPES = [t for t, e in TILE_EDGES.items() if e]
 
 TILE = WD["TileSize"]
@@ -200,9 +210,10 @@ class Layout:
                               if side > 0 else
                               _rect_local(d, ROAD_HALF, OFF + SW / 2, -(OFF + SW / 2), -ROAD_HALF))
         if self.kind in ("fourway", "tee"):
-            for d in self.edges:
+            for name, d in zip(self.edge_names, self.edges):
                 self.crosswalk_arms.append(d)
-                self.stop_arms.append(d)
+                if name in STOPS[self.type]:            # a stop line only where a stop sign stands
+                    self.stop_arms.append(d)
                 for side in (1, -1):                     # crosswalk landing across the verge
                     l0, l1 = sorted((side * ROAD_HALF, side * (ROAD_HALF + VERGE)))
                     sw.append(_rect_local(d, OFF - SW / 2, OFF + SW / 2, l0, l1))

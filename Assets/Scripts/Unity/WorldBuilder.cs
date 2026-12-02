@@ -14,8 +14,8 @@ namespace Doggiehood.Unity
     /// <summary>
     /// Builds the starting neighborhood from Core data (#7, #38, #39, #64,
     /// #106): ground, roads, crosswalks, four houses, and the fixed daytime
-    /// sun. Road surfaces and houses render as Kenney City Kit Roads /
-    /// City Kit Suburban models when importable (#121, #122, toward #6),
+    /// sun. Roads render as the Blender road kit (#809) and houses as
+    /// City Kit Suburban models when importable (#122, toward #6),
     /// falling back to the original graybox primitives otherwise — the same
     /// pattern DogView uses for the Cube Pets model (#119). All positions,
     /// counts, styles, and lighting values come from Core either way, so
@@ -173,37 +173,11 @@ namespace Doggiehood.Unity
         /// </summary>
         public static bool ShowDebugElementColors { get; set; }
 
-        /// <summary>
-        /// Uniform scale for the 1x1-unit City Kit Roads tiles: at x10 a
-        /// tile covers 10x10 m and its 0.6-unit road band becomes 6 m —
-        /// exactly WorldDimensions.RoadWidth. With GrassVergeWidth at
-        /// 0.75m (Derek's 2026-07-13 midpoint request) Core's logical
-        /// sidewalk band (3.75-5.75 m from the centerline) overlaps the
-        /// tile's modeled raised curb+sidewalk band (3-5 m after scaling),
-        /// so dogs walk at 4.75 m — on the kit's pavement, near its outer
-        /// edge (#121).
-        /// </summary>
-        public const float RoadTileScale = 10f;
-
-        /// <summary>Resources keys for the City Kit Roads tiles (#121),
-        /// staged under Assets/Art/Roads/CityKitRoads/Resources/ — load
-        /// keys are relative to the Resources folder, so they are the bare
-        /// file names (see 505278e).</summary>
         /// <summary>Grid coordinate of the starting FourWay intersection (#508):
         /// the origin's crosswalks derive from the same per-tile catalog geometry
         /// as every unlocked intersection, keyed off this coordinate. Matches
         /// GameState's starting intersection at grid (0,0).</summary>
         private static readonly TileCoordinate OriginTileCoordinate = new TileCoordinate(0, 0);
-
-        private const string RoadStraightResource = "road-straight";
-        // road-crossroad-path is the crosswalk-striped 4-way variant —
-        // Derek's 2026-07-13 Editor review asked for painted crosswalks at
-        // the intersection. Same 1x1 ground-pivot tile as the plain
-        // road-crossroad it replaced, with zebra-stripe geometry across all
-        // four arms at ~3-5m from center (tile scale 10) — right on the
-        // WalkNetwork's crosswalk edges.
-        private const string RoadCrossroadResource = "road-crossroad-path";
-        private const string RoadCrossingResource = "road-crossing";
 
         /// <summary>The ONE fixed uniform scale applied to every City Kit
         /// house model (#145, replacing the 8m max-footprint normalization
@@ -266,9 +240,13 @@ namespace Doggiehood.Unity
 
             BuildGround(root.transform, state.Map);
 
-            if (TryLoadRoadTiles(out var straight, out var crossroad, out var crossing))
+            // #809: the starting intersection draws its Blender road-kit FourWay;
+            // the graybox corridor is the fallback when the model can't load.
+            var originKit = LoadRoadKitModel(TileType.FourWay, out var originPiece);
+            if (originKit != null)
             {
-                BuildKitRoads(root.transform, straight, crossroad, crossing);
+                var origin = PlaceRoadKitTile(root.transform, originKit, originPiece, NeighborhoodLayout.Intersection);
+                origin.name = IntersectionTileName;
             }
             else
             {
@@ -305,108 +283,33 @@ namespace Doggiehood.Unity
             return root;
         }
 
-        /// <summary>All-or-nothing load of the three City Kit Roads tiles —
-        /// a partial kit would render a broken corridor, so any missing
-        /// tile falls back to the full primitive road path.</summary>
-        private static bool TryLoadRoadTiles(out GameObject straight, out GameObject crossroad, out GameObject crossing)
+        /// <summary>The Blender road-kit model for <paramref name="type"/> (#809),
+        /// or null to take the graybox primitive road path (the model isn't
+        /// staged, or the #171 fallback is forced). Which model and its yaw are
+        /// Core's (<see cref="RoadTileArt"/>).</summary>
+        private static GameObject LoadRoadKitModel(TileType type, out RoadTilePiece piece)
         {
-            straight = null;
-            crossroad = null;
-            crossing = null;
-            if (ForcePrimitiveFallback)
+            if (ForcePrimitiveFallback || !RoadTileArt.TryGetPiece(type, out piece))
             {
-                return false;
+                piece = default;
+                return null;
             }
 
-            straight = Resources.Load<GameObject>(RoadStraightResource);
-            crossroad = Resources.Load<GameObject>(RoadCrossroadResource);
-            crossing = Resources.Load<GameObject>(RoadCrossingResource);
-            return straight != null && crossroad != null && crossing != null;
+            return Resources.Load<GameObject>(piece.ResourceKey);
         }
 
-        /// <summary>
-        /// The visual road corridor as City Kit Roads tiles (#121, #392):
-        /// one crossroad tile on the intersection, then a whole number of
-        /// straight tiles compressed evenly to span each street arm exactly
-        /// from the intersection tile's edge to the tile edge (so adjacent
-        /// tiles' roads connect on expansion, #392) — except where the
-        /// WalkNetwork defines a Crosswalk edge inside a tile's span, which
-        /// gets the road-crossing tile instead (replacing the primitive
-        /// crosswalk quads). Tiles have ground-level pivots (y = 0) and
-        /// their road runs along local X, so north-south streets rotate 90°.
-        /// The kit tiles model their own sidewalks and curbs, so none of
-        /// the primitive verge/sidewalk/crosswalk strips are built in this
-        /// path. Each street keeps a "Road - Orientation" container object
-        /// — the logical scene contract other systems and tests rely on.
-        /// </summary>
-        private static void BuildKitRoads(Transform parent, GameObject straight, GameObject crossroad,
-            GameObject crossing)
+        /// <summary>One whole-tile road-kit model at a tile centre (#809): real
+        /// metres (no scale), on the road surface, at the piece's yaw — which
+        /// turns the imported model back onto Core's ground frame. The kit
+        /// paints its own crosswalks and stop lines, so nothing else is placed.</summary>
+        private static GameObject PlaceRoadKitTile(Transform parent, GameObject model, RoadTilePiece piece,
+            GridPoint center)
         {
-            var intersection = Object.Instantiate(crossroad, parent);
-            intersection.name = IntersectionTileName;
-            intersection.transform.position = new Vector3(
-                NeighborhoodLayout.Intersection.X, 0f, NeighborhoodLayout.Intersection.Z);
-            intersection.transform.rotation = Quaternion.identity;
-            intersection.transform.localScale = Vector3.one * RoadTileScale;
-
-            foreach (var road in NeighborhoodLayout.Roads)
-            {
-                var isNorthSouth = road.Orientation == StreetOrientation.NorthSouth;
-                var roadParent = new GameObject(RoadNamePrefix + road.Orientation);
-                roadParent.transform.SetParent(parent);
-                roadParent.transform.position = Vector3.zero;
-
-                // The tile's road runs along local X; a north-south street
-                // runs along world Z.
-                var rotation = isNorthSouth ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
-                var crosswalkAlongs = CrosswalkAlongPositions(road);
-                var nearEdge = RoadTileScale / 2f; // the crossroad tile's own edge
-
-                // #392: compress a whole number of tiles to span exactly
-                // from the intersection tile's edge (nearEdge = 5m) out to
-                // the tile edge (road.HalfLength = half a tile = 30m), so
-                // adjacent tiles' roads connect edge-to-edge on expansion
-                // with no green gap and no overshoot. Same compress-to-fit
-                // technique as WalkwayTiling.PiecesAlong: only the along-road
-                // axis (local X) is scaled to the piece length; the
-                // perpendicular road-band width and the height keep the
-                // uniform RoadTileScale so the road texture doesn't distort.
-                var armSpan = road.HalfLength - nearEdge;
-                var armTileCount = Mathf.Max(1, Mathf.CeilToInt(armSpan / RoadTileScale - 0.0001f));
-                var pieceLength = armSpan / armTileCount;
-
-                foreach (var sign in new[] { 1f, -1f })
-                {
-                    for (var i = 0; i < armTileCount; i++)
-                    {
-                        var along = sign * (nearEdge + (i + 0.5f) * pieceLength);
-                        var isCrossing = crosswalkAlongs.Any(a => Mathf.Abs(a - along) <= pieceLength / 2f);
-                        var tile = Object.Instantiate(isCrossing ? crossing : straight, roadParent.transform);
-                        tile.name = RoadTileNamePrefix + road.Orientation
-                            + (isCrossing ? " Crossing " : " Straight ") + (sign * (i + 1));
-                        var point = road.PointAt(along, 0f);
-                        tile.transform.position = new Vector3(point.X, 0f, point.Z);
-                        tile.transform.rotation = rotation;
-                        tile.transform.localScale = new Vector3(pieceLength, RoadTileScale, RoadTileScale);
-                    }
-                }
-            }
-        }
-
-        /// <summary>Signed along-axis positions (relative to the road's
-        /// center) of the WalkNetwork Crosswalk edges that cross this road
-        /// — an edge crossing a north-south road spans X at constant Z,
-        /// and vice versa.</summary>
-        private static List<float> CrosswalkAlongPositions(Road road)
-        {
-            var isNorthSouth = road.Orientation == StreetOrientation.NorthSouth;
-            return NeighborhoodLayout.WalkNetwork.Edges
-                .Where(e => e.Kind == WalkEdgeKind.Crosswalk)
-                .Where(e => isNorthSouth
-                    ? Mathf.Abs(e.A.Z - e.B.Z) < 0.01f
-                    : Mathf.Abs(e.A.X - e.B.X) < 0.01f)
-                .Select(e => isNorthSouth ? e.A.Z - road.Center.Z : e.A.X - road.Center.X)
-                .ToList();
+            var tile = Object.Instantiate(model, parent);
+            tile.transform.position = new Vector3(center.X, WorldDimensions.RoadSurfaceHeight, center.Z);
+            tile.transform.rotation = Quaternion.Euler(0f, piece.YawDegrees, 0f);
+            tile.transform.localScale = Vector3.one;
+            return tile;
         }
 
         /// <summary>The base grass plane (#373): a single flat
@@ -485,9 +388,7 @@ namespace Doggiehood.Unity
         /// built when GrassVergeWidth is non-zero (a 0-width cube would be
         /// degenerate geometry) — at today's 0.75m (Derek's 2026-07-13
         /// midpoint request) the grass strip legitimately renders in this
-        /// fallback path, even though the kit path shows no grass there
-        /// (the kit tiles pave 3-5m; the verge is a logical setback for
-        /// dog placement in that path).</summary>
+        /// fallback path.</summary>
         private static void BuildRoad(Transform parent, Road road)
         {
             var isNorthSouth = road.Orientation == StreetOrientation.NorthSouth;
@@ -1156,10 +1057,9 @@ namespace Doggiehood.Unity
         /// </summary>
         private static void BuildUnlockedTileRoads(Transform parent, GameState state)
         {
-            var straightKit = LoadStraightRoadKit();
             foreach (var coordinate in state.UnlockedTiles)
             {
-                BuildTileRoads(parent, coordinate, state.Map.GetTileAt(coordinate), straightKit);
+                BuildTileRoads(parent, coordinate, state.Map.GetTileAt(coordinate));
             }
         }
 
@@ -1179,8 +1079,7 @@ namespace Doggiehood.Unity
             ResizeGroundToMap(root, state.Map);
 
             var tileType = state.Map.GetTileAt(coordinate);
-            var straightKit = LoadStraightRoadKit();
-            BuildTileRoads(root, coordinate, tileType, straightKit);
+            BuildTileRoads(root, coordinate, tileType);
 
             foreach (var lot in state.LotsForUnlockedTile(coordinate))
             {
@@ -1256,145 +1155,45 @@ namespace Doggiehood.Unity
             }
         }
 
-        /// <summary>The City Kit straight road tile, or null to take the
-        /// graybox primitive road path (the kit assets aren't staged, or the
-        /// #171 fallback is forced) — the same all-or-nothing seam the starting
-        /// corridor uses.</summary>
-        private static GameObject LoadStraightRoadKit()
-        {
-            return ForcePrimitiveFallback ? null : Resources.Load<GameObject>(RoadStraightResource);
-        }
-
         /// <summary>
-        /// Road surfaces for one placed tile (#373): a "ZoneRoad - col,row"
-        /// container holding one straight road run per road-carrying edge, from
-        /// the tile centre out to that edge — the arms
-        /// <see cref="TileRoadGeometry.SegmentsFor"/> derives from the catalog.
-        /// A cul-de-sac renders a single south arm meeting the origin tile's
-        /// road; a straight/turn/tee tile renders its own arms the same way.
-        /// Kit straight tiles when loadable, else graybox road slabs — the same
-        /// two-path split the starting intersection uses.
+        /// Road surfaces for one placed tile (#373, #809): a "ZoneRoad - col,row"
+        /// container holding the tile type's whole-tile Blender road-kit model
+        /// at the tile centre — crosswalks and stop lines painted in, so a tile
+        /// unlocked later draws exactly as the starting intersection does. When
+        /// the model can't load, graybox road slabs (one per road arm,
+        /// <see cref="TileRoadGeometry.SegmentsFor"/>) and crosswalk patches
+        /// stand in, the same split the starting intersection uses. A roadless
+        /// GreenSpace builds no container.
         /// </summary>
-        private static void BuildTileRoads(Transform parent, TileCoordinate coordinate, TileType type,
-            GameObject straightKit)
+        private static void BuildTileRoads(Transform parent, TileCoordinate coordinate, TileType type)
         {
+            if (TileCatalog.Get(type).RoadEdges.Count == 0)
+            {
+                return;
+            }
+
             var container = new GameObject(ZoneRoadNamePrefix + coordinate.Col + "," + coordinate.Row);
             container.transform.SetParent(parent);
             container.transform.position = Vector3.zero;
 
-            // #508: a junction/terminus tile (4-way / Tee / turn / cul-de-sac)
-            // renders its dedicated City Kit mesh at the tile centre — with
-            // crosswalk stripes baked in for the 4-way and the Tees — and straight
-            // arms reaching from that centre mesh out to each road edge. A wrong
-            // rotation would misalign a Tee against its neighbours, so the yaw
-            // comes from the Core RoadTileArt table (guarded by tests). A straight
-            // tile has no centre mesh and keeps tiling straight arms across its
-            // whole span.
-            RoadTilePiece piece = default;
-            var centerModel = straightKit != null && RoadTileArt.TryGetCenterPiece(type, out piece)
-                ? Resources.Load<GameObject>(piece.ResourceKey)
-                : null;
-
-            if (centerModel != null)
+            var model = LoadRoadKitModel(type, out var piece);
+            if (model != null)
             {
-                BuildKitJunctionTile(container.transform, coordinate, type, piece, centerModel, straightKit);
+                var tile = PlaceRoadKitTile(container.transform, model, piece, TileGeometry.CenterOf(coordinate));
+                tile.name = RoadTileNamePrefix + type;
                 return;
             }
 
             var segments = TileRoadGeometry.SegmentsFor(coordinate, type);
             for (var i = 0; i < segments.Count; i++)
             {
-                if (straightKit != null)
-                {
-                    BuildKitTileRoadArm(container.transform, segments[i], straightKit, i);
-                }
-                else
-                {
-                    BuildPrimitiveTileRoadArm(container.transform, segments[i], i);
-                }
+                BuildPrimitiveTileRoadArm(container.transform, segments[i], i);
             }
 
             // #508: the graybox fallback paints crosswalk patches per
             // intersection, derived from the tile catalog geometry the same way
-            // the arms are — so an unlocked Tee gets crosswalks too, not just the
-            // hardcoded origin. The kit path bakes them into the centre mesh
-            // above, so this only runs when no centre mesh was placed.
+            // the arms are — so an unlocked Tee gets crosswalks too.
             BuildTileCrosswalks(parent, coordinate, type);
-        }
-
-        /// <summary>Edges in a fixed order for laying a junction tile's straight
-        /// arms deterministically (#508).</summary>
-        private static readonly TileEdge[] JunctionArmEdges =
-        {
-            TileEdge.North, TileEdge.South, TileEdge.East, TileEdge.West,
-        };
-
-        /// <summary>Half-extent (meters) of a junction/terminus centre mesh at
-        /// <see cref="RoadTileScale"/>: the 1x1-unit tile covers 10m, so its own
-        /// edge sits 5m from the tile centre — where the straight arms begin so
-        /// they don't overlap (and z-fight with) the baked crosswalk stripes
-        /// (#508). Same near-edge the origin crossroad corridor uses.</summary>
-        private const float JunctionCenterHalfSpan = RoadTileScale / 2f;
-
-        /// <summary>
-        /// A junction/terminus tile (#508): its dedicated City Kit mesh
-        /// (crossroad-path / intersection-path / bend / end-round) at the tile
-        /// centre, yawed per <see cref="RoadTileArt"/>, plus a tiled
-        /// <c>road-straight</c> arm from the centre mesh's edge out to each road
-        /// edge. Crosswalks are baked into the 4-way / Tee centre mesh, so no
-        /// separate crossing tiles are placed.
-        /// </summary>
-        private static void BuildKitJunctionTile(Transform container, TileCoordinate coordinate, TileType type,
-            RoadTilePiece piece, GameObject centerModel, GameObject straightKit)
-        {
-            var center = TileGeometry.CenterOf(coordinate);
-
-            var junction = Object.Instantiate(centerModel, container);
-            junction.name = RoadTileNamePrefix + type + " Center";
-            junction.transform.position = new Vector3(center.X, WorldDimensions.RoadSurfaceHeight, center.Z);
-            junction.transform.rotation = Quaternion.Euler(0f, piece.YawDegrees, 0f);
-            junction.transform.localScale = Vector3.one * RoadTileScale;
-
-            var definition = TileCatalog.Get(type);
-            var armIndex = 0;
-            foreach (var edge in JunctionArmEdges)
-            {
-                if (definition.HasRoadOn(edge))
-                {
-                    BuildKitJunctionArm(container, center, edge, straightKit, armIndex++);
-                }
-            }
-        }
-
-        /// <summary>One junction arm as compressed City Kit straight tiles from
-        /// the centre mesh's edge (<see cref="JunctionCenterHalfSpan"/>) out to
-        /// the tile edge (<see cref="WorldDimensions.TileSize"/> / 2), #508 —
-        /// mirroring the origin corridor's compress-to-fit arm tiling so adjacent
-        /// tiles connect edge-to-edge. The tile's road runs along local X, so a
-        /// north-south arm rotates 90.</summary>
-        private static void BuildKitJunctionArm(Transform container, GridPoint center, TileEdge edge,
-            GameObject straightKit, int armIndex)
-        {
-            var farEdge = WorldDimensions.TileSize / 2f;
-            var armSpan = farEdge - JunctionCenterHalfSpan;
-            var armTileCount = Mathf.Max(1, Mathf.CeilToInt(armSpan / RoadTileScale - 0.0001f));
-            var pieceLength = armSpan / armTileCount;
-
-            var isNorthSouth = edge == TileEdge.North || edge == TileEdge.South;
-            var rotation = isNorthSouth ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
-            var dirX = edge == TileEdge.East ? 1f : (edge == TileEdge.West ? -1f : 0f);
-            var dirZ = edge == TileEdge.North ? 1f : (edge == TileEdge.South ? -1f : 0f);
-
-            for (var i = 0; i < armTileCount; i++)
-            {
-                var along = JunctionCenterHalfSpan + (i + 0.5f) * pieceLength;
-                var tile = Object.Instantiate(straightKit, container);
-                tile.name = RoadTileNamePrefix + armIndex + " " + i;
-                tile.transform.position = new Vector3(
-                    center.X + dirX * along, WorldDimensions.RoadSurfaceHeight, center.Z + dirZ * along);
-                tile.transform.rotation = rotation;
-                tile.transform.localScale = new Vector3(pieceLength, RoadTileScale, RoadTileScale);
-            }
         }
 
         /// <summary>Vertical placement (world Y) of a graybox crosswalk patch
@@ -1430,35 +1229,6 @@ namespace Doggiehood.Unity
                 crosswalk.transform.position = new Vector3(rect.Center.X, CrosswalkSurfaceHeight, rect.Center.Z);
                 crosswalk.transform.localScale = new Vector3(rect.SpanX, CrosswalkSlabThickness, rect.SpanZ);
                 Paint(crosswalk, Palette.CrosswalkHex);
-            }
-        }
-
-        /// <summary>One road arm as tiled City Kit straight tiles (#373): the
-        /// tile's road runs along local X, so a north-south arm rotates 90°;
-        /// tiles are laid every <see cref="RoadTileScale"/> meters along the
-        /// arm to cover its full <see cref="TileRoadSegment.Length"/>.</summary>
-        private static void BuildKitTileRoadArm(Transform container, TileRoadSegment segment, GameObject straightKit,
-            int armIndex)
-        {
-            var isNorthSouth = segment.Orientation == StreetOrientation.NorthSouth;
-            var rotation = isNorthSouth ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
-            var tileCount = Mathf.Max(1, Mathf.RoundToInt(segment.Length / RoadTileScale));
-            var step = segment.Length / tileCount;
-
-            for (var i = 0; i < tileCount; i++)
-            {
-                // Centres of the tileCount tiles evenly spanning the arm length,
-                // centred on the segment's own centre.
-                var along = -segment.Length / 2f + (i + 0.5f) * step;
-                var position = isNorthSouth
-                    ? new Vector3(segment.Center.X, WorldDimensions.RoadSurfaceHeight, segment.Center.Z + along)
-                    : new Vector3(segment.Center.X + along, WorldDimensions.RoadSurfaceHeight, segment.Center.Z);
-
-                var tile = Object.Instantiate(straightKit, container);
-                tile.name = RoadTileNamePrefix + armIndex + " " + i;
-                tile.transform.position = position;
-                tile.transform.rotation = rotation;
-                tile.transform.localScale = Vector3.one * RoadTileScale;
             }
         }
 

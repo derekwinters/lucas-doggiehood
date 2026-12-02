@@ -180,7 +180,7 @@
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":1478,
+			"count":1454,
 			"max":[
 				30,
 				0.014499999582767487,
@@ -196,32 +196,32 @@
 		{
 			"bufferView":7,
 			"componentType":5126,
-			"count":1478,
+			"count":1454,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":8,
 			"componentType":5126,
-			"count":1478,
+			"count":1454,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":9,
 			"componentType":5126,
-			"count":1478,
+			"count":1454,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":10,
 			"componentType":5123,
-			"count":1478,
+			"count":1454,
 			"normalized":true,
 			"type":"VEC4"
 		},
 		{
 			"bufferView":11,
 			"componentType":5123,
-			"count":2220,
+			"count":2184,
 			"type":"SCALAR"
 		}
 	],
@@ -264,38 +264,38 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":17736,
+			"byteLength":17448,
 			"byteOffset":528,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":17736,
-			"byteOffset":18264,
+			"byteLength":17448,
+			"byteOffset":17976,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":11824,
-			"byteOffset":36000,
+			"byteLength":11632,
+			"byteOffset":35424,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":11824,
-			"byteOffset":47824,
+			"byteLength":11632,
+			"byteOffset":47056,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":11824,
-			"byteOffset":59648,
+			"byteLength":11632,
+			"byteOffset":58688,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":4440,
-			"byteOffset":71472,
+			"byteLength":4368,
+			"byteOffset":70320,
 			"target":34963
 		}
 	],
@@ -307,7 +307,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":75912,
+			"byteLength":74688,
 			"uri":"road_a_TeeSouth.bin"
 		}
 	]

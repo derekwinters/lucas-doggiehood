@@ -16,6 +16,8 @@ class P {
       sb.Append(string.Join(",", TileCrosswalkGeometry.RectanglesFor(new TileCoordinate(0,0), t).Select(r => $"[{F(r.Center.X)},{F(r.Center.Z)},{F(r.SpanX)},{F(r.SpanZ)}]")));
       sb.Append("],\"segments\":[");
       sb.Append(string.Join(",", TileRoadGeometry.SegmentsFor(new TileCoordinate(0,0), t).Select(s => $"[{F(s.Center.X)},{F(s.Center.Z)},\"{s.Orientation}\",{F(s.Length)},{F(s.Width)}]")));
+      sb.Append("],\"stops\":[");
+      sb.Append(string.Join(",", IntersectionStops.StoppingApproaches(t).Select(e => $"\"{e}\"")));
       sb.Append("],\"trees\":[");
       var trees = new List<string>();
       for (int c = -3; c <= 3; c++) for (int r = -3; r <= 3; r++)

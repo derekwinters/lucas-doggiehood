@@ -5,7 +5,7 @@
 The world around the houses is being upgraded along with them: textured lawns, roads and sidewalks, textured trees, a small set of street props, and fences. Everything follows the [art direction](art-style.md#art-direction): clean, stylized 3D with realistic colours and real textures, where textures carry the detail rather than polygon count. Houses have their own page, [House Design](house-design.md).
 
 !!! warning "This is the contract, not yet the code"
-    The game still renders the flat grass colour, the Kenney roads, sidewalks, fences and yard trees described in [World & Neighborhood](world.md) and [Sidewalks & Walk Network](sidewalks.md) until the implementation issues land ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)–[#813](https://github.com/derekwinters/lucas-doggiehood/issues/813)). No world implementation starts before Derek approves every world model on [#807](https://github.com/derekwinters/lucas-doggiehood/issues/807).
+    Roads render with the Blender road kit ([#809](https://github.com/derekwinters/lucas-doggiehood/issues/809)). The kit draws no sidewalk, so no sidewalk surface shows until [#810](https://github.com/derekwinters/lucas-doggiehood/issues/810) lands. The game still renders the flat grass colour, the Kenney front walkways, fences and yard trees described in [World & Neighborhood](world.md) and [Sidewalks & Walk Network](sidewalks.md) until the implementation issues land ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)–[#813](https://github.com/derekwinters/lucas-doggiehood/issues/813)). No world implementation starts before Derek approves every world model on [#807](https://github.com/derekwinters/lucas-doggiehood/issues/807).
 
 ## How the models are made
 
@@ -41,6 +41,8 @@ The Kenney road tiles are replaced by a Blender road kit covering every road til
 - **Paved landings:** crosswalk landings and box corners are paved across the 0.75 m grass verge, so a dog never crosses grass to reach a crosswalk.
 
 **Invariant — a stop line is drawn only where a stop sign stands, and every stop sign has its stop line.**
+
+**In the game ([#809](https://github.com/derekwinters/lucas-doggiehood/issues/809)).** Every placed road tile, the starting intersection and every tile unlocked later, draws its own type's kit model from `Assets/Art/World/roads/Resources/` (copied there by the one-command export), and the Kenney road tiles are gone from the build. The stopping approaches come from Core's `IntersectionStops`; the kit reads them from Core when it is exported, so a tee's through street carries no stop line. A plain-Python test checks each tile's stop lines against the rule. The kit draws no sidewalk; sidewalks come from the paving set ([#810](https://github.com/derekwinters/lucas-doggiehood/issues/810)).
 
 > **How the spec is changing ([#837](https://github.com/derekwinters/lucas-doggiehood/issues/837)).** The road look was Open, stop signs went on "each side-street approach" with the streets undecided, and the road kit drew a stop line on every approach → the road look is approved, a tee stops only its stem and a four-way is an all-way stop, and stop lines follow the signs → because Derek agreed on 2026-11-26.
 
@@ -132,7 +134,7 @@ Full sizes are in `art-source/blender/items/pool/README.md`. Swimming is [#921](
 - [ ] Backyard fence pieces ([#806](https://github.com/derekwinters/lucas-doggiehood/issues/806))
 - [ ] Derek approves every world model ([#807](https://github.com/derekwinters/lucas-doggiehood/issues/807))
 - [ ] Lots render the textured lawn ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808))
-- [ ] Roads render with the Blender road kit; widths, sidewalk offsets, crosswalks and truck paths unchanged ([#809](https://github.com/derekwinters/lucas-doggiehood/issues/809))
+- [x] Roads render with the Blender road kit; widths, sidewalk offsets, crosswalks and truck paths unchanged ([#809](https://github.com/derekwinters/lucas-doggiehood/issues/809))
 - [ ] Sidewalks, walkways and driveways render with the approved surfaces; a driveway adds no walk-network edge ([#810](https://github.com/derekwinters/lucas-doggiehood/issues/810))
 - [ ] Yard trees render the textured models at the lot layout's tree spots; no street trees ([#811](https://github.com/derekwinters/lucas-doggiehood/issues/811))
 - [ ] The six in-use props are placed by the rules above, lamps unlit ([#812](https://github.com/derekwinters/lucas-doggiehood/issues/812))

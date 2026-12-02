@@ -13,9 +13,9 @@ Nothing here is imported by Unity, because the folder is outside `Assets/`.
   continental bar crosswalks, stop lines, no wear.
 - `textures/` and `exports/` hold look A only. Looks B and C stay selectable in the scripts
   (`dh_roads.LOOKS`); their textures rebuild on demand, byte for byte (see Regenerating).
-- The open road questions are in #837. Until they are answered, the kit keeps its defaults: a stop
-  line on every approach, a rounded dead end, square intersection corners and paved crosswalk
-  landings.
+- Derek answered the road questions in #837 (2026-11-26): a tee stops only its stem and a four-way
+  is an all-way stop; the kit keeps its rounded dead end, square intersection corners and paved
+  crosswalk landings.
 
 ## Looks (the three axes mix and match)
 
@@ -25,8 +25,11 @@ Nothing here is imported by Unity, because the folder is outside `Assets/`.
 | **B. Weathered grey** | light grey `#76777A`, exposed aggregate | worn | dashed yellow (2 m every 6 m) | two lines | 1-3 dark patches + 5-10 sealed cracks per tile |
 | **C. Quiet street** | charcoal `#55575A` | clean | none | ladder (two lines + bars) | 0-2 patches + 0-3 cracks per tile |
 
-Every look has a stop line on the right-hand approach lane of every intersection arm, 0.6 m before
-the crosswalk. Asphalt tone, paint finish, centre line, crosswalk style and wear are independent
+Every look paints a stop line on the right-hand approach lane of each **stopping** approach, 0.6 m
+before the crosswalk. Which approaches stop is Core's `IntersectionStops` rule (#837, #809): a
+tee's stem only, every approach of a four-way. `dh_road_geom` reads it from `core_geometry.json`
+(Core's own dump), so a stop line is drawn only where a stop sign stands (#812 places the signs
+from the same rule); `tests/test_stop_lines.py` checks it in plain Python. Asphalt tone, paint finish, centre line, crosswalk style and wear are independent
 settings in `dh_roads.LOOKS`; any combination works.
 
 ## Geometry: today's footprint, from Core
@@ -81,7 +84,7 @@ kit's shapes with that, for all 15 road types (all pass):
 outer sidewalk. `TileGeometry.PavementFor` clears the straight road corridors but not the outer
 curve, so 4 of about 1,200 sampled trees (TurnNW, TurnSE, over 49 tile coordinates) land on the
 outer arc's sidewalk, 8.9–10.5 m from the corner centre. The Kenney bend has the same outer curve,
-so this probably happens in today's game too. Tracked in #838.
+so this probably happens in today's game too. Tracked in #838. The refreshed Core dump (#809) shows 0 trees on the kit's pavement.
 
 ## Technical recommendation
 
@@ -153,11 +156,10 @@ The texture and export scripts each gave byte-identical results when run twice (
 `render_roads.py` builds any look's textures into `textures/` on demand; delete those again before
 committing. Renders are not byte-reproducible.
 
-## Still open (#837)
+## Answered in #837 (2026-11-26)
 
-1. **Stop lines on every approach?** The spec puts stop signs only on "side-street approaches"
-   (#805/#812 decide which streets those are). The kit paints a stop line on every arm. Once
-   side streets are decided, the stop line should follow the sign.
+1. **Stop lines on every approach?** No: a tee stops only its stem, a four-way every approach,
+   and the stop lines follow that rule (done in #809).
 2. **Cul-de-sac shape.** Matching Core exactly gives a rounded dead end, not a wide turning
    circle, because the 9 m `CulDeSacBulbRadius` is the radius of the **sidewalk** path in Core. A
    real bulb would mean changing the walk network (a Core change, not art).
@@ -165,16 +167,23 @@ committing. Renders are not byte-reproducible.
    cross lawn to reach a crosswalk). The lawn round's placeholder streets left one landing per
    corner as lawn.
 4. **Square intersection corners.** The asphalt has no curb-return radius at FourWay/Tee corners,
-   to keep the footprint exact. A radius of 0.75 m or less would stay off the sidewalk if you want
-   softer corners.
+   to keep the footprint exact. Derek kept square corners.
 5. **Sidewalk height.** The flat-curb look puts sidewalks 1.2 cm up, but Core still has
    `SidewalkSurfaceHeight` = 0.2 m (the Kenney kit's raised band), so dogs would float. Tracked in
    #839.
 
+## In the game (#809)
+
+`python3 art-source/blender/export_all.py` re-exports the kit and copies the 15 look-A tiles
+(`.gltf` + `.bin`) and their four textures into `Assets/Art/World/roads/Resources/`, keeping
+`exports/` and `textures/` side by side so the relative texture URIs resolve. Each placed tile
+draws its type's model as imported, with glTFast's built-in-pipeline material (no custom shader):
+the asphalt's UVs are this sample tile's world UVs, so the fine asphalt noise does not line up
+across a tile border, and the ground macro on UV1 is unused.
+
 ## Not done here
 
-- No Unity work: importing, the run-time tile-mesh builder and the asphalt shader come later
-  (#776, #809).
+- No run-time tile-mesh builder or world-space asphalt shader (see the technical recommendation).
 - The 512² vs 1024² asphalt choice is argued, not rendered side by side. Crawl and z-fighting on a
   real phone are not measured.
 - Driveway and walkway surfaces and the sidewalk texture are #803's. The sidewalks here reuse the

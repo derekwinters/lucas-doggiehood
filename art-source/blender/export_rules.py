@@ -7,6 +7,7 @@ export_all.py and export_houses.py apply these to the real models:
     names that break the convention. Triangle counts are recorded elsewhere, never checked
     here (the budget check belongs to #799),
   - the list of house files copied into Assets/Art/Houses/Doggiehood/Resources/,
+  - the list of road-kit files copied into Assets/Art/World/roads/Resources/ (#809),
   - the plan of export and review-render steps the single command runs.
 
 Objects are described as plain dicts: {"name", "type" ("MESH" | "EMPTY"), "scale", "rotation"}.
@@ -23,6 +24,18 @@ FITTED_PIECES = ("garage", "deck", "patio")
 HOUSE_DEST = "Assets/Art/Houses/Doggiehood/Resources"
 EXPORTS_DIR = "art-source/blender/exports"
 REVIEW_SUBDIRS = ("houses", "trees", "street-props")
+
+# The road kit (#802, look A; #809): one model per road tile type, copied with its shared
+# textures so each .gltf's ../textures/ URIs still resolve under Assets.
+ROAD_SRC = "art-source/blender/environment/roads"
+ROAD_DEST = "Assets/Art/World/roads/Resources"
+ROAD_LOOK = "a"
+ROAD_TYPES = ("FourWay", "StraightNS", "StraightEW", "TurnNE", "TurnNW", "TurnSE", "TurnSW",
+              "TeeNorth", "TeeSouth", "TeeEast", "TeeWest",
+              "CulDeSacNorth", "CulDeSacSouth", "CulDeSacEast", "CulDeSacWest")
+ROAD_TEXTURES = ("asphalt_fresh_color.png", "asphalt_fresh_normal.png",
+                 "road_markings_clean_color.png", "road_markings_clean_normal.png")
+UNITY_META = ".meta"
 
 TRANSFORM_TOLERANCE = 1e-6
 IDENTITY_SCALE = 1.0
@@ -143,6 +156,36 @@ def copy_houses(src_dir, dest_dir):
     return wanted
 
 
+def road_copy_list():
+    """The road files copied into ROAD_DEST, as paths relative to the set's folder: each
+    type's .gltf and .bin under exports/, and the look's four textures under textures/."""
+    files = []
+    for t in ROAD_TYPES:
+        for ext in (".gltf", ".bin"):
+            files.append("exports/road_%s_%s%s" % (ROAD_LOOK, t, ext))
+    files += ["textures/" + f for f in ROAD_TEXTURES]
+    return files
+
+
+def copy_roads(src_dir, dest_dir):
+    """Copy exactly the listed road files from the set folder src_dir; remove any other file
+    (except Unity .meta files) from dest_dir's exports/ and textures/. Returns the names."""
+    wanted = road_copy_list()
+    missing = [f for f in wanted if not os.path.isfile(os.path.join(src_dir, f))]
+    if missing:
+        raise CheckFailed("%d road export(s) missing from %s: %s" % (len(missing), src_dir,
+                                                                    ", ".join(missing)))
+    for sub in ("exports", "textures"):
+        d = os.path.join(dest_dir, sub)
+        os.makedirs(d, exist_ok=True)
+        for f in os.listdir(d):
+            if not f.endswith(UNITY_META) and "%s/%s" % (sub, f) not in wanted:
+                os.remove(os.path.join(d, f))
+    for f in wanted:
+        shutil.copyfile(os.path.join(src_dir, f), os.path.join(dest_dir, f))
+    return wanted
+
+
 class Step:
     def __init__(self, name, argv):
         self.name, self.argv = name, argv
@@ -168,6 +211,7 @@ def plan(root, review_dir, renders=True):
         step("export:colour-schemes", os.path.join(bl, "export_colour_schemes.py")),
         step("export:trees", os.path.join(trees, "export_trees_tex.py"), os.path.join(trees, "exports")),
         step("export:street-props", os.path.join(props, "export_props.py")),
+        step("export:roads", os.path.join(root, ROAD_SRC, "export_roads.py")),
     ]
     if renders:
         steps += [

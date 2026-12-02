@@ -30,8 +30,8 @@ namespace Doggiehood.Core.World
     /// the hardcoded origin <see cref="NeighborhoodLayout.WalkNetwork"/> and so
     /// painted nothing on an unlocked Tee.
     ///
-    /// Only a true crossing carries crosswalks: the types whose centre mesh
-    /// bakes crosswalk stripes (the 4-way and the four Tees, per
+    /// Only a true crossing carries crosswalks: the types whose road-kit model
+    /// bakes crosswalk paint (the 4-way and the four Tees, per
     /// <see cref="RoadTileArt"/>). A straight, turn, or cul-de-sac has no
     /// crossing to paint, so all of those yield none. Each intersection gets
     /// one patch per
@@ -76,7 +76,7 @@ namespace Doggiehood.Core.World
         public static IReadOnlyList<TileCrosswalkRect> RectanglesFor(TileCoordinate coordinate, TileType type)
         {
             var rects = new List<TileCrosswalkRect>();
-            if (!RoadTileArt.TryGetCenterPiece(type, out var piece) || !piece.HasBakedCrosswalks)
+            if (!RoadTileArt.TryGetPiece(type, out var piece) || !piece.HasBakedCrosswalks)
             {
                 return rects;
             }

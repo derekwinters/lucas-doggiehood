@@ -241,5 +241,69 @@ class StepPlan(unittest.TestCase):
             self.assertIn(name, str(cm.exception))
 
 
+class RoadCopyList(unittest.TestCase):
+    """#809: the approved road kit (look A) goes into Assets with its textures side by side."""
+
+    TYPES = ("FourWay", "StraightNS", "StraightEW", "TurnNE", "TurnNW", "TurnSE", "TurnSW",
+             "TeeNorth", "TeeSouth", "TeeEast", "TeeWest",
+             "CulDeSacNorth", "CulDeSacSouth", "CulDeSacEast", "CulDeSacWest")
+
+    def test_the_destination_is_the_world_roads_resources_folder(self):
+        self.assertEqual(R.ROAD_DEST, "Assets/Art/World/roads/Resources")
+
+    def test_every_road_tile_type_contributes_its_gltf_and_bin_under_exports(self):
+        files = R.road_copy_list()
+        for t in self.TYPES:
+            self.assertIn("exports/road_a_%s.gltf" % t, files)
+            self.assertIn("exports/road_a_%s.bin" % t, files)
+
+    def test_the_four_look_a_textures_go_under_textures(self):
+        textures = sorted(f for f in R.road_copy_list() if f.startswith("textures/"))
+        self.assertEqual(textures, ["textures/asphalt_fresh_color.png", "textures/asphalt_fresh_normal.png",
+                                    "textures/road_markings_clean_color.png",
+                                    "textures/road_markings_clean_normal.png"])
+
+    def test_the_list_is_exactly_thirty_four_files_and_nothing_else(self):
+        files = R.road_copy_list()
+        self.assertEqual(len(files), len(set(files)))
+        self.assertEqual(len(files), 2 * len(self.TYPES) + 4)
+
+    def _source(self, src, extra=()):
+        for f in list(R.road_copy_list()) + list(extra):
+            os.makedirs(os.path.join(src, os.path.dirname(f)), exist_ok=True)
+            with open(os.path.join(src, f), "wb") as h:
+                h.write(f.encode())
+
+    def test_copy_roads_copies_the_list_keeping_exports_and_textures_side_by_side(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            self._source(src, extra=("exports/roads_stats.json", "textures/asphalt_worn_color.png"))
+            copied = R.copy_roads(src, dst)
+            self.assertEqual(sorted(copied), sorted(R.road_copy_list()))
+            got = sorted(os.path.join(d, f) for d in ("exports", "textures")
+                         for f in os.listdir(os.path.join(dst, d)))
+            self.assertEqual(got, sorted(R.road_copy_list()))
+            with open(os.path.join(dst, "exports", "road_a_TeeNorth.gltf"), "rb") as h:
+                self.assertEqual(h.read(), b"exports/road_a_TeeNorth.gltf")
+
+    def test_copy_roads_fails_loudly_when_an_export_is_missing(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            with self.assertRaises(R.CheckFailed):
+                R.copy_roads(src, dst)
+
+    def test_copy_roads_removes_stale_files_but_keeps_unity_meta_files(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            self._source(src)
+            os.makedirs(os.path.join(dst, "exports"))
+            open(os.path.join(dst, "exports", "road_b_FourWay.gltf"), "wb").close()
+            open(os.path.join(dst, "exports", "road_a_FourWay.gltf.meta"), "wb").close()
+            R.copy_roads(src, dst)
+            self.assertNotIn("road_b_FourWay.gltf", os.listdir(os.path.join(dst, "exports")))
+            self.assertIn("road_a_FourWay.gltf.meta", os.listdir(os.path.join(dst, "exports")))
+
+    def test_the_plan_exports_the_roads(self):
+        names = [s.name for s in R.plan("/repo", "/repo/out", renders=False)]
+        self.assertIn("export:roads", names)
+
+
 if __name__ == "__main__":
     unittest.main()

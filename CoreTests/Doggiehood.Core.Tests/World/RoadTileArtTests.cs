@@ -1,85 +1,87 @@
+using System;
+using System.Linq;
 using Doggiehood.Core.World;
 using NUnit.Framework;
 
 namespace Doggiehood.Core.Tests.World
 {
     /// <summary>
-    /// #508: the City Kit Roads mesh each junction/terminus tile type renders
-    /// at its centre, and the yaw that rotates that mesh's authored orientation
-    /// onto the tile's declared <see cref="TileCatalog"/> edges. The authored
-    /// (0-yaw) orientation of each staged piece: <c>road-intersection-path</c>
-    /// omits its SOUTH arm (roads N/E/W == <see cref="TileType.TeeNorth"/>);
-    /// <c>road-bend</c>'s raw kit source connects NORTH and WEST, but Unity's
-    /// FBX import mirrors the X axis (W↔E), so the <em>imported</em> bend
-    /// connects NORTH and EAST (== <see cref="TileType.TurnNE"/>) at 0-yaw (#515);
-    /// <c>road-crossroad-path</c> is the symmetric 4-way. The cul-de-sac's
-    /// <c>road-end-round</c> open road exits +X in the raw kit source but WEST
-    /// once that same FBX import mirrors the X axis, so
-    /// <see cref="TileType.CulDeSacEast"/> takes a half-turn to bring the open
-    /// road back to its declared EAST edge (#514). These are pure
-    /// data-table pins; the empirical mesh-geometry check that would catch a
-    /// wrong reading lives in the EditMode <c>WorldKitArtTests</c> (it needs
-    /// <c>UnityEngine.Mesh</c>). A wrong entry here renders a Tee/turn/cul-de-sac
-    /// rotated off its neighbours, so the mapping is locked with a test
-    /// (rule #6).
+    /// #809: every road tile type renders one whole-tile model from the Blender
+    /// road kit (look A, #802), loaded from
+    /// <c>Assets/Art/World/roads/Resources/exports/</c>. Each kit model is built
+    /// in its own tile type's orientation (Blender x east, y north = Core X, Z),
+    /// so one fixed yaw undoes the glTF import's ground mapping for all of them
+    /// (Blender (x, y) lands at Unity (-x, -y), docs/engineering/blender-pipeline.md).
+    /// The empirical check against the imported meshes is the EditMode
+    /// <c>RoadKitArtTests</c>.
     /// </summary>
     public class RoadTileArtTests
     {
+        private static TileType[] RoadTypes() =>
+            Enum.GetValues(typeof(TileType)).Cast<TileType>().Where(t => t != TileType.GreenSpace).ToArray();
+
+        [TestCaseSource(nameof(RoadTypes))]
+        public void EveryRoadTileType_LoadsItsOwnLookAKitModel(TileType type)
+        {
+            Assert.That(RoadTileArt.TryGetPiece(type, out var piece), Is.True);
+            Assert.That(piece.ResourceKey, Is.EqualTo("exports/road_a_" + type));
+        }
+
         [Test]
-        public void FourWay_IsTheCrossroadPath_WithBakedCrosswalks()
+        public void TheFifteenRoadTypes_LoadFifteenDistinctModels()
         {
-            Assert.That(RoadTileArt.TryGetCenterPiece(TileType.FourWay, out var piece), Is.True);
-            Assert.That(piece.ResourceKey, Is.EqualTo(RoadTileArt.CrossroadPathKey));
-            Assert.That(piece.YawDegrees, Is.EqualTo(0f));
+            var keys = RoadTypes().Select(t =>
+            {
+                RoadTileArt.TryGetPiece(t, out var piece);
+                return piece.ResourceKey;
+            }).ToList();
+            Assert.That(keys, Has.Count.EqualTo(15));
+            Assert.That(keys, Is.Unique);
+        }
+
+        [Test]
+        public void GreenSpace_HasNoRoadModel()
+        {
+            Assert.That(RoadTileArt.TryGetPiece(TileType.GreenSpace, out _), Is.False);
+        }
+
+        [TestCaseSource(nameof(RoadTypes))]
+        public void TheYaw_PutsEveryKitPointBackWhereCoreHasIt(TileType type)
+        {
+            // Blender (x, y) imports at model-local (-x, -y); the piece's yaw (a
+            // clockwise turn about +Y, as Unity's Quaternion.Euler(0, yaw, 0)
+            // rotates the ground) must bring it back to Core (x, y).
+            RoadTileArt.TryGetPiece(type, out var piece);
+            var radians = piece.YawDegrees * Math.PI / 180.0;
+            const double x = 12.0, y = -7.0;
+            double localX = -x, localZ = -y;
+            var worldX = localX * Math.Cos(radians) + localZ * Math.Sin(radians);
+            var worldZ = -localX * Math.Sin(radians) + localZ * Math.Cos(radians);
+            Assert.That(worldX, Is.EqualTo(x).Within(1e-6));
+            Assert.That(worldZ, Is.EqualTo(y).Within(1e-6));
+        }
+
+        [TestCase(TileType.FourWay)]
+        [TestCase(TileType.TeeNorth)]
+        [TestCase(TileType.TeeSouth)]
+        [TestCase(TileType.TeeEast)]
+        [TestCase(TileType.TeeWest)]
+        public void Intersections_BakeTheirCrosswalks(TileType type)
+        {
+            Assert.That(RoadTileArt.TryGetPiece(type, out var piece), Is.True);
             Assert.That(piece.HasBakedCrosswalks, Is.True);
-        }
-
-        [TestCase(TileType.TeeNorth, 0f)]
-        [TestCase(TileType.TeeEast, 90f)]
-        [TestCase(TileType.TeeSouth, 180f)]
-        [TestCase(TileType.TeeWest, 270f)]
-        public void Tees_AreTheIntersectionPath_YawedFromTheAuthoredTeeNorth_WithBakedCrosswalks(
-            TileType type, float expectedYaw)
-        {
-            Assert.That(RoadTileArt.TryGetCenterPiece(type, out var piece), Is.True);
-            Assert.That(piece.ResourceKey, Is.EqualTo(RoadTileArt.IntersectionPathKey));
-            Assert.That(piece.YawDegrees, Is.EqualTo(expectedYaw));
-            Assert.That(piece.HasBakedCrosswalks, Is.True, "the 3-way mesh bakes its own crosswalk stripes");
-        }
-
-        [TestCase(TileType.TurnNE, 0f)]
-        [TestCase(TileType.TurnSE, 90f)]
-        [TestCase(TileType.TurnSW, 180f)]
-        [TestCase(TileType.TurnNW, 270f)]
-        public void Turns_AreTheBend_YawedSoBothArmsMeetTheCatalogEdges_WithNoCrosswalks(
-            TileType type, float expectedYaw)
-        {
-            Assert.That(RoadTileArt.TryGetCenterPiece(type, out var piece), Is.True);
-            Assert.That(piece.ResourceKey, Is.EqualTo(RoadTileArt.BendKey));
-            Assert.That(piece.YawDegrees, Is.EqualTo(expectedYaw));
-            Assert.That(piece.HasBakedCrosswalks, Is.False, "a turn has no crossing, so no crosswalk stripes");
-        }
-
-        [TestCase(TileType.CulDeSacEast, 180f)]
-        [TestCase(TileType.CulDeSacSouth, 270f)]
-        [TestCase(TileType.CulDeSacWest, 0f)]
-        [TestCase(TileType.CulDeSacNorth, 90f)]
-        public void CulDeSacs_AreTheRoundEnd_YawedSoTheOpenRoadMeetsTheCatalogEdge_WithNoCrosswalks(
-            TileType type, float expectedYaw)
-        {
-            Assert.That(RoadTileArt.TryGetCenterPiece(type, out var piece), Is.True);
-            Assert.That(piece.ResourceKey, Is.EqualTo(RoadTileArt.EndRoundKey));
-            Assert.That(piece.YawDegrees, Is.EqualTo(expectedYaw));
-            Assert.That(piece.HasBakedCrosswalks, Is.False);
         }
 
         [TestCase(TileType.StraightNS)]
         [TestCase(TileType.StraightEW)]
-        public void Straights_HaveNoDedicatedCentrePiece(TileType type)
+        [TestCase(TileType.TurnNE)]
+        [TestCase(TileType.TurnSW)]
+        [TestCase(TileType.CulDeSacNorth)]
+        [TestCase(TileType.CulDeSacWest)]
+        public void NonIntersections_HaveNoCrosswalks(TileType type)
         {
-            // A straight tile is just tiled road-straight arms — it resolves no
-            // single centre mesh, so the kit path keeps tiling straight arms.
-            Assert.That(RoadTileArt.TryGetCenterPiece(type, out _), Is.False);
+            Assert.That(RoadTileArt.TryGetPiece(type, out var piece), Is.True);
+            Assert.That(piece.HasBakedCrosswalks, Is.False);
         }
     }
 }
