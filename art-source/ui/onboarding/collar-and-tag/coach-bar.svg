@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="912" height="108" viewBox="0 0 912 108">
+<title>onboarding/collar-and-tag/coach-bar</title>
+
+<g id="shadow"><path d="M50 14H862A44 44 0 0 1 906 58V58A44 44 0 0 1 862 102H50A44 44 0 0 1 6 58V58A44 44 0 0 1 50 14Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="fill"><path d="M50 6H862A44 44 0 0 1 906 50V50A44 44 0 0 1 862 94H50A44 44 0 0 1 6 50V50A44 44 0 0 1 50 6Z" fill="#FFF6E5"/></g>
+<g id="collar-band"><path d="M32 18H880A8 8 0 0 1 888 26V26A8 8 0 0 1 880 34H32A8 8 0 0 1 24 26V26A8 8 0 0 1 32 18Z" fill="#D64545"/></g>
+<g id="studs"><circle class="stud" cx="168" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="312" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="456" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="600" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="744" cy="26" r="4" fill="#F4F7F9"/></g>
+</svg>
