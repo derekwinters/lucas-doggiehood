@@ -18,6 +18,10 @@ namespace Doggiehood.Core.Art
         /// node that plays the clip.</summary>
         public const string BugRootNodeName = "pest_bug";
 
+        /// <summary>The bug's body node, the root node's child; it bobs, and
+        /// the wings hang from it.</summary>
+        public const string BugBodyNodeName = "pest_bug_body";
+
         /// <summary>The bug's one looping clip: the wings beat, the body bobs.</summary>
         public const string WingFlapClipName = "WingFlap";
     }

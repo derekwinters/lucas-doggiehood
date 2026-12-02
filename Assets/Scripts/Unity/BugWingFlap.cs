@@ -11,10 +11,11 @@ namespace Doggiehood.Unity
 {
     /// <summary>
     /// #927: builds one bug from the approved model (#334) and plays the
-    /// swarm's looping WingFlap clip. Mirrors <see cref="DogModelRig"/>: each
-    /// bug is a holder with an Animator and the model instance under it,
-    /// named after the export's root node because the clip's curve paths start
-    /// there; the clip plays through a manually evaluated PlayableGraph (one
+    /// swarm's looping WingFlap clip. Like <see cref="DogModelRig"/>, the
+    /// Animator sits on the parent of the export's root node, because the
+    /// clip's curve paths start there — but unlike a dog's mesh-only model
+    /// file, the bug's file imports its clip, so glTFast keeps a wrapper above
+    /// the root node and that wrapper is the parent. The clip plays through a manually evaluated PlayableGraph (one
     /// clip playable per bug, each started at its own point in the loop so the
     /// swarm's wings do not beat together). Time is advanced by
     /// <see cref="Tick"/>, identically in Play mode and in EditMode tests.
@@ -47,15 +48,13 @@ namespace Doggiehood.Unity
                 return false;
             }
 
-            var animator = holder.gameObject.AddComponent<Animator>();
             var instance = Object.Instantiate(model, holder);
-            instance.name = PestModelCatalog.BugRootNodeName;
             instance.transform.localPosition = Vector3.zero;
             instance.transform.localRotation = Quaternion.identity;
             instance.transform.localScale = Vector3.one * BugSwarmFlight.BugModelScale;
 
-            // The holder's Animator is the one that plays the clip; anything
-            // the import put on the instance would only compete with it.
+            // Replace whatever Animator the import put on the instance with
+            // the one placed below; two would only compete.
             foreach (var nested in instance.GetComponentsInChildren<Animator>(true))
             {
                 Object.DestroyImmediate(nested);
@@ -72,8 +71,30 @@ namespace Doggiehood.Unity
                 Object.DestroyImmediate(collider);
             }
 
+            // The clip's curve paths start at the export's root node, so the
+            // Animator goes on that node's parent. glTFast imports an animated
+            // model with a wrapper above the root node as the prefab root (the
+            // clips are relative to it); a model without animation is the root
+            // node itself, so its holder is the parent.
+            var rootNode = FindRootNode(instance.transform);
+            var animator = rootNode.parent.gameObject.AddComponent<Animator>();
             animator.Rebind();
             return true;
+        }
+
+        private static Transform FindRootNode(Transform instance)
+        {
+            foreach (Transform child in instance)
+            {
+                if (child.name == PestModelCatalog.BugRootNodeName
+                    && child.Find(PestModelCatalog.BugBodyNodeName) != null)
+                {
+                    return child;
+                }
+            }
+
+            instance.name = PestModelCatalog.BugRootNodeName;
+            return instance;
         }
 
         /// <summary>Plays WingFlap on every holder that carries an Animator, or
@@ -89,7 +110,7 @@ namespace Doggiehood.Unity
             var flap = new BugWingFlap(clip, graphName);
             for (var i = 0; i < holders.Count; i++)
             {
-                var animator = holders[i].GetComponent<Animator>();
+                var animator = holders[i].GetComponentInChildren<Animator>(true);
                 if (animator == null)
                 {
                     continue;
