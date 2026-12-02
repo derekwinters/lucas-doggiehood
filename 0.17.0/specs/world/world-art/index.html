@@ -2098,7 +2098,40 @@
 <p><strong>Open</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/805">#805</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/812">#812</a>): which corners get the bench and newspaper box; exact offsets inside the 0.75 m grass strip; and how the props follow map expansion onto new tiles.</p>
 <h2 id="fences">Fences<a class="headerlink" href="#fences" title="Permanent link">&para;</a></h2>
 <p>The backyard fence keeps the geometry <code>LotFence</code> traces today (<a href="../world/#backyard-fences">Backyard fences</a>), built from modular Blender pieces.</p>
-<p><strong>Open</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/806">#806</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/813">#813</a>): the fence style or styles, and how a fence meets a house's upgrade pieces (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a>).</p>
+<p>There are <strong>four fence styles</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/806">#806</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/986">#986</a>), each at its own height:</p>
+<table>
+<thead>
+<tr>
+<th>Style</th>
+<th>Height</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Cedar privacy</td>
+<td>1.83 m</td>
+</tr>
+<tr>
+<td>B. White picket</td>
+<td>1.07 m</td>
+</tr>
+<tr>
+<td>C. Split rail with wire</td>
+<td>1.35 m (today's height)</td>
+</tr>
+<tr>
+<td>D. Black chain link, plain top rail</td>
+<td>1.22 m</td>
+</tr>
+</tbody>
+</table>
+<p>Pieces and full sizes are in <code>art-source/blender/environment/fences/README.md</code>.</p>
+<p><strong>Each fenced lot picks one style at random from all four, from its seed</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/831">#831</a>, Derek 2026-11-28). This follows the pool precedent (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>): the pick is seeded per lot, not rolled at purchase or at load, so nothing new is saved. Building fences in Unity from these styles is <a href="https://github.com/derekwinters/lucas-doggiehood/issues/813">#813</a>.</p>
+<p><strong>Invariant — a lot's fence style never changes: the same lot shows the same style in every session and at every house level.</strong></p>
+<p>How a fence meets a house's upgrade pieces is settled in <a href="../house-design/#placement-on-the-lot">House Design → Placement on the lot</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/907">#907</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/829">#829</a>). Fences keep today's offset: each stays 2 m inside its own lot line, so neighbours never share a fence line (<a href="../world/#backyard-fences">World &amp; Neighborhood → Backyard fences</a>).</p>
+<blockquote>
+<p><strong>How the spec is changing (#831).</strong> The fence style used to be <strong>Open</strong> → it now says each fenced lot picks one of four styles (cedar privacy, white picket, split rail with wire, black chain link) at random from its seed, and fences stay 2 m inside the lot line → because Derek decided both on 2026-11-28 and 2026-11-29, following the pool's per-lot random shape.</p>
+</blockquote>
 <h2 id="backyard-pool">Backyard pool<a class="headerlink" href="#backyard-pool" title="Permanent link">&para;</a></h2>
 <p>The pool a delivered <code>pool</code> gift leaves in a back yard (<a href="../world/#backyard-pool">World &amp; Neighborhood → Backyard pool</a>) has <strong>two approved Blender models</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/741">#741</a>), and <strong>the lot layout picks one per lot, from its seed</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>). Both are open-topped, above-ground pools with one plain wall and three low steps up the outside, one adult dog tall (<code>PoolPlacement.PoolHeight</code>), with the water below the rim at <code>PoolPlacement</code>'s water height. They are sized by their <strong>water</strong>:</p>
 <table>
