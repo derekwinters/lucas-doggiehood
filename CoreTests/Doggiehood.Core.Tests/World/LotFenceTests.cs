@@ -62,14 +62,54 @@ namespace Doggiehood.Core.Tests.World
             state.SetTargetMap(FrontierTestWorld.LoadAuthoredTargetMap());
             var lot = NeighborhoodLayout.HouseLots[0];
             Assert.That(lot.HasFence, Is.False, "precondition: the lot's static flag is off");
+            UpgradeTo(state, lot.HouseId, 2); // #907: a fence needs the garage
 
             Assert.That(LotFence.RunsFor(lot, state), Is.Empty,
                 "no placed fence yet — nothing to build");
 
             state.AddPlacedItem(lot.HouseId, ItemCatalog.FenceItemName);
 
-            Assert.That(LotFence.RunsFor(lot, state), Is.EqualTo(LotFence.GeometryFor(lot)),
+            Assert.That(LotFence.RunsFor(lot, state), Is.EqualTo(LotFence.GeometryFor(lot, state)),
                 "a placed fence makes the lot render exactly its queryable geometry");
+        }
+
+        [Test]
+        public void IsFenced_NeverHoldsForAHouseWithoutAGarage_WhateverTheSource()
+        {
+            // #907: Invariant — a fenced house always has a garage. Neither the
+            // static HasFence debug flag nor a placed fence shows a fence on a
+            // level-1 house.
+            var state = GameState.CreateNew();
+            state.SetTargetMap(FrontierTestWorld.LoadAuthoredTargetMap());
+            var lot = FencedCloneOf(NeighborhoodLayout.HouseLots.Single(l => l.HouseId == 1));
+            state.AddPlacedItem(lot.HouseId, ItemCatalog.FenceItemName);
+
+            Assert.That(LotFence.IsFenced(lot, state), Is.False);
+            Assert.That(LotFence.RunsFor(lot, state), Is.Empty);
+
+            UpgradeTo(state, lot.HouseId, 2);
+
+            Assert.That(LotFence.IsFenced(lot, state), Is.True, "the garage is in, so the fence shows");
+        }
+
+        [Test]
+        public void VisibleRunsFor_ForcedVisible_ShowsAFenceOnlyOnAHouseWithAGarage()
+        {
+            // #907: the debug "force fences visible" switch follows the garage
+            // rule too — a level-1 house shows no fence, a level-2+ house does.
+            var state = GameState.CreateNew();
+            state.SetTargetMap(FrontierTestWorld.LoadAuthoredTargetMap());
+            var lot = NeighborhoodLayout.HouseLots.Single(l => l.HouseId == 1);
+
+            Assert.That(LotFence.VisibleRunsFor(lot, state, forceVisible: true), Is.Empty,
+                "no garage, no fence — even forced");
+
+            UpgradeTo(state, lot.HouseId, 2);
+
+            Assert.That(LotFence.VisibleRunsFor(lot, state, forceVisible: true),
+                Is.EqualTo(LotFence.GeometryFor(lot, state)));
+            Assert.That(LotFence.VisibleRunsFor(lot, state, forceVisible: false), Is.Empty,
+                "not forced and not bought: nothing to show");
         }
 
         [Test]
@@ -80,8 +120,9 @@ namespace Doggiehood.Core.Tests.World
             var state = GameState.CreateNew();
             state.SetTargetMap(FrontierTestWorld.LoadAuthoredTargetMap());
             var lot = FencedCloneOf(NeighborhoodLayout.HouseLots[0]);
+            UpgradeTo(state, lot.HouseId, 2); // #907: a fence needs the garage
 
-            Assert.That(LotFence.RunsFor(lot, state), Is.EqualTo(LotFence.GeometryFor(lot)));
+            Assert.That(LotFence.RunsFor(lot, state), Is.EqualTo(LotFence.GeometryFor(lot, state)));
         }
 
         [Test]
@@ -842,7 +883,9 @@ namespace Doggiehood.Core.Tests.World
                 Is.Not.EqualTo(HouseModelCatalog.ForHouse(1, 1).FootprintX),
                 "sanity: house 1's level 1 -> 2 footprint changes (r -> c)");
 
-            var before = OpenEndsOf(LotFence.RunsFor(fencedLot, state));
+            // #907: a level-1 house shows no fence, so its "before" is the
+            // level-aware geometry RunsFor would render there.
+            var before = OpenEndsOf(LotFence.GeometryFor(fencedLot, state));
             UpgradeTo(state, 1, 2);
             var after = OpenEndsOf(LotFence.RunsFor(fencedLot, state));
 
@@ -867,7 +910,9 @@ namespace Doggiehood.Core.Tests.World
                 Is.Not.EqualTo(HouseModelCatalog.ForHouse(lot.HouseId, 1).FootprintX),
                 "sanity: the zone house's rolled ladder footprint changes level 1 -> 2");
 
-            var before = OpenEndsOf(LotFence.RunsFor(fencedLot, state));
+            // #907: a level-1 house shows no fence, so its "before" is the
+            // level-aware geometry RunsFor would render there.
+            var before = OpenEndsOf(LotFence.GeometryFor(fencedLot, state));
             state.Wallet.Deposit(Doggiehood.Core.Expansion.HouseUpgradeNumbers.CostToReach(2));
             Assert.That(state.TryUpgradeHouse(lot.HouseId), Is.True, "the zone house upgrades to level 2");
             var after = OpenEndsOf(LotFence.RunsFor(fencedLot, state));
