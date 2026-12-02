@@ -731,6 +731,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#dogs" class="md-nav__link">
+    <span class="md-ellipsis">
+      Dogs
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ui-chrome-switchable-themes" class="md-nav__link">
     <span class="md-ellipsis">
       UI chrome: switchable themes
@@ -1963,6 +1972,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#dogs" class="md-nav__link">
+    <span class="md-ellipsis">
+      Dogs
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ui-chrome-switchable-themes" class="md-nav__link">
     <span class="md-ellipsis">
       UI chrome: switchable themes
@@ -2074,7 +2092,7 @@
 </blockquote>
 <h2 id="color-palette">Color palette<a class="headerlink" href="#color-palette" title="Permanent link">&para;</a></h2>
 <p><strong>Bright &amp; saturated</strong> (the current palette, which the <a href="#art-direction">art direction</a> replaces with realistic colour schemes). Bold, punchy colors that read clearly at a distance and skew playful rather than naturalistic — not the muted/earthy or soft-pastel alternatives that were considered. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/64">#64</a>)</p>
-<p>Environment surfaces (grass, street, sidewalk, crosswalk) carry this palette as hex constants on <code>Doggiehood.Core.Art.Palette</code>. Dog coats carry it as per-breed hex data. Houses carry it through the kit's own hand-painted textures (below), not through Core-owned hex color data.</p>
+<p>Environment surfaces (grass, street, sidewalk, crosswalk) carry this palette as hex constants on <code>Doggiehood.Core.Art.Palette</code>. Dogs wear their breed model's own textured coats (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/922">#922</a>, see <a href="#dogs">Dogs</a> below); the per-breed hex tints remain only for the graybox fallback. Houses carry it through the kit's own hand-painted textures (below), not through Core-owned hex color data.</p>
 <h2 id="house-architecture">House architecture<a class="headerlink" href="#house-architecture" title="Permanent link">&para;</a></h2>
 <blockquote>
 <p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/773">#773</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/800">#800</a>).</strong> This section used to be the whole house spec: Kenney City Kit models, one per house, with kit texture variants and a per-level model swap → houses are now specified in <a href="../house-design/">House Design</a>: Blender bases with framing and finished versions, upgrade pieces on a fixed path and 12 realistic colour schemes → because Derek decided to replace the Kenney houses with our own models (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/769">#769</a>). The text below still describes what the game renders today, until <a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a> lands.</p>
@@ -2090,6 +2108,8 @@
 <p>Unlike a house — whose tint is a <strong>deterministic per-id roll</strong> (<code>HouseVariantAssignment.ForHouse</code>) that <code>SaveCodec</code> <strong>persists</strong> — a truck is transient and never saved, so its color is picked <strong>at spawn</strong> from an incrementing spawn seed (<code>Doggiehood.Core.Art.CarColorAssignment</code>, a pure function of that seed so it stays unit-testable), and the pick <strong>avoids the colors currently on the road</strong> so two concurrent trucks don't look alike. Nothing about a truck's color survives its trip off-map; each new truck rolls fresh.</p>
 <h2 id="yard-objects">Yard objects<a class="headerlink" href="#yard-objects" title="Permanent link">&para;</a></h2>
 <p><strong>The backyard pool is a graybox placeholder (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/740">#740</a>).</strong> A delivered <code>pool</code> gift renders as a two-part primitive — a gray open-topped shell with a blue interior surface inset within it and sitting slightly below the rim — sized from the rendered adult dog rather than from hand-picked meters, and coloured from named <code>Palette</code> entries (<code>PoolShellHex</code>, <code>PoolWaterHex</code>) the way <code>DecorationView</code> picks its graybox colours. It is a stand-in in the same spirit as the graybox yard decorations and the lost-item sphere: the real pool model is a separate art-asset task, like the <a href="https://github.com/derekwinters/lucas-doggiehood/issues/332">toy</a>/<a href="https://github.com/derekwinters/lucas-doggiehood/issues/410">ball</a> meshes. The placement rules and the yard-item invariant it obeys live in <a href="../world/#backyard-pool">World &amp; Neighborhood → Backyard pool</a>.</p>
+<h2 id="dogs">Dogs<a class="headerlink" href="#dogs" title="Permanent link">&para;</a></h2>
+<p><strong>Every breed is its own Blender model (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/922">#922</a>).</strong> The dog kit (<code>art-source/blender/dogs/</code>) builds each approved breed with its coats, a low-detail (LOD1) model and its motion clips. The one command (<code>python3 art-source/blender/export_all.py</code>) copies each breed's coat models, LOD, motion file and the textures they use into <code>Assets/Art/Dogs/&lt;breed&gt;/Resources/&lt;breed&gt;/</code>, keeping the kit's <code>exports/</code>, <code>motion/exports/</code> and <code>textures/</code> layout so every <code>.gltf</code>'s relative texture paths still resolve; the extra <code>&lt;breed&gt;</code> folder keeps Resources load paths unique, because every breed's textures share file names. Review renders, stats and the fur masks stay in <code>art-source/</code>. glTFast imports them with committed settings (<code>write_unity_meta.py</code>): the coat and LOD models import meshes only, like the houses; each breed's <code>*_anim.gltf</code> imports its clips as generic (Mecanim) clips (<code>instantiationSettings.mask</code> 6 = Mesh | Animation, <code>importSettings.animationMethod</code> 2), which <code>DogView</code> plays on the coat and LOD models through a <code>PlayableGraph</code>. Which model, coat, size, clip and detail level a dog shows is decided in Core (<code>DogModelCatalog</code>, <code>DogSizes</code>, <code>DogClips</code>, <code>DogModelLod</code>); see <a href="../../dogs/behavior/#breeds-personality">Dog Behavior → Breeds &amp; personality</a>.</p>
 <h2 id="ui-chrome-switchable-themes">UI chrome: switchable themes<a class="headerlink" href="#ui-chrome-switchable-themes" title="Permanent link">&para;</a></h2>
 <p>This section owns UI <em>style</em> only. UI <strong>layout</strong> — a screen's regions, anchors, and named size/margin constants — lives in the <a href="../../ui/">UI Wireframes</a> section and follows the <a href="../../../engineering/ui-design-process/">UI Design Process</a> (wireframe approved before any code). The style rules below are the shared baseline on <a href="../../ui/shared-components/">Shared UI Components</a>; every per-screen wireframe references them rather than restating them.</p>
 <p>The game's 2D layer (every dialog, popup, button, chip, marker and the HUD) is <strong>laid out once and painted by the active theme</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/966">#966</a>). Two themes ship, the player switches between them on the <a href="../../ui/settings/">Settings Theme tab</a>, the choice is saved with the local save (one <code>theme=</code> line, <strong>Collar &amp; Tag</strong> when absent), and it applies live: open UI repaints at once, with no restart. Dev-only overlays (the tuning menu and the performance readout) are not themed.</p>

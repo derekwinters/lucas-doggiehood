@@ -2080,7 +2080,17 @@
 <p>Across the 4 starting houses: most houses have a parent dog + puppy, some houses have just one dog, and some have 2-3 dogs. This variety sets up quests like "lost my puppy" naturally. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/34">#34</a>) See <a href="../roster-names/">Dog Roster &amp; Names</a> for the actual starting cast.</p>
 <p>New houses (v0.4 expansion) start empty and dogs move in gradually over time — see <a href="../../expansion/">Neighborhood Expansion</a>.</p>
 <h2 id="breeds-personality">Breeds &amp; personality<a class="headerlink" href="#breeds-personality" title="Permanent link">&para;</a></h2>
-<p>Breed is a <strong>data</strong> attribute (the <code>Breed</code> enum), not a distinct mesh. Every dog renders with the same <strong>standard shared model</strong> — the Kenney "Cube Pets" model (<code>Assets/Art/Dogs/CubePets/Resources/animal-dog.fbx</code>, wired in <code>DogView</code>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/123">#123</a>) — and breeds are distinguished visually by <strong>coat color/tint</strong> (see <a href="../../world/art-style/">Art &amp; UI Style</a>), not by a per-breed mesh. Breed still gives each dog a clear identity through its name, coat, and personality. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/35">#35</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/166">#166</a>) <em>(Decision 2026-07-16, Derek: Cube Pets is the single standard dog model, superseding the earlier "distinct model per breed" direction.)</em></p>
+<p>Every breed renders with <strong>its own Blender model</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/922">#922</a>): the eight approved breeds built by the dog kit (<code>art-source/blender/dogs/</code>), each with its coats, a low-detail (LOD1) model and the kit's motion clips. <code>DogView</code> builds the dog's breed model in its saved coat; the lost puppy (<a href="../../quests/quest-content/">Quest Content</a>) and the <a href="../../ui/dog-profile/">dog profile</a> portrait use the same model. The Core <code>DogModelCatalog</code> maps a <code>Breed</code> to its model folder and a saved <code>CoatColor</code> to the breed's own coats (the Labrador's Default is yellow and its Dark is chocolate; a coat a breed doesn't have shows as its Default). The kit's Kenney Cube Pets placeholder is retired.</p>
+<ul>
+<li><strong>Coats.</strong> A dog that <strong>moves in</strong> rolls one of its own breed's coats, deterministically from the move-in seed, and keeps it in the saved <code>Dog.Coat</code> (no save-format change), so it never changes. A breed with one coat (the French Bulldog) always gets Default. <a href="../roster-names/#easter-egg-dogs">Easter-egg dogs</a> keep their fixed coats, and the starting cast keeps Default.</li>
+<li><strong>Sizes.</strong> The breeds are built at their real relative sizes; in the game the range is compressed so a small dog stays easy to see and tap (Derek, 2026-11-26: <em>"Tiny chihuahua won't be easy to play."</em>). Each breed's built back height is mapped linearly onto the range from 80% of the tallest breed's height up to the tallest's, so the tallest (the German Shepherd) stays as built, the Labrador and Golden stay about as built, and the Chihuahua grows about 1.8×. A puppy is <strong>0.55</strong> of its own breed's adult. The scale is the Core <code>DogSizes</code> table, and the 80% ratio is its one tunable (<code>DogSizes.MinHeightRatio</code>).</li>
+<li><strong>Detail.</strong> A dog shows its low-detail model while the camera is zoomed out past the default view (<code>DogModelLod</code>), and its full model at the default view and closer.</li>
+</ul>
+<p><strong>Invariant — dog sizes keep their breed order, and the smallest adult breed is never less than 80% of the tallest's height.</strong> A Core test (<code>DogSizesTests</code>) checks every pair of breeds keeps its built order and the shortest adult is at least 80% of the tallest.</p>
+<p>Breed still gives each dog a clear identity through its name, coat, and personality. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/35">#35</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/166">#166</a>)</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/922">#922</a>).</strong> It used to say breed was a data attribute only, not a distinct mesh: every dog rendered the same Kenney Cube Pets model, told apart by a coat tint, and only easter-egg dogs had a non-default coat → it now says every breed renders its own Blender model and motion clips, every dog that moves in rolls one of its breed's coats, and breed sizes are compressed so the smallest adult is at least 80% of the tallest → because all eight breeds now have approved models and clips, and Derek chose coat variety and a squeezed size range so small dogs stay easy to play.</p>
+</blockquote>
 <p>Every dog has a defined personality trait that colors its dialogue tone and the kinds of quests it gives. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/36">#36</a>)</p>
 <p><strong>Personality types</strong>: Brave, Adventurous, Shy, Excited, Grumpy, Athletic.</p>
 <h2 id="scope">Scope<a class="headerlink" href="#scope" title="Permanent link">&para;</a></h2>
@@ -2092,27 +2102,33 @@
 <tr>
 <th>Pose</th>
 <th>When it's used</th>
+<th>Clips (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/922">#922</a>)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Idle/wander</td>
 <td>Base walking state; speed/turn-pattern varies by personality (see above)</td>
+<td><strong>Walk</strong> while moving, at a playback rate that matches the dog's own speed to its breed's stride at its rendered size, so every mood's gait keeps its feet planted; <strong>Idle</strong> when stopped</td>
 </tr>
 <tr>
 <td>Rest</td>
 <td>Lying down — used when a dog uses a comfort decoration (<a href="../../decorations/">Decorations</a>)</td>
+<td><strong>LieDown</strong> once, then <strong>LieIdle</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/933">#933</a>)</td>
 </tr>
 <tr>
 <td>Sit</td>
 <td>Waiting — used when a dog has walked home after accepting a quest and is waiting for the delivery truck</td>
+<td><strong>SitDown</strong> once, then <strong>SitIdle</strong></td>
 </tr>
 <tr>
 <td>Window-watching</td>
 <td>Dogs placed inside houses, looking out a window</td>
+<td><strong>Idle</strong></td>
 </tr>
 </tbody>
 </table>
+<p>The mapping is the Core <code>DogClips.Select</code>; the clips pose the dog, so the body itself is never tipped. The kit's <strong>Run</strong>, <strong>TailWag</strong> and <strong>PlayBow</strong> clips are imported and named in <code>DogClip</code>, but no state plays them yet: the features that use them (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/921">#921</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/929">#929</a>) will.</p>
 <p>No separate animation is needed for: conversation start (the speech bubble appearing is the only signal — see <a href="../../quests/conversation-system/">Conversation System</a>), happiness reactions beyond rest/idle, or the delivery truck's arrival (the truck is the actor, not the dog).</p>
 <h2 id="build-checklist">Build checklist<a class="headerlink" href="#build-checklist" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2120,7 +2136,8 @@
 <li>[ ] Some dogs are placed inside houses in a static window-watching pose instead of wandering</li>
 <li>[ ] General speed/turn-pattern movement system exists, with the <strong>Excited</strong> pattern implemented (fast + long straight stretches)</li>
 <li>[ ] Grumpy personality exists for dialogue/flavor purposes but has no distinct movement pattern yet</li>
-<li>[ ] Each dog has a breed (a <code>Breed</code>-enum data value, distinguished visually by coat/tint on the shared standard Cube Pets model — not a distinct per-breed mesh) and a personality trait</li>
+<li>[ ] Each dog has a breed (a <code>Breed</code>-enum value) and a personality trait</li>
+<li>[x] Each dog renders its own breed's Blender model in its saved coat at its breed's game scale, plays the clip for its state, and shows the low-detail model when zoomed out; a moved-in dog rolls one of its breed's coats, and breed sizes keep their order with the smallest adult at least 80% of the tallest (#922)</li>
 <li>[ ] Only dogs are interactable in the world — no other animal/person NPCs</li>
 <li>[ ] Rest, sit, idle/wander, and window-watching poses are all implemented</li>
 <li>[ ] Dog walks home and sits after accepting a "buy me X" quest, until the delivery truck arrives</li>
