@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Build the UI chrome kit (#842), the HUD art (#843), the world markers (#844) and the
-conversation panel and onboarding coach art (#845): layered SVG sources and 1x/2x PNG
+conversation panel and onboarding coach art (#845) and the dog and house profile card art
+(#847): layered SVG sources and 1x/2x PNG
 exports for the shared buttons, chip, panel shell, content cards, name tag and scrim, the
 HUD currency chip, Settings gear button, toast card and the Bone Coin token, the speech
 bubble and the gold and grey expansion locks, and the coach bar, paw badge, gesture arrow
-and the conversation-panel and coach reference renders, in both UI themes (Collar & Tag
-and Jelly Toybox).
+and the conversation-panel and coach reference renders, and the shared close button and
+portrait frames, the level pips and the two profile reference renders, in both UI themes
+(Collar & Tag and Jelly Toybox).
 
 Deterministic: every output is written from scratch from the constants below, and
 `--check` re-renders everything in memory and compares it byte for byte with the files
@@ -35,7 +37,9 @@ HUD = "hud"
 MARKERS = "markers"
 ONBOARDING = "onboarding"
 CONVERSATION = "conversation"
-OUTPUT_FOLDERS = (KIT, HUD, MARKERS, ONBOARDING, CONVERSATION)
+SHARED_PIECES = "shared"   # pieces several screens reuse: close button, portrait frames (#847)
+PROFILES = "profiles"
+OUTPUT_FOLDERS = (KIT, HUD, MARKERS, ONBOARDING, CONVERSATION, SHARED_PIECES, PROFILES)
 
 COLLAR = "collar-and-tag"
 JELLY = "jelly-toybox"
@@ -68,6 +72,9 @@ SOURCE_HEX = {
     "DisabledText": "#8E949B",
     "PawHex": "#8A6410",
     "BrassText": "#6B4C0A",
+    # Both themes: the graybox portrait fill, which ThemedRim also paints the outer step
+    # of the Collar & Tag two-step portrait ring in
+    "PortraitFill": "#C9C1B2",
     # Jelly Toybox
     "SkyTop": "#6CCBFF",
     "SkyBottom": "#2F87E6",
@@ -218,7 +225,7 @@ PRESSABLE_ROLES = ("positive", "primary", "neutral")
 THEME_ONLY = {"collar-stud"}
 
 LAYERS = ("shadow", "rim", "fill", "highlight", "collar-band", "studs", "icon-slot",
-          "coin-slot", "gear-glyph")
+          "coin-slot", "gear-glyph", "x-glyph")
 
 
 @dataclass(frozen=True)
@@ -261,6 +268,10 @@ STYLES = {
         "toast": _collar("pill", "PanelCream", shadow=SHADOW_SMALL),
         # Onboarding coach bar (#845): UiThemes CoachCard, painted exactly like the panel.
         "coach-bar": _collar("rect", "PanelCream", shadow=SHADOW_LARGE, band=True),
+        # Profile cards (#847): UiThemes CloseButton, PipFilled (brass, no paw), PipEmpty.
+        "close-button": _collar("disc", "SteelLight", "SteelDark", shadow=SHADOW_SMALL),
+        "pip-filled": _collar("disc", "BrassLight", "BrassDark"),
+        "pip-empty": _collar("disc", "DisabledGrey"),
     },
     JELLY: {
         "panel": _jelly("rect", "SkyTop", "SkyBottom", SHADOW_LARGE, highlight=False),
@@ -278,6 +289,9 @@ STYLES = {
         "gear-button": _jelly("disc", "DiscBlueTop", "DiscBlueBottom", SHADOW_SMALL),
         "toast": _jelly("pill", "SkyTop", "SkyBottom", SHADOW_SMALL, highlight=False),
         "coach-bar": _jelly("rect", "SkyTop", "SkyBottom", SHADOW_LARGE, highlight=False),
+        "close-button": _jelly("disc", "CandyNeutralTop", "CandyNeutralBottom", SHADOW_SMALL),
+        "pip-filled": _jelly("disc", "GoldTop", "GoldBottom", 0, rim=0),
+        "pip-empty": _jelly("disc", "JellyDisabledTop", "JellyDisabledBottom", 0, highlight=False, rim=0),
     },
 }
 
@@ -392,6 +406,65 @@ CONVERSATION_BODY_ACTION_GAP = 30 # BodyActionGapPx
 CONVERSATION_BODY_SAMPLE_HEIGHT = 96  # the mockup's two-line request: 2 x 34 px x 1.4 line height, rounded up
 # The action row of the mockup: "Not now" then the accept pill, right-aligned.
 CONVERSATION_BUTTONS = ("neutral", "positive")
+
+# --------------------------------------------------------------------------
+# Profile cards (#847): docs/specs/ui/dog-profile.md, house-profile.md and their
+# overlays. The close button and portrait frames are shared with the welcome pop-up
+# (#846) and Settings (#848).
+# --------------------------------------------------------------------------
+CLOSE_BUTTON_SIZE = 72            # CloseButtonSizePx (both profiles, WelcomePopup, SettingsPanel)
+CLOSE_GLYPH_COLOUR = {COLLAR: "Navy", JELLY: "JellyBlueDark"}  # the CloseButton text colour
+# The x-glyph layer is a mockup only (the game sets the 38 px ✕ as live text): two
+# round-capped strokes about the size of that glyph's ink.
+CLOSE_GLYPH_SPAN = 22
+CLOSE_GLYPH_STROKE = 5
+
+# Portrait frame: UiThemes PortraitRing, painted by ThemedRim around the live render.
+PORTRAIT_FRAME_SIZE = 220         # PortraitSizePx / ThumbnailSizePx; 9-slices down to the 96 px avatar
+RESIDENT_AVATAR_SIZE = 96         # ResidentAvatarSizePx
+PORTRAIT_FRAME_CORNER = 0         # CandyChromeUgui.FrameCornerRadiusPx: the render's own corners are square
+PORTRAIT_RIM = {COLLAR: 6, JELLY: 6}  # CollarPortraitRimPx / JellyRimPx
+PORTRAIT_RIM_COLOUR = {COLLAR: "SteelRim", JELLY: "JellyRim"}
+# The two-step ring (Collar & Tag only): ThemedRim's outer step, RingWidthMultiplier x the
+# rim wide, directly behind the rim band, in the style's fill colour.
+PORTRAIT_RING_STEP_MULTIPLIER = 2
+PORTRAIT_RING_STEP_COLOUR = {COLLAR: "PortraitFill"}
+# Round frames, diameter -> rim width (WelcomePopup: the 176 px medal with its 8 px ring,
+# the 72 px member chips with 5 px).
+PORTRAIT_ROUND = {176: 8, 72: 5}
+
+PIP_DIAMETER = 28                 # LevelPipDiameterPx
+PIP_STATES = ("filled", "empty")
+
+# Card layout (DogProfileOverlay, HouseProfileOverlay).
+PROFILE_WIDTH = 900               # ProfileWidthPx
+PROFILE_PADDING = 48              # ProfilePaddingPx
+PROFILE_TEXT_GAP = 36             # PortraitNameGapPx / ThumbnailTitleGapPx
+PROFILE_FOOTER_TOP = 36           # FooterTopMarginPx
+DOG_NAME_CHIP_GAP = 12            # NameChipGapPx: the breed chip sits this far below the portrait's middle
+DOG_STATS_TOP = 40                # StatsTopMarginPx
+DOG_STAT_GAP = 18                 # StatGapPx
+DOG_STAT_HEIGHT = 104             # StatTileHeightPx
+DOG_HOME_SIZE = (240, 96)         # HomeButtonWidthPx x HomeButtonHeightPx
+HOUSE_TITLE_ROW_GAP = 14          # TitleRowGapPx: the badge sits this far below the thumbnail's middle
+HOUSE_BADGE_SIZE = (150, 56)      # LevelBadgeWidthPx x LevelBadgeHeightPx
+HOUSE_BADGE_GAP = 18              # LevelBadgeGapPx
+HOUSE_PIP_COUNT = 4               # LevelPipCount
+HOUSE_PIP_GAP = 12                # LevelPipGapPx
+HOUSE_RESIDENTS_HEADER = (40, 26, 16)  # ResidentsHeader TopMarginPx, HeightPx, BottomMarginPx
+HOUSE_ROW_HEIGHT = 120            # ResidentRowHeightPx
+HOUSE_ROW_GAP = 16                # ResidentRowGapPx
+HOUSE_ROW_PAD_X = 26              # ResidentRowPaddingXPx
+HOUSE_CHIP_SIZE = (300, 52)       # BreedChipWidthPx x BreedChipHeightPx (the resident breed chip)
+HOUSE_UPGRADE_SIZE = (320, 96)    # UpgradeButtonWidthPx x UpgradeButtonHeightPx
+# The mockups' representative state: a level-2 house with two residents.
+HOUSE_SAMPLE_LEVEL = 2
+HOUSE_SAMPLE_RESIDENTS = 2
+# The mockups' .close: top/right offsets from the card's padding box, inside the card's
+# 6 px outline (the game places it flush in the corner today; the reference follows the mockup).
+MOCKUP_CLOSE_TOP = -24
+MOCKUP_CLOSE_RIGHT = -18
+MOCKUP_CARD_OUTLINE = 6
 
 
 @dataclass(frozen=True)
@@ -619,6 +692,15 @@ def svg_for(p: Piece, only: set | None = None) -> str:
         colour = SOURCE_HEX[GEAR_GLYPH_COLOUR[p.theme]]
         body.append(f'<g id="gear-glyph"><path d="{gear_glyph_path(x + w / 2, y + h / 2)}" '
                     f'fill="{colour}" fill-rule="evenodd"/></g>')
+
+    if keep("x-glyph") and p.name == "close-button":
+        # Mockup only: the game draws the ✕ as live text, so the PNG leaves this out.
+        x, y, w, h = p.fill
+        cx, cy, a = x + w / 2, y + h / 2, CLOSE_GLYPH_SPAN / 2
+        d = (f"M{n(cx - a)} {n(cy - a)}L{n(cx + a)} {n(cy + a)}"
+             f"M{n(cx + a)} {n(cy - a)}L{n(cx - a)} {n(cy + a)}")
+        body.append(f'<g id="x-glyph"><path d="{d}" fill="none" stroke="{SOURCE_HEX[CLOSE_GLYPH_COLOUR[p.theme]]}" '
+                    f'stroke-width="{n(CLOSE_GLYPH_STROKE)}" stroke-linecap="round"/></g>')
 
     defs_xml = f"<defs>{''.join(defs)}</defs>" if defs else ""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{n(W)}" height="{n(H)}" '
@@ -1003,8 +1085,9 @@ class Part:
     svg: str
 
 
-def _place(group: str, p: Piece, x: float, y: float) -> Part:
-    return Part(group, p, (x, y, p.tap[2], p.tap[3]), (x - p.tap[0], y - p.tap[1]), p.canvas, svg_for(p))
+def _place(group: str, p: Piece, x: float, y: float, svg: str | None = None) -> Part:
+    return Part(group, p, (x, y, p.tap[2], p.tap[3]), (x - p.tap[0], y - p.tap[1]), p.canvas,
+                svg_for(p) if svg is None else svg)
 
 
 def _embed(part: Part) -> str:
@@ -1080,12 +1163,210 @@ def coach_reference_svg(theme: str) -> str:
 
 
 # --------------------------------------------------------------------------
+# Profile cards (#847): shared close button and portrait frames, level pips, references
+# --------------------------------------------------------------------------
+def close_button_piece(theme: str) -> Piece:
+    """The 72 px close disc (UiThemes CloseButton), not stretched. Shared by both
+    profiles, the welcome pop-up and Settings."""
+    return _piece(theme, "close-button", "close-button", (CLOSE_BUTTON_SIZE, CLOSE_BUTTON_SIZE),
+                  CLOSE_BUTTON_SIZE / 2, stretch=False, folder=SHARED_PIECES)
+
+
+def pip_piece(theme: str, state: str) -> Piece:
+    """One level pip (UiThemes PipFilled / PipEmpty): a 28 px disc, no shadow."""
+    return _piece(theme, f"pip-{state}", f"pip-{state}", (PIP_DIAMETER, PIP_DIAMETER), PIP_DIAMETER / 2,
+                  stretch=False, folder=PROFILES)
+
+
+def _portrait_bands(theme: str, rim: float) -> list:
+    """(layer, colour name, width) of each band around the opening, back to front."""
+    bands = []
+    if theme in PORTRAIT_RING_STEP_COLOUR:
+        bands.append(("ring-step", PORTRAIT_RING_STEP_COLOUR[theme], rim * PORTRAIT_RING_STEP_MULTIPLIER))
+    bands.append(("rim", PORTRAIT_RIM_COLOUR[theme], rim))
+    return bands
+
+
+def _portrait_reach(rim_for) -> float:
+    """How far the widest band either theme paints reaches out from the opening."""
+    return max(width for t in THEMES for _, _, width in _portrait_bands(t, rim_for(t)))
+
+
+def portrait_frame_margin() -> float:
+    return _portrait_reach(lambda t: PORTRAIT_RIM[t])
+
+
+def portrait_frame_canvas(size: float = PORTRAIT_FRAME_SIZE) -> tuple:
+    m = portrait_frame_margin()
+    return (size + 2 * m, size + 2 * m)
+
+
+def portrait_frame_opening(size: float = PORTRAIT_FRAME_SIZE) -> tuple:
+    m = portrait_frame_margin()
+    return (m, m, size, size)
+
+
+def portrait_frame_nine_slice() -> tuple:
+    border = portrait_frame_margin() + PORTRAIT_FRAME_CORNER
+    return (border,) * 4
+
+
+def portrait_frame_svg(theme: str, size: float = PORTRAIT_FRAME_SIZE) -> str:
+    """The square portrait frame: each band is the opening inflated by its width with the
+    corner radius grown by the same (#616), with the opening cut out so the live render
+    shows through."""
+    x, y, w, h = portrait_frame_opening(size)
+    hole = rounded_rect_path(x, y, w, h, PORTRAIT_FRAME_CORNER)
+    groups = []
+    for layer, colour, width in _portrait_bands(theme, PORTRAIT_RIM[theme]):
+        outer = rounded_rect_path(x - width, y - width, w + 2 * width, h + 2 * width, PORTRAIT_FRAME_CORNER + width)
+        groups.append(f'<g id="{layer}"><path d="{outer}{hole}" fill="{SOURCE_HEX[colour]}" '
+                      f'fill-rule="evenodd"/></g>')
+    return _doc(f"{SHARED_PIECES}/{theme}/portrait-frame", portrait_frame_canvas(size), groups, [])
+
+
+def portrait_ring_canvas(diameter: int) -> tuple:
+    m = _portrait_reach(lambda t: PORTRAIT_ROUND[diameter])
+    return (diameter + 2 * m, diameter + 2 * m)
+
+
+def portrait_ring_svg(theme: str, diameter: int) -> str:
+    """The round portrait frame (welcome medal, member chips): the same bands as
+    annuli around a round opening."""
+    W, _ = portrait_ring_canvas(diameter)
+    c, r = W / 2, diameter / 2
+    groups = []
+    for layer, colour, width in _portrait_bands(theme, PORTRAIT_ROUND[diameter]):
+        d = _circle_subpath(c, c, r + width) + _circle_subpath(c, c, r)
+        groups.append(f'<g id="{layer}"><path d="{d}" fill="{SOURCE_HEX[colour]}" fill-rule="evenodd"/></g>')
+    return _doc(f"{SHARED_PIECES}/{theme}/portrait-ring-{diameter}", (W, W), groups, [])
+
+
+def _frame_part(group: str, theme: str, x: float, y: float, size: float) -> Part:
+    m = portrait_frame_margin()
+    return Part(group, None, (x, y, size, size), (x - m, y - m), portrait_frame_canvas(size),
+                portrait_frame_svg(theme, size))
+
+
+def _close_part(theme: str, card_w: float) -> Part:
+    p = close_button_piece(theme)
+    x = card_w - MOCKUP_CARD_OUTLINE - MOCKUP_CLOSE_RIGHT - CLOSE_BUTTON_SIZE
+    y = MOCKUP_CARD_OUTLINE + MOCKUP_CLOSE_TOP
+    return _place("close-button", p, x, y, svg_for(p, only=set(LAYERS) - {"x-glyph"}))
+
+
+def _shift_to_origin(parts: list) -> list:
+    """Laid out with the card's tap rect at (0, 0); moved so the artboard starts at 0."""
+    dx = -min(p.origin[0] for p in parts)
+    dy = -min(p.origin[1] for p in parts)
+    return [replace(p, tap=(p.tap[0] + dx, p.tap[1] + dy, p.tap[2], p.tap[3]),
+                    origin=(p.origin[0] + dx, p.origin[1] + dy)) for p in parts]
+
+
+def _parts_canvas(parts: list) -> tuple:
+    return (max(p.origin[0] + p.canvas[0] for p in parts), max(p.origin[1] + p.canvas[1] for p in parts))
+
+
+def dog_profile_height() -> float:
+    return (PROFILE_PADDING * 2 + PORTRAIT_FRAME_SIZE + DOG_STATS_TOP + DOG_STAT_HEIGHT
+            + PROFILE_FOOTER_TOP + DOG_HOME_SIZE[1])
+
+
+def dog_profile_parts(theme: str) -> list:
+    """The dog profile as DogProfileOverlay lays it out, from kit pieces and the pieces
+    above: the panel, portrait frame, breed chip, two stat tiles, Home and the close."""
+    w, h = PROFILE_WIDTH, dog_profile_height()
+    pad, s = PROFILE_PADDING, PORTRAIT_FRAME_SIZE
+    text_x = pad + s + PROFILE_TEXT_GAP
+    tile_w = (w - 2 * pad - DOG_STAT_GAP) / 2
+    tiles_y = pad + s + DOG_STATS_TOP
+    tile = _piece(theme, "stat-tile", "stat-tile", (tile_w, DOG_STAT_HEIGHT), STAT_TILE_RADIUS)
+    home = _piece(theme, "button-positive", "button-positive", DOG_HOME_SIZE, DOG_HOME_SIZE[1] / 2)
+    parts = [
+        _place("panel", _piece(theme, "panel", "panel", (w, h), PANEL_RADIUS), 0, 0),
+        _frame_part("portrait-frame", theme, pad, pad, s),
+        _place("breed-chip", piece(theme, f"chip-{CHIP_SIZE[1]}"), text_x, pad + s / 2 + DOG_NAME_CHIP_GAP),
+        _place("stat-tile-age", tile, pad, tiles_y),
+        _place("stat-tile-personality", tile, pad + tile_w + DOG_STAT_GAP, tiles_y),
+        _place("button-home", home, w - pad - DOG_HOME_SIZE[0], h - pad - DOG_HOME_SIZE[1]),
+        _close_part(theme, w),
+    ]
+    return _shift_to_origin(parts)
+
+
+def house_residents_top() -> float:
+    return PROFILE_PADDING + PORTRAIT_FRAME_SIZE + sum(HOUSE_RESIDENTS_HEADER)
+
+
+def house_profile_height(rows: int = HOUSE_SAMPLE_RESIDENTS) -> float:
+    block = rows * HOUSE_ROW_HEIGHT + max(rows - 1, 0) * HOUSE_ROW_GAP
+    return house_residents_top() + block + PROFILE_FOOTER_TOP + HOUSE_UPGRADE_SIZE[1] + PROFILE_PADDING
+
+
+def house_profile_parts(theme: str) -> list:
+    """The house profile as HouseProfileOverlay lays it out, in the mockups' sample state
+    (level 2, two residents): the panel, thumbnail frame, level badge and pips, resident
+    rows with avatar frames and breed chips, Upgrade and the close."""
+    w, h = PROFILE_WIDTH, house_profile_height()
+    pad, s = PROFILE_PADDING, PORTRAIT_FRAME_SIZE
+    text_x = pad + s + PROFILE_TEXT_GAP
+    badge_y = pad + s / 2 + HOUSE_TITLE_ROW_GAP
+    bw, bh = HOUSE_BADGE_SIZE
+    parts = [
+        _place("panel", _piece(theme, "panel", "panel", (w, h), PANEL_RADIUS), 0, 0),
+        _frame_part("thumbnail-frame", theme, pad, pad, s),
+        _place("level-badge", _piece(theme, "chip", "chip", HOUSE_BADGE_SIZE, bh / 2), text_x, badge_y),
+    ]
+    pips_x = text_x + bw + HOUSE_BADGE_GAP
+    for i in range(HOUSE_PIP_COUNT):
+        state = PIP_STATES[0] if i < HOUSE_SAMPLE_LEVEL else PIP_STATES[1]
+        parts.append(_place(f"pip-{i + 1}", pip_piece(theme, state), pips_x + i * (PIP_DIAMETER + HOUSE_PIP_GAP),
+                            badge_y + (bh - PIP_DIAMETER) / 2))
+    inner = w - 2 * pad
+    row = _piece(theme, "row", "row", (inner, HOUSE_ROW_HEIGHT), ROW_RADIUS)
+    cw, ch = HOUSE_CHIP_SIZE
+    chip = _piece(theme, "chip", "chip", HOUSE_CHIP_SIZE, ch / 2)
+    for i in range(HOUSE_SAMPLE_RESIDENTS):
+        y = house_residents_top() + i * (HOUSE_ROW_HEIGHT + HOUSE_ROW_GAP)
+        a = RESIDENT_AVATAR_SIZE
+        parts += [
+            _place(f"resident-row-{i + 1}", row, pad, y),
+            _frame_part(f"avatar-frame-{i + 1}", theme, pad + HOUSE_ROW_PAD_X, y + (HOUSE_ROW_HEIGHT - a) / 2, a),
+            _place(f"breed-chip-{i + 1}", chip, pad + inner - HOUSE_ROW_PAD_X - cw, y + (HOUSE_ROW_HEIGHT - ch) / 2),
+        ]
+    upgrade = piece(theme, f"button-primary-{HOUSE_UPGRADE_SIZE[1]}")
+    parts += [
+        _place("button-upgrade", upgrade, w - pad - HOUSE_UPGRADE_SIZE[0], h - pad - HOUSE_UPGRADE_SIZE[1]),
+        _close_part(theme, w),
+    ]
+    return _shift_to_origin(parts)
+
+
+def dog_profile_reference_canvas() -> tuple:
+    return _parts_canvas(dog_profile_parts(COLLAR))
+
+
+def house_profile_reference_canvas() -> tuple:
+    return _parts_canvas(house_profile_parts(COLLAR))
+
+
+def dog_profile_reference_svg(theme: str) -> str:
+    return _doc(f"{PROFILES}/{theme}/dog-profile-reference", dog_profile_reference_canvas(),
+                [_embed(p) for p in dog_profile_parts(theme)], [])
+
+
+def house_profile_reference_svg(theme: str) -> str:
+    return _doc(f"{PROFILES}/{theme}/house-profile-reference", house_profile_reference_canvas(),
+                [_embed(p) for p in house_profile_parts(theme)], [])
+
+
+# --------------------------------------------------------------------------
 # Exports and self-check
 # --------------------------------------------------------------------------
 SCALES = {"1x": 1, "2x": 2}
 # Layers kept in the SVG but left out of the PNG export: the studs sit at fixed
 # shares of the band, so a 9-sliced panel would smear them; collar-stud exports one.
-PNG_OMITS = {"studs"}
+PNG_OMITS = {"studs", "x-glyph"}
 
 
 def render(svg: str, scale: float) -> bytes:
@@ -1115,6 +1396,23 @@ def expected_outputs() -> dict:
              conversation_reference_svg(theme)),
         ]
     sources.append((f"{ONBOARDING}/{SHARED}", "gesture-arrow", gesture_arrow_svg(), gesture_arrow_svg()))
+    for theme in THEMES:
+        close = close_button_piece(theme)
+        sources.append((f"{SHARED_PIECES}/{theme}", "close-button", svg_for(close),
+                        svg_for(close, only=set(LAYERS) - PNG_OMITS)))
+        sources.append((f"{SHARED_PIECES}/{theme}", "portrait-frame", portrait_frame_svg(theme),
+                        portrait_frame_svg(theme)))
+        sources += [(f"{SHARED_PIECES}/{theme}", f"portrait-ring-{d}", portrait_ring_svg(theme, d),
+                     portrait_ring_svg(theme, d)) for d in PORTRAIT_ROUND]
+        for state in PIP_STATES:
+            pip = pip_piece(theme, state)
+            sources.append((f"{PROFILES}/{theme}", pip.name, svg_for(pip), svg_for(pip)))
+        sources += [
+            (f"{PROFILES}/{theme}", "dog-profile-reference", dog_profile_reference_svg(theme),
+             dog_profile_reference_svg(theme)),
+            (f"{PROFILES}/{theme}", "house-profile-reference", house_profile_reference_svg(theme),
+             house_profile_reference_svg(theme)),
+        ]
     for folder, name, svg, png_svg in sources:
         out[f"{folder}/{name}.svg"] = svg.encode("utf-8")
         for label, scale in SCALES.items():

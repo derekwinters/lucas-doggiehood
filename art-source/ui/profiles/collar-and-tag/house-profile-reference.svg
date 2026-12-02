@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="924" height="824" viewBox="0 0 924 824">
+<title>profiles/collar-and-tag/house-profile-reference</title>
+
+<g id="panel" transform="translate(0 18)">
+<g id="panel--shadow"><path d="M46 14H866A40 40 0 0 1 906 54V760A40 40 0 0 1 866 800H46A40 40 0 0 1 6 760V54A40 40 0 0 1 46 14Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="panel--fill"><path d="M46 6H866A40 40 0 0 1 906 46V752A40 40 0 0 1 866 792H46A40 40 0 0 1 6 752V46A40 40 0 0 1 46 6Z" fill="#FFF6E5"/></g>
+<g id="panel--collar-band"><path d="M32 18H880A8 8 0 0 1 888 26V26A8 8 0 0 1 880 34H32A8 8 0 0 1 24 26V26A8 8 0 0 1 32 18Z" fill="#D64545"/></g>
+<g id="panel--studs"><circle class="stud" cx="168" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="312" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="456" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="600" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="744" cy="26" r="4" fill="#F4F7F9"/></g>
+</g>
+<g id="thumbnail-frame" transform="translate(42 60)">
+<g id="thumbnail-frame--ring-step"><path d="M12 0H232A12 12 0 0 1 244 12V232A12 12 0 0 1 232 244H12A12 12 0 0 1 0 232V12A12 12 0 0 1 12 0ZM12 12H232V232H12Z" fill="#C9C1B2" fill-rule="evenodd"/></g>
+<g id="thumbnail-frame--rim"><path d="M12 6H232A6 6 0 0 1 238 12V232A6 6 0 0 1 232 238H12A6 6 0 0 1 6 232V12A6 6 0 0 1 12 6ZM12 12H232V232H12Z" fill="#8896A3" fill-rule="evenodd"/></g>
+</g>
+<g id="level-badge" transform="translate(304 190)">
+<defs><linearGradient id="level-badge--fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="62"><stop offset="0" stop-color="#F4F7F9"/><stop offset="1" stop-color="#AEB9C4"/></linearGradient></defs>
+<g id="level-badge--fill"><path d="M34 6H128A28 28 0 0 1 156 34V34A28 28 0 0 1 128 62H34A28 28 0 0 1 6 34V34A28 28 0 0 1 34 6Z" fill="url(#level-badge--fill-gradient)"/></g>
+</g>
+<g id="pip-1" transform="translate(478 210)">
+<defs><linearGradient id="pip-1--fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="28"><stop offset="0" stop-color="#F8DE90"/><stop offset="1" stop-color="#C69628"/></linearGradient></defs>
+<g id="pip-1--fill"><path d="M14 0H14A14 14 0 0 1 28 14V14A14 14 0 0 1 14 28H14A14 14 0 0 1 0 14V14A14 14 0 0 1 14 0Z" fill="url(#pip-1--fill-gradient)"/></g>
+</g>
+<g id="pip-2" transform="translate(518 210)">
+<defs><linearGradient id="pip-2--fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="28"><stop offset="0" stop-color="#F8DE90"/><stop offset="1" stop-color="#C69628"/></linearGradient></defs>
+<g id="pip-2--fill"><path d="M14 0H14A14 14 0 0 1 28 14V14A14 14 0 0 1 14 28H14A14 14 0 0 1 0 14V14A14 14 0 0 1 14 0Z" fill="url(#pip-2--fill-gradient)"/></g>
+</g>
+<g id="pip-3" transform="translate(558 210)">
+<g id="pip-3--fill"><path d="M14 0H14A14 14 0 0 1 28 14V14A14 14 0 0 1 14 28H14A14 14 0 0 1 0 14V14A14 14 0 0 1 14 0Z" fill="#DCD6CB"/></g>
+</g>
+<g id="pip-4" transform="translate(598 210)">
+<g id="pip-4--fill"><path d="M14 0H14A14 14 0 0 1 28 14V14A14 14 0 0 1 14 28H14A14 14 0 0 1 0 14V14A14 14 0 0 1 14 0Z" fill="#DCD6CB"/></g>
+</g>
+<g id="resident-row-1" transform="translate(54 374)">
+<g id="resident-row-1--fill"><path d="M24 0H780A24 24 0 0 1 804 24V96A24 24 0 0 1 780 120H24A24 24 0 0 1 0 96V24A24 24 0 0 1 24 0Z" fill="#FFFBF1"/></g>
+</g>
+<g id="avatar-frame-1" transform="translate(68 374)">
+<g id="avatar-frame-1--ring-step"><path d="M12 0H108A12 12 0 0 1 120 12V108A12 12 0 0 1 108 120H12A12 12 0 0 1 0 108V12A12 12 0 0 1 12 0ZM12 12H108V108H12Z" fill="#C9C1B2" fill-rule="evenodd"/></g>
+<g id="avatar-frame-1--rim"><path d="M12 6H108A6 6 0 0 1 114 12V108A6 6 0 0 1 108 114H12A6 6 0 0 1 6 108V12A6 6 0 0 1 12 6ZM12 12H108V108H12Z" fill="#8896A3" fill-rule="evenodd"/></g>
+</g>
+<g id="breed-chip-1" transform="translate(526 402)">
+<defs><linearGradient id="breed-chip-1--fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="58"><stop offset="0" stop-color="#F4F7F9"/><stop offset="1" stop-color="#AEB9C4"/></linearGradient></defs>
+<g id="breed-chip-1--fill"><path d="M32 6H280A26 26 0 0 1 306 32V32A26 26 0 0 1 280 58H32A26 26 0 0 1 6 32V32A26 26 0 0 1 32 6Z" fill="url(#breed-chip-1--fill-gradient)"/></g>
+</g>
+<g id="resident-row-2" transform="translate(54 510)">
+<g id="resident-row-2--fill"><path d="M24 0H780A24 24 0 0 1 804 24V96A24 24 0 0 1 780 120H24A24 24 0 0 1 0 96V24A24 24 0 0 1 24 0Z" fill="#FFFBF1"/></g>
+</g>
+<g id="avatar-frame-2" transform="translate(68 510)">
+<g id="avatar-frame-2--ring-step"><path d="M12 0H108A12 12 0 0 1 120 12V108A12 12 0 0 1 108 120H12A12 12 0 0 1 0 108V12A12 12 0 0 1 12 0ZM12 12H108V108H12Z" fill="#C9C1B2" fill-rule="evenodd"/></g>
+<g id="avatar-frame-2--rim"><path d="M12 6H108A6 6 0 0 1 114 12V108A6 6 0 0 1 108 114H12A6 6 0 0 1 6 108V12A6 6 0 0 1 12 6ZM12 12H108V108H12Z" fill="#8896A3" fill-rule="evenodd"/></g>
+</g>
+<g id="breed-chip-2" transform="translate(526 538)">
+<defs><linearGradient id="breed-chip-2--fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="58"><stop offset="0" stop-color="#F4F7F9"/><stop offset="1" stop-color="#AEB9C4"/></linearGradient></defs>
+<g id="breed-chip-2--fill"><path d="M32 6H280A26 26 0 0 1 306 32V32A26 26 0 0 1 280 58H32A26 26 0 0 1 6 32V32A26 26 0 0 1 32 6Z" fill="url(#breed-chip-2--fill-gradient)"/></g>
+</g>
+<g id="button-upgrade" transform="translate(532 660)">
+<g id="button-upgrade--shadow"><path d="M46 31H286A20 20 0 1 1 306 51V67A20 20 0 1 1 286 87H46A20 20 0 1 1 26 67V51A20 20 0 1 1 46 31Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="button-upgrade--fill"><path d="M46 26H286A20 20 0 1 1 306 46V62A20 20 0 1 1 286 82H46A20 20 0 1 1 26 62V46A20 20 0 1 1 46 26Z" fill="#D64545"/></g>
+<g id="button-upgrade--icon-slot" data-x="54" data-center-y="54" data-gap="16"/>
+</g>
+<g id="close-button" transform="translate(840 0)">
+<defs><linearGradient id="close-button--fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="78"><stop offset="0" stop-color="#F4F7F9"/><stop offset="1" stop-color="#AEB9C4"/></linearGradient></defs>
+<g id="close-button--shadow"><path d="M42 11H42A36 36 0 0 1 78 47V47A36 36 0 0 1 42 83H42A36 36 0 0 1 6 47V47A36 36 0 0 1 42 11Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="close-button--fill"><path d="M42 6H42A36 36 0 0 1 78 42V42A36 36 0 0 1 42 78H42A36 36 0 0 1 6 42V42A36 36 0 0 1 42 6Z" fill="url(#close-button--fill-gradient)"/></g>
+</g>
+</svg>

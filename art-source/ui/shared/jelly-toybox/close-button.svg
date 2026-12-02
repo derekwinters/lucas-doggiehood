@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="89" viewBox="0 0 84 89">
+<title>shared/jelly-toybox/close-button</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="78"><stop offset="0" stop-color="#F6F8FC"/><stop offset="1" stop-color="#BCC8DB"/></linearGradient><clipPath id="fill-clip"><path d="M42 6H42A36 36 0 0 1 78 42V42A36 36 0 0 1 42 78H42A36 36 0 0 1 6 42V42A36 36 0 0 1 42 6Z"/></clipPath></defs>
+<g id="shadow"><path d="M42 5H42A42 42 0 0 1 84 47V47A42 42 0 0 1 42 89H42A42 42 0 0 1 0 47V47A42 42 0 0 1 42 5Z" fill="#12306B" fill-opacity="0.45"/></g>
+<g id="rim"><path d="M42 0H42A42 42 0 0 1 84 42V42A42 42 0 0 1 42 84H42A42 42 0 0 1 0 42V42A42 42 0 0 1 42 0Z" fill="#FFFFFF"/></g>
+<g id="fill"><path d="M42 6H42A36 36 0 0 1 78 42V42A36 36 0 0 1 42 78H42A36 36 0 0 1 6 42V42A36 36 0 0 1 42 6Z" fill="url(#fill-gradient)"/></g>
+<g id="highlight" clip-path="url(#fill-clip)"><path d="M35.6 12H48.4A21.6 15 0 0 1 70 27V27A21.6 15 0 0 1 48.4 42H35.6A21.6 15 0 0 1 14 27V27A21.6 15 0 0 1 35.6 12Z" fill="#FFFFFF" fill-opacity="0.38"/></g>
+<g id="x-glyph"><path d="M31 31L53 53M53 31L31 53" fill="none" stroke="#1A5DB5" stroke-width="5" stroke-linecap="round"/></g>
+</svg>

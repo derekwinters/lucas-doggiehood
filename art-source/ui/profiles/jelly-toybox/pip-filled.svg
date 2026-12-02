@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
+<title>profiles/jelly-toybox/pip-filled</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="28"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#F2A81A"/></linearGradient><clipPath id="fill-clip"><path d="M14 0H14A14 14 0 0 1 28 14V14A14 14 0 0 1 14 28H14A14 14 0 0 1 0 14V14A14 14 0 0 1 14 0Z"/></clipPath></defs>
+<g id="fill"><path d="M14 0H14A14 14 0 0 1 28 14V14A14 14 0 0 1 14 28H14A14 14 0 0 1 0 14V14A14 14 0 0 1 14 0Z" fill="url(#fill-gradient)"/></g>
+<g id="highlight" clip-path="url(#fill-clip)"><path d="M14 6H14A6 4 0 0 1 20 10V10A6 4 0 0 1 14 14H14A6 4 0 0 1 8 10V10A6 4 0 0 1 14 6Z" fill="#FFFFFF" fill-opacity="0.38"/></g>
+</svg>

@@ -1,4 +1,4 @@
-# art-source/ui — the UI chrome kit, HUD art, world markers and dialogue art, as layered vector art
+# art-source/ui — the UI chrome kit, HUD art, world markers, dialogue art and profile cards, as layered vector art
 
 The shared building blocks every dialog and popup is made from — buttons, chip, panel
 shell, content cards, name tag and scrim — drawn as layered SVG in both UI themes,
@@ -203,6 +203,61 @@ name tag and buttons use the kit's sample widths; in the game their labels size 
 conversation body is the mockup's two-line request (two 34 px lines at a 1.4 line height,
 rounded up to 96 px). Message, names and labels stay live text, so there is none here.
 
+## Profile cards and the shared close button and portrait frames
+
+The dog profile and house profile cards ([#847](https://github.com/derekwinters/lucas-doggiehood/issues/847)).
+Most of each card is kit pieces (panel, chip, stat tile, row, buttons); this adds the pieces
+the kit lacks. The close button and the portrait frames are reused by the welcome pop-up
+([#846](https://github.com/derekwinters/lucas-doggiehood/issues/846)) and Settings
+([#848](https://github.com/derekwinters/lucas-doggiehood/issues/848)), so they live under
+`shared/<theme>/`; the pips and the two reference renders live under `profiles/<theme>/`.
+Each folder has 1× and 2× PNGs in its `png/`. Sizes come from `docs/specs/ui/dog-profile.md`,
+`house-profile.md` and `welcome-popup.md` and their layout constants (`DogProfileOverlay`,
+`HouseProfileOverlay`, `WelcomePopup`); the paint from `UiThemes` and `ThemedRim`.
+
+| Piece | Files | `UiThemes` element | Collar & Tag | Jelly Toybox |
+|---|---|---|---|---|
+| Close button | `close-button` (72 px disc; 84×89 artboard, not stretched) | `CloseButton` | steel disc `SteelLight` → `SteelDark`, 5 px navy shadow | candy disc `CandyNeutralTop` → `CandyNeutralBottom`, 6 px white rim, gloss, 5 px shadow |
+| Close glyph (mockup only) | the `x-glyph` layer inside `close-button`, **left out of the PNG** | `CloseButton` text colour | navy `Navy` | `JellyBlueDark` |
+| Portrait frame, square | `portrait-frame` (220 px opening; 9-slices down to the 96 px resident avatar) | `PortraitRing` | two-step ring: 6 px `SteelRim` band, with a 12 px outer step in `PortraitFill` behind it | 6 px white `JellyRim` band |
+| Portrait frame, round | `portrait-ring-176` (welcome medal, 8 px ring), `portrait-ring-72` (member chips, 5 px) | `PortraitRing` | the same two bands as annuli (8 + 16, 5 + 10 px) | white band (8, 5 px) |
+| Level pips | `pip-filled`, `pip-empty` (28 px, not stretched) | `PipFilled`, `PipEmpty` | brass disc `BrassLight` → `BrassDark` (no paw); flat `DisabledGrey` | glossy gold `GoldTop` → `GoldBottom`; `JellyDisabledTop` → `JellyDisabledBottom`, no gloss |
+| Level badge, breed chips | no new file: the kit's `chip-56` (the resident chip is the same paint at 52 px) | `Chip` | steel pill | candy pill |
+| Stat tiles, resident rows | no new file: the kit's `stat-tile` and `row`, stretched | `StatTile`, `Row` | `PaneCream`, `RowCream` | `JellyCardTint`, white |
+| Home, Upgrade, *Max level* | no new file: the kit's Positive, Primary and Disabled 96 px buttons | `ButtonPositive`, `ButtonPrimary`, `ButtonDisabled` | bones | pills |
+| Dog profile reference | `dog-profile-reference` (924×630) | — | the panel stretched to 900×592, portrait frame, breed chip, two stat tiles, Home and the close | same layout |
+| House profile reference | `house-profile-reference` (924×824) | — | the panel stretched to 900×786, thumbnail frame, `Lv` badge and four pips (level 2), two resident rows with avatar frames and breed chips, Upgrade and the close | same layout |
+
+**Close button.** The disc is the 72 px fill; the Jelly Toybox rim sits outside it, as
+`ThemedElement` paints a shaped element, so both themes share the 84×89 artboard with the
+tap rect at (6, 6). The ✕ stays live text (a 38 px glyph in the button's text colour), so
+the `x-glyph` layer is only a mockup in the SVG: two round-capped strokes, 22 px across.
+Layers: `shadow`, `rim`, `fill`, `highlight`, `x-glyph`.
+
+**Portrait frame.** The portraits, the house thumbnail and the avatars are live renders
+(`PortraitCamera`), so the frame is hollow: the opening is transparent and the render shows
+through it. Each band is a constant-width contour ([#616](https://github.com/derekwinters/lucas-doggiehood/issues/616)):
+the opening inflated by the band's width with its corner radius grown by the same, exactly
+as `ThemedRim` draws it. The square opening has square corners
+(`CandyChromeUgui.FrameCornerRadiusPx` = 0), so the outer corners round to the band width.
+Collar & Tag's two-step ring is `ThemedRim`'s second band: `RingWidthMultiplier` (2) times
+the rim wide, behind the rim, in the style's fill colour (`PortraitFill`, #C9C1B2). Both
+themes share the artboard sized for that outer step. Layers: `ring-step` (Collar & Tag
+only), `rim`. No shadow. The round frames take the ring widths `WelcomePopup` sets
+(`PortraitOutlineThicknessPx` 8, `MemberChipOutlineThicknessPx` 5).
+
+**Reference renders.** `dog-profile-reference` and `house-profile-reference` line up with
+`dog-profile.html` and `house-profile.html`: every piece sits where the overlay places it,
+composed only from kit pieces and the pieces above, each as one top-level group holding its
+own layers with ids prefixed `<group>--` (as the #845 references). The kit pieces are drawn
+at their layout sizes, the way a 9-slice stretches them: the stat tiles 393×104, the rows
+804×120, the level badge 150×56, the resident chips 300×52 and Home 240×96. The dog breed
+chip uses the kit's 160 px sample width; in the game its label sizes it. The close button
+follows the mockups' overhang (18 px above the card and 12 px past its right edge); the game
+places it flush inside the corner today. The house is the mockups' sample: level 2, two
+residents, Upgrade affordable. Names, labels, the ✕ and the portraits are live, so none are
+drawn here.
+
 ## Palette
 
 Every colour the kit uses, by its `UiThemes.cs` name.
@@ -223,10 +278,11 @@ Every colour the kit uses, by its `UiThemes.cs` name.
 | Collar & Tag | `Navy` | #22313F | Gear glyph (the gear button's text colour); speech-bubble tail and dots |
 | Collar & Tag | `TennisBall` → `TennisBallDark` | #CFE23E → #A9BF22 | Gear button |
 | Collar & Tag | `BrassLight` → `BrassDark` | #F8DE90 → #C69628 | Coin face, gold lock tag, coach paw badge |
-| Collar & Tag | `SteelRim` | #8896A3 | Lock ring rim |
+| Collar & Tag | `SteelRim` | #8896A3 | Lock ring rim, portrait frame rim |
 | Collar & Tag | `PawHex` | #8A6410 | Gold lock padlock stamp (the paw colour) |
 | Collar & Tag | `DisabledText` | #8E949B | Grey lock padlock stamp |
 | Collar & Tag | `BrassText` | #6B4C0A | Coach paw badge paw (the emblem's text colour) |
+| Collar & Tag | `PortraitFill` | #C9C1B2 | Outer step of the two-step portrait ring |
 | Jelly Toybox | `LimeTop` → `LimeBottom` | #A2EE62 → #3FAD27 | Positive button |
 | Jelly Toybox | `OrangeTop` → `OrangeBottom` | #FFC861 → #FF7A1A | Primary/spend button |
 | Jelly Toybox | `CandyNeutralTop` → `CandyNeutralBottom` | #F6F8FC → #BCC8DB | Neutral button, chip and HUD chip |
@@ -322,10 +378,14 @@ everywhere (borders 0). `collar-stud`, `gear-button` and the coins are not stret
 | `hud/jelly-toybox/toast` | 50 | 50 | 50 | 55 | 652×105 | 640×88 at (6, 6) |
 | `onboarding/collar-and-tag/coach-bar` | 50 | 50 | 50 | 58 | 912×108 | 900×88 at (6, 6) |
 | `onboarding/jelly-toybox/coach-bar` | 50 | 50 | 50 | 58 | 912×108 | 900×88 at (6, 6) |
+| `shared/collar-and-tag/portrait-frame` | 12 | 12 | 12 | 12 | 244×244 | 220×220 opening at (12, 12) |
+| `shared/jelly-toybox/portrait-frame` | 12 | 12 | 12 | 12 | 244×244 | 220×220 opening at (12, 12) |
 
 Not stretched: `gear-button` is a 100×105 artboard with its 88×88 tap rect at (6, 6);
 `coin-60`, `coin-56` and `coin-40` are exactly their size, with no margin; `paw-badge` is
-52×57 with its disc at (0, 0); `gesture-arrow` is 206×62 and only rotated. The reference
+52×57 with its disc at (0, 0); `gesture-arrow` is 206×62 and only rotated; `close-button`
+is 84×89 with its 72×72 tap rect at (6, 6); `portrait-ring-176` is 208×208 and
+`portrait-ring-72` 92×92, each with its round opening centred; the pips are exactly 28×28. The reference
 renders are pictures for review, not pieces to place.
 
 ## Rebuilding
@@ -337,16 +397,17 @@ python3 art-source/ui/build_kit.py --check    # self-check only: exit 1 on drift
 python3 -m unittest discover -s art-source/ui -p 'test_*.py'
 ```
 
-The self-check renders the whole kit, the HUD art, the markers and the dialogue art in
-memory and compares it byte for byte with the files in `kit/`, `hud/`, `markers/`,
-`onboarding/` and `conversation/`, reporting any export that is **missing**, **stale** or
+The self-check renders the whole kit, the HUD art, the markers, the dialogue art and the
+profile art in memory and compares it byte for byte with the files in `kit/`, `hud/`,
+`markers/`, `onboarding/`, `conversation/`, `shared/` and `profiles/`, reporting any export that is **missing**, **stale** or
 **unexpected**.
 All sizes and paint values are named constants at the top of `build_kit.py`; change them
 there and rebuild, never edit an export by hand. Byte-identical output holds for a given
 toolchain: the committed files were built with Python 3.13, CairoSVG 2.9.1 (cairo 1.18.0),
 Pillow 13 and NumPy 2.5; a different cairo version may anti-alias slightly differently.
 
-Everything in `kit/`, `hud/`, `markers/`, `onboarding/` and `conversation/` is committed
+Everything in `kit/`, `hud/`, `markers/`, `onboarding/`, `conversation/`, `shared/` and `profiles/` is committed
 (SVGs and PNGs). `test_build_kit.py` covers the kit, `test_build_hud.py` the HUD pieces and
 coin, `test_build_markers.py` the speech bubble and locks, and `test_build_coach.py` the
-coach bar, paw badge, gesture arrow and the two reference renders.
+coach bar, paw badge, gesture arrow and the two reference renders, and `test_build_profiles.py`
+the close button, portrait frames, pips and the two profile reference renders.
