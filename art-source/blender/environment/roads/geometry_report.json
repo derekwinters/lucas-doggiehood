@@ -78,7 +78,7 @@
    ],
    "core_trees": 294,
    "core_trees_on_kit_pavement": 0,
-   "core_tree_min_dist_to_pavement": 0.298,
+   "core_tree_min_dist_to_pavement": 0.77,
    "areas_m2": {
     "asphalt": 347.114,
     "curb": 17.356,
@@ -102,8 +102,8 @@
     9.75
    ],
    "core_trees": 298,
-   "core_trees_on_kit_pavement": 2,
-   "core_tree_min_dist_to_pavement": 0.0,
+   "core_trees_on_kit_pavement": 0,
+   "core_tree_min_dist_to_pavement": 0.77,
    "areas_m2": {
     "asphalt": 347.114,
     "curb": 17.356,
@@ -127,8 +127,8 @@
     9.75
    ],
    "core_trees": 298,
-   "core_trees_on_kit_pavement": 2,
-   "core_tree_min_dist_to_pavement": 0.0,
+   "core_trees_on_kit_pavement": 0,
+   "core_tree_min_dist_to_pavement": 0.845,
    "areas_m2": {
     "asphalt": 347.114,
     "curb": 17.356,
