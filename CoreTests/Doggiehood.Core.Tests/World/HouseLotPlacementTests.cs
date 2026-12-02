@@ -94,6 +94,58 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
+        public void FrontSetback_IsTheConceptScenesValue_NotOneOfCoresOwn()
+        {
+            // #852 invariant: the setback is set once, in the spec; Core and the
+            // Blender concept scenes must carry the same number.
+            Assert.AreEqual(ReadSceneConstant("FRONT_SETBACK"), HouseLotPlacement.FrontSetback, 0.0001f);
+        }
+
+        [Test]
+        public void EveryBaseAtLevel4_FrontLineAndFrontMostPoint_MatchTheConceptScene_MirroredOrNot()
+        {
+            // #852: the front line sits exactly at the setback from the sidewalk's
+            // outer edge, and the front-most point (steps, stoop, porch) sits at the
+            // concept scene's recorded "Front -> sidewalk" distance, which is also
+            // the front walkway's length.
+            var stats = HousePieceFootprintTests.LoadStats();
+            foreach (var kind in AllKinds)
+            foreach (var baseId in AllBases)
+            foreach (var mirrored in new[] { false, true })
+            {
+                var scene = mirrored ? "placement_garage_far_side" : "placement_garage_road_side";
+                var recorded = stats.GetProperty(baseId.ToString()).GetProperty(scene)
+                    .GetProperty("clearance").GetProperty("front_to_sidewalk").GetSingle();
+                var p = HouseLotPlacement.Compute(baseId, mirrored, kind);
+                var sidewalkOuterEdge = LotEnvelopes.For(kind).FrontDepth;
+                var frontLine = p.PivotDepth + HouseBases.Get(baseId).FrontLineY;
+                var label = $"base {baseId} {kind} mirrored={mirrored}";
+                Assert.AreEqual(ReadSceneConstant("FRONT_SETBACK"), frontLine - sidewalkOuterEdge, 0.0001f, label + " front line");
+                Assert.AreEqual(recorded, p.Clearances.Front, FrontMostTol, label + " front-most point");
+            }
+        }
+
+        private const float FrontMostTol = 0.01f + 0.0001f;
+
+        /// <summary>A plain numeric module constant (NAME = 1.23) from the concept
+        /// scenes' dh_scene.py, so a test can compare it without Blender.</summary>
+        private static float ReadSceneConstant(string name)
+        {
+            var dir = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "art-source")))
+            {
+                dir = dir.Parent;
+            }
+
+            Assert.IsNotNull(dir, "art-source/ not found above the test binaries");
+            var path = System.IO.Path.Combine(dir.FullName, "art-source", "blender", "dh_scene.py");
+            var match = System.Text.RegularExpressions.Regex.Match(System.IO.File.ReadAllText(path),
+                $@"^{name}\s*=\s*([0-9.]+)", System.Text.RegularExpressions.RegexOptions.Multiline);
+            Assert.IsTrue(match.Success, $"{name} not found in dh_scene.py");
+            return float.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        [Test]
         public void StarterCraftsman_OpenSideIsAboutFiveAndAHalfMetres()
         {
             var p = HouseLotPlacement.Compute(4, false, LotKind.Starter);
