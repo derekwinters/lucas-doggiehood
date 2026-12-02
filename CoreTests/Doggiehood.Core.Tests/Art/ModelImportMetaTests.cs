@@ -131,6 +131,25 @@ namespace Doggiehood.Core.Tests.Art
         }
 
         [Test]
+        public void TheDeliveryTruckAndPackageAreGuarded_AsStaticMeshes()
+        {
+            // #930: the approved truck (#924) and package (#410) are imported
+            // like the houses (#776): mesh only. The truck's wheels and door
+            // are separate nodes the game turns itself; neither file has clips.
+            Assert.That(ModelImportMeta.ModelRoots, Does.Contain("Assets/Art/Vehicles/delivery-truck"));
+            Assert.That(ModelImportMeta.ModelRoots, Does.Contain("Assets/Art/Items"));
+            var models = Models().ToList();
+            Assert.That(models, Does.Contain(DeliveryTruckModel.AssetPath));
+            Assert.That(models, Does.Contain(DeliveryPackageModel.AssetPath));
+            Assert.That(ModelImportMeta.IsAnimated(DeliveryTruckModel.AssetPath), Is.False);
+            Assert.That(ModelImportMeta.IsAnimated(DeliveryPackageModel.AssetPath), Is.False);
+            Assert.That(DeliveryTruckModel.AssetPath, Is.EqualTo(
+                "Assets/Art/Vehicles/delivery-truck/Resources/" + DeliveryTruckModel.ResourcePath + ".glb"));
+            Assert.That(DeliveryPackageModel.AssetPath, Is.EqualTo(
+                "Assets/Art/Items/package/Resources/" + DeliveryPackageModel.ResourcePath + ".glb"));
+        }
+
+        [Test]
         public void EveryAnimatedMeta_ImportsMeshesAndMecanimClipsWithUnitScale()
         {
             // #922: Mesh (2) | Animation (4) = 6, and AnimationMethod.Mecanim

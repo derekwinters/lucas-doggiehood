@@ -11,12 +11,14 @@ serialized fields: editorImportSettings, importSettings, instantiationSettings
 file (*_anim.gltf, #922; Core: ModelImportMeta.IsAnimated) instead imports its clips:
 mask 6 = Mesh | Animation, animationMethod 2 = Mecanim (generic AnimationClip sub-assets).
 So does every model under the pests root (#927): the bug holds its mesh and WingFlap clip in one file.
+The delivery truck and package (#930) are static meshes: the game turns the truck's wheels and door.
 """
 import hashlib
 import os
 import sys
 
-MODEL_ROOTS = ("Assets/Art/Houses/Doggiehood", "Assets/Art/World", "Assets/Art/Dogs", "Assets/Art/Pests")
+MODEL_ROOTS = ("Assets/Art/Houses/Doggiehood", "Assets/Art/World", "Assets/Art/Dogs", "Assets/Art/Pests",
+               "Assets/Art/Vehicles/delivery-truck", "Assets/Art/Items")
 ANIMATED_ROOT = "Assets/Art/Pests/"
 ANIMATED_SUFFIX = "_anim.gltf"
 MASK_MESH = 2
