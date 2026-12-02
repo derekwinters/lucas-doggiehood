@@ -380,6 +380,32 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
+        public void SprayingTheBuggedHouse_PlaysTheSprayAndScatter_AndTheTapDoesNothingElse()
+        {
+            // #927: the one house tap still completes the quest (#670: one
+            // tap, one outcome) and now also plays a short mist and scatter
+            // over that house in place of the marker, which is removed.
+            var dog = state.Dogs.First(d => d.HouseId == 3);
+            var quest = state.Quests.GiveQuestTo(dog, QuestType.PestControl, new System.Random(5));
+            Assert.That(state.Quests.Accept(quest), Is.True);
+            director.OnQuestAccepted(quest);
+
+            var houseView = Object.FindObjectsByType<HouseView>(FindObjectsSortMode.None)
+                .Single(h => h.HouseId == dog.HouseId);
+            houseView.OnTapped();
+
+            Assert.That(quest.Status, Is.EqualTo(QuestStatus.Completed), "the quest completes on the tap, as before");
+            Assert.That(Object.FindObjectsByType<BugSwarmView>(FindObjectsSortMode.None), Is.Empty,
+                "the marker is removed");
+            var spray = Object.FindObjectsByType<BugSprayEffect>(FindObjectsSortMode.None).Single();
+            Assert.That(spray.HouseId, Is.EqualTo(dog.HouseId), "the spray plays over the sprayed house");
+
+            var houseXz = new Vector2(houseView.transform.position.x, houseView.transform.position.z);
+            var sprayXz = new Vector2(spray.transform.position.x, spray.transform.position.z);
+            Assert.That(Vector2.Distance(sprayXz, houseXz), Is.LessThan(BugSwarmFlight.SwarmRadius));
+        }
+
+        [Test]
         public void BugSwarmIndicator_IsReadable_RisesClearOfTheRoof_IsTall_Bright_AndFeedbackOnly()
         {
             // #331: the indicator machinery worked but read as nothing on
