@@ -10,12 +10,14 @@ serialized fields: editorImportSettings, importSettings, instantiationSettings
 (mask 2 = ComponentType.Mesh: no cameras, lights or animation). A dog breed's motion clips
 file (*_anim.gltf, #922; Core: ModelImportMeta.IsAnimated) instead imports its clips:
 mask 6 = Mesh | Animation, animationMethod 2 = Mecanim (generic AnimationClip sub-assets).
+So does every model under the pests root (#927): the bug holds its mesh and WingFlap clip in one file.
 """
 import hashlib
 import os
 import sys
 
-MODEL_ROOTS = ("Assets/Art/Houses/Doggiehood", "Assets/Art/World", "Assets/Art/Dogs")
+MODEL_ROOTS = ("Assets/Art/Houses/Doggiehood", "Assets/Art/World", "Assets/Art/Dogs", "Assets/Art/Pests")
+ANIMATED_ROOT = "Assets/Art/Pests/"
 ANIMATED_SUFFIX = "_anim.gltf"
 MASK_MESH = 2
 MASK_MESH_AND_ANIMATION = 6
@@ -76,7 +78,7 @@ def main():
                 if os.path.splitext(name)[1].lower() not in (".glb", ".gltf"):
                     continue
                 path = os.path.join(dirpath, name).replace(os.sep, "/")
-                animated = path.endswith(ANIMATED_SUFFIX)
+                animated = path.endswith(ANIMATED_SUFFIX) or path.startswith(ANIMATED_ROOT)
                 with open(path + ".meta", "w", newline="\n") as f:
                     f.write(TEMPLATE.format(
                         guid=guid_for(path), importer=IMPORTER_GUID,

@@ -119,6 +119,18 @@ namespace Doggiehood.Core.Tests.Art
         }
 
         [Test]
+        public void TheBugModelIsGuarded_AndImportsItsWingFlapClip()
+        {
+            // #927: the approved bug (#334) carries its mesh and its WingFlap
+            // clip in one file, so it imports both.
+            Assert.That(ModelImportMeta.ModelRoots, Does.Contain("Assets/Art/Pests"));
+            Assert.That(Models().ToList(), Does.Contain(PestModelCatalog.BugAssetPath));
+            Assert.That(ModelImportMeta.IsAnimated(PestModelCatalog.BugAssetPath), Is.True);
+            Assert.That(PestModelCatalog.BugAssetPath,
+                Is.EqualTo("Assets/Art/Pests/bug/Resources/" + PestModelCatalog.BugResourcePath + ".gltf"));
+        }
+
+        [Test]
         public void EveryAnimatedMeta_ImportsMeshesAndMecanimClipsWithUnitScale()
         {
             // #922: Mesh (2) | Animation (4) = 6, and AnimationMethod.Mecanim
@@ -126,7 +138,8 @@ namespace Doggiehood.Core.Tests.Art
             // DogView plays through a PlayableGraph.
             var root = RepoRoot();
             var animated = Models().Where(ModelImportMeta.IsAnimated).ToList();
-            Assert.That(animated.Count, Is.EqualTo(System.Enum.GetValues(typeof(Breed)).Length));
+            // Every breed's motion file, plus the bug (#927).
+            Assert.That(animated.Count, Is.EqualTo(System.Enum.GetValues(typeof(Breed)).Length + 1));
             foreach (var model in animated)
             {
                 var text = File.ReadAllText(Path.Combine(root, model + ".meta"));

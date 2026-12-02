@@ -19,17 +19,23 @@ namespace Doggiehood.Core.Art
             "Assets/Art/Houses/Doggiehood",
             "Assets/Art/World",
             "Assets/Art/Dogs",
+            PestRoot,
         };
 
-        /// <summary>File-name ending of a dog breed's motion clips file (#922):
-        /// the one kind of model that imports its animations.</summary>
+        /// <summary>The pests' model root (#927). Every model here holds its
+        /// mesh and its animation in one file, so it imports both.</summary>
+        public const string PestRoot = "Assets/Art/Pests";
+
+        /// <summary>File-name ending of a dog breed's motion clips file (#922),
+        /// which imports its animations.</summary>
         public const string AnimatedModelSuffix = "_anim.gltf";
 
         /// <summary>True for a model whose committed .meta imports its
-        /// animation clips (mask Mesh | Animation, Mecanim); every other model
-        /// imports meshes only.</summary>
+        /// animation clips (mask Mesh | Animation, Mecanim): a dog's motion
+        /// file, or any pest. Every other model imports meshes only.</summary>
         public static bool IsAnimated(string assetPath) =>
-            assetPath.EndsWith(AnimatedModelSuffix, System.StringComparison.Ordinal);
+            assetPath.EndsWith(AnimatedModelSuffix, System.StringComparison.Ordinal)
+            || assetPath.StartsWith(PestRoot + "/", System.StringComparison.Ordinal);
 
         /// <summary>Pinned com.unity.cloud.gltfast version.</summary>
         public const string GltfastVersion = "6.7.1";
