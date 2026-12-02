@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Doggiehood.Unity.EditModeTests
 {
     /// <summary>
-    /// #178: the staged lock icon (#183,
-    /// Assets/Art/UI/ExpansionIndicator/Resources/locked.png) is a literal
+    /// #178: a Kenney Game Icon (the lock until #959, the onboarding gesture
+    /// arrow since #615) is a literal
     /// black silhouette — RGB (0,0,0), shape carried entirely in the alpha
     /// channel. A standard multiply tint (SpriteRenderer.color, UI
     /// Image.color) can never recolor that: black times any tint is still

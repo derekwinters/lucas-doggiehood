@@ -18,6 +18,12 @@ pinned to 21300000 (docs/engineering/unity-serialization.md).
 art-source/ui/hud/<theme>/png/ to .../UiChrome/hud/<theme>/. The gear button
 and the coin are not stretched, so they have no border.
 
+#959 adds the world markers (#844): speech-bubble, lock-gold and lock-grey
+from art-source/ui/markers/<theme>/png/ to .../UiChrome/markers/<theme>/. They
+are drawn whole on world-space quads, so they have no border; at 200 pixels
+per unit the 2x lock is one world unit across, the size the Kenney lock it
+replaces had.
+
 The list of pieces mirrors Core's UiChromeKit catalog; the Core test
 UiChromeKitImportTests fails if the two drift or a copy goes stale. Pressed
 buttons are not imported: no screen shows a pressed state yet.
@@ -45,6 +51,8 @@ THEMED_PIECES = ("chip-56", "name-tag-56", "panel", "pane", "row", "stat-tile")
 EXTRA_PIECES = (("collar-and-tag", "collar-stud"), ("shared", "scrim"))
 HUD_SET = "hud"
 HUD_PIECES = ("hud-chip", "toast", "gear-button", "coin-60")
+MARKER_SET = "markers"
+MARKER_PIECES = ("speech-bubble", "lock-gold", "lock-grey")
 
 ROW = re.compile(r"^\| `(?P<name>[a-z0-9/-]+)` \| (?P<l>\d+) \| (?P<t>\d+) \| (?P<r>\d+) \| (?P<b>\d+) \|", re.M)
 
@@ -183,6 +191,9 @@ def pieces():
     for theme in THEMES:
         for piece in HUD_PIECES:
             yield HUD_SET, "%s/%s" % (HUD_SET, theme), piece
+    for theme in THEMES:
+        for piece in MARKER_PIECES:
+            yield MARKER_SET, "%s/%s" % (MARKER_SET, theme), piece
 
 
 def borders():
@@ -200,7 +211,7 @@ def main():
     table = borders()
     folders = set(FOLDER_ROOTS)
     for art_set, folder, piece in pieces():
-        # The kit's README names drop the "kit/" set; the HUD's keep "hud/".
+        # The kit's README names drop the "kit/" set; the HUD's and markers' keep theirs.
         source_folder = folder if art_set == "kit" else folder[len(art_set) + 1:]
         source = os.path.join(HERE, art_set, source_folder, "png", "%s@%dx.png" % (piece, EXPORT_SCALE))
         asset = "%s/%s/%s.png" % (DEST_ROOT, folder, piece)

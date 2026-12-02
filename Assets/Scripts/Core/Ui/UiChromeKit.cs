@@ -14,6 +14,8 @@ namespace Doggiehood.Core.Ui
     /// element; the screens' layout constants still do.
     /// #958 adds the HUD art (#843): the currency chip, toast card, Settings
     /// gear button and coin token, under <c>UiChrome/hud/&lt;theme&gt;/</c>.
+    /// #959 adds the world markers (#844): the speech bubble and the gold and
+    /// grey expansion locks, under <c>UiChrome/markers/&lt;theme&gt;/</c>.
     /// </summary>
     public static class UiChromeKit
     {
@@ -95,6 +97,12 @@ namespace Doggiehood.Core.Ui
         private const int CoinSizePx = 60;        // coin-60, exactly its size: the HUD chip and toast token
         private const int HudShadowPx = HudBottomPx - HudBorderPx;   // the 5 px drop shadow below the gear
 
+        // --- World markers (#844), under UiChrome/markers/<theme>/: README "World markers" ---
+        private const string MarkersFolder = "markers";
+        private const int SpeechBubbleDiscPx = 104;    // shared-components.md SpeechBubbleIndicator DiameterPx
+        private const int SpeechBubbleShadowPx = 5;    // below the disc
+        private const int LockBoxPx = 100;             // the gold and grey locks share one artboard
+
         // --- Scrim and collar stud ---
         private const int ScrimSizePx = 16;
         private const int CollarStudSizePx = 8;
@@ -111,6 +119,9 @@ namespace Doggiehood.Core.Ui
 
         private static readonly Dictionary<(UiThemeId, UiElement), UiKitSprite> Pieces =
             new Dictionary<(UiThemeId, UiElement), UiKitSprite>();
+
+        private static readonly Dictionary<(UiThemeId, UiMarker), UiKitSprite> Markers =
+            new Dictionary<(UiThemeId, UiMarker), UiKitSprite>();
 
         private static readonly List<UiKitSprite> Everything = new List<UiKitSprite>();
 
@@ -159,6 +170,10 @@ namespace Doggiehood.Core.Ui
                 AddUnstretched(theme, UiElement.GearButton, "gear-button", GearSizePx, EdgeMarginPx,
                     HudShadowPx, fixedHeight: true);
                 AddUnstretched(theme, UiElement.Coin, "coin-60", CoinSizePx, NoMarginPx, NoMarginPx, fixedHeight: false);
+
+                AddMarker(theme, UiMarker.SpeechBubble, "speech-bubble", SpeechBubbleDiscPx, SpeechBubbleShadowPx);
+                AddMarker(theme, UiMarker.LockGold, "lock-gold", LockBoxPx, NoMarginPx);
+                AddMarker(theme, UiMarker.LockGrey, "lock-grey", LockBoxPx, NoMarginPx);
             }
 
             Everything.Add(ScrimSprite);
@@ -194,6 +209,15 @@ namespace Doggiehood.Core.Ui
         {
             sprite = CollarStudSprite;
             return theme == UiThemeId.CollarAndTag;
+        }
+
+        /// <summary>#959: the world marker (#844) drawn in <paramref name="theme"/>:
+        /// the speech bubble over a dog, or the gold or grey expansion lock.
+        /// Every marker exists in both themes. A marker is drawn whole, never
+        /// 9-sliced.</summary>
+        public static UiKitSprite Marker(UiThemeId theme, UiMarker marker)
+        {
+            return Markers[(theme, marker)];
         }
 
         /// <summary>The project path of the imported PNG.</summary>
@@ -250,6 +274,18 @@ namespace Doggiehood.Core.Ui
                 NoMarginPx, NoMarginPx, NoMarginPx, NoMarginPx,
                 side, side + shadowPx, marginPx, marginPx, sizePx, sizePx, fixedHeight);
             Pieces[(theme, element)] = sprite;
+            Everything.Add(sprite);
+        }
+
+        // #959: a world marker, drawn whole: a square tap rect at the artboard's
+        // top-left with only the drop shadow below it, and no border.
+        private static void AddMarker(UiThemeId theme, UiMarker marker, string file, int sizePx, int shadowPx)
+        {
+            var sprite = new UiKitSprite(
+                ResourcePath(theme, MarkersFolder + "/", file),
+                NoMarginPx, NoMarginPx, NoMarginPx, NoMarginPx,
+                sizePx, sizePx + shadowPx, NoMarginPx, NoMarginPx, sizePx, sizePx, fixedHeight: false);
+            Markers[(theme, marker)] = sprite;
             Everything.Add(sprite);
         }
 

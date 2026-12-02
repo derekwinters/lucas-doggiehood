@@ -83,21 +83,6 @@ namespace Doggiehood.Core.Art
         public const string PoolWaterHex = "#2FA8E6";
 
         /// <summary>
-        /// Map-expansion lock indicator tint when the wallet covers the
-        /// next zone's unlock cost (#178, docs/specs/expansion.md
-        /// "Expansion indicator" — Derek, 2026-07-18: "Gold icon if
-        /// affordable.").
-        /// </summary>
-        public const string ExpansionIndicatorAffordableHex = "#FFD700";
-
-        /// <summary>
-        /// Map-expansion lock indicator tint when the wallet does not yet
-        /// cover the next zone's unlock cost (#178 — Derek, 2026-07-18:
-        /// "Grey or black lock icon if can't purchase.").
-        /// </summary>
-        public const string ExpansionIndicatorLockedHex = "#4A4A4A";
-
-        /// <summary>
         /// Lost-item "finder glow" colour (#521, Derek 2026-08-02: "Option 1 —
         /// a world-space glow on the item itself, colored RED"). A bright,
         /// saturated red so the soft pulsing halo / ground ring / sparkle

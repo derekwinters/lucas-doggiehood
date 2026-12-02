@@ -98,8 +98,8 @@ namespace Doggiehood.Unity
         // arrowRight sprite (Assets/Art/UI/Onboarding/GestureArrow/Resources/
         // arrowRight.png), tinted gold and rotated to the four directions,
         // replacing the former procedurally-drawn chevron. Loaded by name from
-        // Resources so it ships in the Android build, mirroring the #178 lock
-        // icon (WorldBuilder.LockIconResource / TryLoadExpansionIndicatorSprites).
+        // Resources so it ships in the Android build, the way the retired
+        // Kenney lock icon was (#178; replaced by drawn art in #959).
         public const string GestureArrowResource = "arrowRight";
 
         // Direction the canonical (points +x / right) arrow is rotated to, in
@@ -680,9 +680,9 @@ namespace Doggiehood.Unity
 
         /// <summary>#615: resolves the imported Kenney <c>arrowRight</c> texture
         /// from Resources and recolors it to <see cref="GestureFillColor"/>
-        /// (Candy Cottage gold) via <see cref="TintedIcon.Recolor"/> — the same
-        /// tinted-icon path #178 uses for the expansion-lock icon
-        /// (<see cref="WorldBuilder.TryLoadExpansionIndicatorSprites"/>). Returns
+        /// (Candy Cottage gold) via <see cref="TintedIcon.Recolor"/> — the
+        /// tinted-icon path #178 first used for the since-retired Kenney
+        /// expansion-lock icon (#959). Returns
         /// false, with a null out-sprite, if the texture can't load — there is no
         /// procedural stand-in now, so a missing asset simply draws no arrow.
         /// Public static so the wiring is EditMode-testable without a running

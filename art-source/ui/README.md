@@ -15,7 +15,10 @@ an export, and Core's `UiChromeKitImportTests` fails until you do. The game's
 pieces (`hud-chip`, `toast`, `gear-button`, `coin-60`) are in the game too
 ([#958](https://github.com/derekwinters/lucas-doggiehood/issues/958)): the same script copies
 them to `.../UiChrome/hud/<theme>/`; the one `coin-60` sprite draws every coin in the game.
-The marker, dialogue, profile, popup and Settings art is not in the game yet: its own
+The world markers (`speech-bubble`, `lock-gold`, `lock-grey`) are in the game too
+([#959](https://github.com/derekwinters/lucas-doggiehood/issues/959)): the same script copies
+them to `.../UiChrome/markers/<theme>/`.
+The dialogue, profile, popup and Settings art is not in the game yet: its own
 follow-up issues swap it in.
 
 **Source of truth.** Every colour comes from the shipped paint table,
@@ -152,11 +155,10 @@ one shape: a 32×24 body, a U shackle and a keyhole cut through. Gold and grey s
 outline (ring, tag, shadow and stamp); only the paint changes. Layers, in drawing order:
 `shadow`, `ring`, `rim`, `tag`, `highlight`, `padlock-stamp`.
 
-**Replaces a Kenney source.** The lock replaces the Kenney CC0 padlock silhouette the game
-recolours in code today (`Assets/Art/UI/ExpansionIndicator/Resources/locked.png`, tinted by
-`TintedIcon`). Swapping these exports in and removing `locked.png` is
-[#959](https://github.com/derekwinters/lucas-doggiehood/issues/959)'s job; nothing under
-`Assets/` changes here. Its world size stays `WorldBuilder.ExpansionIndicatorWorldSize`.
+**Replaces a Kenney source.** The lock replaced the Kenney CC0 padlock silhouette the game
+used to recolour in code (`Assets/Art/UI/ExpansionIndicator/Resources/locked.png`, tinted by
+`TintedIcon`). [#959](https://github.com/derekwinters/lucas-doggiehood/issues/959) swapped these
+exports in and removed `locked.png`. Its world size stays `WorldBuilder.ExpansionIndicatorWorldSize`.
 
 ## Conversation panel and onboarding coach
 

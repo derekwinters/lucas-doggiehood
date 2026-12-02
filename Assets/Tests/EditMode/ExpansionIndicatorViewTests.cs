@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using Doggiehood.Core.Cameras;
 using Doggiehood.Core.Expansion;
+using Doggiehood.Core.Ui;
 using Doggiehood.Core.World;
 using Doggiehood.Unity;
 using NUnit.Framework;
@@ -14,27 +16,48 @@ namespace Doggiehood.Unity.EditModeTests
     /// caching, same "read live every time" contract HudOverlay uses for the
     /// wallet label — and tapping an affordable lock raises
     /// <see cref="ExpansionIndicatorView.UnlockRequested"/> with ITS OWN
-    /// coordinate.
+    /// coordinate. #959: the lock is the active theme's drawn gold or grey
+    /// sprite (#844), chosen by affordability and never tinted.
     /// </summary>
     public class ExpansionIndicatorViewTests
     {
+        private const int TestSpritePx = 2;
+        private const float HalfPivot = 0.5f;
+
         private GameObject host;
         private ExpansionIndicatorView view;
         private Sprite affordableSprite;
         private Sprite lockedSprite;
         private GameState state;
+        private readonly Dictionary<string, Sprite> markerSprites = new Dictionary<string, Sprite>();
 
         [SetUp]
         public void CreateHost()
         {
+            UiTheme.ResetToDefault();
+
+            // #959: every theme's gold and grey lock is its own drawing; the
+            // test loader hands out a distinct sprite per catalog path so the
+            // view's choice is visible.
+            markerSprites.Clear();
+            foreach (var theme in UiThemeRegistry.All)
+            {
+                foreach (var marker in new[] { UiMarker.LockGold, UiMarker.LockGrey })
+                {
+                    var texture = new Texture2D(TestSpritePx, TestSpritePx, TextureFormat.RGBA32, false);
+                    texture.Apply();
+                    markerSprites[UiChromeKit.Marker(theme, marker).ResourcePath] = Sprite.Create(
+                        texture, new Rect(0, 0, TestSpritePx, TestSpritePx), Vector2.one * HalfPivot);
+                }
+            }
+
+            ChromeKitSprites.OverrideLoaderForTests(path => markerSprites.TryGetValue(path, out var s) ? s : null);
+            affordableSprite = LockSprite(UiThemeId.CollarAndTag, UiMarker.LockGold);
+            lockedSprite = LockSprite(UiThemeId.CollarAndTag, UiMarker.LockGrey);
+
             host = new GameObject("expansion-indicator-under-test");
             host.AddComponent<SpriteRenderer>();
             view = host.AddComponent<ExpansionIndicatorView>();
-
-            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            texture.Apply();
-            affordableSprite = Sprite.Create(texture, new Rect(0, 0, 2, 2), Vector2.one * 0.5f);
-            lockedSprite = Sprite.Create(texture, new Rect(0, 0, 2, 2), Vector2.one * 0.5f);
 
             // A live target map so the scripted first tile (0,1) is on the
             // unlockable frontier (onboarding-gated).
@@ -45,11 +68,70 @@ namespace Doggiehood.Unity.EditModeTests
         public void Cleanup()
         {
             Object.DestroyImmediate(host);
+            ChromeKitSprites.ResetLoader();
+            UiTheme.ResetToDefault();
+        }
+
+        private Sprite LockSprite(UiThemeId theme, UiMarker marker)
+        {
+            return markerSprites[UiChromeKit.Marker(theme, marker).ResourcePath];
         }
 
         private void InitOnFirstTile()
         {
-            view.Init(state, FrontierEditModeWorld.FirstTile, affordableSprite, lockedSprite);
+            view.Init(state, FrontierEditModeWorld.FirstTile);
+        }
+
+        // --- #959: the lock is the theme's drawn gold or grey sprite ---
+
+        [Test]
+        public void TheLock_SwapsBetweenTheDrawnGreyAndGoldSprites_LiveAsTheBalanceCrossesTheCost()
+        {
+            InitOnFirstTile();
+            var renderer = host.GetComponent<SpriteRenderer>();
+            Assert.That(renderer.sprite, Is.SameAs(lockedSprite), "an empty wallet: the grey drawing");
+
+            state.Wallet.Deposit(TileUnlock.Cost(state.Map.Tiles.Count));
+            view.Refresh();
+            Assert.That(renderer.sprite, Is.SameAs(affordableSprite), "the balance covers the cost: the gold drawing");
+
+            state.Wallet.TrySpend(state.Wallet.Coins);
+            view.Refresh();
+            Assert.That(renderer.sprite, Is.SameAs(lockedSprite), "back below the cost: grey again");
+        }
+
+        [Test]
+        public void TheLocksColour_IsNeverAltered_InEitherState_InEitherTheme()
+        {
+            // The invariant: the can't-afford look is drawn, never tinted.
+            InitOnFirstTile();
+            var renderer = host.GetComponent<SpriteRenderer>();
+            foreach (var theme in UiThemeRegistry.All)
+            {
+                UiTheme.Set(theme);
+                state.Wallet.TrySpend(state.Wallet.Coins);
+                view.Refresh();
+                Assert.That(renderer.color, Is.EqualTo(Color.white), theme + " grey lock is untinted");
+
+                state.Wallet.Deposit(TileUnlock.Cost(state.Map.Tiles.Count));
+                view.Refresh();
+                Assert.That(renderer.color, Is.EqualTo(Color.white), theme + " gold lock is untinted");
+            }
+        }
+
+        [Test]
+        public void SwitchingTheme_RepaintsALiveLock_WithThatThemesDrawing()
+        {
+            InitOnFirstTile();
+            var renderer = host.GetComponent<SpriteRenderer>();
+
+            UiTheme.Set(UiThemeId.JellyToybox);
+            view.Refresh();
+            Assert.That(renderer.sprite, Is.SameAs(LockSprite(UiThemeId.JellyToybox, UiMarker.LockGrey)));
+
+            state.Wallet.Deposit(TileUnlock.Cost(state.Map.Tiles.Count));
+            view.Refresh();
+            Assert.That(renderer.sprite, Is.SameAs(LockSprite(UiThemeId.JellyToybox, UiMarker.LockGold)));
         }
 
         [Test]

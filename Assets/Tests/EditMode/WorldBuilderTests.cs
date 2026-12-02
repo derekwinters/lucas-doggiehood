@@ -1572,14 +1572,11 @@ namespace Doggiehood.Unity.EditModeTests
             var state = FrontierEditModeWorld.WithTargetMap();
             var container = new GameObject("indicator-container");
             var views = new Dictionary<TileCoordinate, ExpansionIndicatorView>();
-            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            texture.Apply();
-            var sprite = Sprite.Create(texture, new Rect(0, 0, 2, 2), Vector2.one * 0.5f);
             try
             {
                 // During onboarding only the single scripted (0,1) tile is
                 // unlockable — exactly one lock.
-                WorldBuilder.SyncExpansionIndicators(container.transform, state, views, sprite, sprite, null);
+                WorldBuilder.SyncExpansionIndicators(container.transform, state, views, null);
                 Assert.That(views.Keys, Is.EquivalentTo(new[] { FrontierEditModeWorld.FirstTile }),
                     "onboarding-gated: one lock on the scripted first tile");
                 var firstView = views[FrontierEditModeWorld.FirstTile];
@@ -1587,7 +1584,7 @@ namespace Doggiehood.Unity.EditModeTests
 
                 // After onboarding the whole frontier opens — multiple locks.
                 state.RestoreRewardChainStep(OnboardingRewardStep.Done);
-                WorldBuilder.SyncExpansionIndicators(container.transform, state, views, sprite, sprite, null);
+                WorldBuilder.SyncExpansionIndicators(container.transform, state, views, null);
                 Assert.That(views.Count, Is.GreaterThanOrEqualTo(2),
                     "post-onboarding the origin borders multiple open frontier tiles at once");
                 Assert.That(views.ContainsKey(FrontierEditModeWorld.FirstTile), Is.True,
@@ -1597,7 +1594,7 @@ namespace Doggiehood.Unity.EditModeTests
                 // Unlocking a coordinate destroys its lock and drops it from the set.
                 state.Wallet.Deposit(TileUnlock.Cost(state.Map.Tiles.Count));
                 Assert.That(state.TryUnlockTile(FrontierEditModeWorld.FirstTile), Is.True);
-                WorldBuilder.SyncExpansionIndicators(container.transform, state, views, sprite, sprite, null);
+                WorldBuilder.SyncExpansionIndicators(container.transform, state, views, null);
                 Assert.That(views.ContainsKey(FrontierEditModeWorld.FirstTile), Is.False,
                     "a placed coordinate's lock is destroyed and drops out of the set");
             }
