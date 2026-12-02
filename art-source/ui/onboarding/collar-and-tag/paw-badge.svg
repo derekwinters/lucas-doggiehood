@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="52" height="57" viewBox="0 0 52 57">
+<title>onboarding/collar-and-tag/paw-badge</title>
+<defs><linearGradient id="disc-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="52"><stop offset="0" stop-color="#F8DE90"/><stop offset="1" stop-color="#C69628"/></linearGradient></defs>
+<g id="shadow"><path d="M26 5H26A26 26 0 0 1 52 31V31A26 26 0 0 1 26 57H26A26 26 0 0 1 0 31V31A26 26 0 0 1 26 5Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="disc"><path d="M26 0H26A26 26 0 0 1 52 26V26A26 26 0 0 1 26 52H26A26 26 0 0 1 0 26V26A26 26 0 0 1 26 0Z" fill="url(#disc-gradient)"/></g>
+<g id="paw"><circle cx="26" cy="32" r="7.5" fill="#6B4C0A"/><circle cx="14" cy="15" r="4.5" fill="#6B4C0A"/><circle cx="26" cy="10" r="4.5" fill="#6B4C0A"/><circle cx="38" cy="15" r="4.5" fill="#6B4C0A"/></g>
+</svg>

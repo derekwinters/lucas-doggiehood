@@ -1,4 +1,4 @@
-# art-source/ui — the UI chrome kit, HUD art and world markers, as layered vector art
+# art-source/ui — the UI chrome kit, HUD art, world markers and dialogue art, as layered vector art
 
 The shared building blocks every dialog and popup is made from — buttons, chip, panel
 shell, content cards, name tag and scrim — drawn as layered SVG in both UI themes,
@@ -149,6 +149,60 @@ recolours in code today (`Assets/Art/UI/ExpansionIndicator/Resources/locked.png`
 [#959](https://github.com/derekwinters/lucas-doggiehood/issues/959)'s job; nothing under
 `Assets/` changes here. Its world size stays `WorldBuilder.ExpansionIndicatorWorldSize`.
 
+## Conversation panel and onboarding coach
+
+The dialogue box that opens when you tap a dog's speech bubble, and the first-launch coach
+prompt with its phase-title tab, paw badge and gesture arrow ([#845](https://github.com/derekwinters/lucas-doggiehood/issues/845)).
+Pieces under `onboarding/<theme>/`, the theme-independent arrow under `onboarding/shared/`
+and the conversation reference under `conversation/<theme>/`, each with 1× and 2× PNGs in
+the folder's `png/`. Sizes come from `docs/specs/ui/onboarding-overlay.md` and
+`conversation-panel.md` and their layout constants (`OnboardingOverlay`,
+`ConversationPresenter`); the reference renders line up with `onboarding-overlay.html` and
+`conversation-panel.html`.
+
+| Piece | Files | `UiThemes` element | Collar & Tag | Jelly Toybox |
+|---|---|---|---|---|
+| Coach bar | `coach-bar` (900×88: `CoachWidthPx` × `CoachHeightPx`, 44 px corners; stretches both ways) | `CoachCard`, painted exactly like the panel | cream `PanelCream`, red collar band with five steel studs, 8 px shadow | sky gradient `SkyTop` → `SkyBottom`, 6 px white rim, 8 px shadow, no gloss |
+| Paw badge | `paw-badge` (52 px disc plus its 5 px shadow, not stretched) | `Emblem`, with the paw in its text colour | brass disc `BrassLight` → `BrassDark`, 5 px shadow, no ring, paw in `BrassText` | glossy gold disc `GoldTop` → `GoldBottom`, white rim, gloss, 5 px shadow, paw in `JellyBlueDark` |
+| Phase-title tab | no new file: the kit's `name-tag-56` | `NameTag` | steel bone | pink pill |
+| Gesture arrow | `shared/gesture-arrow` (206×62, one file for both themes) | not themed | gold `#FFC23C` (`CandyChrome.GoldColor`) with a 6 px ink `#2E2A26` outline | same file |
+| Coach reference | `coach-reference` (912×200) | — | the bar grown to 152 px (88 + 48 + 16, the tab shown), the tab and the badge | same layout |
+| Conversation reference | `conversation-panel-reference` (1052×364) | — | the kit panel stretched to 1040×316, the name tag and two 96 px buttons (Neutral "Not now", Positive accept) | same layout |
+
+**Coach bar.** The coach card is a rounded rect with 44 px corners, so at its 88 px minimum
+it is a full pill. When the phase-title tab is shown the bar grows to 152 px or more; the
+9-slice stretches the middle row, so the corners keep their 44 px radius and the collar band
+stays inside them. Layers: `shadow`, `rim`, `fill`, `collar-band`, `studs` (the PNG leaves
+the studs out, exactly like the kit `panel`; place `collar-stud` exports at sixths of the
+band). The game's IMGUI coach painter skips the collar band today; the art carries it
+because the paint table gives `CoachCard` the band.
+
+**Paw badge.** The emblem disc (the Jelly Toybox rim sits inside the 52 px edge, as
+`ThemedGui` draws it) and a separate `paw` layer: `OnboardingOverlay.DrawPawBadge`'s paw, a
+15 px pad 6 px below centre and three 9 px toes, 12 px either side and 11 px up (the middle
+one 5 px higher). Layers: `shadow`, `rim`, `disc`, `highlight`, `paw`.
+
+**Gesture arrow.** Pointing right; the game rotates it to the four directions about its
+centre. The outline is the wireframe mockup's arrow: a 200 px arrow (`ArrowLengthPx`), a
+22 px shaft (`ArrowThicknessPx`) and a head 56 px wide and 56 px long (`ArrowHeadSizePx`),
+with the 6 px ink stroke (`ArrowOutlineThicknessPx`) centred on its edge and rounded at the
+corners, so the artboard is 3 px larger on every side. Layers: `fill`, `outline`. The 0.92
+see-through (`ArrowFillOpacity`) is not baked in: the game applies it when drawing.
+
+**Replaces a Kenney source.** The arrow replaces the Kenney CC0 `arrowRight` sprite the game
+tints gold in code today (`Assets/Art/UI/Onboarding/GestureArrow/Resources/arrowRight.png`).
+No Kenney geometry is traced or reused. Swapping the export in and removing `arrowRight.png`
+is [#960](https://github.com/derekwinters/lucas-doggiehood/issues/960)'s job; nothing under
+`Assets/` changes here.
+
+**Reference renders.** `coach-reference` and `conversation-panel-reference` show how the
+pieces fit, composed only from kit pieces and the paw badge: each piece is one top-level
+group (`coach-bar`, `phase-title-tab`, `paw-badge`; `panel`, `name-tag`, `button-neutral`,
+`button-positive`) holding that piece's own layers, their ids prefixed `<group>--`. The
+name tag and buttons use the kit's sample widths; in the game their labels size them. The
+conversation body is the mockup's two-line request (two 34 px lines at a 1.4 line height,
+rounded up to 96 px). Message, names and labels stay live text, so there is none here.
+
 ## Palette
 
 Every colour the kit uses, by its `UiThemes.cs` name.
@@ -159,7 +213,7 @@ Every colour the kit uses, by its `UiThemes.cs` name.
 | Collar & Tag | `CollarRed` | #D64545 | Primary/spend button |
 | Collar & Tag | `BoneCream` | #EFE0C2 | Neutral button |
 | Collar & Tag | `DisabledGrey` | #DCD6CB | Disabled button, grey lock tag |
-| Collar & Tag | `PanelCream` | #FFF6E5 | Panel fill, toast |
+| Collar & Tag | `PanelCream` | #FFF6E5 | Panel fill, toast, coach bar |
 | Collar & Tag | `PaneCream` | #F6EAD0 | Pane and stat tile |
 | Collar & Tag | `RowCream` | #FFFBF1 | Row |
 | Collar & Tag | `SteelLight` → `SteelDark` | #F4F7F9 → #AEB9C4 | Name tag, chip and HUD chip (brushed steel) |
@@ -168,24 +222,25 @@ Every colour the kit uses, by its `UiThemes.cs` name.
 | Collar & Tag | `ShadowNavy` | #22313F | Shadow, at 0.28 opacity |
 | Collar & Tag | `Navy` | #22313F | Gear glyph (the gear button's text colour); speech-bubble tail and dots |
 | Collar & Tag | `TennisBall` → `TennisBallDark` | #CFE23E → #A9BF22 | Gear button |
-| Collar & Tag | `BrassLight` → `BrassDark` | #F8DE90 → #C69628 | Coin face, gold lock tag |
+| Collar & Tag | `BrassLight` → `BrassDark` | #F8DE90 → #C69628 | Coin face, gold lock tag, coach paw badge |
 | Collar & Tag | `SteelRim` | #8896A3 | Lock ring rim |
 | Collar & Tag | `PawHex` | #8A6410 | Gold lock padlock stamp (the paw colour) |
 | Collar & Tag | `DisabledText` | #8E949B | Grey lock padlock stamp |
+| Collar & Tag | `BrassText` | #6B4C0A | Coach paw badge paw (the emblem's text colour) |
 | Jelly Toybox | `LimeTop` → `LimeBottom` | #A2EE62 → #3FAD27 | Positive button |
 | Jelly Toybox | `OrangeTop` → `OrangeBottom` | #FFC861 → #FF7A1A | Primary/spend button |
 | Jelly Toybox | `CandyNeutralTop` → `CandyNeutralBottom` | #F6F8FC → #BCC8DB | Neutral button, chip and HUD chip |
 | Jelly Toybox | `JellyDisabledTop` → `JellyDisabledBottom` | #E4E8EE → #BFC6D1 | Disabled button, grey lock |
 | Jelly Toybox | `PinkTop` → `PinkBottom` | #FF8CD9 → #D63AA8 | Name tag |
-| Jelly Toybox | `SkyTop` → `SkyBottom` | #6CCBFF → #2F87E6 | Panel fill, toast |
+| Jelly Toybox | `SkyTop` → `SkyBottom` | #6CCBFF → #2F87E6 | Panel fill, toast, coach bar |
 | Jelly Toybox | `DiscBlueTop` → `DiscBlueBottom` | #63C2FF → #1E6FD6 | Gear button |
-| Jelly Toybox | `GoldTop` → `GoldBottom` | #FFE27A → #F2A81A | Coin face, gold lock |
+| Jelly Toybox | `GoldTop` → `GoldBottom` | #FFE27A → #F2A81A | Coin face, gold lock, coach paw badge |
 | Jelly Toybox | `JellyCardWhite` | #FFFFFF | Pane and row |
 | Jelly Toybox | `JellyCardTint` | #EAF5FF | Stat tile |
 | Jelly Toybox | `JellyRim` | #FFFFFF | Rim (6 px) |
 | Jelly Toybox | `White` | #FFFFFF | Gloss highlight, at 0.38 opacity; gear glyph |
 | Jelly Toybox | `JellyShadow` | #12306B | Shadow, at 0.45 opacity |
-| Jelly Toybox | `JellyBlueDark` | #1A5DB5 | Speech-bubble dots, gold lock padlock stamp |
+| Jelly Toybox | `JellyBlueDark` | #1A5DB5 | Speech-bubble dots, gold lock padlock stamp, coach paw badge paw |
 | Jelly Toybox | `JellyDisabledText` | #8A93A1 | Grey lock padlock stamp |
 | Both (not themed) | `ScrimColor` | #2E2A26 | Scrim, at 0.46 opacity (`ConfirmationDialog.ScrimColor`; not in `UiThemes`) |
 
@@ -265,9 +320,13 @@ everywhere (borders 0). `collar-stud`, `gear-button` and the coins are not stret
 | `hud/collar-and-tag/toast` | 50 | 50 | 50 | 55 | 652×105 | 640×88 at (6, 6) |
 | `hud/jelly-toybox/hud-chip` | 50 | 50 | 50 | 55 | 217×105 | 205×88 at (6, 6) |
 | `hud/jelly-toybox/toast` | 50 | 50 | 50 | 55 | 652×105 | 640×88 at (6, 6) |
+| `onboarding/collar-and-tag/coach-bar` | 50 | 50 | 50 | 58 | 912×108 | 900×88 at (6, 6) |
+| `onboarding/jelly-toybox/coach-bar` | 50 | 50 | 50 | 58 | 912×108 | 900×88 at (6, 6) |
 
 Not stretched: `gear-button` is a 100×105 artboard with its 88×88 tap rect at (6, 6);
-`coin-60`, `coin-56` and `coin-40` are exactly their size, with no margin.
+`coin-60`, `coin-56` and `coin-40` are exactly their size, with no margin; `paw-badge` is
+52×57 with its disc at (0, 0); `gesture-arrow` is 206×62 and only rotated. The reference
+renders are pictures for review, not pieces to place.
 
 ## Rebuilding
 
@@ -278,13 +337,16 @@ python3 art-source/ui/build_kit.py --check    # self-check only: exit 1 on drift
 python3 -m unittest discover -s art-source/ui -p 'test_*.py'
 ```
 
-The self-check renders the whole kit, the HUD art and the markers in memory and compares
-it byte for byte with the files in `kit/`, `hud/` and `markers/`, reporting any export that is **missing**, **stale** or **unexpected**.
+The self-check renders the whole kit, the HUD art, the markers and the dialogue art in
+memory and compares it byte for byte with the files in `kit/`, `hud/`, `markers/`,
+`onboarding/` and `conversation/`, reporting any export that is **missing**, **stale** or
+**unexpected**.
 All sizes and paint values are named constants at the top of `build_kit.py`; change them
 there and rebuild, never edit an export by hand. Byte-identical output holds for a given
 toolchain: the committed files were built with Python 3.13, CairoSVG 2.9.1 (cairo 1.18.0),
 Pillow 13 and NumPy 2.5; a different cairo version may anti-alias slightly differently.
 
-Everything in `kit/`, `hud/` and `markers/` is committed (SVGs and PNGs, about 1.4 MB).
-`test_build_kit.py` covers the kit, `test_build_hud.py` the HUD pieces and coin, and
-`test_build_markers.py` the speech bubble and locks.
+Everything in `kit/`, `hud/`, `markers/`, `onboarding/` and `conversation/` is committed
+(SVGs and PNGs). `test_build_kit.py` covers the kit, `test_build_hud.py` the HUD pieces and
+coin, `test_build_markers.py` the speech bubble and locks, and `test_build_coach.py` the
+coach bar, paw badge, gesture arrow and the two reference renders.

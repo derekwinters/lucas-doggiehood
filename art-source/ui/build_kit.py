@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Build the UI chrome kit (#842), the HUD art (#843) and the world markers (#844):
-layered SVG sources and 1x/2x PNG exports for the shared buttons, chip, panel shell,
-content cards, name tag and scrim, the HUD currency chip, Settings gear button, toast
-card and the Bone Coin token, and the speech bubble and the gold and grey expansion
-locks, in both UI themes (Collar & Tag and Jelly Toybox).
+"""Build the UI chrome kit (#842), the HUD art (#843), the world markers (#844) and the
+conversation panel and onboarding coach art (#845): layered SVG sources and 1x/2x PNG
+exports for the shared buttons, chip, panel shell, content cards, name tag and scrim, the
+HUD currency chip, Settings gear button, toast card and the Bone Coin token, the speech
+bubble and the gold and grey expansion locks, and the coach bar, paw badge, gesture arrow
+and the conversation-panel and coach reference renders, in both UI themes (Collar & Tag
+and Jelly Toybox).
 
 Deterministic: every output is written from scratch from the constants below, and
 `--check` re-renders everything in memory and compares it byte for byte with the files
@@ -22,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import re
 import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -30,7 +33,9 @@ HERE = Path(__file__).resolve().parent
 KIT = "kit"
 HUD = "hud"
 MARKERS = "markers"
-OUTPUT_FOLDERS = (KIT, HUD, MARKERS)
+ONBOARDING = "onboarding"
+CONVERSATION = "conversation"
+OUTPUT_FOLDERS = (KIT, HUD, MARKERS, ONBOARDING, CONVERSATION)
 
 COLLAR = "collar-and-tag"
 JELLY = "jelly-toybox"
@@ -62,6 +67,7 @@ SOURCE_HEX = {
     "SteelRim": "#8896A3",
     "DisabledText": "#8E949B",
     "PawHex": "#8A6410",
+    "BrassText": "#6B4C0A",
     # Jelly Toybox
     "SkyTop": "#6CCBFF",
     "SkyBottom": "#2F87E6",
@@ -253,6 +259,8 @@ STYLES = {
         "hud-chip": _collar("pill", "SteelLight", "SteelDark", shadow=SHADOW_SMALL),
         "gear-button": _collar("disc", "TennisBall", "TennisBallDark", shadow=SHADOW_SMALL),
         "toast": _collar("pill", "PanelCream", shadow=SHADOW_SMALL),
+        # Onboarding coach bar (#845): UiThemes CoachCard, painted exactly like the panel.
+        "coach-bar": _collar("rect", "PanelCream", shadow=SHADOW_LARGE, band=True),
     },
     JELLY: {
         "panel": _jelly("rect", "SkyTop", "SkyBottom", SHADOW_LARGE, highlight=False),
@@ -269,6 +277,7 @@ STYLES = {
         "hud-chip": _jelly("pill", "CandyNeutralTop", "CandyNeutralBottom", SHADOW_SMALL),
         "gear-button": _jelly("disc", "DiscBlueTop", "DiscBlueBottom", SHADOW_SMALL),
         "toast": _jelly("pill", "SkyTop", "SkyBottom", SHADOW_SMALL, highlight=False),
+        "coach-bar": _jelly("rect", "SkyTop", "SkyBottom", SHADOW_LARGE, highlight=False),
     },
 }
 
@@ -330,6 +339,59 @@ PADLOCK_KEYHOLE_RADIUS = 4
 PADLOCK_KEYHOLE_SLOT = 9          # slot length below the keyhole centre
 PADLOCK_KEYHOLE_SLOT_WIDTH = 3.5
 MARKER_NAMES = ("speech-bubble",) + tuple(f"lock-{state}" for state in LOCK_STATES)
+
+
+# --------------------------------------------------------------------------
+# Onboarding coach (#845): docs/specs/ui/onboarding-overlay.md and OnboardingOverlay.cs.
+# --------------------------------------------------------------------------
+COACH_SIZE = (900, 88)            # CoachWidthPx (the minimum width) x CoachHeightPx
+COACH_RADIUS = COACH_SIZE[1] / 2  # a pill at 88 px; growing taller stretches the middle row
+COACH_PAD_X = 34                  # CoachPadXPx: content inset after the outline
+COACH_OUTLINE = 6                 # OutlineThicknessPx: the layout still insets the content by it
+PHASE_TITLE_LEFT_INSET = 34       # PhaseTitleLeftInsetPx
+PHASE_TITLE_OFFSET = 28           # PhaseTitleOffsetPx: the tab overlaps the bar's top edge by this
+PHASE_TITLE_CONTENT_TOP = 48      # PhaseTitleContentTopPaddingPx
+PHASE_TITLE_CONTENT_BOTTOM = 16   # PhaseTitleContentBottomPaddingPx
+
+# Paw badge: UiThemes Emblem, with OnboardingOverlay.DrawPawBadge's paw (one pad, three
+# toes) in the emblem's text colour.
+PAW_BADGE_DIAMETER = 52           # PawDiameterPx
+PAW_PAD_DIAMETER = 15             # PawPadDiameterPx
+PAW_TOE_DIAMETER = 9              # PawToeDiameterPx
+PAW_TOE_SPREAD = 12               # PawToeSpreadPx
+PAW_TOE_RISE = 11                 # PawToeRisePx
+PAW_CENTRE_TOE_EXTRA_RISE = 5     # PawCenterToeExtraRisePx
+PAW_PAD_DROP = 6                  # PawPadDropPx
+PAW_BADGE_STYLE = {
+    COLLAR: _collar("disc", "BrassLight", "BrassDark", shadow=SHADOW_SMALL),
+    JELLY: _jelly("disc", "GoldTop", "GoldBottom", SHADOW_SMALL),
+}
+PAW_COLOUR = {COLLAR: "BrassText", JELLY: "JellyBlueDark"}  # the Emblem text colour
+
+# Gesture arrow: one arrow for both themes (not themed), pointing right; the game rotates
+# it to the four directions. The outline is the onboarding-overlay.html wireframe arrow.
+ARROW_LENGTH = 200                # ArrowLengthPx: shaft + head along the axis
+ARROW_THICKNESS = 22              # ArrowThicknessPx: shaft width
+ARROW_HEAD_SIZE = 56              # ArrowHeadSizePx: head span; the head is as long as it is wide
+ARROW_OUTLINE = 6                 # ArrowOutlineThicknessPx: ink stroke centred on the outline
+ARROW_FILL = "#FFC23C"            # CandyChrome.GoldColor (GestureFillColor)
+ARROW_INK = "#2E2A26"             # CandyChrome.InkColor
+# ArrowFillOpacity (0.92) is not baked in: the game applies it when it draws the arrow.
+
+# --------------------------------------------------------------------------
+# Conversation panel (#845): docs/specs/ui/conversation-panel.md and ConversationPresenter.cs.
+# --------------------------------------------------------------------------
+CONVERSATION_PANEL_WIDTH = 1040   # PanelWidthPx
+CONVERSATION_PADDING = 40         # PaddingPx
+CONVERSATION_NAME_TAG_OFFSET = 28 # NameTagOffsetPx
+CONVERSATION_NAME_TAG_LEFT = 36   # NameTagLeftPx
+CONVERSATION_ACTION_GAP = 20      # ActionGapPx
+CONVERSATION_BUTTON_HEIGHT = 96   # ButtonHeightPx
+CONVERSATION_BODY_TOP_GAP = 14    # BodyTopGapPx
+CONVERSATION_BODY_ACTION_GAP = 30 # BodyActionGapPx
+CONVERSATION_BODY_SAMPLE_HEIGHT = 96  # the mockup's two-line request: 2 x 34 px x 1.4 line height, rounded up
+# The action row of the mockup: "Not now" then the accept pill, right-aligned.
+CONVERSATION_BUTTONS = ("neutral", "positive")
 
 
 @dataclass(frozen=True)
@@ -852,6 +914,172 @@ def marker_svg(theme: str, name: str) -> str:
 
 
 # --------------------------------------------------------------------------
+# Onboarding coach and conversation panel (#845)
+# --------------------------------------------------------------------------
+def _doc(key: str, canvas: tuple, groups: list, defs: list, viewbox: tuple | None = None) -> str:
+    W, H = canvas
+    vx, vy, vw, vh = viewbox or (0, 0, W, H)
+    defs_xml = f"<defs>{''.join(defs)}</defs>" if defs else ""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{n(W)}" height="{n(H)}" '
+            f'viewBox="{n(vx)} {n(vy)} {n(vw)} {n(vh)}">\n<title>{key}</title>\n{defs_xml}\n'
+            + "\n".join(groups) + "\n</svg>\n")
+
+
+def coach_bar_piece(theme: str, height: float = COACH_SIZE[1]) -> Piece:
+    """The coach bar (UiThemes CoachCard). At the default 88 px it is the 9-slice export;
+    taller, it is that export stretched (the corners keep the 44 px radius)."""
+    return _normalise(_piece(theme, "coach-bar", "coach-bar", (COACH_SIZE[0], height), COACH_RADIUS,
+                             folder=ONBOARDING))
+
+
+def coach_bar_svg(theme: str) -> str:
+    return svg_for(coach_bar_piece(theme))
+
+
+def paw_badge_canvas(theme: str) -> tuple:
+    shadow = max(PAW_BADGE_STYLE[t].shadow_offset for t in THEMES)
+    return (PAW_BADGE_DIAMETER, PAW_BADGE_DIAMETER + shadow)
+
+
+def paw_badge_svg(theme: str, only: set | None = None) -> str:
+    """The coach's leading emblem: shadow, (rim,) disc, (gloss,) paw. The rim sits
+    inside the 52 px disc, as ThemedGui draws it."""
+    keep = (lambda layer: only is None or layer in only)
+    style = PAW_BADGE_STYLE[theme]
+    defs, groups = [], []
+    outer = (0, 0, PAW_BADGE_DIAMETER, PAW_BADGE_DIAMETER)
+    _disc_shadow(style, theme, outer, keep, groups)
+    _disc_body(style, outer, "disc", keep, defs, groups)
+    if keep("paw"):
+        c = PAW_BADGE_DIAMETER / 2
+        colour = SOURCE_HEX[PAW_COLOUR[theme]]
+        pads = [(c, c + PAW_PAD_DROP, PAW_PAD_DIAMETER / 2)]
+        toe = PAW_TOE_DIAMETER / 2
+        pads += [(c - PAW_TOE_SPREAD, c - PAW_TOE_RISE, toe),
+                 (c, c - PAW_TOE_RISE - PAW_CENTRE_TOE_EXTRA_RISE, toe),
+                 (c + PAW_TOE_SPREAD, c - PAW_TOE_RISE, toe)]
+        circles = "".join(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r)}" fill="{colour}"/>' for x, y, r in pads)
+        groups.append(f'<g id="paw">{circles}</g>')
+    return _doc(f"{ONBOARDING}/{theme}/paw-badge", paw_badge_canvas(theme), groups, defs)
+
+
+def arrow_points() -> list:
+    """The right-pointing arrow outline, tail at x=0: a shaft ARROW_THICKNESS thick and
+    a head ARROW_HEAD_SIZE wide and long."""
+    L, span, t = ARROW_LENGTH, ARROW_HEAD_SIZE, ARROW_THICKNESS
+    neck = L - ARROW_HEAD_SIZE
+    y0, y1 = (span - t) / 2, (span + t) / 2
+    pts = [(0, y0), (neck, y0), (neck, 0), (L, span / 2), (neck, span), (neck, y1), (0, y1)]
+    return [tuple(int(v) if float(v).is_integer() else v for v in p) for p in pts]
+
+
+def gesture_arrow_canvas() -> tuple:
+    return (ARROW_LENGTH + ARROW_OUTLINE, ARROW_HEAD_SIZE + ARROW_OUTLINE)
+
+
+def gesture_arrow_svg(only: set | None = None) -> str:
+    """The gesture arrow: the gold fill, then the ink outline stroked over its edge."""
+    keep = (lambda layer: only is None or layer in only)
+    d = "M" + "L".join(f"{n(x)} {n(y)}" for x, y in arrow_points()) + "Z"
+    groups = []
+    if keep("fill"):
+        groups.append(f'<g id="fill"><path d="{d}" fill="{ARROW_FILL}"/></g>')
+    if keep("outline"):
+        groups.append(f'<g id="outline"><path d="{d}" fill="none" stroke="{ARROW_INK}" '
+                      f'stroke-width="{n(ARROW_OUTLINE)}" stroke-linejoin="round"/></g>')
+    o = ARROW_OUTLINE / 2
+    W, H = gesture_arrow_canvas()
+    return _doc(f"{ONBOARDING}/{SHARED}/gesture-arrow", (W, H), groups, [], (-o, -o, W, H))
+
+
+@dataclass(frozen=True)
+class Part:
+    """One piece placed in a reference render."""
+    group: str            # the part's top-level group id
+    piece: Piece | None   # the kit piece (None for the paw badge, which is not a Piece)
+    tap: tuple            # (x, y, w, h) of its tap rect in the composition
+    origin: tuple         # where its own artboard's top-left lands
+    canvas: tuple         # its own artboard size
+    svg: str
+
+
+def _place(group: str, p: Piece, x: float, y: float) -> Part:
+    return Part(group, p, (x, y, p.tap[2], p.tap[3]), (x - p.tap[0], y - p.tap[1]), p.canvas, svg_for(p))
+
+
+def _embed(part: Part) -> str:
+    """A part's layers inside one translated group, every id prefixed `<group>--`."""
+    inner = part.svg.split("</title>\n", 1)[1].rsplit("</svg>", 1)[0].strip()
+    inner = re.sub(r'id="([^"]+)"', lambda m: f'id="{part.group}--{m.group(1)}"', inner)
+    inner = re.sub(r'url\(#([^)]+)\)', lambda m: f'url(#{part.group}--{m.group(1)})', inner)
+    x, y = part.origin
+    return f'<g id="{part.group}" transform="translate({n(x)} {n(y)})">\n{inner}\n</g>'
+
+
+def _name_tag(theme: str) -> Piece:
+    return piece(theme, f"name-tag-{NAME_TAG_SIZE[1]}")
+
+
+def conversation_panel_height() -> int:
+    return (CONVERSATION_PADDING + CONVERSATION_BODY_TOP_GAP + CONVERSATION_BODY_SAMPLE_HEIGHT
+            + CONVERSATION_BODY_ACTION_GAP + CONVERSATION_BUTTON_HEIGHT + CONVERSATION_PADDING)
+
+
+def conversation_parts(theme: str) -> list:
+    """The conversation panel as ConversationPresenter lays it out, from kit pieces only:
+    the kit panel stretched to 1040 px, the kit name tag and two kit 96 px buttons."""
+    w, h = CONVERSATION_PANEL_WIDTH, conversation_panel_height()
+    panel = _piece(theme, "panel", "panel", (w, h), PANEL_RADIUS)
+    tag = _name_tag(theme)
+    px, py = panel.tap[0], CONVERSATION_NAME_TAG_OFFSET + tag.tap[1]
+    parts = [_place("panel", panel, px, py),
+             _place("name-tag", tag, px + CONVERSATION_NAME_TAG_LEFT, py - CONVERSATION_NAME_TAG_OFFSET)]
+    buttons = [piece(theme, f"button-{role}-{CONVERSATION_BUTTON_HEIGHT}") for role in CONVERSATION_BUTTONS]
+    top = py + h - CONVERSATION_PADDING - CONVERSATION_BUTTON_HEIGHT
+    x = px + w - CONVERSATION_PADDING - sum(b.tap[2] for b in buttons) - CONVERSATION_ACTION_GAP * (len(buttons) - 1)
+    for role, b in zip(CONVERSATION_BUTTONS, buttons):
+        parts.append(_place(f"button-{role}", b, x, top))
+        x += b.tap[2] + CONVERSATION_ACTION_GAP
+    return parts
+
+
+def conversation_reference_canvas() -> tuple:
+    panel = conversation_parts(COLLAR)[0]
+    return (panel.canvas[0], panel.origin[1] + panel.canvas[1])
+
+
+def conversation_reference_svg(theme: str) -> str:
+    return _doc(f"{CONVERSATION}/{theme}/conversation-panel-reference", conversation_reference_canvas(),
+                [_embed(p) for p in conversation_parts(theme)], [])
+
+
+def coach_parts(theme: str) -> list:
+    """The coach as OnboardingOverlay lays it out with the phase-title tab shown: the bar
+    grown to 88 + 48 + 16 px, the kit name tag as the tab, and the paw badge."""
+    h = COACH_SIZE[1] + PHASE_TITLE_CONTENT_TOP + PHASE_TITLE_CONTENT_BOTTOM
+    bar = coach_bar_piece(theme, h)
+    tag = _name_tag(theme)
+    bx, by = bar.tap[0], PHASE_TITLE_OFFSET + tag.tap[1]
+    parts = [_place("coach-bar", bar, bx, by),
+             _place("phase-title-tab", tag, bx + PHASE_TITLE_LEFT_INSET, by - PHASE_TITLE_OFFSET)]
+    centre_y = by + (PHASE_TITLE_CONTENT_TOP + h - PHASE_TITLE_CONTENT_BOTTOM) / 2
+    d = PAW_BADGE_DIAMETER
+    x, y = bx + COACH_OUTLINE + COACH_PAD_X, centre_y - d / 2
+    parts.append(Part("paw-badge", None, (x, y, d, d), (x, y), paw_badge_canvas(theme), paw_badge_svg(theme)))
+    return parts
+
+
+def coach_reference_canvas() -> tuple:
+    bar = coach_parts(COLLAR)[0]
+    return (bar.canvas[0], bar.origin[1] + bar.canvas[1])
+
+
+def coach_reference_svg(theme: str) -> str:
+    return _doc(f"{ONBOARDING}/{theme}/coach-reference", coach_reference_canvas(),
+                [_embed(p) for p in coach_parts(theme)], [])
+
+
+# --------------------------------------------------------------------------
 # Exports and self-check
 # --------------------------------------------------------------------------
 SCALES = {"1x": 1, "2x": 2}
@@ -877,6 +1105,16 @@ def expected_outputs() -> dict:
                 for theme in THEMES for size in COIN_SIZES]
     sources += [(f"{MARKERS}/{theme}", name, marker_svg(theme, name), marker_svg(theme, name))
                 for theme in THEMES for name in MARKER_NAMES]
+    for theme in THEMES:
+        bar = coach_bar_piece(theme)
+        sources += [
+            (f"{ONBOARDING}/{theme}", "coach-bar", svg_for(bar), svg_for(bar, only=set(LAYERS) - PNG_OMITS)),
+            (f"{ONBOARDING}/{theme}", "paw-badge", paw_badge_svg(theme), paw_badge_svg(theme)),
+            (f"{ONBOARDING}/{theme}", "coach-reference", coach_reference_svg(theme), coach_reference_svg(theme)),
+            (f"{CONVERSATION}/{theme}", "conversation-panel-reference", conversation_reference_svg(theme),
+             conversation_reference_svg(theme)),
+        ]
+    sources.append((f"{ONBOARDING}/{SHARED}", "gesture-arrow", gesture_arrow_svg(), gesture_arrow_svg()))
     for folder, name, svg, png_svg in sources:
         out[f"{folder}/{name}.svg"] = svg.encode("utf-8")
         for label, scale in SCALES.items():

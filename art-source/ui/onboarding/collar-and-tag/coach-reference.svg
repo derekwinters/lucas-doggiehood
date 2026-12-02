@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="912" height="200" viewBox="0 0 912 200">
+<title>onboarding/collar-and-tag/coach-reference</title>
+
+<g id="coach-bar" transform="translate(0 28)">
+<g id="coach-bar--shadow"><path d="M50 14H862A44 44 0 0 1 906 58V122A44 44 0 0 1 862 166H50A44 44 0 0 1 6 122V58A44 44 0 0 1 50 14Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="coach-bar--fill"><path d="M50 6H862A44 44 0 0 1 906 50V114A44 44 0 0 1 862 158H50A44 44 0 0 1 6 114V50A44 44 0 0 1 50 6Z" fill="#FFF6E5"/></g>
+<g id="coach-bar--collar-band"><path d="M32 18H880A8 8 0 0 1 888 26V26A8 8 0 0 1 880 34H32A8 8 0 0 1 24 26V26A8 8 0 0 1 32 18Z" fill="#D64545"/></g>
+<g id="coach-bar--studs"><circle class="stud" cx="168" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="312" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="456" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="600" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="744" cy="26" r="4" fill="#F4F7F9"/></g>
+</g>
+<g id="phase-title-tab" transform="translate(34 0)">
+<defs><linearGradient id="phase-title-tab--fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="62"><stop offset="0" stop-color="#F4F7F9"/><stop offset="1" stop-color="#AEB9C4"/></linearGradient></defs>
+<g id="phase-title-tab--shadow"><path d="M29.333 22.667H182.667A11.667 11.667 0 1 1 194.333 34.333V43.667A11.667 11.667 0 1 1 182.667 55.333H29.333A11.667 11.667 0 1 1 17.667 43.667V34.333A11.667 11.667 0 1 1 29.333 22.667Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="phase-title-tab--fill"><path d="M29.333 17.667H182.667A11.667 11.667 0 1 1 194.333 29.333V38.667A11.667 11.667 0 1 1 182.667 50.333H29.333A11.667 11.667 0 1 1 17.667 38.667V29.333A11.667 11.667 0 1 1 29.333 17.667Z" fill="url(#phase-title-tab--fill-gradient)"/></g>
+</g>
+<g id="paw-badge" transform="translate(46 100)">
+<defs><linearGradient id="paw-badge--disc-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="52"><stop offset="0" stop-color="#F8DE90"/><stop offset="1" stop-color="#C69628"/></linearGradient></defs>
+<g id="paw-badge--shadow"><path d="M26 5H26A26 26 0 0 1 52 31V31A26 26 0 0 1 26 57H26A26 26 0 0 1 0 31V31A26 26 0 0 1 26 5Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="paw-badge--disc"><path d="M26 0H26A26 26 0 0 1 52 26V26A26 26 0 0 1 26 52H26A26 26 0 0 1 0 26V26A26 26 0 0 1 26 0Z" fill="url(#paw-badge--disc-gradient)"/></g>
+<g id="paw-badge--paw"><circle cx="26" cy="32" r="7.5" fill="#6B4C0A"/><circle cx="14" cy="15" r="4.5" fill="#6B4C0A"/><circle cx="26" cy="10" r="4.5" fill="#6B4C0A"/><circle cx="38" cy="15" r="4.5" fill="#6B4C0A"/></g>
+</g>
+</svg>
