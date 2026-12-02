@@ -40,7 +40,7 @@ From the repository root, this re-exports every set (houses, colour schemes, tre
 
 The rules are plain Python in `art-source/blender/export_rules.py`, covered by `python3 -m unittest discover -s art-source/blender/tests`, which needs no Blender.
 
-**Invariant — a triangle count never fails an export.** Counts are recorded, not enforced by the export scripts; the only limit is the Unity-side backstop below.
+**Invariant — a triangle count fails an export only through its tier.** Counts are always recorded. A model that declares a size tier fails its set's export when it is over that tier's ceiling; a model with no tier (one approved before [#943](https://github.com/derekwinters/lucas-doggiehood/issues/943)) is never failed for its count by the export. See *Triangle budget* below.
 
 ## Headless Blender
 
@@ -105,7 +105,7 @@ Everything exports as **glTF 2.0**. FBX is not used.
 - Trees: every leaf material is `alphaMode: MASK` and `doubleSided`.
 - Props: every textured material has both a colour and a normal map, and nothing is double-sided.
 
-The house export runs the house checks described under *The one command*. The triangle budget is not checked by the export; the Unity sweep enforces it (see *Triangle budget*).
+The house export runs the house checks described under *The one command*. A new set's export also runs the tier check on its stats JSON, and the Unity sweep enforces the per-mesh backstop (see *Triangle budget*).
 
 **Invariant — every committed model is reproducible from its script in the repo.** Running a set's export command against a clean checkout rewrites its committed files byte for byte. This was verified with two runs of each export on `bpy` 5.3.0. A different `bpy` version can change the bytes, so it is pinned.
 
@@ -129,9 +129,32 @@ Renders go to `out/` by default. Only the renders Derek approved are copied into
 
 ## Triangle budget
 
-Each export records triangle counts (`tri_count()` in the kit) in the set's stats JSON and README. The scripts do **not** check them against a limit.
+Each export records triangle counts (`tri_count()` in the kit) in the set's stats JSON and README.
 
-The only enforced limit is in Unity: the **provisional per-mesh backstop of 6,000 triangles** (`ArtBudget.ProvisionalMaxTrianglesPerMesh`, [#799](https://github.com/derekwinters/lucas-doggiehood/issues/799)), checked by the `LowPolyBudgetTests` EditMode sweep over every mesh under `Assets/Art`, including `Assets/Art/Houses/Doggiehood/`. The largest model going in is base 10's framing at 4,820 triangles. The real per-scene [art budget](../specs/world/art-style.md#art-budget) is set later from phone measurements ([#910](https://github.com/derekwinters/lucas-doggiehood/issues/910), [#911](https://github.com/derekwinters/lucas-doggiehood/issues/911), [#912](https://github.com/derekwinters/lucas-doggiehood/issues/912)). A model over the backstop is changed, not exempted.
+**Tiers by real size and camera distance ([#943](https://github.com/derekwinters/lucas-doggiehood/issues/943)).** The game camera (orthographic, 45° pitch, yaw −40°) never gets close to a small prop, so a model's triangle budget scales with its real size. The targets come from what approved models already cost at that camera:
+
+| Tier | Real size | Examples | Target | Ceiling (checked) |
+|---|---|---|---|---|
+| `tiny` | under ~0.5 m | ball, toy, chew bone, package, bug | 100–300 | 300 |
+| `small` | ~0.5–1.5 m | hydrant, mailbox, bench, dog bed, cushion, blanket | 150–800 | 800 |
+| `medium` | ~1.5–5 m | car, delivery truck, pool, garage, deck, tree | 800–3,000 | 3,000 |
+| `hero-dog` / `hero-dog-lod1` | dogs | each breed | full / LOD1 | 4,000 / 1,500 (the dog kit's `BUDGET`) |
+| `hero-house` | houses | each base house, finished | up to ~3,000 | 3,000 |
+
+**How to pick a tier.** Use the model's real size in metres, as built (its longest side), and pick the row it falls in. Dogs and houses are always hero.
+
+**Rules of thumb.**
+
+- Detail smaller than a few pixels at the closest zoom belongs in the texture or normal map, not the mesh: holes, grooves, seams, stitching, lettering.
+- Round parts get as few sides as the silhouette allows at that tier, for example 6–8 sides for a tiny prop, more only for a hero.
+- A model that is rarely the focus of the screen sits at the low end of its tier.
+- The 6,000 backstop ([#799](https://github.com/derekwinters/lucas-doggiehood/issues/799)) and the per-scene budget ([#912](https://github.com/derekwinters/lucas-doggiehood/issues/912)) still apply on top. A tier is a target, not an exemption.
+
+**The tier check (new models only).** The ceilings live in `art-source/blender/tier_checks.py` (plain Python, no Blender; tests in `art-source/blender/tests/test_tier_checks.py`). A **new** model declares its tier with a `"tier"` key next to its `"tris"` in its set's stats JSON, and the set's README names the tier. The set's export writes the stats JSON and then calls `tier_checks.enforce(stats_path)`, which **exits non-zero** naming each model over its tier's ceiling (or naming an unknown tier). The same check runs by hand as `python3 art-source/blender/tier_checks.py <stats.json> ...`. Models approved before #943 declare no tier and are not checked or reworked; a test asserts every committed stats file passes.
+
+**Invariant — a model's triangle count fits the tier for its real size; a model over its tier is simplified, not re-tiered.**
+
+The enforced limit for every model, tiered or not, is in Unity: the **provisional per-mesh backstop of 6,000 triangles** (`ArtBudget.ProvisionalMaxTrianglesPerMesh`, [#799](https://github.com/derekwinters/lucas-doggiehood/issues/799)), checked by the `LowPolyBudgetTests` EditMode sweep over every mesh under `Assets/Art`, including `Assets/Art/Houses/Doggiehood/`. The largest model going in is base 10's framing at 4,820 triangles. The real per-scene [art budget](../specs/world/art-style.md#art-budget) is set later from phone measurements ([#910](https://github.com/derekwinters/lucas-doggiehood/issues/910), [#911](https://github.com/derekwinters/lucas-doggiehood/issues/911), [#912](https://github.com/derekwinters/lucas-doggiehood/issues/912)). A model over the backstop is changed, not exempted.
 
 ## From an approved model to Unity — partly Open
 
