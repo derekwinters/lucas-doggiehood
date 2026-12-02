@@ -6,9 +6,11 @@ two big cartoon eyes, short antennae, six stubby legs and two pale wings. It has
 **WingFlap**: the wings beat and the body bobs gently, in place. The game only moves the bug along
 its flight path, and flying a swarm of them over the house and spraying them is #927.
 
-Nothing here is imported by Unity (the folder is outside `Assets/`). It follows
-`docs/engineering/blender-pipeline.md`. **Status: awaiting Derek's approval of the renders on
-#334.** The species and colours are a taste call made on the renders (see *Alternatives*).
+Nothing in this folder is imported by Unity (it is outside `Assets/`): `export_all.py` copies
+`exports/pest_bug.gltf` + `.bin` into `Assets/Art/Pests/bug/Resources/` (#927), where
+`write_unity_meta.py` gives it a `.meta` that imports the mesh and the WingFlap clip. It follows
+`docs/engineering/blender-pipeline.md`. **Status: merged on #334 (#940) and in the game since
+#927.** The species and colours are a taste call made on the renders (see *Alternatives*).
 
 ## Files
 
@@ -123,5 +125,5 @@ copying files in.
 
 ## Open
 
-- Import into Unity, the flight path, the spray and how many bugs: #927.
+- Import into Unity, the flight path, the spray and how many bugs: done in #927 (five bugs).
 - The real per-scene art budget: #799 and its follow-ups.

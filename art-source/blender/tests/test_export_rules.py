@@ -391,5 +391,33 @@ class DogCopyList(unittest.TestCase):
                 R.copy_dog(src, dst, "beagle")
 
 
+class PestCopyList(unittest.TestCase):
+    """#927: the approved bug (#334), its mesh and WingFlap clip in one .gltf + .bin, goes into
+    Assets/Art/Pests/bug/Resources/; its review renders and stats stay in art-source."""
+
+    def test_the_bug_goes_into_the_pests_resources_folder(self):
+        self.assertEqual(R.PEST_SRC, "art-source/blender/pests/bug/exports")
+        self.assertEqual(R.PEST_DEST, "Assets/Art/Pests/bug/Resources")
+
+    def test_only_the_model_and_its_buffer_are_copied(self):
+        self.assertEqual(sorted(R.pest_copy_list()), ["pest_bug.bin", "pest_bug.gltf"])
+
+    def test_copy_pests_copies_the_list_and_removes_stale_files_but_keeps_meta(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            for f in R.pest_copy_list() + ["bug_stats.json"]:
+                with open(os.path.join(src, f), "wb") as h:
+                    h.write(f.encode())
+            open(os.path.join(dst, "pest_old.gltf"), "wb").close()
+            open(os.path.join(dst, "pest_bug.gltf.meta"), "wb").close()
+            copied = R.copy_pests(src, dst)
+            self.assertEqual(sorted(copied), sorted(R.pest_copy_list()))
+            self.assertEqual(sorted(os.listdir(dst)), ["pest_bug.bin", "pest_bug.gltf", "pest_bug.gltf.meta"])
+
+    def test_copy_pests_fails_loudly_when_an_export_is_missing(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            with self.assertRaises(R.CheckFailed):
+                R.copy_pests(src, dst)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -297,6 +297,34 @@ def copy_dogs(root):
                for b in DOG_BREEDS)
 
 
+# The approved bug (#334, #927): one .gltf + .bin holding its mesh and WingFlap clip, loaded by
+# name (Core: PestModelCatalog). Review renders and stats stay in art-source.
+PEST_SRC = "art-source/blender/pests/bug/exports"
+PEST_DEST = "Assets/Art/Pests/bug/Resources"
+
+
+def pest_copy_list():
+    return ["pest_bug.gltf", "pest_bug.bin"]
+
+
+def copy_pests(src_dir, dest_dir):
+    """Copy exactly the bug's listed files from src_dir; remove any other file (except Unity
+    .meta files) from dest_dir. Returns the names."""
+    wanted = pest_copy_list()
+    missing = [f for f in wanted if not os.path.isfile(os.path.join(src_dir, f))]
+    if missing:
+        raise CheckFailed("%d pest export(s) missing from %s: %s" % (len(missing), src_dir,
+                                                                    ", ".join(missing)))
+    os.makedirs(dest_dir, exist_ok=True)
+    for f in os.listdir(dest_dir):
+        path = os.path.join(dest_dir, f)
+        if os.path.isfile(path) and not f.endswith(UNITY_META) and f not in wanted:
+            os.remove(path)
+    for f in wanted:
+        shutil.copyfile(os.path.join(src_dir, f), os.path.join(dest_dir, f))
+    return wanted
+
+
 class Step:
     def __init__(self, name, argv):
         self.name, self.argv = name, argv

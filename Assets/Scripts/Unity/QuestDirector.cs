@@ -157,12 +157,20 @@ namespace Doggiehood.Unity
         }
 
         /// <summary>#53: a house tap on a bugged house is a spray. When it
-        /// clears the bug quest, the swarm feedback is removed and the world
-        /// saved.</summary>
+        /// clears the bug quest, the swarm plays its spray and scatter in
+        /// place of the marker (#927), and the world is saved.</summary>
         private void OnHouseSprayed(int houseId)
         {
             if (State.Quests.SprayHouse(houseId))
             {
+                foreach (var swarm in Object.FindObjectsByType<BugSwarmView>(FindObjectsSortMode.None))
+                {
+                    if (swarm.HouseId == houseId)
+                    {
+                        swarm.Spray();
+                    }
+                }
+
                 RefreshBugSwarms();
                 SaveStore.Save(State);
             }
