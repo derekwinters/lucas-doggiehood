@@ -1,0 +1,130 @@
+using System;
+using Doggiehood.Core.Art;
+using Doggiehood.Core.Dogs;
+using NUnit.Framework;
+
+namespace Doggiehood.Core.Tests.Dogs
+{
+    /// <summary>#922: which of the breed's motion clips a dog plays for its
+    /// state. Idle standing, Walk moving (at a playback rate that matches the
+    /// dog's own speed, so each mood's gait keeps its feet planted), SitDown
+    /// then SitIdle while waiting for a delivery, LieDown then LieIdle on a
+    /// comfort item (#933).</summary>
+    public class DogClipsTests
+    {
+        [TestCase(DogClip.Idle, "Idle")]
+        [TestCase(DogClip.Walk, "Walk")]
+        [TestCase(DogClip.Run, "Run")]
+        [TestCase(DogClip.SitDown, "SitDown")]
+        [TestCase(DogClip.SitIdle, "SitIdle")]
+        [TestCase(DogClip.TailWag, "TailWag")]
+        [TestCase(DogClip.PlayBow, "PlayBow")]
+        [TestCase(DogClip.LieDown, "LieDown")]
+        [TestCase(DogClip.LieIdle, "LieIdle")]
+        public void EachClipCarriesTheKitsClipName(DogClip clip, string kitName)
+        {
+            Assert.That(DogClips.Name(clip), Is.EqualTo(kitName));
+        }
+
+        [TestCase(DogClip.SitDown)]
+        [TestCase(DogClip.LieDown)]
+        [TestCase(DogClip.PlayBow)]
+        public void TransitionsAndThePlayBowPlayOnce(DogClip clip)
+        {
+            Assert.That(DogClips.Loops(clip), Is.False);
+        }
+
+        [TestCase(DogClip.Idle)]
+        [TestCase(DogClip.Walk)]
+        [TestCase(DogClip.Run)]
+        [TestCase(DogClip.SitIdle)]
+        [TestCase(DogClip.LieIdle)]
+        [TestCase(DogClip.TailWag)]
+        public void HoldsAndGaitsLoop(DogClip clip)
+        {
+            Assert.That(DogClips.Loops(clip), Is.True);
+        }
+
+        [Test]
+        public void AWanderingDog_WalksWhileMoving_AndIdlesWhenStopped()
+        {
+            Assert.That(DogClips.Select(DogState.IdleWander, true, DogClip.Idle, false), Is.EqualTo(DogClip.Walk));
+            Assert.That(DogClips.Select(DogState.IdleWander, false, DogClip.Walk, false), Is.EqualTo(DogClip.Idle));
+        }
+
+        [Test]
+        public void AWindowDog_Idles()
+        {
+            Assert.That(DogClips.Select(DogState.WindowWatch, false, DogClip.Idle, false), Is.EqualTo(DogClip.Idle));
+        }
+
+        [Test]
+        public void WaitingForADelivery_SitsDownThenHoldsTheSit()
+        {
+            var clip = DogClips.Select(DogState.Sit, false, DogClip.Walk, false);
+            Assert.That(clip, Is.EqualTo(DogClip.SitDown), "arriving: sit down");
+
+            clip = DogClips.Select(DogState.Sit, false, clip, false);
+            Assert.That(clip, Is.EqualTo(DogClip.SitDown), "keeps sitting down until the clip ends");
+
+            clip = DogClips.Select(DogState.Sit, false, clip, true);
+            Assert.That(clip, Is.EqualTo(DogClip.SitIdle), "then holds the sit");
+
+            clip = DogClips.Select(DogState.Sit, false, clip, true);
+            Assert.That(clip, Is.EqualTo(DogClip.SitIdle), "and stays sitting");
+        }
+
+        [Test]
+        public void RestingOnAComfortItem_LiesDownThenHoldsTheLie()
+        {
+            var clip = DogClips.Select(DogState.Rest, false, DogClip.Walk, false);
+            Assert.That(clip, Is.EqualTo(DogClip.LieDown));
+
+            clip = DogClips.Select(DogState.Rest, false, clip, false);
+            Assert.That(clip, Is.EqualTo(DogClip.LieDown));
+
+            clip = DogClips.Select(DogState.Rest, false, clip, true);
+            Assert.That(clip, Is.EqualTo(DogClip.LieIdle));
+
+            clip = DogClips.Select(DogState.Rest, false, clip, true);
+            Assert.That(clip, Is.EqualTo(DogClip.LieIdle));
+        }
+
+        [Test]
+        public void GettingUpFromASit_ReturnsToTheGait()
+        {
+            Assert.That(DogClips.Select(DogState.IdleWander, false, DogClip.SitIdle, false), Is.EqualTo(DogClip.Idle));
+            Assert.That(DogClips.Select(DogState.IdleWander, true, DogClip.LieIdle, false), Is.EqualTo(DogClip.Walk));
+        }
+
+        [Test]
+        public void WalkPlaybackRate_MatchesTheDogsSpeedToItsScaledStride()
+        {
+            // Labrador Walk covers 0.8 m/s at its built size.
+            var labScale = DogSizes.Scale(Breed.Labrador, isPuppy: false);
+            var rate = DogClips.WalkPlaybackRate(Breed.Labrador, false, 0.8f * labScale);
+            Assert.That(rate, Is.EqualTo(1f).Within(1e-4f));
+
+            Assert.That(DogClips.WalkGroundSpeed(Breed.Chihuahua), Is.EqualTo(0.5f));
+        }
+
+        [Test]
+        public void EachMoodsGait_PlaysTheWalkFasterForAFasterDog()
+        {
+            var excited = MovementProfile.ForPersonality(Personality.Excited).Speed;
+            var calm = MovementProfile.Base.Speed;
+            foreach (Breed breed in Enum.GetValues(typeof(Breed)))
+            {
+                Assert.That(DogClips.WalkPlaybackRate(breed, false, excited),
+                    Is.GreaterThan(DogClips.WalkPlaybackRate(breed, false, calm)), breed.ToString());
+            }
+        }
+
+        [Test]
+        public void APuppyTakesFasterStepsThanItsParentAtTheSameSpeed()
+        {
+            Assert.That(DogClips.WalkPlaybackRate(Breed.Beagle, true, 1f),
+                Is.EqualTo(DogClips.WalkPlaybackRate(Breed.Beagle, false, 1f) / DogSizes.PuppyScale).Within(1e-4f));
+        }
+    }
+}
