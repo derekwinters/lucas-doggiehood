@@ -66,20 +66,22 @@ Because the first four slots *are* the road-edge data, adjacency is a pure slot 
 
 Maps are drawn and validated with the [Map Builder](../../tools/index.md) tool, which reads these codes.
 
-### Road tile art — kit meshes per type
+### Road tile art — one Blender road-kit model per type
 
-Each junction/terminus type renders a **single Kenney City Kit Roads mesh at the tile centre**, plus tiled `road-straight` arms reaching out to each road edge. `RoadTileArt` (Core) resolves the `TileType` → `(Resources key, yaw, bakes-crosswalks)` mapping; `WorldBuilder` places the mesh and yaws it so its **imported** orientation lines up with the tile's declared edges ([#508](https://github.com/derekwinters/lucas-doggiehood/issues/508)). The 0°-yaw orientation of each staged 1×1-unit piece (→10×10m at `RoadTileScale`) is the mesh as Unity **imports** it — which matters because Unity's FBX import applies a handedness (X-axis) mirror. That mirror is invisible on the symmetric pieces (4-way, straight) and on the E/W-symmetric Tee, but it flips the two chirally-asymmetric pieces: the cul-de-sac round end and the bend. #508 read the yaws from the un-imported kit OBJ/FBX source pose instead, so both of those shipped 180°/mirrored off ([#514](https://github.com/derekwinters/lucas-doggiehood/issues/514) fixed the cul-de-sac; [#515](https://github.com/derekwinters/lucas-doggiehood/issues/515) the bend). The empirical mesh-geometry guard that pins each yaw against the real imported vertices lives in the EditMode `WorldKitArtTests` (it needs `UnityEngine.Mesh`); the Core `RoadTileArtTests` stays a pure data-table pin.
+Every road tile type renders **one whole-tile model from the Blender road kit** (look A, "Fresh blacktop", [#802](https://github.com/derekwinters/lucas-doggiehood/issues/802); see [World Art → Roads](world-art.md#roads)), placed at the tile centre at real-metre scale ([#809](https://github.com/derekwinters/lucas-doggiehood/issues/809)). The starting intersection and every tile unlocked later draw the same way. `RoadTileArt` (Core) resolves each `TileType` → `(Resources key, yaw, bakes-crosswalks)`: the key is `exports/road_a_<Type>` under `Assets/Art/World/roads/Resources/`, and the yaw is the same 180° for every type, because each kit model is built in its own type's orientation in Core's ground frame and the glTF import lands Blender (x, y) at Unity (−x, −y) ([Blender pipeline → axis convention](../../engineering/blender-pipeline.md)). The EditMode `RoadKitArtTests` checks every type's imported footprint against the catalog's road edges at that yaw; the Core `RoadTileArtTests` pins the table.
 
-| Type(s) | Kit mesh | Baked crosswalks | Authored (0°) orientation |
+| Type(s) | Kit model | Painted crosswalks | Stop lines |
 |---|---|---|---|
-| `FourWay` | `road-crossroad-path` | yes (4 arms) | symmetric |
-| `TeeNorth/East/South/West` | `road-intersection-path` | yes (3 arms) | omits the SOUTH arm = `TeeNorth`; others are 90°/180°/270° |
-| `TurnNW/NE/SE/SW` | `road-bend` | no | raw kit connects NORTH+WEST, but the FBX-import X-mirror (W↔E) flips it, so the imported bend connects NORTH+EAST = `TurnNE` at 0-yaw; the mirror also reverses rotation sense, so the four yaws are derived per-arm (`TurnNE` 0°, `TurnSE` 90°, `TurnSW` 180°, `TurnNW` 270°), not a uniform offset ([#515](https://github.com/derekwinters/lucas-doggiehood/issues/515)). Rounded corner (Derek's locked call; `road-bend-square` is a one-line swap) |
-| `CulDeSacEast/South/West/North` | `road-end-round` | no | imported open road exits WEST at 0-yaw (the raw kit source exits +X/EAST, mirrored on FBX import), so `CulDeSacEast` takes a half-turn to bring the open road to its EAST edge; rounded bulb caps the other side ([#514](https://github.com/derekwinters/lucas-doggiehood/issues/514)) |
-| `StraightNS`, `StraightEW` | *(none — tiled `road-straight` arms)* | n/a | — |
-| `GreenSpace` | *(none — no road art)* | n/a | a roadless park tile: no centre mesh, no arms, no crosswalks. Its only visible effect is the grass ground plane growing to cover it (`WorldBuilder.ResizeGroundToMap`); the road-art and lot-building passes iterate the player-unlocked road tiles, which never include a green space, so it no-ops gracefully ([#539](https://github.com/derekwinters/lucas-doggiehood/issues/539)) |
+| `FourWay` | `road_a_FourWay` | yes (4 arms) | every approach (all-way stop) |
+| `TeeNorth/East/South/West` | `road_a_Tee<Dir>` | yes (3 arms) | the stem only |
+| `TurnNW/NE/SE/SW` | `road_a_Turn<Dir>` | no | none |
+| `CulDeSacEast/South/West/North` | `road_a_CulDeSac<Dir>` | no | none |
+| `StraightNS`, `StraightEW` | `road_a_Straight<Dir>` | no | none |
+| `GreenSpace` | *(none — no road art)* | n/a | a roadless park tile: no road model, no crosswalks. Its only visible effect is the grass ground plane growing to cover it (`WorldBuilder.ResizeGroundToMap`); the road-art and lot-building passes iterate the player-unlocked road tiles, which never include a green space, so it no-ops gracefully ([#539](https://github.com/derekwinters/lucas-doggiehood/issues/539)) |
 
-Crosswalks are baked into the 4-way/Tee meshes, so the kit path needs no separate crossing tiles; the primitive graybox fallback derives one crosswalk patch per intersection arm from `TileCrosswalkGeometry` instead — see [Sidewalks & Walk Network](sidewalks.md#the-crosswalk-box).
+Which approaches stop is Core's `IntersectionStops` rule ([#837](https://github.com/derekwinters/lucas-doggiehood/issues/837)). Crosswalks and stop lines are painted into the kit models, so nothing else is placed; the primitive graybox fallback (when a model can't load) derives one crosswalk patch per intersection arm from `TileCrosswalkGeometry` instead — see [Sidewalks & Walk Network](sidewalks.md#the-crosswalk-box). The kit draws no sidewalk; sidewalks come from the paving set ([#810](https://github.com/derekwinters/lucas-doggiehood/issues/810)).
+
+> **How the spec is changing ([#809](https://github.com/derekwinters/lucas-doggiehood/issues/809)).** It used to say each junction or dead-end tile draws one Kenney City Kit Roads mesh at its centre plus tiled `road-straight` arms, with per-piece yaws worked out around the FBX import mirror → it now says every road tile draws its own whole-tile Blender road-kit model at one shared yaw → because Derek approved the Blender road kit (#802) to replace the Kenney tiles.
 
 ## Property lots per tile
 
