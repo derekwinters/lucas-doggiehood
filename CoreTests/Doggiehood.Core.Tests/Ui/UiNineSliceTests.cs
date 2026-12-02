@@ -112,6 +112,44 @@ namespace Doggiehood.Core.Tests.Ui
         }
 
         [Test]
+        public void ASpriteWhoseBordersSpanItsHeight_StretchesItsSeamRow_WhenDrawnTaller()
+        {
+            // #960: the coach bar's top and bottom borders (50 + 58) are its
+            // whole 108 px artboard, yet the bar grows to 152 px and more with
+            // the phase-title tab. The middle row then stretches the seam line
+            // between the borders (as UGUI's sliced image does) rather than
+            // leaving a gap through the bar.
+            UiChromeKit.TryGet(UiThemeId.CollarAndTag, UiElement.CoachCard, 152f, out var bar);
+            var dest = new UiRect(0f, 0f, 912f, 172f);
+
+            var patches = UiNineSlice.Patches(dest, bar, 1f);
+
+            Assert.That(patches.Count, Is.EqualTo(9));
+            var area = patches.Sum(p => p.Dest.Width * p.Dest.Height);
+            Assert.That(area, Is.EqualTo(dest.Width * dest.Height).Within(0.01f), "no gap through the middle");
+            var middle = patches[4];
+            Assert.That(middle.Dest.Height, Is.EqualTo(172f - 108f).Within(Tolerance));
+            Assert.That(middle.Source.Top, Is.EqualTo(50f / 108f).Within(Tolerance), "the seam between the borders");
+            Assert.That(middle.Source.Height, Is.EqualTo(0f).Within(Tolerance));
+        }
+
+        [Test]
+        public void AnExactlyZeroHeightSeam_IsStillDrawn_WhenItsDestinationHasHeight()
+        {
+            // Whether 50/108 and 1 - 58/108 round to the same float depends on
+            // the runtime's float precision (Unity's Mono drops the coach bar's
+            // middle row, .NET keeps it), so the rule must not depend on the
+            // source having size: here the seam is exactly zero high.
+            var sprite = new UiKitSprite("test/seam", 10, 50, 10, 50, 100, 100, 0, 0, 100, 100, fixedHeight: false);
+            var dest = new UiRect(0f, 0f, 100f, 160f);
+
+            var patches = UiNineSlice.Patches(dest, sprite, 1f);
+
+            Assert.That(patches.Count, Is.EqualTo(9));
+            Assert.That(patches.Sum(p => p.Dest.Width * p.Dest.Height), Is.EqualTo(100f * 160f).Within(0.01f));
+        }
+
+        [Test]
         public void ARectSmallerThanItsBorders_ShrinksTheBordersInProportion()
         {
             var sprite = Button56();
