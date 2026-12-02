@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+<title>markers/collar-and-tag/lock-gold</title>
+<defs><linearGradient id="ring-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="24"><stop offset="0" stop-color="#F4F7F9"/><stop offset="1" stop-color="#AEB9C4"/></linearGradient><linearGradient id="tag-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="18" x2="0" y2="94"><stop offset="0" stop-color="#F8DE90"/><stop offset="1" stop-color="#C69628"/></linearGradient></defs>
+<g id="shadow"><path d="M50 23H50A38 38 0 0 1 88 61V61A38 38 0 0 1 50 99H50A38 38 0 0 1 12 61V61A38 38 0 0 1 50 23Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="ring"><path d="M60 14A10 10 0 1 1 40 14A10 10 0 1 1 60 14ZM55.5 14A5.5 5.5 0 1 1 44.5 14A5.5 5.5 0 1 1 55.5 14Z" fill="url(#ring-gradient)" fill-rule="evenodd" stroke="#8896A3" stroke-width="1.5"/></g>
+<g id="tag"><path d="M50 18H50A38 38 0 0 1 88 56V56A38 38 0 0 1 50 94H50A38 38 0 0 1 12 56V56A38 38 0 0 1 50 18Z" fill="url(#tag-gradient)"/></g>
+<g id="padlock-stamp"><path d="M39 53V46A11 11 0 0 1 61 46V53H56V46A6 6 0 0 0 44 46V53ZM38 52H62A4 4 0 0 1 66 56V72A4 4 0 0 1 62 76H38A4 4 0 0 1 34 72V56A4 4 0 0 1 38 52ZM51.75 70V64.597A4 4 0 1 0 48.25 64.597V70Z" fill="#8A6410"/></g>
+</svg>

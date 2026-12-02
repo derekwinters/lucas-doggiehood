@@ -1,4 +1,4 @@
-# art-source/ui — the UI chrome kit and HUD art, as layered vector art
+# art-source/ui — the UI chrome kit, HUD art and world markers, as layered vector art
 
 The shared building blocks every dialog and popup is made from — buttons, chip, panel
 shell, content cards, name tag and scrim — drawn as layered SVG in both UI themes,
@@ -113,6 +113,42 @@ elongated shape with a clearly darker edge.
 Its colours are the theme's Positive and Primary button tops (`HudOverlay.DeltaColor`):
 `LeafGreen` / `CollarRed` in Collar & Tag, `LimeTop` / `OrangeTop` in Jelly Toybox.
 
+## World markers
+
+The two little markers that float over the 3D world ([#844](https://github.com/derekwinters/lucas-doggiehood/issues/844)):
+the speech bubble over a dog with something to say, and the lock on each unlockable map
+tile. One SVG per theme under `markers/<theme>/`, with 1× and 2× PNGs under
+`markers/<theme>/png/`. Neither is stretched, and both themes share one artboard per
+marker, so a theme switch or a gold/grey swap never moves anything.
+
+| Marker | Files | `UiThemes` element | Collar & Tag | Jelly Toybox |
+|---|---|---|---|---|
+| Speech bubble | `speech-bubble` (104×109: the 104 px bubble plus its 5 px shadow) | `SpeechBubble` | steel disc `SteelLight` → `SteelDark`, 5 px navy shadow; navy `Navy` tail and dots | candy disc `CandyNeutralTop` → `CandyNeutralBottom`, 6 px white rim, gloss, 5 px shadow; white tail, `JellyBlueDark` dots |
+| Lock, gold (can afford) | `lock-gold` (100×100; exported at 100 and 200 px) | `Emblem` | brass tag `BrassLight` → `BrassDark` on a steel ring, 5 px shadow, padlock embossed in `PawHex` | glossy gold disc `GoldTop` → `GoldBottom`, white rim, gloss, 5 px shadow, no ring, padlock in `JellyBlueDark` |
+| Lock, grey (can't afford) | `lock-grey` (100×100) | the theme's disabled paint (`ButtonDisabled`) | `DisabledGrey` tag on the same steel ring, 5 px shadow, padlock in `DisabledText` | `JellyDisabledTop` → `JellyDisabledBottom` disc, white rim, **no gloss**, 5 px shadow, padlock in `JellyDisabledText` |
+
+**Speech bubble.** Drawn the way `HudOverlay.DrawSpeechBubbleIcon` draws it, at the
+`SpeechBubbleIndicator` sizes in `docs/specs/ui/shared-components.md`: a 104 px disc (the
+Jelly Toybox rim sits inside that edge), a 24 px tail disc tucked under the bubble's lower
+left, and three 13 px dots two diameters apart across the centre. The tail takes the rim
+colour when the theme has a rim, else the text colour. Layers, in drawing order: `tail`,
+`shadow`, `rim`, `body`, `highlight`, `dots` (a theme only has the ones it paints). The
+bob is motion, not art.
+
+**Lock.** A round tag 76 px across, centred 6 px below the middle of the 100-unit box so
+the Collar & Tag ring fits above it; the tag sits in the same place in both themes. The
+Collar & Tag ring (`SteelLight` → `SteelDark`, rim `SteelRim`, 10 px outer and 5.5 px
+inner radius) sits behind the tag's top edge so the tag hangs from it. The padlock stamp is
+one shape: a 32×24 body, a U shackle and a keyhole cut through. Gold and grey share every
+outline (ring, tag, shadow and stamp); only the paint changes. Layers, in drawing order:
+`shadow`, `ring`, `rim`, `tag`, `highlight`, `padlock-stamp`.
+
+**Replaces a Kenney source.** The lock replaces the Kenney CC0 padlock silhouette the game
+recolours in code today (`Assets/Art/UI/ExpansionIndicator/Resources/locked.png`, tinted by
+`TintedIcon`). Swapping these exports in and removing `locked.png` is
+[#959](https://github.com/derekwinters/lucas-doggiehood/issues/959)'s job; nothing under
+`Assets/` changes here. Its world size stays `WorldBuilder.ExpansionIndicatorWorldSize`.
+
 ## Palette
 
 Every colour the kit uses, by its `UiThemes.cs` name.
@@ -122,7 +158,7 @@ Every colour the kit uses, by its `UiThemes.cs` name.
 | Collar & Tag | `LeafGreen` | #78AE34 | Positive button |
 | Collar & Tag | `CollarRed` | #D64545 | Primary/spend button |
 | Collar & Tag | `BoneCream` | #EFE0C2 | Neutral button |
-| Collar & Tag | `DisabledGrey` | #DCD6CB | Disabled button |
+| Collar & Tag | `DisabledGrey` | #DCD6CB | Disabled button, grey lock tag |
 | Collar & Tag | `PanelCream` | #FFF6E5 | Panel fill, toast |
 | Collar & Tag | `PaneCream` | #F6EAD0 | Pane and stat tile |
 | Collar & Tag | `RowCream` | #FFFBF1 | Row |
@@ -130,22 +166,27 @@ Every colour the kit uses, by its `UiThemes.cs` name.
 | Collar & Tag | `CollarBandHex` | #D64545 | Collar band |
 | Collar & Tag | `CollarStudHex` | #F4F7F9 | Studs |
 | Collar & Tag | `ShadowNavy` | #22313F | Shadow, at 0.28 opacity |
-| Collar & Tag | `Navy` | #22313F | Gear glyph (the gear button's text colour) |
+| Collar & Tag | `Navy` | #22313F | Gear glyph (the gear button's text colour); speech-bubble tail and dots |
 | Collar & Tag | `TennisBall` → `TennisBallDark` | #CFE23E → #A9BF22 | Gear button |
-| Collar & Tag | `BrassLight` → `BrassDark` | #F8DE90 → #C69628 | Coin face |
+| Collar & Tag | `BrassLight` → `BrassDark` | #F8DE90 → #C69628 | Coin face, gold lock tag |
+| Collar & Tag | `SteelRim` | #8896A3 | Lock ring rim |
+| Collar & Tag | `PawHex` | #8A6410 | Gold lock padlock stamp (the paw colour) |
+| Collar & Tag | `DisabledText` | #8E949B | Grey lock padlock stamp |
 | Jelly Toybox | `LimeTop` → `LimeBottom` | #A2EE62 → #3FAD27 | Positive button |
 | Jelly Toybox | `OrangeTop` → `OrangeBottom` | #FFC861 → #FF7A1A | Primary/spend button |
 | Jelly Toybox | `CandyNeutralTop` → `CandyNeutralBottom` | #F6F8FC → #BCC8DB | Neutral button, chip and HUD chip |
-| Jelly Toybox | `JellyDisabledTop` → `JellyDisabledBottom` | #E4E8EE → #BFC6D1 | Disabled button |
+| Jelly Toybox | `JellyDisabledTop` → `JellyDisabledBottom` | #E4E8EE → #BFC6D1 | Disabled button, grey lock |
 | Jelly Toybox | `PinkTop` → `PinkBottom` | #FF8CD9 → #D63AA8 | Name tag |
 | Jelly Toybox | `SkyTop` → `SkyBottom` | #6CCBFF → #2F87E6 | Panel fill, toast |
 | Jelly Toybox | `DiscBlueTop` → `DiscBlueBottom` | #63C2FF → #1E6FD6 | Gear button |
-| Jelly Toybox | `GoldTop` → `GoldBottom` | #FFE27A → #F2A81A | Coin face |
+| Jelly Toybox | `GoldTop` → `GoldBottom` | #FFE27A → #F2A81A | Coin face, gold lock |
 | Jelly Toybox | `JellyCardWhite` | #FFFFFF | Pane and row |
 | Jelly Toybox | `JellyCardTint` | #EAF5FF | Stat tile |
 | Jelly Toybox | `JellyRim` | #FFFFFF | Rim (6 px) |
 | Jelly Toybox | `White` | #FFFFFF | Gloss highlight, at 0.38 opacity; gear glyph |
 | Jelly Toybox | `JellyShadow` | #12306B | Shadow, at 0.45 opacity |
+| Jelly Toybox | `JellyBlueDark` | #1A5DB5 | Speech-bubble dots, gold lock padlock stamp |
+| Jelly Toybox | `JellyDisabledText` | #8A93A1 | Grey lock padlock stamp |
 | Both (not themed) | `ScrimColor` | #2E2A26 | Scrim, at 0.46 opacity (`ConfirmationDialog.ScrimColor`; not in `UiThemes`) |
 
 Gradients run top to bottom across the fill. Shadow offsets: 8 px on the panel and on
@@ -237,12 +278,13 @@ python3 art-source/ui/build_kit.py --check    # self-check only: exit 1 on drift
 python3 -m unittest discover -s art-source/ui -p 'test_*.py'
 ```
 
-The self-check renders the whole kit and the HUD art in memory and compares it byte for
-byte with the files in `kit/` and `hud/`, reporting any export that is **missing**, **stale** or **unexpected**.
+The self-check renders the whole kit, the HUD art and the markers in memory and compares
+it byte for byte with the files in `kit/`, `hud/` and `markers/`, reporting any export that is **missing**, **stale** or **unexpected**.
 All sizes and paint values are named constants at the top of `build_kit.py`; change them
 there and rebuild, never edit an export by hand. Byte-identical output holds for a given
 toolchain: the committed files were built with Python 3.13, CairoSVG 2.9.1 (cairo 1.18.0),
 Pillow 13 and NumPy 2.5; a different cairo version may anti-alias slightly differently.
 
-Everything in `kit/` and `hud/` is committed (SVGs and PNGs, about 1.3 MB).
-`test_build_kit.py` covers the kit and `test_build_hud.py` the HUD pieces and coin.
+Everything in `kit/`, `hud/` and `markers/` is committed (SVGs and PNGs, about 1.4 MB).
+`test_build_kit.py` covers the kit, `test_build_hud.py` the HUD pieces and coin, and
+`test_build_markers.py` the speech bubble and locks.

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="109" viewBox="0 0 104 109">
+<title>markers/collar-and-tag/speech-bubble</title>
+<defs><linearGradient id="body-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="104"><stop offset="0" stop-color="#F4F7F9"/><stop offset="1" stop-color="#AEB9C4"/></linearGradient></defs>
+<g id="tail"><circle cx="12" cy="92" r="12" fill="#22313F"/></g>
+<g id="shadow"><path d="M52 5H52A52 52 0 0 1 104 57V57A52 52 0 0 1 52 109H52A52 52 0 0 1 0 57V57A52 52 0 0 1 52 5Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="body"><path d="M52 0H52A52 52 0 0 1 104 52V52A52 52 0 0 1 52 104H52A52 52 0 0 1 0 52V52A52 52 0 0 1 52 0Z" fill="url(#body-gradient)"/></g>
+<g id="dots"><circle cx="26" cy="52" r="6.5" fill="#22313F"/><circle cx="52" cy="52" r="6.5" fill="#22313F"/><circle cx="78" cy="52" r="6.5" fill="#22313F"/></g>
+</svg>
