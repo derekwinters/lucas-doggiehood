@@ -8,11 +8,15 @@ export_all.py and export_houses.py apply these to the real models:
     here (the budget check belongs to #799),
   - the list of house files copied into Assets/Art/Houses/Doggiehood/Resources/,
   - the list of road-kit files copied into Assets/Art/World/roads/Resources/ (#809),
-  - the plan of export and review-render steps the single command runs.
+  - the plan of export and review-render steps the single command runs,
+  - the material names a house or piece export may use (#906): DH_<slot> for a colour-scheme
+    slot, DH_<shade> for a derived shade listed in colour-schemes.json, or one of the
+    scheme-independent FIXED_MATERIALS. Unity repaints the first two from the house's scheme.
 
 Objects are described as plain dicts: {"name", "type" ("MESH" | "EMPTY"), "scale", "rotation"}.
 """
 
+import json
 import os
 import re
 import shutil
@@ -37,6 +41,16 @@ ROAD_TEXTURES = ("asphalt_fresh_color.png", "asphalt_fresh_normal.png",
                  "road_markings_clean_color.png", "road_markings_clean_normal.png")
 UNITY_META = ".meta"
 
+# Colour schemes (#906): the data Unity repaints house materials from, and its Resources copy.
+COLOUR_SCHEMES_PATH = "art-source/blender/colour-schemes.json"
+COLOUR_SCHEMES_DEST = HOUSE_DEST + "/colour-schemes.json"
+MATERIAL_PREFIX = "DH_"
+# Slots that are not a colour: the roof style picks the roof's look, not a material.
+NON_COLOUR_SLOTS = ("roof_style",)
+# House surfaces that are the same in every scheme, so Unity never repaints them.
+FIXED_MATERIALS = ("glass", "concrete", "metal", "leaf", "stone", "stone_c",
+                   "framing", "framing_dark", "subfloor")
+
 TRANSFORM_TOLERANCE = 1e-6
 IDENTITY_SCALE = 1.0
 ZERO_ROTATION = 0.0
@@ -53,6 +67,32 @@ BASE_FILE = re.compile(r"^base-(\d{2})-(framing|level[1-4])\.glb$")
 DRIVEWAY_FILE = re.compile(r"^driveway-base-(\d{2})\.glb$")
 PIECE_FILE = re.compile(r"^piece-(garage|deck|patio|addition)\.glb$")
 FITTED_FILE = re.compile(r"^piece-(garage|deck|patio)-base-(\d{2})\.glb$")
+
+
+def load_colour_schemes(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def colour_slots(schemes):
+    return [s for s in schemes["slots"] if s not in NON_COLOUR_SLOTS]
+
+
+def material_problems(names, schemes):
+    """Every material name that is not DH_<colour slot | derived shade | fixed material>."""
+    allowed = set(colour_slots(schemes)) | set(schemes["derived"]["materials"]) | set(FIXED_MATERIALS)
+    out = []
+    for name in names:
+        if not (name.startswith(MATERIAL_PREFIX) and name[len(MATERIAL_PREFIX):] in allowed):
+            out.append("%s: not %s<scheme slot, derived shade or fixed material>"
+                       % (name, MATERIAL_PREFIX))
+    return out
+
+
+def copy_colour_schemes(src_path, dest_path):
+    """Copy colour-schemes.json into Resources/ unchanged, so Unity reads the same data."""
+    os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+    shutil.copyfile(src_path, dest_path)
 
 
 class CheckFailed(Exception):

@@ -152,7 +152,17 @@ Every house is painted in one of **12 realistic colour schemes** ([#814](https:/
 | `deck` | Deck boards and stairs |
 | `patio_a`, `patio_b` | The two paver tones |
 
-The 12 schemes are Colonial White, Cream & Forest, Adobe Tile, Greige Modern, Dove Gray, Charcoal Craftsman, Coastal Blue, Navy Saltbox, Sage Cottage, Red Farmhouse, Buttercream and Cedar Lodge. Their hex values are in the JSON file.
+The 12 schemes are Colonial White, Cream & Forest, Adobe Tile, Greige Modern, Dove Gray, Charcoal Craftsman, Coastal Blue, Navy Saltbox, Sage Cottage, Red Farmhouse, Buttercream and Cedar Lodge. Their hex values are in the JSON file. Scheme ids 1–12 are their order in that file, and an unknown id paints as scheme 1, the default a save falls back to.
+
+**How a house is repainted ([#906](https://github.com/derekwinters/lucas-doggiehood/issues/906)).** Every material in a house or piece export is named `DH_<name>`, where `<name>` is one of three kinds:
+
+- **A colour slot** from the table above (`DH_siding`, `DH_roof`, `DH_patio_a`, …). Unity sets it to the slot's colour in the house's scheme.
+- **A derived shade**, which is a slot colour times a factor: `roof_cap` and `door_panel` (× 0.8), `deck_dark` (× 0.78) and `roof_seam` (× 1.22). The factors are listed in `colour-schemes.json`, so Unity reads them from the same data. Unity repaints these too.
+- **A scheme-independent material**: `glass`, `concrete`, `metal`, `leaf`, `stone`, `stone_c` and the framing materials. Unity leaves these as exported.
+
+A shingle or tile roof embeds the neutral greyscale mask for its style, and the roof colour multiplies it, so one export serves every roof colour. Unity reads the schemes from a copy of `colour-schemes.json` in the house `Resources/` folder, which the one-command export writes and a test keeps identical to the source.
+
+**Invariant — a house and its pieces are always painted from the one scheme Core resolved for that house.** The view never chooses a colour on its own: Core maps each material name to its colour, and the view only applies it.
 
 ## Which base and scheme a house gets
 
@@ -289,6 +299,7 @@ The union of these four is the **level-4 footprint**, and a test pins its outlin
 Besides those marked above:
 
 - **Axis convention** between Blender and the game's model yaw ([#774](https://github.com/derekwinters/lucas-doggiehood/issues/774)).
+- **Roof style in another scheme.** Each export keeps the roof style of the scheme it was exported in: shingle or tile texture, or the raised seams of a metal roof, which are geometry. Repainting changes only the roof's colour. So a house in Adobe Tile shows tile only on a base exported with tile, and a metal-roof scheme shows its colour on shingles elsewhere. Whether the roof style should follow the house's scheme, and how (swap the mask, export a roof per style), is not decided ([#906](https://github.com/derekwinters/lucas-doggiehood/issues/906)).
 
 ## Build checklist
 
@@ -306,4 +317,5 @@ Besides those marked above:
 - [ ] Starters on bases 1–4, zone houses rolled from all 10 bases plus a scheme, existing saves mapped, Kenney houses retired ([#789](https://github.com/derekwinters/lucas-doggiehood/issues/789))
 - [x] Placement, attach points and lot validation handle a mirrored house ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778))
 - [ ] Zone houses roll and save their mirror at tile unlock, starters never mirror ([#980](https://github.com/derekwinters/lucas-doggiehood/issues/980)); mirrored houses draw correctly with fences, walkway and driveway following them ([#981](https://github.com/derekwinters/lucas-doggiehood/issues/981))
+- [x] Exports carry one material per scheme slot, roofs use the neutral mask, and Unity repaints a house and its pieces from the scheme Core resolved ([#906](https://github.com/derekwinters/lucas-doggiehood/issues/906))
 - [ ] Every invariant on this page has a test that enforces it

@@ -29,8 +29,10 @@ def document():
                   "flowerbox", "flower_a", "flower_b", "deck", "patio_a", "patio_b"],
         "derived": {
             "darken_factor": K.DERIVED_DARKEN,
-            "note": "roof_cap and door_panel are the slot colour x darken_factor; "
-                    "see scheme_palette() in dh_house_kit.py for the rest",
+            "note": "each derived material is its slot colour x factor, per channel, "
+                    "truncated and capped at 255 (darken() in dh_house_kit.py)",
+            "materials": {name: {"slot": slot, "factor": factor}
+                          for name, (slot, factor) in K.DERIVED_SHADES.items()},
         },
         "schemes": [dict(s) for s in K.COLOR_SCHEMES],
     }
