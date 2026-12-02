@@ -1,21 +1,22 @@
+using Doggiehood.Core.Art;
 using Doggiehood.Core.Cameras;
 using Doggiehood.Core.Decorations;
 using Doggiehood.Core.Dogs;
 using Doggiehood.Core.World;
 using UnityEngine;
-using UnityEngine.Animations;
-using UnityEngine.Playables;
 
 namespace Doggiehood.Unity
 {
     /// <summary>
-    /// Scene-side dog (#8, #9, #10): body rendered as the shared Kenney
-    /// Cube Pets placeholder model when importable (#119), falling back to
-    /// graybox capsule+sphere primitives otherwise — both tinted to the
-    /// breed coat color. The imported model additionally plays the pack's
-    /// walk/idle takes via the Playables API (walk while wandering, idle
-    /// otherwise); the primitive fallback stays animation-free. Also owns
-    /// the speech bubble bound to
+    /// Scene-side dog (#8, #9, #10): body rendered as the dog's own breed
+    /// model in its saved coat, at the breed's game scale (#922, through
+    /// <see cref="DogModelRig"/>), falling back to graybox capsule+sphere
+    /// primitives tinted to the breed coat color when the model can't load.
+    /// The breed model plays the clip Core's <see cref="DogClips"/> picks for
+    /// the dog's state (Walk at the dog's own speed, SitDown then SitIdle,
+    /// LieDown then LieIdle, Idle), and swaps to its low-detail model when
+    /// the camera zooms out (<see cref="DogModelLod"/>); the primitive
+    /// fallback stays animation-free. Also owns the speech bubble bound to
     /// HasActiveQuest, wander movement driven by Core's
     /// WanderBehavior/MovementProfile, and pose application per DogState
     /// (#66). Tapping the body opens the dog profile (#165); tapping the
@@ -49,14 +50,10 @@ namespace Doggiehood.Unity
         /// step and the #470 quest walk-home turn.</summary>
         private const float FacingThresholdSqr = 0.001f;
 
-        /// <summary>Resources-relative path to the Kenney Cube Pets model
-        /// (#119) — the single standard shared model used for every roster dog
-        /// (decision 2026-07-16, #166/#35: Cube Pets is the standard mesh;
-        /// breeds vary by coat/tint, not by a per-breed mesh). Lives under
-        /// Assets/Art/Dogs/CubePets/Resources/, and Resources.Load paths are
-        /// relative to the Resources folder itself, so the asset's own file
-        /// name is the whole path.</summary>
-        private const string CubePetsModelResourcePath = "animal-dog";
+        /// <summary>#922: ground speed (m/s) above which a dog counts as
+        /// walking even when no wander hop or rest approach moved it (the
+        /// QuestDirector's scripted walk home).</summary>
+        private const float MovingSpeedThreshold = 0.05f;
 
         public Dog Dog { get; private set; }
 
@@ -99,27 +96,23 @@ namespace Doggiehood.Unity
         // frame and commits the Rest flip on arrival. Null while wandering.
         private RestApproach restApproach;
 
-        // Cube Pets animation state: the pack's takes (idle/walk/...) are
-        // clip sub-assets of the FBX, played through a PlayableGraph because
-        // the FBX's .meta (and thus its GUID) is generated locally — no
-        // AnimatorController asset can reference the clips from the repo.
-        private PlayableGraph playableGraph;
-        private AnimationPlayableOutput animationOutput;
-        private AnimationClipPlayable clipPlayable;
-        private AnimationClip idleClip;
-        private AnimationClip walkClip;
-        private AnimationClip currentClip;
-        private bool hasAnimation;
+        // #922: the breed model and its clips; null on the primitive fallback.
+        private DogModelRig rig;
+
+        // #922: where the dog stood last frame, to measure its real speed
+        // (wander, rest approach and the scripted quest walk alike) for the
+        // Walk clip's playback rate.
+        private Vector3 lastPosition;
 
         /// <summary>Name of the animation clip currently playing, or null
-        /// when no animation is wired (primitive fallback, or the walk/idle
-        /// takes weren't found). Exposed for EditMode tests, which can't run
+        /// when no animation is wired (primitive fallback, or the breed's
+        /// clips weren't found). Exposed for EditMode tests, which can't run
         /// the Play-mode Update loop.</summary>
-        public string CurrentAnimationClipName => currentClip != null ? currentClip.name : null;
+        public string CurrentAnimationClipName => rig != null ? rig.CurrentClipName : null;
 
-        /// <summary>Local time of the playing clip, for asserting manual
-        /// looping in EditMode tests. 0 when no animation is wired.</summary>
-        public double CurrentAnimationTime => clipPlayable.IsValid() ? clipPlayable.GetTime() : 0.0;
+        /// <summary>Local time of the playing clip, for asserting looping in
+        /// EditMode tests. 0 when no animation is wired.</summary>
+        public double CurrentAnimationTime => rig != null ? rig.CurrentTime : 0.0;
 
         public void Init(Dog dog, Transform windowAnchor, System.Func<WalkNetwork> networkProvider = null)
         {
@@ -131,24 +124,18 @@ namespace Doggiehood.Unity
             // onto its OWN front walkway (and no other house's).
             wander = new WanderBehavior(StableSeed(dog.Name), profile, this.networkProvider, dog.HouseId);
 
-            var scale = dog.IsPuppy ? 0.55f : 1f;
+            var scale = dog.IsPuppy ? DogSizes.PuppyScale : 1f;
             var coat = BreedCoats.ForDog(dog);
 
-            var cubePetsModel = Resources.Load<GameObject>(CubePetsModelResourcePath);
-            usingImportedModel = cubePetsModel != null;
+            rig = DogModelRig.TryCreate(dog.Breed, dog.Coat, dog.IsPuppy, transform, $"DogView.{dog.Name}");
+            usingImportedModel = rig != null;
             if (usingImportedModel)
             {
-                // #119: shared Cube Pets placeholder — a single imported
-                // model stands in for body+head together, so there is no
-                // separate Head sibling in this path.
-                body = Object.Instantiate(cubePetsModel, transform).transform;
-                body.name = "Body";
-                body.localScale = Vector3.one * scale;
-                body.localPosition = Vector3.zero;
-                PaintModel(body.gameObject, coat);
-                SetupAnimation();
+                // #922: the breed's own model stands in for body+head
+                // together, so there is no separate Head sibling in this path.
+                body = rig.Root.transform;
 
-                // #148: the imported FBX has no collider (the primitive
+                // #148: the imported model has no collider (the primitive
                 // fallback rig gets them for free from CreatePrimitive), so
                 // without this fitted box TapRouter's raycast passes straight
                 // through the dog and taps never register. Added while the
@@ -177,8 +164,10 @@ namespace Doggiehood.Unity
             // (bubble not created yet, so only body/head renderers count).
             // The root still has identity rotation and unit scale here, so
             // world bounds convert to local by subtracting the position.
+            // includeInactive: the breed model's low-detail child (#922) is
+            // the same dog, so it counts too.
             var dogTopLocalY = 0f;
-            foreach (var bodyRenderer in GetComponentsInChildren<Renderer>())
+            foreach (var bodyRenderer in GetComponentsInChildren<Renderer>(true))
             {
                 dogTopLocalY = Mathf.Max(dogTopLocalY, bodyRenderer.bounds.max.y - transform.position.y);
             }
@@ -203,6 +192,20 @@ namespace Doggiehood.Unity
             ApplyPose(windowAnchor);
             RefreshBubble();
             FaceBubbleToCamera();
+            lastPosition = transform.position;
+        }
+
+        /// <summary>#922: shows the breed's low-detail model while the camera
+        /// is zoomed out past the default view (Core's
+        /// <see cref="DogModelLod"/>), the full model otherwise. Called every
+        /// frame with the live camera zoom; public so EditMode tests can drive
+        /// it without a camera.</summary>
+        public void ApplyCameraZoom(float zoom)
+        {
+            if (rig != null)
+            {
+                rig.SetLowDetail(DogModelLod.UsesLowDetail(zoom));
+            }
         }
 
         /// <summary>#148 follow-up / #266: billboards the bubble at the
@@ -319,37 +322,40 @@ namespace Doggiehood.Unity
             return true;
         }
 
-        /// <summary>Applies the pose for the dog's current state (#66); each
-        /// state produces a visually distinct rotation on the body. Rotations
-        /// are rig-specific: the graybox capsule is authored standing on end
-        /// (its idle is a 90° pitch to lay it flat), while the imported Cube
-        /// Pets model already stands on its feet with a ground-level pivot
-        /// (its idle is identity — pitching it tips it face-down and below
-        /// ground).</summary>
+        /// <summary>Applies the pose for the dog's current state (#66). The
+        /// breed model (#922) is posed by its clips (see
+        /// <see cref="TickAnimation(float, bool)"/>), so its body always stays
+        /// upright on its ground-level pivot. The graybox capsule fallback is
+        /// authored standing on end (its idle is a 90° pitch to lay it flat)
+        /// and shows each state as a distinct body rotation.</summary>
         public void ApplyPose(Transform windowAnchor)
         {
             appliedState = Dog.State;
 
-            var idle = usingImportedModel ? Quaternion.identity : Quaternion.Euler(90f, 0f, 0f);
+            if (Dog.State == DogState.WindowWatch && windowAnchor != null)
+            {
+                transform.position = windowAnchor.position;
+                transform.rotation = windowAnchor.rotation;
+            }
+
+            if (usingImportedModel)
+            {
+                body.localRotation = Quaternion.identity;
+                return;
+            }
+
+            var idle = Quaternion.Euler(90f, 0f, 0f);
 
             switch (Dog.State)
             {
                 case DogState.WindowWatch:
-                    if (windowAnchor != null)
-                    {
-                        transform.position = windowAnchor.position;
-                        transform.rotation = windowAnchor.rotation;
-                    }
-
                     body.localRotation = idle;
                     break;
                 case DogState.Rest:
                     body.localRotation = Quaternion.Euler(0f, 0f, 90f);
                     break;
                 case DogState.Sit:
-                    body.localRotation = usingImportedModel
-                        ? Quaternion.Euler(-30f, 0f, 0f)
-                        : Quaternion.Euler(45f, 0f, 0f);
+                    body.localRotation = Quaternion.Euler(45f, 0f, 0f);
                     break;
                 default:
                     body.localRotation = idle;
@@ -402,7 +408,22 @@ namespace Doggiehood.Unity
                 moving = TickWander(Time.deltaTime);
             }
 
-            TickAnimation(Time.deltaTime, moving);
+            // #922: measure the dog's real ground speed this frame, so the
+            // scripted quest walk (moved by the QuestDirector) walks too and
+            // every gait plays the Walk clip at a rate that matches its speed.
+            var travelled = transform.position - lastPosition;
+            travelled.y = 0f;
+            lastPosition = transform.position;
+            var speed = Time.deltaTime > 0f ? travelled.magnitude / Time.deltaTime : 0f;
+            moving = moving || speed > MovingSpeedThreshold;
+
+            var liveCamera = ResolveCameraRig();
+            if (liveCamera != null)
+            {
+                ApplyCameraZoom(liveCamera.Controller.Zoom);
+            }
+
+            TickAnimation(Time.deltaTime, moving, speed > MovingSpeedThreshold ? speed : profile.Speed);
             FaceBubbleToCamera();
         }
 
@@ -650,34 +671,40 @@ namespace Doggiehood.Unity
             return moving;
         }
 
-        /// <summary>Advances the Cube Pets animation by one frame: walk take
-        /// while actively moving toward a wander target, idle take otherwise,
-        /// with manual looping (imported FBX takes default to non-looping
-        /// because loop-time lives in importer settings the repo doesn't
-        /// control). Public so EditMode tests can drive frames
-        /// deterministically — they can't run the Play-mode Update loop. A
-        /// silent no-op when no animation is wired (primitive fallback, or
-        /// the walk/idle takes weren't found in the FBX).</summary>
+        /// <summary>Advances the breed model's animation by one frame at the
+        /// dog's movement-profile speed. See
+        /// <see cref="TickAnimation(float, bool, float)"/>.</summary>
         public void TickAnimation(float deltaTime, bool isMoving)
         {
-            if (!hasAnimation)
+            TickAnimation(deltaTime, isMoving, profile.Speed);
+        }
+
+        /// <summary>Advances the breed model's animation by one frame (#922):
+        /// Core's <see cref="DogClips.Select"/> picks the clip for the dog's
+        /// state (Walk while moving, Idle standing, SitDown then SitIdle,
+        /// LieDown then LieIdle), and Walk plays at the rate that matches
+        /// <paramref name="moveSpeed"/> (m/s) to the breed's stride at its
+        /// rendered size, so every mood's gait keeps its feet planted. Public
+        /// so EditMode tests can drive frames deterministically — they can't
+        /// run the Play-mode Update loop. A silent no-op when no animation is
+        /// wired (primitive fallback, or the breed's clips weren't found).</summary>
+        public void TickAnimation(float deltaTime, bool isMoving, float moveSpeed)
+        {
+            if (rig == null || !rig.HasAnimation)
             {
                 return;
             }
 
-            var desired = isMoving ? walkClip : idleClip;
-            if (desired != currentClip)
+            var desired = DogClips.Select(Dog.State, isMoving, rig.CurrentClip, rig.CurrentClipFinished);
+            if (desired != rig.CurrentClip)
             {
-                PlayClip(desired);
+                rig.Play(desired);
             }
 
-            playableGraph.Evaluate(deltaTime);
-
-            var length = currentClip.length;
-            if (length > 0f && clipPlayable.GetTime() >= length)
-            {
-                clipPlayable.SetTime(clipPlayable.GetTime() % length);
-            }
+            var rate = desired == DogClip.Walk
+                ? DogClips.WalkPlaybackRate(Dog.Breed, Dog.IsPuppy, moveSpeed)
+                : 1f;
+            rig.Tick(deltaTime, rate);
         }
 
         private void OnDestroy()
@@ -686,84 +713,10 @@ namespace Doggiehood.Unity
             AbandonCrossing();
 
             // Leaked PlayableGraphs spam errors on domain reload/exit.
-            if (playableGraph.IsValid())
+            if (rig != null)
             {
-                playableGraph.Destroy();
+                rig.Dispose();
             }
-        }
-
-        /// <summary>Wires the Cube Pets walk/idle takes (clip sub-assets of
-        /// the FBX, loaded via Resources.LoadAll on the same
-        /// Resources-relative path as the model) into a manually-evaluated
-        /// PlayableGraph on the Body's Animator. Degrades silently to the
-        /// un-animated behavior if either take can't be found — never throws,
-        /// never logs per-frame.</summary>
-        private void SetupAnimation()
-        {
-            var clips = Resources.LoadAll<AnimationClip>(CubePetsModelResourcePath);
-            idleClip = FindClip(clips, "idle");
-            walkClip = FindClip(clips, "walk");
-            if (idleClip == null || walkClip == null)
-            {
-                return;
-            }
-
-            var animator = body.GetComponent<Animator>();
-            if (animator == null)
-            {
-                animator = body.gameObject.AddComponent<Animator>();
-            }
-
-            playableGraph = PlayableGraph.Create($"DogView.{Dog.Name}");
-            // Manual mode: Update (Play mode) and tests (EditMode) both
-            // advance time through TickAnimation, so behavior is identical
-            // and deterministic in both.
-            playableGraph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
-            animationOutput = AnimationPlayableOutput.Create(playableGraph, "Animation", animator);
-            hasAnimation = true;
-            PlayClip(idleClip);
-            playableGraph.Play();
-            playableGraph.Evaluate(0f);
-        }
-
-        private void PlayClip(AnimationClip clip)
-        {
-            if (clipPlayable.IsValid())
-            {
-                clipPlayable.Destroy();
-            }
-
-            clipPlayable = AnimationClipPlayable.Create(playableGraph, clip);
-            animationOutput.SetSourcePlayable(clipPlayable);
-            currentClip = clip;
-        }
-
-        /// <summary>Finds an FBX take by name: exact case-insensitive match,
-        /// or importer-decorated form ("animal-dog|walk") matched by
-        /// "|"-prefixed suffix. Editor-only "__preview__" clips are skipped —
-        /// they'd otherwise satisfy the suffix match.</summary>
-        private static AnimationClip FindClip(AnimationClip[] clips, string takeName)
-        {
-            foreach (var clip in clips)
-            {
-                if (clip == null)
-                {
-                    continue;
-                }
-
-                var name = clip.name.ToLowerInvariant();
-                if (name.StartsWith("__preview__"))
-                {
-                    continue;
-                }
-
-                if (name == takeName || name.EndsWith("|" + takeName))
-                {
-                    return clip;
-                }
-            }
-
-            return null;
         }
 
         private static int StableSeed(string name)
@@ -782,22 +735,6 @@ namespace Doggiehood.Unity
             var material = new Material(Shader.Find("Standard"));
             material.color = color;
             target.GetComponent<Renderer>().sharedMaterial = material;
-        }
-
-        /// <summary>Tints every renderer on an imported model (#119) by
-        /// cloning its existing material and overwriting .color, so the
-        /// model's colormap texture (base color white) is preserved and
-        /// multiplies cleanly with the breed coat tint.</summary>
-        private static void PaintModel(GameObject root, Color color)
-        {
-            foreach (var renderer in root.GetComponentsInChildren<Renderer>())
-            {
-                var material = renderer.sharedMaterial != null
-                    ? new Material(renderer.sharedMaterial)
-                    : new Material(Shader.Find("Standard"));
-                material.color = color;
-                renderer.sharedMaterial = material;
-            }
         }
     }
 }
