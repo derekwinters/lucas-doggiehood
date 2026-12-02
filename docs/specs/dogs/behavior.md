@@ -100,13 +100,45 @@ The trip either waits at the target until the feature that sent the dog says it 
 | `BackYardTrip.InHouseSeconds` | `1.5` | The beat a dog spends inside the house between doors |
 | `DogView.DebugYardDwellSeconds` | `5` | How long the debug hook leaves a dog in its yard |
 
-Nothing in the game sends a dog on a trip yet; the features above will. Until then a debug-only hook (the dog's **Debug: send into back yard** context menu in the Unity Editor) sends a dog toward the middle of its back yard.
+[Swimming in the pool](#swimming-in-the-pool) ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921)) is the first feature that sends a dog on a trip; the others will follow. A debug-only hook (the dog's **Debug: send into back yard** context menu in the Unity Editor) sends a dog toward the middle of its back yard.
 
 The fade is shown by the dog shrinking away where it stands, and its renderers switching off while it is inside. The breed models' glTF materials have no transparent mode set up in the built-in render pipeline, so a true see-through fade is left for when the render-pipeline choice is settled.
 
 **Invariant — a dog only ever enters its own house and its own back yard** ([#937](https://github.com/derekwinters/lucas-doggiehood/issues/937)). It goes in at its own front door, comes out at its own back door, and its yard path never leaves its own back yard (see [World](../world/world.md#back-door-and-yard-path)).
 
 **Invariant — a dog in the house or the back yard can always get back to the neighbourhood** ([#937](https://github.com/derekwinters/lucas-doggiehood/issues/937), the "a dog is never left waiting forever" rule from [#677](https://github.com/derekwinters/lucas-doggiehood/issues/677)). If no yard path to the target can be planned, the dog comes back out of its front door instead of into the yard, rather than getting stuck.
+
+### Swimming in the pool
+
+> **How the spec is changing ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921)).** It used to say nothing in the game sends a dog into its back yard yet, and that #921 would use the Run, TailWag and PlayBow clips → it now says a dog with a pool goes swimming on its own, through its back yard, and plays the kit's Swim and Shake clips (Run, TailWag and PlayBow still wait for [#929](https://github.com/derekwinters/lucas-doggiehood/issues/929)) → because Derek asked for dogs to swim in their pools and shake dry afterwards, and the plan he approved on #921 uses the two new clips.
+
+A dog whose own house has a delivered [pool](../world/world.md#backyard-pool) goes for a swim in it now and then, on its own, with no player tap:
+
+1. **When.** Swimming shares the autonomous scheduler with resting on a comfort item ([Decorations](../decorations.md)): every rest tick an eligible dog rolls once against `RestBehavior.RestChancePerTick`, and on a hit it goes to rest or to swim. A dog that could do either picks one at even odds, so it does one or the other, never both (`AutonomousActivities.Choose`).
+2. **Who.** Only an adult dog of the house with the pool, in that pool (`SwimBehavior.CanSwim`). Puppies don't swim for now: a puppy's head would sit below the rim. A dog that is walking home for a delivery, sitting waiting for the truck, resting, or already away in its back yard does not leave to swim.
+3. **Getting there.** It takes a [back-yard trip](#going-into-the-back-yard) to a **rim spot** on the lawn beside its pool (`PoolSwim.RimSpot`): out far enough that the dog standing there, facing either way, clears the shell wall, and that the yard path can reach it. The spot nearest the back door that the yard path reaches is used. It never teleports into the water.
+4. **Swim.** It hops in over the rim (a short tween, no clip of its own; it holds Idle), and paddles one slow circle in **Swim** for `PoolSwim.SwimSeconds`, with the kit's Swim water line on the water surface, so its body is partly under the water and its head above it.
+5. **Get out.** It hops back out over the rim onto the rim spot where it got in, now **wet**.
+6. **Shake.** It plays the one-shot **Shake** clip on the spot, which dries it, then walks back along the yard path and home through its house as usual.
+
+While a dog is wet its coat reads slightly darker and glossier (`WetCoat`: a change to its own fur material's colour and smoothness, not a new texture, so it works on every coat of every breed). A small splash goes up where it lands in the water and a burst of droplets flies off on the shake. There is no sound yet ([#16](https://github.com/derekwinters/lucas-doggiehood/issues/16)). The wet look and the effects are first-pass figures for Derek and Lucas to tune.
+
+**Nothing is saved.** Swimming and wetness are transient (`PoolVisit`, `PoolSwim`): a dog loaded mid-swim starts back on the sidewalks, dry, and there is no `SaveCodec` change.
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `PoolSwim.HopSeconds` | `0.6` | How long a hop in or out takes |
+| `PoolSwim.SwimSeconds` | `10` | How long the dog swims |
+| `PoolSwim.SwimLaps` | `1` | Slow circles per swim; whole laps, so it gets out where it got in |
+| `PoolSwim.ShakeSeconds` | `1` | The shake: the kit's Shake clip |
+| `PoolSwim.WallMargin` | `0.05` | Room (m) the dog keeps from the shell wall |
+| `PoolSwim.RimClearance` | `0.1` | How far (m) above the rim a hopping dog's paws pass |
+| `WetCoat.Darkening` | `0.7` | A wet coat's colour, times the dry colour |
+| `WetCoat.GlossGain` | `0.5` | How far a wet coat's smoothness moves toward fully glossy |
+
+**Invariant — a dog is never wet unless it just left its pool, and a dog that leaves its pool always shakes before it does anything else** ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921)). It is wet exactly from the hop out until its shake ends, and the shake always follows the hop out, before the walk home.
+
+**Invariant — a swimming dog stays inside its pool's water, and passes over the shell wall only above the rim** ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921)). The whole dog, from nose to tail tip (`DogSwimBodies`, measured from each breed's model), is checked: while it swims it circles so that, facing along the circle, both ends stay `WallMargin` inside the water, and on a hop it is lifted over the rim whenever any part of it is above the wall. The hop travels and turns first and drops into the water last (and the other way round coming out), because a big dog only fits the graybox pool once it is facing along its circle. A breed too long for a pool's water, or that would float below its floor, does not swim in it (`PoolSwim.Fits`); every breed fits the graybox pool.
 
 ## Population
 
@@ -146,8 +178,10 @@ Full animation/pose list — see [#66](https://github.com/derekwinters/lucas-dog
 | Rest | Lying down — used when a dog uses a comfort decoration ([Decorations](../decorations.md)) | **LieDown** once, then **LieIdle** ([#933](https://github.com/derekwinters/lucas-doggiehood/issues/933)) |
 | Sit | Waiting — used when a dog has walked home after accepting a quest and is waiting for the delivery truck | **SitDown** once, then **SitIdle** |
 | Window-watching | Dogs placed inside houses, looking out a window | **Idle** |
+| Swim | Paddling a slow circle in its own pool ([Swimming in the pool](#swimming-in-the-pool)) | **Swim** (loops); **Idle** through the hops over the rim ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921)) |
+| Shake | Shaking dry on the lawn just after leaving its pool | **Shake** once ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921)) |
 
-The mapping is the Core `DogClips.Select`; the clips pose the dog, so the body itself is never tipped. The kit's **Run**, **TailWag** and **PlayBow** clips are imported and named in `DogClip`, but no state plays them yet: the features that use them ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921), [#929](https://github.com/derekwinters/lucas-doggiehood/issues/929)) will.
+The mapping is the Core `DogClips.Select`, and `DogClips.ForPoolSwim` at the pool; the clips pose the dog, so the body itself is never tipped. The kit's **Run**, **TailWag** and **PlayBow** clips are imported and named in `DogClip`, but no state plays them yet: the feature that uses them ([#929](https://github.com/derekwinters/lucas-doggiehood/issues/929)) will.
 
 No separate animation is needed for: conversation start (the speech bubble appearing is the only signal — see [Conversation System](../quests/conversation-system.md)), happiness reactions beyond rest/idle, or the delivery truck's arrival (the truck is the actor, not the dog).
 
@@ -162,6 +196,9 @@ No separate animation is needed for: conversation start (the speech bubble appea
 - [ ] Only dogs are interactable in the world — no other animal/person NPCs
 - [ ] Rest, sit, idle/wander, and window-watching poses are all implemented
 - [x] A dog can go into its own back yard through its own house and back: in at its front door, out at its back-door spot, along a yard path, and the same way in reverse, with named fade and in-house durations; an unplannable yard path sends it back out of its front door, and nothing about the trip is saved ([#937](https://github.com/derekwinters/lucas-doggiehood/issues/937))
+- [x] An adult dog whose own house has a pool, on the shared rest/swim roll, goes through its back yard to its own pool, hops in, swims a circle for `SwimSeconds`, hops out, shakes, and goes home; a dog without a pool, a puppy, or a dog walking home for or waiting on a delivery never swims, and never in another dog's pool ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921))
+- [x] A swimming dog stays inside its pool's water every frame, nose to tail tip, passes over the wall only above the rim, and floats with the kit's Swim water line on the water surface ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921))
+- [ ] A dog is wet only from leaving its pool until its shake ends, always shakes before anything else, and its coat reads darker and glossier meanwhile; a splash and droplets mark getting in and shaking off; nothing about a swim is saved ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921))
 - [ ] Dog walks home and sits after accepting a "buy me X" quest, until the delivery truck arrives
 - [x] The dog enters the waiting pose **only at its own front door** — a walk home planned over the live network ends there or fails loudly, every leg of it stays on the walk network (no beeline across yards to reach the route), and a delivery that can't be carried out releases the dog instead of leaving it sitting forever (#677)
 - [ ] A vehicle and a dog never occupy the same point on a crosswalk — first-come right-of-way: the second to arrive yields (a dog waits at its curb, a vehicle stops short of the crosswalk's near edge) until the first crosses and releases it (#546). A vehicle yields at its **front bumper**, not its centre: its stop is set back by half its measured body length plus a stop gap, so its whole footprint stays off the band (#639)

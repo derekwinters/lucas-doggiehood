@@ -21,6 +21,8 @@ namespace Doggiehood.Core.Tests.Dogs
         [TestCase(DogClip.PlayBow, "PlayBow")]
         [TestCase(DogClip.LieDown, "LieDown")]
         [TestCase(DogClip.LieIdle, "LieIdle")]
+        [TestCase(DogClip.Swim, "Swim")]
+        [TestCase(DogClip.Shake, "Shake")]
         public void EachClipCarriesTheKitsClipName(DogClip clip, string kitName)
         {
             Assert.That(DogClips.Name(clip), Is.EqualTo(kitName));
@@ -29,6 +31,7 @@ namespace Doggiehood.Core.Tests.Dogs
         [TestCase(DogClip.SitDown)]
         [TestCase(DogClip.LieDown)]
         [TestCase(DogClip.PlayBow)]
+        [TestCase(DogClip.Shake)]
         public void TransitionsAndThePlayBowPlayOnce(DogClip clip)
         {
             Assert.That(DogClips.Loops(clip), Is.False);
@@ -40,6 +43,7 @@ namespace Doggiehood.Core.Tests.Dogs
         [TestCase(DogClip.SitIdle)]
         [TestCase(DogClip.LieIdle)]
         [TestCase(DogClip.TailWag)]
+        [TestCase(DogClip.Swim)]
         public void HoldsAndGaitsLoop(DogClip clip)
         {
             Assert.That(DogClips.Loops(clip), Is.True);
@@ -88,6 +92,16 @@ namespace Doggiehood.Core.Tests.Dogs
 
             clip = DogClips.Select(DogState.Rest, false, clip, true);
             Assert.That(clip, Is.EqualTo(DogClip.LieIdle));
+        }
+
+        [TestCase(PoolSwimPhase.HoppingIn, DogClip.Idle)]
+        [TestCase(PoolSwimPhase.Swimming, DogClip.Swim)]
+        [TestCase(PoolSwimPhase.HoppingOut, DogClip.Idle)]
+        [TestCase(PoolSwimPhase.Shaking, DogClip.Shake)]
+        public void AtItsPool_ADogSwimsInTheWater_AndShakesOnTheLawn(PoolSwimPhase phase, DogClip clip)
+        {
+            // #921: the hops over the rim are a tween with no clip of their own.
+            Assert.That(DogClips.ForPoolSwim(phase), Is.EqualTo(clip));
         }
 
         [Test]

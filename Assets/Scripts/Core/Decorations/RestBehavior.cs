@@ -33,16 +33,7 @@ namespace Doggiehood.Core.Decorations
         public static RestApproach TryBeginApproach(
             Dog dog, GameState state, GridPoint dogPosition, WalkNetwork network, Random rng)
         {
-            // #937: a dog away on a back-yard trip is moved by the trip alone.
-            if (dog.State != DogState.IdleWander || dog.IsOnBackYardTrip)
-            {
-                return null;
-            }
-
-            var comfort = state.Decorations.FirstOrDefault(d =>
-                d.HouseId == dog.HouseId && ComfortDecorations.ItemNames.Contains(d.ItemName));
-
-            if (comfort == null)
+            if (!CanRest(dog, state))
             {
                 return null;
             }
@@ -52,7 +43,29 @@ namespace Doggiehood.Core.Decorations
                 return null;
             }
 
-            return RestApproach.Begin(dogPosition, comfort, network);
+            return RestApproach.Begin(dogPosition, ComfortFor(dog, state), network);
+        }
+
+        /// <summary>Whether <paramref name="dog"/> may set off to rest: it is
+        /// wandering, not away on a back-yard trip (#937), and its house has a
+        /// comfort decoration.</summary>
+        public static bool CanRest(Dog dog, GameState state)
+        {
+            // #937: a dog away on a back-yard trip is moved by the trip alone.
+            if (dog.State != DogState.IdleWander || dog.IsOnBackYardTrip)
+            {
+                return false;
+            }
+
+            return ComfortFor(dog, state) != null;
+        }
+
+        /// <summary>The comfort decoration in <paramref name="dog"/>'s yard,
+        /// or null when its house has none.</summary>
+        public static Decoration ComfortFor(Dog dog, GameState state)
+        {
+            return state.Decorations.FirstOrDefault(d =>
+                d.HouseId == dog.HouseId && ComfortDecorations.ItemNames.Contains(d.ItemName));
         }
     }
 }

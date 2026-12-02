@@ -20,7 +20,8 @@ namespace Doggiehood.Unity
     /// <para>Purely decorative: no collider, so it is neither a tap target nor
     /// an obstacle — and it can't quietly swallow taps meant for what is
     /// underneath it (the #703 delivered-package lesson). Dogs are not blocked
-    /// by it and there is no swim/enter behavior.</para>
+    /// by it. A dog that swims in it (#921) knows the water from Core's
+    /// <see cref="PoolWater"/>, not from physics.</para>
     /// </summary>
     public sealed class PoolView : MonoBehaviour
     {

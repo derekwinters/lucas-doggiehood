@@ -358,11 +358,12 @@ namespace Doggiehood.Unity
         }
 
         /// <summary>#112: on each rest tick, ask Core whether any wandering dog
-        /// with a comfort decoration should start walking over to it. The
-        /// gating roll and the route both live in Core
-        /// (<see cref="Doggiehood.Core.Decorations.RestBehavior.TryBeginApproach"/>);
-        /// this layer only hands the returned approach to the dog's view to
-        /// walk. Dogs already en route are skipped. #677: the route is planned
+        /// with a comfort decoration should start walking over to it — or,
+        /// #921, with a pool of its own, go for a swim: one shared roll
+        /// (<see cref="Doggiehood.Core.Dogs.AutonomousActivities.Choose"/>),
+        /// so a dog does one or the other. The route and the whole visit live
+        /// in Core; this layer only hands them to the dog's view. Dogs already
+        /// en route are skipped. #677: the route is planned
         /// over the LIVE map-spanning network, so a dog on an unlocked tile walks
         /// over to its comfort item along real sidewalks instead of beelining
         /// toward the origin tile; and one dog's failure can't stop the others'.
@@ -379,12 +380,17 @@ namespace Doggiehood.Unity
 
                 try
                 {
-                    var position = new GridPoint(view.transform.position.x, view.transform.position.z);
-                    var approach = Doggiehood.Core.Decorations.RestBehavior.TryBeginApproach(
-                        view.Dog, State, position, network, restRng);
-                    if (approach != null)
+                    // #921: one roll for resting and swimming alike; Core picks.
+                    var activity = Doggiehood.Core.Dogs.AutonomousActivities.Choose(view.Dog, State, restRng);
+                    if (activity == Doggiehood.Core.Dogs.AutonomousActivity.Rest)
                     {
-                        view.BeginRestApproach(approach);
+                        var position = new GridPoint(view.transform.position.x, view.transform.position.z);
+                        view.BeginRestApproach(Doggiehood.Core.Decorations.RestApproach.Begin(
+                            position, Doggiehood.Core.Decorations.RestBehavior.ComfortFor(view.Dog, State), network));
+                    }
+                    else if (activity == Doggiehood.Core.Dogs.AutonomousActivity.Swim)
+                    {
+                        view.TryBeginPoolVisit(State);
                     }
                 }
                 catch (System.Exception failure)

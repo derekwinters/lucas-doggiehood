@@ -14,7 +14,7 @@ namespace Doggiehood.Unity
     /// primitives tinted to the breed coat color when the model can't load.
     /// The breed model plays the clip Core's <see cref="DogClips"/> picks for
     /// the dog's state (Walk at the dog's own speed, SitDown then SitIdle,
-    /// LieDown then LieIdle, Idle), and swaps to its low-detail model when
+    /// LieDown then LieIdle, Idle; Swim and Shake at its pool, #921), and swaps to its low-detail model when
     /// the camera zooms out (<see cref="DogModelLod"/>); the primitive
     /// fallback stays animation-free. Also owns the speech bubble bound to
     /// HasActiveQuest, wander movement driven by Core's
@@ -120,6 +120,20 @@ namespace Doggiehood.Unity
         // #937: the live game, bound by DogSpawner, so the debug hook can plan
         // a back-yard trip. Null in a bare EditMode Init.
         private GameState boundState;
+
+        // #921: the in-progress visit to the dog's own pool — a back-yard trip
+        // to the rim, the swim and shake, and the trip home. Core owns every
+        // step; this view mirrors position, height, heading and visibility,
+        // plays Swim and Shake, shows the wet coat and throws the water
+        // effects. Null when the dog is not on a visit.
+        private PoolVisit poolVisit;
+
+        // #921: the swim phase seen last frame, to throw the splash as the dog
+        // lands in the water and the droplets as it starts to shake.
+        private PoolSwimPhase? lastSwimPhase;
+
+        // #921: whether the coat is showing wet now.
+        private bool showingWet;
 
         /// <summary>#937: how long the debug hook leaves the dog in its back
         /// yard before it heads back in.</summary>
@@ -432,7 +446,11 @@ namespace Doggiehood.Unity
             }
 
             var moving = false;
-            if (backYardTrip != null)
+            if (poolVisit != null)
+            {
+                moving = TickPoolVisit(Time.deltaTime);
+            }
+            else if (backYardTrip != null)
             {
                 moving = TickBackYardTrip(Time.deltaTime);
             }
@@ -731,7 +749,7 @@ namespace Doggiehood.Unity
         /// </summary>
         public bool TrySendToBackYard(GameState state, GridPoint target, float? dwellSeconds = null)
         {
-            if (backYardTrip != null || restApproach != null || !Dog.WantsToWander)
+            if (IsBusy)
             {
                 return false;
             }
@@ -786,6 +804,136 @@ namespace Doggiehood.Unity
             }
 
             return moving;
+        }
+
+        /// <summary>Already moved by something other than wander: a back-yard
+        /// trip, a pool visit, a walk over to rest, or a delivery.</summary>
+        private bool IsBusy => backYardTrip != null || poolVisit != null || restApproach != null || !Dog.WantsToWander;
+
+        /// <summary>#921: true while the dog is on its way to, in, or back from its pool.</summary>
+        public bool IsOnPoolVisit => poolVisit != null;
+
+        /// <summary>#921: the swim's phase while the dog is at its pool; null otherwise.</summary>
+        public PoolSwimPhase? PoolSwimPhase => poolVisit != null ? poolVisit.SwimPhase : null;
+
+        /// <summary>#921: true from the hop out of the pool until the shake ends.</summary>
+        public bool IsWet => poolVisit != null && poolVisit.IsWet;
+
+        /// <summary>
+        /// #921: sends the dog to swim in its own pool. Core plans the whole
+        /// visit (<see cref="PoolVisit.TryPlan"/>); false when the dog may not
+        /// swim (no pool of its own, a puppy, busy) or can't get there.
+        /// </summary>
+        public bool TryBeginPoolVisit(GameState state)
+        {
+            if (IsBusy)
+            {
+                return false;
+            }
+
+            var position = new GridPoint(transform.position.x, transform.position.z);
+            if (!PoolVisit.TryPlan(state, Dog, position, out var visit))
+            {
+                return false;
+            }
+
+            poolVisit = visit;
+            lastSwimPhase = null;
+            Dog.BeginBackYardTrip();
+            hasTarget = false;
+            AbandonCrossing();
+            return true;
+        }
+
+        /// <summary>
+        /// #921: one step of the pool visit — mirrors Core's position, height,
+        /// heading and visibility onto the dog, shows the wet coat, throws the
+        /// splash and the droplets, and on the visit's end hands the dog back
+        /// to the street at its front door. Returns whether the dog walked.
+        /// Called by Update, and directly by EditMode tests.
+        /// </summary>
+        public bool TickPoolVisit(float deltaTime)
+        {
+            if (poolVisit == null)
+            {
+                return false;
+            }
+
+            var before = transform.position;
+            poolVisit.Advance(deltaTime, profile.Speed);
+
+            var groundY = poolVisit.IsInBackYard ? YardGroundHeight : before.y;
+            var height = poolVisit.Height;
+            transform.position = new Vector3(
+                poolVisit.Position.X,
+                height.HasValue ? YardGroundHeight + height.Value : groundY,
+                poolVisit.Position.Z);
+
+            var heading = poolVisit.Heading;
+            var walked = false;
+            if (heading.HasValue)
+            {
+                transform.rotation = Quaternion.LookRotation(new Vector3(heading.Value.X, 0f, heading.Value.Z), Vector3.up);
+            }
+            else
+            {
+                var toward = transform.position - before;
+                toward.y = 0f;
+                walked = toward.sqrMagnitude > FacingThresholdSqr;
+                if (walked)
+                {
+                    transform.rotation = Quaternion.LookRotation(toward.normalized, Vector3.up);
+                }
+            }
+
+            ApplyVisibility(poolVisit.Visibility);
+            ShowWet(poolVisit.IsWet);
+            ThrowWaterEffects(poolVisit.SwimPhase, poolVisit.Water);
+
+            if (poolVisit.IsFinished)
+            {
+                poolVisit = null;
+                lastSwimPhase = null;
+                ApplyVisibility(FullyVisible);
+                ShowWet(false);
+                Dog.PlaceOnStreet();
+            }
+
+            return walked;
+        }
+
+        private void ShowWet(bool wet)
+        {
+            if (wet == showingWet)
+            {
+                return;
+            }
+
+            showingWet = wet;
+            WetCoatView.Apply(body.gameObject, wet);
+        }
+
+        /// <summary>#921: a splash as the dog lands in the water, droplets as
+        /// it starts to shake.</summary>
+        private void ThrowWaterEffects(PoolSwimPhase? phase, PoolWater water)
+        {
+            if (phase == lastSwimPhase)
+            {
+                return;
+            }
+
+            if (phase == Doggiehood.Core.Dogs.PoolSwimPhase.Swimming)
+            {
+                var surface = new Vector3(transform.position.x, YardGroundHeight + water.SurfaceHeight, transform.position.z);
+                WaterBurst.Splash(surface, transform.parent);
+            }
+            else if (phase == Doggiehood.Core.Dogs.PoolSwimPhase.Shaking)
+            {
+                // From the dog's back, where the shake throws the water off.
+                WaterBurst.Droplets(transform.position + Vector3.up * DogSizes.AdultBackHeight(Dog.Breed), transform);
+            }
+
+            lastSwimPhase = phase;
         }
 
         /// <summary>#937: shows the trip's fade on the dog. The breed models'
@@ -848,7 +996,12 @@ namespace Doggiehood.Unity
                 return;
             }
 
-            var desired = DogClips.Select(Dog.State, isMoving, rig.CurrentClip, rig.CurrentClipFinished);
+            // #921: at its pool the swim picks the clip (Swim, Shake, or Idle
+            // through the hops); otherwise the dog's state does.
+            var swimPhase = PoolSwimPhase;
+            var desired = swimPhase.HasValue
+                ? DogClips.ForPoolSwim(swimPhase.Value)
+                : DogClips.Select(Dog.State, isMoving, rig.CurrentClip, rig.CurrentClipFinished);
             if (desired != rig.CurrentClip)
             {
                 rig.Play(desired);
