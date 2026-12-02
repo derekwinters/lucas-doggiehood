@@ -807,9 +807,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#road-tile-art-kit-meshes-per-type" class="md-nav__link">
+  <a href="#road-tile-art-one-blender-road-kit-model-per-type" class="md-nav__link">
     <span class="md-ellipsis">
-      Road tile art — kit meshes per type
+      Road tile art — one Blender road-kit model per type
     </span>
   </a>
   
@@ -1934,9 +1934,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#road-tile-art-kit-meshes-per-type" class="md-nav__link">
+  <a href="#road-tile-art-one-blender-road-kit-model-per-type" class="md-nav__link">
     <span class="md-ellipsis">
-      Road tile art — kit meshes per type
+      Road tile art — one Blender road-kit model per type
     </span>
   </a>
   
@@ -2171,57 +2171,60 @@
 <p>The <strong>Code</strong> is a fixed-width connectivity token: slots 1–4 are the N/S/E/W edges (letter = road on that edge, <code>-</code> = none) and slot 5 is the junction tag, <code>.</code> for every current type. The tag once distinguished the two <code>OpposingTurns</code> tiles' disconnected arcs (<code>\</code> / <code>/</code>); those types were removed in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/583">#583</a>, so the slot now carries no information and is kept only so previously authored codes still parse.</p>
 <p>Because the first four slots <em>are</em> the road-edge data, adjacency is a pure slot comparison — a tile's East slot must agree with its east-neighbor's West slot (road meets road, or gap meets gap), while slot 5 never affects adjacency. The code is intended as the <strong>single source</strong> the Core <code>TileCatalog</code>, this table, and map-authoring all read, so the road-edge data can't drift between code and docs — see <a href="https://github.com/derekwinters/lucas-doggiehood/issues/359">#359</a> for the Core unification that removes today's duplication (edges hand-listed in <code>TileCatalog.BuildDefinitions()</code> <em>and</em> re-typed in this table).</p>
 <p>Maps are drawn and validated with the <a href="../../../tools/">Map Builder</a> tool, which reads these codes.</p>
-<h3 id="road-tile-art-kit-meshes-per-type">Road tile art — kit meshes per type<a class="headerlink" href="#road-tile-art-kit-meshes-per-type" title="Permanent link">&para;</a></h3>
-<p>Each junction/terminus type renders a <strong>single Kenney City Kit Roads mesh at the tile centre</strong>, plus tiled <code>road-straight</code> arms reaching out to each road edge. <code>RoadTileArt</code> (Core) resolves the <code>TileType</code> → <code>(Resources key, yaw, bakes-crosswalks)</code> mapping; <code>WorldBuilder</code> places the mesh and yaws it so its <strong>imported</strong> orientation lines up with the tile's declared edges (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/508">#508</a>). The 0°-yaw orientation of each staged 1×1-unit piece (→10×10m at <code>RoadTileScale</code>) is the mesh as Unity <strong>imports</strong> it — which matters because Unity's FBX import applies a handedness (X-axis) mirror. That mirror is invisible on the symmetric pieces (4-way, straight) and on the E/W-symmetric Tee, but it flips the two chirally-asymmetric pieces: the cul-de-sac round end and the bend. #508 read the yaws from the un-imported kit OBJ/FBX source pose instead, so both of those shipped 180°/mirrored off (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/514">#514</a> fixed the cul-de-sac; <a href="https://github.com/derekwinters/lucas-doggiehood/issues/515">#515</a> the bend). The empirical mesh-geometry guard that pins each yaw against the real imported vertices lives in the EditMode <code>WorldKitArtTests</code> (it needs <code>UnityEngine.Mesh</code>); the Core <code>RoadTileArtTests</code> stays a pure data-table pin.</p>
+<h3 id="road-tile-art-one-blender-road-kit-model-per-type">Road tile art — one Blender road-kit model per type<a class="headerlink" href="#road-tile-art-one-blender-road-kit-model-per-type" title="Permanent link">&para;</a></h3>
+<p>Every road tile type renders <strong>one whole-tile model from the Blender road kit</strong> (look A, "Fresh blacktop", <a href="https://github.com/derekwinters/lucas-doggiehood/issues/802">#802</a>; see <a href="../world-art/#roads">World Art → Roads</a>), placed at the tile centre at real-metre scale (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/809">#809</a>). The starting intersection and every tile unlocked later draw the same way. <code>RoadTileArt</code> (Core) resolves each <code>TileType</code> → <code>(Resources key, yaw, bakes-crosswalks)</code>: the key is <code>exports/road_a_&lt;Type&gt;</code> under <code>Assets/Art/World/roads/Resources/</code>, and the yaw is the same 180° for every type, because each kit model is built in its own type's orientation in Core's ground frame and the glTF import lands Blender (x, y) at Unity (−x, −y) (<a href="../../../engineering/blender-pipeline/">Blender pipeline → axis convention</a>). The EditMode <code>RoadKitArtTests</code> checks every type's imported footprint against the catalog's road edges at that yaw; the Core <code>RoadTileArtTests</code> pins the table.</p>
 <table>
 <thead>
 <tr>
 <th>Type(s)</th>
-<th>Kit mesh</th>
-<th>Baked crosswalks</th>
-<th>Authored (0°) orientation</th>
+<th>Kit model</th>
+<th>Painted crosswalks</th>
+<th>Stop lines</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>FourWay</code></td>
-<td><code>road-crossroad-path</code></td>
+<td><code>road_a_FourWay</code></td>
 <td>yes (4 arms)</td>
-<td>symmetric</td>
+<td>every approach (all-way stop)</td>
 </tr>
 <tr>
 <td><code>TeeNorth/East/South/West</code></td>
-<td><code>road-intersection-path</code></td>
+<td><code>road_a_Tee&lt;Dir&gt;</code></td>
 <td>yes (3 arms)</td>
-<td>omits the SOUTH arm = <code>TeeNorth</code>; others are 90°/180°/270°</td>
+<td>the stem only</td>
 </tr>
 <tr>
 <td><code>TurnNW/NE/SE/SW</code></td>
-<td><code>road-bend</code></td>
+<td><code>road_a_Turn&lt;Dir&gt;</code></td>
 <td>no</td>
-<td>raw kit connects NORTH+WEST, but the FBX-import X-mirror (W↔E) flips it, so the imported bend connects NORTH+EAST = <code>TurnNE</code> at 0-yaw; the mirror also reverses rotation sense, so the four yaws are derived per-arm (<code>TurnNE</code> 0°, <code>TurnSE</code> 90°, <code>TurnSW</code> 180°, <code>TurnNW</code> 270°), not a uniform offset (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/515">#515</a>). Rounded corner (Derek's locked call; <code>road-bend-square</code> is a one-line swap)</td>
+<td>none</td>
 </tr>
 <tr>
 <td><code>CulDeSacEast/South/West/North</code></td>
-<td><code>road-end-round</code></td>
+<td><code>road_a_CulDeSac&lt;Dir&gt;</code></td>
 <td>no</td>
-<td>imported open road exits WEST at 0-yaw (the raw kit source exits +X/EAST, mirrored on FBX import), so <code>CulDeSacEast</code> takes a half-turn to bring the open road to its EAST edge; rounded bulb caps the other side (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/514">#514</a>)</td>
+<td>none</td>
 </tr>
 <tr>
 <td><code>StraightNS</code>, <code>StraightEW</code></td>
-<td><em>(none — tiled <code>road-straight</code> arms)</em></td>
-<td>n/a</td>
-<td>—</td>
+<td><code>road_a_Straight&lt;Dir&gt;</code></td>
+<td>no</td>
+<td>none</td>
 </tr>
 <tr>
 <td><code>GreenSpace</code></td>
 <td><em>(none — no road art)</em></td>
 <td>n/a</td>
-<td>a roadless park tile: no centre mesh, no arms, no crosswalks. Its only visible effect is the grass ground plane growing to cover it (<code>WorldBuilder.ResizeGroundToMap</code>); the road-art and lot-building passes iterate the player-unlocked road tiles, which never include a green space, so it no-ops gracefully (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/539">#539</a>)</td>
+<td>a roadless park tile: no road model, no crosswalks. Its only visible effect is the grass ground plane growing to cover it (<code>WorldBuilder.ResizeGroundToMap</code>); the road-art and lot-building passes iterate the player-unlocked road tiles, which never include a green space, so it no-ops gracefully (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/539">#539</a>)</td>
 </tr>
 </tbody>
 </table>
-<p>Crosswalks are baked into the 4-way/Tee meshes, so the kit path needs no separate crossing tiles; the primitive graybox fallback derives one crosswalk patch per intersection arm from <code>TileCrosswalkGeometry</code> instead — see <a href="../sidewalks/#the-crosswalk-box">Sidewalks &amp; Walk Network</a>.</p>
+<p>Which approaches stop is Core's <code>IntersectionStops</code> rule (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/837">#837</a>). Crosswalks and stop lines are painted into the kit models, so nothing else is placed; the primitive graybox fallback (when a model can't load) derives one crosswalk patch per intersection arm from <code>TileCrosswalkGeometry</code> instead — see <a href="../sidewalks/#the-crosswalk-box">Sidewalks &amp; Walk Network</a>. The kit draws no sidewalk; sidewalks come from the paving set (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/810">#810</a>).</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/809">#809</a>).</strong> It used to say each junction or dead-end tile draws one Kenney City Kit Roads mesh at its centre plus tiled <code>road-straight</code> arms, with per-piece yaws worked out around the FBX import mirror → it now says every road tile draws its own whole-tile Blender road-kit model at one shared yaw → because Derek approved the Blender road kit (#802) to replace the Kenney tiles.</p>
+</blockquote>
 <h2 id="property-lots-per-tile">Property lots per tile<a class="headerlink" href="#property-lots-per-tile" title="Permanent link">&para;</a></h2>
 <p><em>Design decisions 2026-07-30 / 2026-07-31 (Derek &amp; Lucas), captured from the <a href="../../../tools/">Map Builder</a>. The Core lot rules below are implemented in <code>TileLotCatalog.LotsFor</code>; each bend's curved/cupped corner is exposed via <code>TileLotCatalog.TryGetCuppedCorner</code>, and every dropped (no-lot) quadrant's tree slots via <code>TileLotCatalog.TreeQuadrantsFor</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/383">#383</a>, refined by <a href="https://github.com/derekwinters/lucas-doggiehood/issues/385">#385</a> and generalized to all tile types by <a href="https://github.com/derekwinters/lucas-doggiehood/issues/614">#614</a>).</em></p>
 <p>Each tile offers up to four <strong>property lots</strong>, one per quadrant (NE/NW/SE/SW). Not every quadrant holds a house — lot assignment is per tile type, and <strong>every quadrant with no kept house lot becomes open space with trees</strong> (reusing the #170 tree environment art; <a href="https://github.com/derekwinters/lucas-doggiehood/issues/614">#614</a>). The tree quadrants are derived as "the tile's four quadrants minus its <code>LotsFor</code> quadrants", so trees and lots share one source of truth and can never disagree — the sole exception is the whole-tile <a href="#green-space-tile-539"><code>GreenSpace</code> tile type</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/539">#539</a>), a separate park tile that stays bare (it has no lots, but a naive "no lot ⇒ trees" rule is explicitly <em>not</em> applied to it). This <em>unbuilt-quadrant</em> open space with trees is a static property of a road tile's own type — distinct from that whole-tile <code>GreenSpace</code>, which turns an entire tile on:</p>
