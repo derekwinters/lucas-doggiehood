@@ -150,8 +150,13 @@ namespace Doggiehood.Core.Tests.Quests
                     state.AddDog(new Dog($"extra-{i}", Breed.GermanShepherd, Personality.Brave, 1, false));
                 }
 
-                state.Wallet.Deposit(1000);
+                // #907: the fence is only offered to a house with a garage (level 2+).
                 var dog = state.Dogs[0];
+                state.Wallet.Deposit(Doggiehood.Core.Expansion.HouseUpgradeNumbers.CostToReach(
+                    HousePieces.LevelAddingPiece(HousePieceType.Garage)));
+                Assert.That(state.TryUpgradeHouse(dog.HouseId), Is.True, "the dog's house gets its garage");
+
+                state.Wallet.Deposit(1000);
                 var quest = state.Quests.GiveQuestTo(dog, QuestType.BuyGift, new Random(seed));
                 if (quest.ItemName == ItemCatalog.FenceItemName)
                 {
