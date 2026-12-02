@@ -6,6 +6,8 @@ together at a seam 11 cm off the ground, a top that domes up to a broad, near-le
 lies on, six cream tufting buttons, cream piping round the seam, and little pinched "ears" at the
 corners. It comes in the dog bed's ten colours (see *Colours*). Showing it in the game is #932.
 
+> **In the game (#932).** `export_all.py` copies this item's exports into `Assets/Art/Items/cushion/Resources/` (`export_rules.item_copy_list`). The game loads them by name (Core: `ComfortItemModels`), picks the colour on delivery and stores it in the save. See `docs/specs/decorations.md`.
+
 Nothing here is imported by Unity (the folder is outside `Assets/`). It follows
 `docs/engineering/blender-pipeline.md`. **Status: awaiting Derek's approval of the renders on
 #412.**

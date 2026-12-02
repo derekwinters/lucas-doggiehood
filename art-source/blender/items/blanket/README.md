@@ -7,6 +7,8 @@ shows as today (`DecorationView`). This folder holds **source assets only**. Not
 `Assets/`, and the game does not use it yet. Showing it in the game is #932. The model waits on
 Derek's approval of the review renders on #413.
 
+> **In the game (#932).** `export_all.py` copies this item's exports into `Assets/Art/Items/blanket/Resources/` (`export_rules.item_copy_list`). The game loads them by name (Core: `ComfortItemModels`), picks the colour on delivery and stores it in the save. See `docs/specs/decorations.md`.
+
 **Round 2 (Derek, 2026-11-27).** Derek asked for a bigger, simpler blanket with several colours:
 
 - The cloth went from 1.24 × 0.92 m to 2.0 × 1.4 m.

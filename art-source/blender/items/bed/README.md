@@ -5,6 +5,8 @@ today (`DecorationView`). It is a source asset only. Nothing here is imported by
 folder is outside `Assets/`. Showing it in the game is #932, after Derek approves the renders on
 #411. It follows `docs/engineering/blender-pipeline.md`.
 
+> **In the game (#932).** `export_all.py` copies this item's exports into `Assets/Art/Items/bed/Resources/` (`export_rules.item_copy_list`). The game loads them by name (Core: `ComfortItemModels`), picks the colour on delivery and stores it in the save. See `docs/specs/decorations.md`.
+
 The bed has a low padded base, a puffy bolster round the rim and a flat cream fleece cushion
 tucked inside it. The bolster's top dips at the front, so it reads as the side a dog steps in from.
 
