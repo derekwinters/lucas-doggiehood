@@ -1,56 +1,51 @@
+using System.Collections.Generic;
+using Doggiehood.Core.Quests;
 using UnityEngine;
 
 namespace Doggiehood.Unity
 {
     /// <summary>
-    /// The visible bug problem on a house (#53/#157/#331): a bright, tall
-    /// graybox pest marker that hovers clear of the affected house so a
-    /// first-time player can immediately tell which house needs spraying. It
-    /// is a wide ring of chunky pest cubes riding the top of a tall beacon
-    /// column, positioned above the house's ACTUAL roofline (measured from the
-    /// house's renderers) rather than a blind fixed height — so a tall roof
-    /// can neither swallow it nor occlude it under the 45-degree ortho camera.
-    /// Purely feedback — the house itself is the tap target (its tap routes to
-    /// Core's SprayHouse); this view carries no collider and the director
-    /// destroys it once the quest completes.
+    /// The visible bug problem on a house (#53/#157/#331/#927): a swarm of the
+    /// approved bug model (#334), wings flapping, flying a loose loop on top
+    /// of a thin bright beacon post that rises clear of the affected house, so
+    /// a first-time player can immediately tell which house needs spraying.
+    /// It sits above the house's ACTUAL roofline (measured from the house's
+    /// renderers) rather than a blind fixed height, so a tall roof can neither
+    /// swallow it nor occlude it under the 45-degree ortho camera.
     ///
-    /// #331 made this placeholder actually USABLE on device (the prior version
-    /// — three 0.35m near-black cubes a blind 3m over the roof — read as
-    /// nothing); real low-poly pest art swaps in via #334.
+    /// Where each bug flies is Core's call (<see cref="BugSwarmFlight"/>,
+    /// which keeps every bug on its house); this view only places the models.
+    /// Purely feedback — the house itself is the tap target (its tap routes to
+    /// Core's SprayHouse); nothing here carries a collider. When the house is
+    /// sprayed, <see cref="Spray"/> hands the bugs to a
+    /// <see cref="BugSprayEffect"/> and removes the marker.
     /// </summary>
     public sealed class BugSwarmView : MonoBehaviour
     {
-        // Readable graybox sizing (#331). Deliberately bigger, brighter, and
-        // taller than the old near-invisible indicator; guarded by the
-        // legibility test in QuestDirectorTests.
-        private const int BugCount = 5;
-        private const float BugSize = 0.6f;
-        private const float SpreadRadius = 1.1f;
-
-        // A tall marker column, so part of the indicator always pokes into
-        // open sky above the roofline — the fix for "a small overhead marker
-        // the roof hides." The column rests RoofClearance above the measured
-        // roof and rises BeaconHeight to the swarm ring.
+        // The beacon post: from RoofClearance above the measured roof up to
+        // the swarm, so part of the marker always pokes into open sky (#331).
+        // #927 restyles it as a thin post so the bugs are the subject.
         private const float RoofClearance = 0.6f;
         private const float BeaconHeight = 2.6f;
-        private const float BeaconThickness = 0.28f;
+        private const float BeaconThickness = 0.12f;
+
+        // Only drawn if the bug model fails to load, so the marker never
+        // silently disappears.
+        private const float GrayboxBugSize = 0.6f;
 
         // Bright alert magenta — deliberately off the house/grass/sky palette
-        // so it can't blend into the scene. Graybox; #334 restyles it.
+        // so it can't blend into the scene; guarded by the legibility test
+        // in QuestDirectorTests.
         private static readonly Color PestAlertColor = new Color(1f, 0.25f, 0.7f);
 
-        // Gentle runtime life so the swarm shimmers and draws the eye. Kept to
-        // a vertical bob plus a spin about the column, so the marker never
-        // drifts off its house in XZ (only runs while playing — EditMode tests
-        // observe the spawned pose).
-        private const float BobAmplitude = 0.18f;
-        private const float BobSpeed = 2.2f;
-        private const float SpinDegreesPerSecond = 45f;
+        private readonly List<Transform> bugs = new List<Transform>();
+        private BugWingFlap wings;
+        private float flightSeconds;
 
         public int HouseId { get; private set; }
 
-        private float restingY;
-        private float bobPhase;
+        /// <summary>The bugs, in Core's bug order.</summary>
+        public IReadOnlyList<Transform> Bugs => bugs;
 
         public static BugSwarmView Spawn(int houseId, Transform houseTransform, Transform parent)
         {
@@ -63,49 +58,103 @@ namespace Doggiehood.Unity
             root.transform.position = new Vector3(
                 houseTransform.position.x, baseY, houseTransform.position.z);
 
-            // The beacon column: from just above the roof up to the swarm ring.
             var beacon = GameObject.CreatePrimitive(PrimitiveType.Cube);
             beacon.name = "Beacon";
-            beacon.transform.SetParent(root.transform);
+            beacon.transform.SetParent(root.transform, false);
             beacon.transform.localScale = new Vector3(BeaconThickness, BeaconHeight, BeaconThickness);
             beacon.transform.localPosition = new Vector3(0f, BeaconHeight / 2f, 0f);
-            MakeFeedbackOnly(beacon);
-            Paint(beacon);
-
-            // The pest swarm riding the top of the beacon.
-            for (var i = 0; i < BugCount; i++)
-            {
-                var angle = (360f / BugCount) * i * Mathf.Deg2Rad;
-                var bug = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                bug.name = "Bug " + i;
-                bug.transform.SetParent(root.transform);
-                bug.transform.localScale = Vector3.one * BugSize;
-                bug.transform.localPosition = new Vector3(
-                    Mathf.Cos(angle) * SpreadRadius, BeaconHeight, Mathf.Sin(angle) * SpreadRadius);
-                MakeFeedbackOnly(bug);
-                Paint(bug);
-            }
+            FeedbackOnly.RemoveCollider(beacon);
+            FeedbackOnly.Paint(beacon, PestAlertColor);
 
             var view = root.AddComponent<BugSwarmView>();
             view.HouseId = houseId;
-            view.restingY = baseY;
+
+            for (var i = 0; i < BugSwarmFlight.BugCount; i++)
+            {
+                var bug = new GameObject("Bug " + i);
+                bug.transform.SetParent(root.transform, false);
+                if (!BugWingFlap.TryAddModel(bug.transform))
+                {
+                    AddGrayboxBug(bug.transform);
+                }
+
+                view.bugs.Add(bug.transform);
+            }
+
+            view.wings = BugWingFlap.Create(view.bugs, root.name);
+            view.Place();
             return view;
+        }
+
+        /// <summary>Advances the swarm's flight and wing beat by
+        /// <paramref name="deltaTime"/> seconds.</summary>
+        public void Tick(float deltaTime)
+        {
+            flightSeconds += deltaTime;
+            Place();
+            wings?.Tick(deltaTime);
+        }
+
+        /// <summary>#927: the house was sprayed. Plays the mist and scatter over
+        /// it with this swarm's bugs, and removes the marker.</summary>
+        public BugSprayEffect Spray()
+        {
+            var starts = new BugFlightPoint[bugs.Count];
+            for (var i = 0; i < bugs.Count; i++)
+            {
+                starts[i] = BugSwarmFlight.Position(i, flightSeconds);
+            }
+
+            var effect = BugSprayEffect.Play(
+                HouseId, transform.parent, transform.position, BeaconHeight, bugs, starts, wings);
+
+            // The effect owns the bugs and their wing beat now.
+            bugs.Clear();
+            wings = null;
+
+            if (Application.isPlaying)
+            {
+                Destroy(gameObject);
+            }
+            else
+            {
+                DestroyImmediate(gameObject);
+            }
+
+            return effect;
         }
 
         private void Update()
         {
-            // Animation is presentation-only and stays out of tests, which
-            // observe the deterministic spawned pose.
-            if (!Application.isPlaying)
+            if (Application.isPlaying)
             {
-                return;
+                Tick(Time.deltaTime);
             }
+        }
 
-            bobPhase += Time.deltaTime;
-            var position = transform.position;
-            position.y = restingY + Mathf.Sin(bobPhase * BobSpeed) * BobAmplitude;
-            transform.position = position;
-            transform.Rotate(0f, SpinDegreesPerSecond * Time.deltaTime, 0f, Space.Self);
+        private void OnDestroy()
+        {
+            wings?.Dispose();
+        }
+
+        private void Place()
+        {
+            for (var i = 0; i < bugs.Count; i++)
+            {
+                var p = BugSwarmFlight.Position(i, flightSeconds);
+                bugs[i].localPosition = new Vector3(p.X, BeaconHeight + p.Y, p.Z);
+                bugs[i].localRotation = Quaternion.Euler(0f, BugSwarmFlight.HeadingYawDegrees(i, flightSeconds), 0f);
+            }
+        }
+
+        private static void AddGrayboxBug(Transform holder)
+        {
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cube.name = "GrayboxBug";
+            cube.transform.SetParent(holder, false);
+            cube.transform.localScale = Vector3.one * GrayboxBugSize;
+            FeedbackOnly.RemoveCollider(cube);
+            FeedbackOnly.Paint(cube, PestAlertColor);
         }
 
         /// <summary>The world-space top of the house's mesh (its roofline), so
@@ -127,10 +176,13 @@ namespace Doggiehood.Unity
 
             return bounds.max.y;
         }
+    }
 
-        /// <summary>Feedback only: the marker must never intercept the tap
-        /// meant for the house beneath it (the house stays the tap target).</summary>
-        private static void MakeFeedbackOnly(GameObject go)
+    /// <summary>Shared by the bug marker and its spray: primitives drawn as
+    /// pure feedback, never a tap target.</summary>
+    internal static class FeedbackOnly
+    {
+        public static void RemoveCollider(GameObject go)
         {
             var collider = go.GetComponent<Collider>();
             if (collider == null)
@@ -138,20 +190,15 @@ namespace Doggiehood.Unity
                 return;
             }
 
-            if (Application.isPlaying)
-            {
-                Destroy(collider);
-            }
-            else
-            {
-                DestroyImmediate(collider);
-            }
+            // Immediate in both modes: a deferred Destroy would leave the
+            // collider able to take a tap for the rest of this frame.
+            Object.DestroyImmediate(collider);
         }
 
-        private static void Paint(GameObject go)
+        public static void Paint(GameObject go, Color color)
         {
             var renderer = go.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = new Material(renderer.sharedMaterial) { color = PestAlertColor };
+            renderer.sharedMaterial = new Material(renderer.sharedMaterial) { color = color };
         }
     }
 }
