@@ -707,6 +707,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#back-door-and-yard-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      Back door and yard path
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#open-space-environment" class="md-nav__link">
     <span class="md-ellipsis">
       Open-space environment
@@ -1975,6 +1984,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#back-door-and-yard-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      Back door and yard path
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#open-space-environment" class="md-nav__link">
     <span class="md-ellipsis">
       Open-space environment
@@ -2128,6 +2146,13 @@
 <blockquote>
 <p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>).</strong> The pool used to be rejection-sampled in the back yard after the trees, and when no spot was legal nothing was rendered → it now occupies a slot reserved in the <a href="#lot-layout">lot layout</a>, so it always fits; the shape (round or oval) comes from the layout's seed instead of a per-delivery roll → because the late search on a tight lot is what silently dropped the pool. The invariant above that lets the pool report "no placement" no longer applies to base-house lots: a layout that cannot hold its pool fails the Core test instead.</p>
 </blockquote>
+<h2 id="back-door-and-yard-path">Back door and yard path<a class="headerlink" href="#back-door-and-yard-path" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>Decision (2026-11-26, Derek, on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/937">#937</a>, following his description on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/180">#180</a>):</strong> a dog can go into its own back yard. It goes up its walkway, <strong>through its own house</strong>, and comes out at the back of the house into the yard. Swimming in the pool (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/921">#921</a>), playing with delivered toys (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/929">#929</a>) and back-yard play (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/180">#180</a>) all build on this one ability. The dog's side of the trip is on <a href="../../dogs/behavior/#going-into-the-back-yard">Dog Behavior</a>.</p>
+</blockquote>
+<p><strong>Every house has one fixed back-door spot.</strong> It is the middle of the house's rear wall, stepped <code>YardPath.BackDoorSetback</code> back into the <a href="#property-bounds">back yard</a>. It is measured from the house's <strong>largest</strong> footprint across its upgrade ladder (<code>HousePlacement.MaxHouseFootprint</code>, the same footprint the pool keeps clear of), so the spot never moves when the house is upgraded. <code>YardPath.BackDoorSpotFor(lot)</code> gives it.</p>
+<p><strong>The yard path.</strong> <code>YardPath.TryPlan</code> finds a path from the back-door spot to any point of the back yard over a coarse grid (<code>CellSize</code> 0.5 m, eight-way moves). The region it plans in is <code>YardPath.RegionFor(lot, state)</code>, resolved the same way as the pool's placement: the lot's back yard, its largest house footprint, its fence line (whether or not a fence was bought), and as yard objects its back trees, its own decorations and its pool when it has one. A grid cell is open only when its centre is clear of all of these by the dog's half-width (<code>DogClearance</code>) <strong>plus half a cell diagonal</strong>, so every point of a leg between two open cells keeps the dog's clearance, not only the corners. That is also what stops a path from ever stepping over the fence: no leg touches it.</p>
+<p><strong>Invariant — a dog only ever enters its own house and its own back yard</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/937">#937</a>). It never crosses into a neighbour's lot, never walks through a fence, and never leaves its yard except back through its own house. A target beyond the fence, in a neighbour's yard or inside a yard object has no yard path.</p>
 <h2 id="open-space-environment">Open-space environment<a class="headerlink" href="#open-space-environment" title="Permanent link">&para;</a></h2>
 <blockquote>
 <p><strong>Decision (2026-07-31, Derek &amp; Lucas, on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/384">#384</a>):</strong> the parts of the world that aren't road or lot tiles must read as filled environment, not empty void. For now that fill is <strong>grass only</strong> — a single flat grass plane covering the map's occupied footprint. <strong>Water is out of scope</strong> for this issue (deferred to its own future issue), and <strong>parks are out of scope</strong> too (deferred — "eventually," per the issue; a park's contents are undesigned).</p>
@@ -2165,6 +2190,7 @@
 <li>[x] Yard landscaping (trees) placed procedurally per lot, seeded/deterministic, collision-aware against the house/walkway/fence and each other (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/170">#170</a>; planter kind removed in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/243">#243</a>)</li>
 <li>[x] Every lot with a house shows its yard trees in every session — rendered from the lot's existence, never from its buildable state, and never zero trees (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/702">#702</a>)</li>
 <li>[x] A delivered <code>pool</code> gift leaves a permanent graybox pool in that dog's back yard, sized from the rendered adult dog, placed deterministically per lot and clear of the house (max-across-ladder footprint), the fence line and every other yard object — visibility derived from the persisted <code>PlacedItem(houseId, "pool")</code> with no new save state (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/740">#740</a>)</li>
+<li>[x] Every house has a fixed back-door spot inside its own back yard, clear of the house and fence, and a yard path from it to any reachable yard point stays inside that back yard, clear of the house, the fence line and every yard object — never entering another lot (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/937">#937</a>)</li>
 <li>[x] Each lot has one fixed layout, reserving the house parts, driveway, walkway, fence line, comfort spot, pool slot and 6 toy slots before any tree; trees take only what is left; every base fits every lot kind (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>). Drawing from the layout in Unity follows with <a href="https://github.com/derekwinters/lucas-doggiehood/issues/811">#811</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a> and <a href="https://github.com/derekwinters/lucas-doggiehood/issues/929">#929</a></li>
 <li>[x] Open-space environment: empty map cells around/between road tiles render as grass fill sized to the live <code>TileMap</code>'s occupied footprint plus a constant <code>BoundsMargin</code>, with a grass-coloured camera clear colour backstopping any area beyond the mesh edge so no blue seam/void shows at full zoom-out (mechanism ships under <a href="https://github.com/derekwinters/lucas-doggiehood/issues/373">#373</a>; camera-reach pad added in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/536">#536</a>, then decoupled to a constant margin + colour backstop in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/558">#558</a>); no water surface and no parks yet — both deferred to future issues (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/384">#384</a>)</li>
 <li>[x] Static daytime lighting setup, no day/night or weather systems present (single fixed <code>LightingPreset</code> — <a href="https://github.com/derekwinters/lucas-doggiehood/issues/39">#39</a>; Sun lifted off ground-level origin and its halo/flare pinned off so no visible light object renders on the grass — <a href="https://github.com/derekwinters/lucas-doggiehood/issues/560">#560</a>)</li>
