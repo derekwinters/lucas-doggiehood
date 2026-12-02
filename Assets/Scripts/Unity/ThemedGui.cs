@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Doggiehood.Core.Ui;
 using UnityEngine;
 
@@ -13,6 +14,13 @@ namespace Doggiehood.Unity
     /// <para>IMGUI has no gradient, so a two-tone fill is drawn as a flat
     /// mid-tone with the same glossy highlight a UGUI element gets; a bone is a
     /// bar plus four knobs from <see cref="BoneGeometry"/>.</para>
+    ///
+    /// <para>#957: an element the approved vector kit draws
+    /// (<see cref="UiChromeKit"/>) is drawn from the active theme's kit sprite
+    /// instead, 9-sliced by <see cref="UiNineSlice"/>: the fill sits where the
+    /// procedural fill did (inside the theme's rim width) and the sprite's rim
+    /// and shadow hang around it. When the sprite cannot load, the procedural
+    /// shape is drawn as before.</para>
     /// </summary>
     public static class ThemedGui
     {
@@ -21,6 +29,69 @@ namespace Doggiehood.Unity
         private const float HighlightHeightShare = 0.45f;
         private const float HighlightInsetShare = 0.12f;
         private const float HalfDivisor = 2f;
+        private const float Whole = 1f;
+
+        /// <summary>#957: a kit sprite ready to draw: its texture, the full
+        /// artboard rect, and the slices that cover it.</summary>
+        public readonly struct KitDraw
+        {
+            public KitDraw(Sprite sprite, Rect artboard, IReadOnlyList<UiNineSlicePatch> patches)
+            {
+                Sprite = sprite;
+                Artboard = artboard;
+                Patches = patches;
+            }
+
+            public Sprite Sprite { get; }
+
+            public Texture2D Texture => Sprite.texture;
+
+            public Rect Artboard { get; }
+
+            public IReadOnlyList<UiNineSlicePatch> Patches { get; }
+        }
+
+        /// <summary>#957: how <paramref name="element"/> would be drawn from the
+        /// active theme's kit sprite in <paramref name="rect"/>; false when the
+        /// kit does not draw it or the sprite cannot load (procedural, then).
+        /// Pure, so it is testable outside OnGUI.</summary>
+        public static bool TryKit(Rect rect, UiElement element, out KitDraw draw)
+        {
+            draw = default;
+            var style = UiTheme.Style(element);
+            var rim = style.RimWidthPx;
+            var fill = new UiRect(rect.xMin + rim, rect.yMin + rim, rect.xMax - rim, rect.yMax - rim);
+            if (!UiChromeKit.TryGet(UiTheme.Active, element, fill.Height, out var info))
+            {
+                return false;
+            }
+
+            var sprite = ChromeKitSprites.Load(info);
+            if (sprite == null)
+            {
+                return false;
+            }
+
+            var scale = info.ScaleFor(fill.Height);
+            var board = UiNineSlice.Artboard(fill, info, scale);
+            draw = new KitDraw(
+                sprite,
+                Rect.MinMaxRect(board.Left, board.Top, board.Right, board.Bottom),
+                UiNineSlice.Patches(board, info, scale));
+            return true;
+        }
+
+        /// <summary>#957: a slice's source (the sprite's own 0..1 space, y down)
+        /// as texture coordinates (0..1 of the whole texture, y up), for
+        /// <see cref="GUI.DrawTextureWithTexCoords(Rect, Texture, Rect)"/>.</summary>
+        public static Rect TexCoords(Rect textureRect, Vector2 textureSize, UiRect source)
+        {
+            return new Rect(
+                (textureRect.x + source.Left * textureRect.width) / textureSize.x,
+                (textureRect.y + (Whole - source.Bottom) * textureRect.height) / textureSize.y,
+                source.Width * textureRect.width / textureSize.x,
+                source.Height * textureRect.height / textureSize.y);
+        }
 
         /// <summary>Draws shadow, rim and fill of <paramref name="element"/> in
         /// <paramref name="rect"/> and returns the rect inside the rim — where
@@ -28,6 +99,13 @@ namespace Doggiehood.Unity
         public static Rect Draw(Rect rect, UiElement element)
         {
             var style = UiTheme.Style(element);
+
+            if (TryKit(rect, element, out var kit))
+            {
+                DrawKit(kit);
+                var inset = style.RimWidthPx;
+                return new Rect(rect.x + inset, rect.y + inset, rect.width - inset * HalfDivisor, rect.height - inset * HalfDivisor);
+            }
 
             if (style.ShadowOffsetPx > 0f)
             {
@@ -70,6 +148,20 @@ namespace Doggiehood.Unity
                 : UiTheme.Definition.Text(role).Color;
             style.normal.textColor = UiTheme.ToColor(color);
             return style;
+        }
+
+        // Each slice through the current GUI.color, so a caller's fade still
+        // applies to the kit art.
+        private static void DrawKit(KitDraw kit)
+        {
+            var texture = kit.Texture;
+            var size = new Vector2(texture.width, texture.height);
+            var textureRect = kit.Sprite.textureRect;
+            foreach (var patch in kit.Patches)
+            {
+                var dest = Rect.MinMaxRect(patch.Dest.Left, patch.Dest.Top, patch.Dest.Right, patch.Dest.Bottom);
+                GUI.DrawTextureWithTexCoords(dest, texture, TexCoords(textureRect, size, patch.Source));
+            }
         }
 
         private static void Shape(Rect rect, UiShape shape, Color color)

@@ -16,9 +16,17 @@ namespace Doggiehood.Unity
     /// <para>Paint = the sprite shape (rounded rect, pill, disc, or the
     /// Collar &amp; Tag dog bone), the fill (flat or a vertical gradient), the
     /// rim band, the drop shadow, a glossy highlight, an embossed paw, and the
-    /// collar band with studs. Everything is procedural and rendered through the
-    /// default UI material (device-safe, #291). The tap target is the Image's
-    /// full rect under every theme, including a bone's knob notches.</para>
+    /// collar band with studs, all procedural and rendered through the default
+    /// UI material (device-safe, #291). The tap target is the Image's full rect
+    /// under every theme, including a bone's knob notches.</para>
+    ///
+    /// <para>#957: where the approved vector kit (#842) draws the element
+    /// (<see cref="UiChromeKit"/>: buttons, chip, name tag, panel shell, content
+    /// cards), the theme's kit sprite is drawn instead, as a sliced child Image
+    /// whose artboard hangs around the rect (rim on every side, shadow below).
+    /// The procedural paint stays underneath, fully transparent, as the
+    /// fallback: when the sprite cannot load it is painted exactly as
+    /// before.</para>
     /// </summary>
     public sealed class ThemedElement : MonoBehaviour
     {
@@ -26,6 +34,10 @@ namespace Doggiehood.Unity
         public const string HighlightName = "Themed Highlight";
         public const string PawName = "Themed Paw";
         public const string CollarBandName = "Themed Collar Band";
+        public const string KitSpriteName = "Themed Kit Sprite";
+
+        private const float HiddenAlpha = 0f;
+        private const float UnitScale = 1f;
 
         private const float HighlightAlpha = 0.38f;
         private const float HighlightInsetPx = 8f;
@@ -72,8 +84,10 @@ namespace Doggiehood.Unity
 
         /// <summary>The style this element is painted with right now: the active
         /// theme's, or, for a pinned preview, its own theme's.</summary>
-        public UiElementStyle CurrentStyle =>
-            (pinned ? UiThemes.For(pinnedTheme) : UiTheme.Definition).Style(element);
+        public UiElementStyle CurrentStyle => UiThemes.For(CurrentTheme).Style(element);
+
+        /// <summary>The theme this element is painted in right now.</summary>
+        public UiThemeId CurrentTheme => pinned ? pinnedTheme : UiTheme.Active;
 
         /// <summary>Paints this element in <paramref name="theme"/> whatever the
         /// active theme is, so Settings can preview a theme it is not using. A
@@ -167,6 +181,8 @@ namespace Doggiehood.Unity
             }
 
             var style = CurrentStyle;
+            var kit = KitSprite(out var kitInfo);
+            var fromKit = kit != null;
             var shape = style.Shape;
             var radius = shape == UiShape.RoundedRect && radiusPx > 0f ? radiusPx : heightPx / DiscRadiusDivisor;
 
@@ -195,7 +211,9 @@ namespace Doggiehood.Unity
 
             var top = UiTheme.ToColor(style.FillTop);
             var bottom = UiTheme.ToColor(style.FillBottom);
-            target.color = top;
+            // Drawn from the kit, the procedural fill stays as the (invisible)
+            // tap target; its shadow and gradient take the fill's alpha.
+            target.color = fromKit ? Hidden(top) : top;
             gradient.Set(top, bottom);
             gradient.enabled = style.IsGradient;
 
@@ -205,10 +223,70 @@ namespace Doggiehood.Unity
 
             var rimRadius = shape == UiShape.Bone ? heightPx / DiscRadiusDivisor : radius;
             ThemedRim.Apply(gameObject, rimRadius, style, rimOverridePx);
+            if (fromKit)
+            {
+                // The rim is in the kit art; the band keeps its geometry.
+                var band = CandyChromeUgui.OutlineInk(gameObject);
+                if (band != null)
+                {
+                    band.color = Hidden(band.color);
+                }
+            }
 
-            ApplyHighlight(style.HasHighlight, radius);
+            ApplyHighlight(style.HasHighlight && !fromKit, radius);
             ApplyPaw(style.HasPaw, UiTheme.ToColor(Doggiehood.Core.Art.ColorRgb.Parse(UiThemes.PawHex)));
-            ApplyCollarBand(style.Decoration == UiDecoration.CollarBandWithStuds);
+            ApplyCollarBand(style.Decoration == UiDecoration.CollarBandWithStuds, fromKit);
+            ApplyKit(kit, kitInfo);
+        }
+
+        // The active (or pinned) theme's kit sprite for this element, or null
+        // when the kit does not draw it or the sprite cannot load.
+        private Sprite KitSprite(out UiKitSprite info)
+        {
+            if (!UiChromeKit.TryGet(CurrentTheme, element, heightPx, out info))
+            {
+                return null;
+            }
+
+            return ChromeKitSprites.Load(info);
+        }
+
+        // The kit art: a sliced child stretched to the rect plus the sprite's
+        // artboard margins (scaled with a fixed-height piece), always first so
+        // labels, studs and icons draw over it. Created on first need and kept,
+        // hidden, when the sprite is missing so a switch never churns objects.
+        private void ApplyKit(Sprite sprite, UiKitSprite info)
+        {
+            var art = ChildImage(KitSpriteName, sprite != null);
+            if (art == null)
+            {
+                return;
+            }
+
+            art.gameObject.SetActive(sprite != null);
+            if (sprite == null)
+            {
+                return;
+            }
+
+            var scale = info.ScaleFor(heightPx);
+            var rect = art.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(-info.MarginLeft * scale, -info.MarginBottom * scale);
+            rect.offsetMax = new Vector2(info.MarginRight * scale, info.MarginTop * scale);
+            art.sprite = sprite;
+            art.type = Image.Type.Sliced;
+            art.pixelsPerUnitMultiplier = UnitScale / scale;
+            art.color = Color.white;
+            art.raycastTarget = false;
+            rect.SetAsFirstSibling();
+        }
+
+        private static Color Hidden(Color color)
+        {
+            color.a = HiddenAlpha;
+            return color;
         }
 
         private void ApplyHighlight(bool on, float radius)
@@ -279,7 +357,10 @@ namespace Doggiehood.Unity
             }
         }
 
-        private void ApplyCollarBand(bool on)
+        // #957: drawn from the kit, the band is baked into the panel art (so it
+        // is hidden here) but the studs are not, so they are placed on it from
+        // the kit's stud sprite, centred at sixths of the band like before.
+        private void ApplyCollarBand(bool on, bool fromKit)
         {
             var band = ChildImage(CollarBandName, on);
             if (band == null)
@@ -301,9 +382,18 @@ namespace Doggiehood.Unity
             rect.offsetMax = new Vector2(-CollarBandSideInsetPx, -CollarBandTopInsetPx);
             band.sprite = CandyChromeUgui.RoundedSprite(CollarBandRadiusPx);
             band.type = Image.Type.Sliced;
-            band.color = UiTheme.ToColor(Doggiehood.Core.Art.ColorRgb.Parse(UiThemes.CollarBandHex));
+            var bandColor = UiTheme.ToColor(Doggiehood.Core.Art.ColorRgb.Parse(UiThemes.CollarBandHex));
+            band.color = fromKit ? Hidden(bandColor) : bandColor;
 
-            var studColor = UiTheme.ToColor(Doggiehood.Core.Art.ColorRgb.Parse(UiThemes.CollarStudHex));
+            Sprite studArt = null;
+            if (fromKit && UiChromeKit.TryGetCollarStud(CurrentTheme, out var studInfo))
+            {
+                studArt = ChromeKitSprites.Load(studInfo);
+            }
+
+            var studColor = studArt != null
+                ? Color.white
+                : UiTheme.ToColor(Doggiehood.Core.Art.ColorRgb.Parse(UiThemes.CollarStudHex));
             for (var i = 0; i < StudCount; i++)
             {
                 var name = "Stud " + i;
@@ -327,8 +417,8 @@ namespace Doggiehood.Unity
                 stud.rectTransform.pivot = new Vector2(0.5f, 0.5f);
                 stud.rectTransform.sizeDelta = new Vector2(StudDiameterPx, StudDiameterPx);
                 stud.rectTransform.anchoredPosition = Vector2.zero;
-                stud.sprite = CandyChromeUgui.RoundedSprite(StudDiameterPx / DiscRadiusDivisor);
-                stud.type = Image.Type.Sliced;
+                stud.sprite = studArt != null ? studArt : CandyChromeUgui.RoundedSprite(StudDiameterPx / DiscRadiusDivisor);
+                stud.type = studArt != null ? Image.Type.Simple : Image.Type.Sliced;
                 stud.color = studColor;
             }
         }

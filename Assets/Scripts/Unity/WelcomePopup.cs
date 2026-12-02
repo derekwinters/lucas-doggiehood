@@ -226,6 +226,7 @@ namespace Doggiehood.Unity
             Stretch(contentRect);
 
             var scrimImage = CreateImage("Scrim", contentRect, ScrimColor);
+            ThemedScrim.Apply(scrimImage, ScrimColor);
             scrimRect = scrimImage.rectTransform;
             Stretch(scrimRect);
             // Scrim dismisses WITHOUT panning — Dismiss, not SayHi.
