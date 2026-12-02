@@ -101,7 +101,24 @@ Sizes and triangle counts are in `art-source/blender/environment/street-props/RE
 
 The backyard fence keeps the geometry `LotFence` traces today ([Backyard fences](world.md#backyard-fences)), built from modular Blender pieces.
 
-**Open** ([#806](https://github.com/derekwinters/lucas-doggiehood/issues/806), [#813](https://github.com/derekwinters/lucas-doggiehood/issues/813)): the fence style or styles, and how a fence meets a house's upgrade pieces ([#783](https://github.com/derekwinters/lucas-doggiehood/issues/783)).
+There are **four fence styles** ([#806](https://github.com/derekwinters/lucas-doggiehood/issues/806), [#986](https://github.com/derekwinters/lucas-doggiehood/issues/986)), each at its own height:
+
+| Style | Height |
+|---|---|
+| A. Cedar privacy | 1.83 m |
+| B. White picket | 1.07 m |
+| C. Split rail with wire | 1.35 m (today's height) |
+| D. Black chain link, plain top rail | 1.22 m |
+
+Pieces and full sizes are in `art-source/blender/environment/fences/README.md`.
+
+**Each fenced lot picks one style at random from all four, from its seed** ([#831](https://github.com/derekwinters/lucas-doggiehood/issues/831), Derek 2026-11-28). This follows the pool precedent ([#926](https://github.com/derekwinters/lucas-doggiehood/issues/926), [#978](https://github.com/derekwinters/lucas-doggiehood/issues/978)): the pick is seeded per lot, not rolled at purchase or at load, so nothing new is saved. Building fences in Unity from these styles is [#813](https://github.com/derekwinters/lucas-doggiehood/issues/813).
+
+**Invariant — a lot's fence style never changes: the same lot shows the same style in every session and at every house level.**
+
+How a fence meets a house's upgrade pieces is settled in [House Design → Placement on the lot](house-design.md#placement-on-the-lot) ([#783](https://github.com/derekwinters/lucas-doggiehood/issues/783), [#907](https://github.com/derekwinters/lucas-doggiehood/issues/907), [#829](https://github.com/derekwinters/lucas-doggiehood/issues/829)). Fences keep today's offset: each stays 2 m inside its own lot line, so neighbours never share a fence line ([World & Neighborhood → Backyard fences](world.md#backyard-fences)).
+
+> **How the spec is changing (#831).** The fence style used to be **Open** → it now says each fenced lot picks one of four styles (cedar privacy, white picket, split rail with wire, black chain link) at random from its seed, and fences stay 2 m inside the lot line → because Derek decided both on 2026-11-28 and 2026-11-29, following the pool's per-lot random shape.
 
 ## Backyard pool
 
