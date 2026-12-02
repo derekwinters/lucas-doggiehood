@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="652" height="105" viewBox="0 0 652 105">
+<title>hud/collar-and-tag/toast</title>
+
+<g id="shadow"><path d="M50 11H602A44 44 0 0 1 646 55V55A44 44 0 0 1 602 99H50A44 44 0 0 1 6 55V55A44 44 0 0 1 50 11Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="fill"><path d="M50 6H602A44 44 0 0 1 646 50V50A44 44 0 0 1 602 94H50A44 44 0 0 1 6 50V50A44 44 0 0 1 50 6Z" fill="#FFF6E5"/></g>
+<g id="coin-slot" data-x="26" data-center-y="50" data-diameter="60"/>
+</svg>

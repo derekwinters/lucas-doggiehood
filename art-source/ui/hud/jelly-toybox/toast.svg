@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="652" height="105" viewBox="0 0 652 105">
+<title>hud/jelly-toybox/toast</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="94"><stop offset="0" stop-color="#6CCBFF"/><stop offset="1" stop-color="#2F87E6"/></linearGradient></defs>
+<g id="shadow"><path d="M50 5H602A50 50 0 0 1 652 55V55A50 50 0 0 1 602 105H50A50 50 0 0 1 0 55V55A50 50 0 0 1 50 5Z" fill="#12306B" fill-opacity="0.45"/></g>
+<g id="rim"><path d="M50 0H602A50 50 0 0 1 652 50V50A50 50 0 0 1 602 100H50A50 50 0 0 1 0 50V50A50 50 0 0 1 50 0Z" fill="#FFFFFF"/></g>
+<g id="fill"><path d="M50 6H602A44 44 0 0 1 646 50V50A44 44 0 0 1 602 94H50A44 44 0 0 1 6 50V50A44 44 0 0 1 50 6Z" fill="url(#fill-gradient)"/></g>
+<g id="coin-slot" data-x="26" data-center-y="50" data-diameter="60"/>
+</svg>
