@@ -1213,6 +1213,9 @@ namespace Doggiehood.Unity.EditModeTests
         [Test]
         public void BuildsBothRoads()
         {
+            // Primitive-fallback contract — in the kit path the starting
+            // intersection is one Blender road-kit tile (RoadKitArtTests, #809).
+            RebuildWithPrimitiveFallback();
             var roads = Children().Where(t => t.name.StartsWith(WorldBuilder.RoadNamePrefix)).ToList();
 
             Assert.That(roads.Count, Is.EqualTo(2));
@@ -1291,7 +1294,7 @@ namespace Doggiehood.Unity.EditModeTests
         public void BuildsTheFourCrosswalks_OnePerRoadArm()
         {
             // Primitive-fallback contract — in the kit path the crosswalks
-            // are road-crossing tiles (WorldKitArtTests).
+            // are painted into the road-kit tile (RoadKitArtTests).
             RebuildWithPrimitiveFallback();
             var crosswalks = Children().Where(t => t.name.StartsWith(WorldBuilder.CrosswalkNamePrefix)).ToList();
 

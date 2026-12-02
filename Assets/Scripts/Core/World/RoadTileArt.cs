@@ -1,14 +1,11 @@
-using System.Collections.Generic;
-
 namespace Doggiehood.Core.World
 {
     /// <summary>
-    /// The single City Kit Roads mesh a junction/terminus tile renders at its
-    /// centre (#508): a <see cref="ResourceKey"/> loaded by bare name from
-    /// <c>Resources/</c>, the <see cref="YawDegrees"/> that rotates the mesh's
-    /// authored orientation onto the tile's declared edges, and whether the mesh
-    /// bakes its own crosswalk stripes (so the graybox fallback knows where to
-    /// paint crosswalk patches to match).
+    /// The road-kit model one road tile renders (#809): a
+    /// <see cref="ResourceKey"/> loaded from <c>Resources/</c>, the
+    /// <see cref="YawDegrees"/> that turns the imported model onto the tile, and
+    /// whether the model bakes its own crosswalk paint (so the graybox fallback
+    /// knows where to paint crosswalk patches to match).
     /// </summary>
     public readonly struct RoadTilePiece
     {
@@ -25,84 +22,45 @@ namespace Doggiehood.Core.World
     }
 
     /// <summary>
-    /// Resolves a <see cref="TileType"/> to the single Kenney City Kit Roads
-    /// mesh that renders at the tile centre (#508), replacing the old approach
-    /// of composing straight pieces at a junction. Only the junction/terminus
-    /// types have a dedicated centre mesh; a straight tile is just tiled
-    /// <c>road-straight</c> arms, so it resolves nothing here.
+    /// Resolves a road <see cref="TileType"/> to its whole-tile model from the
+    /// approved Blender road kit (look A, "Fresh blacktop", #802), replacing the
+    /// Kenney City Kit Roads pieces (#809). The kit has one model per road tile
+    /// type, staged as <c>Assets/Art/World/roads/Resources/exports/road_a_&lt;Type&gt;.gltf</c>
+    /// by the one-command export, so no piece is shared or composed.
     ///
-    /// Each staged piece is authored in one fixed orientation, read empirically
-    /// from the kit OBJ vertices:
-    /// <list type="bullet">
-    /// <item><c>road-crossroad-path</c> — the symmetric 4-way (baked crosswalks).</item>
-    /// <item><c>road-intersection-path</c> — a 3-way whose omitted arm is SOUTH,
-    /// i.e. roads on N/E/W == <see cref="TileType.TeeNorth"/> (baked crosswalks).</item>
-    /// <item><c>road-bend</c> — a 90-degree turn. Its raw kit OBJ/FBX connects
-    /// its NORTH and WEST edges, but the same handedness (X-axis) mirror Unity's
-    /// FBX import applies (W↔E) flips it, so the <em>imported</em> bend connects
-    /// NORTH and EAST at 0-yaw == <see cref="TileType.TurnNE"/> (#515,
-    /// correcting the #508 reading that trusted the un-imported OBJ pose and
-    /// left one arm of every turn disconnected). Because the mirror also
-    /// reverses the rotation sense, the four Turn yaws are NOT a uniform offset
-    /// from the cul-de-sac's: each is derived from the imported N+E pair —
-    /// <see cref="TileType.TurnNE"/> 0, <see cref="TileType.TurnSE"/> 90,
-    /// <see cref="TileType.TurnSW"/> 180, <see cref="TileType.TurnNW"/> 270.</item>
-    /// <item><c>road-end-round</c> — a rounded dead-end. In the raw kit OBJ/FBX
-    /// its single open road exits +X, but that same FBX-import handedness
-    /// (X-axis) mirror only shows on chirally-asymmetric pieces, so the
-    /// <em>imported</em> mesh's open road exits WEST at 0-yaw. Its bulb
-    /// is symmetric about the road axis, so that mirror is exactly a half-turn:
-    /// <see cref="TileType.CulDeSacEast"/> yaws the open road back to the EAST
-    /// edge at <see cref="YawHalf"/> (#514, correcting the #508 reading that
-    /// trusted the un-imported OBJ pose and shipped every CulDeSac 180-degrees
-    /// off — its cap facing the connecting road). The <c>road-bend</c> turn is
-    /// the sibling half of the same import mirror (#515).</item>
-    /// </list>
-    /// The yaw for any other rotation of that family is the clockwise (about +Y)
-    /// step count from that imported orientation — the same
-    /// <see cref="StreetOrientation.NorthSouth"/> == 90-degree convention the
-    /// existing kit road tiles already use.
+    /// Each model is built in its own type's orientation in Core's ground frame
+    /// (Blender x east, y north = Core X, Z; <c>dh_road_geom.py</c>). The glTF
+    /// export and glTFast import put Blender (x, y) at Unity model-local
+    /// (-x, -y) (<see cref="Doggiehood.Core.Art.BlenderModelAxes"/>), a
+    /// half-turn, so every type takes the same <see cref="KitYawDegrees"/>.
     /// </summary>
     public static class RoadTileArt
     {
-        public const string CrossroadPathKey = "road-crossroad-path";
-        public const string IntersectionPathKey = "road-intersection-path";
-        public const string BendKey = "road-bend";
-        public const string EndRoundKey = "road-end-round";
+        /// <summary>Resources key prefix of a look-A kit tile; the tile type's
+        /// name completes it.</summary>
+        public const string KitResourcePrefix = "exports/road_a_";
 
-        // Clockwise yaw (degrees, about +Y) rotating a piece's authored
-        // orientation onto each rotation of its family — one quarter-turn per
-        // compass step. Named per #161 (no inline geometry literals).
-        private const float YawNone = 0f;
-        private const float YawQuarterCW = 90f;
-        private const float YawHalf = 180f;
-        private const float YawThreeQuarterCW = 270f;
+        /// <summary>The half-turn that undoes the import's (x, y) → (-x, -y)
+        /// ground mapping, for every kit tile.</summary>
+        public const float KitYawDegrees = 180f;
 
-        private static readonly Dictionary<TileType, RoadTilePiece> Pieces = new Dictionary<TileType, RoadTilePiece>
+        private const int TeeArmCount = 3;
+        private const int FourWayArmCount = 4;
+
+        /// <summary>The kit model for <paramref name="type"/>, or false for the
+        /// roadless GreenSpace.</summary>
+        public static bool TryGetPiece(TileType type, out RoadTilePiece piece)
         {
-            { TileType.FourWay, new RoadTilePiece(CrossroadPathKey, YawNone, true) },
+            var arms = TileCatalog.Get(type).RoadEdges.Count;
+            if (arms == 0)
+            {
+                piece = default;
+                return false;
+            }
 
-            { TileType.TeeNorth, new RoadTilePiece(IntersectionPathKey, YawNone, true) },
-            { TileType.TeeEast, new RoadTilePiece(IntersectionPathKey, YawQuarterCW, true) },
-            { TileType.TeeSouth, new RoadTilePiece(IntersectionPathKey, YawHalf, true) },
-            { TileType.TeeWest, new RoadTilePiece(IntersectionPathKey, YawThreeQuarterCW, true) },
-
-            { TileType.TurnNE, new RoadTilePiece(BendKey, YawNone, false) },
-            { TileType.TurnSE, new RoadTilePiece(BendKey, YawQuarterCW, false) },
-            { TileType.TurnSW, new RoadTilePiece(BendKey, YawHalf, false) },
-            { TileType.TurnNW, new RoadTilePiece(BendKey, YawThreeQuarterCW, false) },
-
-            { TileType.CulDeSacEast, new RoadTilePiece(EndRoundKey, YawHalf, false) },
-            { TileType.CulDeSacSouth, new RoadTilePiece(EndRoundKey, YawThreeQuarterCW, false) },
-            { TileType.CulDeSacWest, new RoadTilePiece(EndRoundKey, YawNone, false) },
-            { TileType.CulDeSacNorth, new RoadTilePiece(EndRoundKey, YawQuarterCW, false) },
-        };
-
-        /// <summary>The centre mesh for <paramref name="type"/>, or false when the
-        /// type has none (straight tiles and the roadless GreenSpace).</summary>
-        public static bool TryGetCenterPiece(TileType type, out RoadTilePiece piece)
-        {
-            return Pieces.TryGetValue(type, out piece);
+            var isIntersection = arms == TeeArmCount || arms == FourWayArmCount;
+            piece = new RoadTilePiece(KitResourcePrefix + type, KitYawDegrees, isIntersection);
+            return true;
         }
     }
 }

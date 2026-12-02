@@ -90,19 +90,19 @@ namespace Doggiehood.Core.Tests.World
         [Test]
         public void Load_RealAuthoredMap_EveryTileHasKitRenderPath()
         {
-            // #516: every tile on the live map must render — either it resolves a
-            // RoadTileArt centre piece, or it is a plain-straight type (tiled
-            // road-straight arms). The original repro was an OpposingTurns tile,
-            // which had no kit render path; #583 removed those types outright, so
-            // this now guards against any *future* type reaching the live map
-            // before its render path exists.
+            // #516: every tile on the live map must render — it resolves a
+            // RoadTileArt road-kit model (#809), or it is the roadless
+            // GreenSpace. The original repro was an OpposingTurns tile, which had
+            // no kit render path; #583 removed those types outright, so this now
+            // guards against any *future* type reaching the live map before its
+            // render path exists.
             var definition = MapDefinition.Parse(File.ReadAllText(AuthoredMapPath()));
 
             var result = MapLoader.Load(definition);
 
             var unrenderable = result.Map.Tiles
-                .Where(tile => !PlainStraightTypes.Contains(tile.Value)
-                               && !RoadTileArt.TryGetCenterPiece(tile.Value, out _))
+                .Where(tile => tile.Value != TileType.GreenSpace
+                               && !RoadTileArt.TryGetPiece(tile.Value, out _))
                 .Select(tile => tile.Value)
                 .ToList();
 
@@ -110,9 +110,6 @@ namespace Doggiehood.Core.Tests.World
                 "Every live-map tile must resolve a kit render path; "
                 + "a type with no kit mesh must not appear on the live map.");
         }
-
-        private static readonly TileType[] PlainStraightTypes =
-            { TileType.StraightNS, TileType.StraightEW };
 
         [Test]
         public void Load_ExposesCurvedCornerPerTurnTile()
