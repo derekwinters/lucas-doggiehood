@@ -6,9 +6,10 @@ concepts on 2026-11-23 (#806) and approved all three for style and size, and #83
 here as **source assets only**. Nothing in this folder is imported by Unity (it is outside
 `Assets/`), so the game still draws today's Kenney fence.
 
-**Which style a lot uses is still Open**, on [#831](https://github.com/derekwinters/lucas-doggiehood/issues/831)
-(see also [World Art → Fences](../../../../docs/specs/world/world-art.md#fences)). Nothing here
-picks one. Exporting the chosen pieces into `Assets/` for the game is #806's remaining work, and
+**Which style a lot uses is decided** ([#831](https://github.com/derekwinters/lucas-doggiehood/issues/831)): each
+fenced lot picks one of four styles at random from its seed, these three plus black chain link
+([#986](https://github.com/derekwinters/lucas-doggiehood/issues/986)). The rule is in
+[World Art → Fences](../../../../docs/specs/world/world-art.md#fences). Nothing here picks one. Exporting the chosen pieces into `Assets/` for the game is #806's remaining work, and
 building fences from them in Unity is #813.
 
 ## Files
@@ -158,7 +159,6 @@ of the three styles takes about 6 minutes on CPU EEVEE.
 
 ## Still open
 
-- **Which style a lot uses** ([#831](https://github.com/derekwinters/lucas-doggiehood/issues/831)).
 - **The no-garage connector at a porch or a chimney** ([#829](https://github.com/derekwinters/lucas-doggiehood/issues/829), [#783](https://github.com/derekwinters/lucas-doggiehood/issues/783); problems 2 and 3 above).
 - **Bay length**: keep 2.375 m (today's FenceTiling count) or use a real 8 ft (2.44 m) bay. The
   second changes FenceTiling's nominal length.
