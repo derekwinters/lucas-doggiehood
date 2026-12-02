@@ -737,11 +737,14 @@ namespace Doggiehood.Core.Quests
             if (quest.Type == QuestType.DecorationRequest)
             {
                 // Automatic yard placement (#48); decorations raise the
-                // requesting dog's happiness (#47) — flavor only.
+                // requesting dog's happiness (#47) — flavor only. #932: a
+                // comfort item picks its colour at random now, once, from the
+                // injectable Random, and keeps it from then on.
                 var slot = state.Decorations.Count(d => d.HouseId == dog.HouseId);
                 var placed = state.TryAddDecoration(new Decorations.Decoration(
                     quest.ItemName, dog.HouseId,
-                    Decorations.YardPlacement.PositionFor(dog.HouseId, slot)));
+                    Decorations.YardPlacement.PositionFor(dog.HouseId, slot),
+                    Art.ComfortItemModels.PickColourId(quest.ItemName, moveInRng)));
                 if (placed)
                 {
                     dog.IncreaseHappiness(1);

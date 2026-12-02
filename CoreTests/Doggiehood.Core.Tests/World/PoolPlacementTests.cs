@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Doggiehood.Core.Economy;
 using Doggiehood.Core.World;
 using NUnit.Framework;
@@ -264,8 +265,36 @@ namespace Doggiehood.Core.Tests.World
             Assert.That(PoolPlacement.TryPositionFor(lot, state, out var withDecoration), Is.True);
             Assert.That(Distance(withDecoration, bare),
                 Is.GreaterThanOrEqualTo(
-                    PoolPlacement.PoolFootprintRadius + PoolPlacement.DecorationFootprintRadius - Tolerance),
+                    PoolPlacement.PoolFootprintRadius + PoolPlacement.DecorationFootprintRadiusFor("bed") - Tolerance),
                 "a decoration standing on the old spot pushes the pool off it");
+        }
+
+        [Test]
+        public void EachComfortItem_ReservesItsOwnModelsFootprint_AndAnyOtherDecorationTheLargest()
+        {
+            // #932: the Blender bed, cushion and blanket are bigger than the
+            // old 1.4 x 1.0 m slab. The pool clears each by half the diagonal
+            // of its real footprint; a decoration with no model gets the
+            // largest, so it is never under-reserved.
+            Assert.That(PoolPlacement.DecorationFootprintRadius,
+                Is.EqualTo(Doggiehood.Core.Art.ComfortItemModels.LargestFootprintRadius));
+            Assert.That(PoolPlacement.DecorationFootprintRadius, Is.EqualTo(1.270f).Within(0.001f));
+
+            var lot = NeighborhoodLayout.HouseLots[0];
+            foreach (var itemName in Doggiehood.Core.Decorations.ComfortDecorations.ItemNames)
+            {
+                Doggiehood.Core.Art.ComfortItemModels.TryGet(itemName, out var model);
+                Assert.That(PoolPlacement.DecorationFootprintRadiusFor(itemName), Is.EqualTo(model.FootprintRadius));
+
+                var state = GameState.CreateNew();
+                var spot = new GridPoint(lot.Position.X, lot.Position.Z);
+                state.AddDecoration(new Doggiehood.Core.Decorations.Decoration(itemName, lot.HouseId, spot));
+                var reserved = PoolPlacement.ObstaclesFor(lot, state).Single(o => o.Position.Equals(spot));
+                Assert.That(reserved.Radius, Is.EqualTo(model.FootprintRadius), itemName);
+            }
+
+            Assert.That(PoolPlacement.DecorationFootprintRadiusFor("pool"),
+                Is.EqualTo(PoolPlacement.DecorationFootprintRadius));
         }
 
         // -------------------------------------------------------------

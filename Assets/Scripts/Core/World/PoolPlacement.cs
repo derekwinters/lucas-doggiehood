@@ -156,14 +156,23 @@ namespace Doggiehood.Core.World
         /// only thing the fallback below is allowed to give up.</summary>
         public const float ComfortMargin = AdultDogWidth * ComfortMarginInDogWidths;
 
-        /// <summary>Collision radius reserved around an existing yard
-        /// <see cref="Decorations.Decoration"/>: half the diagonal of the
-        /// graybox decoration's 1.4 x 1.0 m ground footprint
-        /// (<c>DecorationView</c>), so the pool clears a decoration whichever
-        /// way it faces. Today's decorations are not collision-checked against
-        /// anything themselves, but a placed yard item never overlaps another
-        /// placed yard item, so the pool checks them.</summary>
-        public const float DecorationFootprintRadius = 0.8602f;
+        /// <summary>Collision radius reserved around a yard
+        /// <see cref="Decorations.Decoration"/> whose item has no model: the
+        /// largest comfort item's (#932, the blanket's half-diagonal), so such
+        /// a decoration is never under-reserved. Comfort items reserve their
+        /// own (<see cref="DecorationFootprintRadiusFor"/>). Today's
+        /// decorations are not collision-checked against anything themselves,
+        /// but a placed yard item never overlaps another placed yard item, so
+        /// the pool checks them.</summary>
+        public static float DecorationFootprintRadius => Art.ComfortItemModels.LargestFootprintRadius;
+
+        /// <summary>#932: the collision radius reserved around a decoration of
+        /// <paramref name="itemName"/>: half the diagonal of its Blender
+        /// model's footprint (<see cref="Art.ComfortItemModel.FootprintRadius"/>),
+        /// so the pool clears it whichever way it faces; an item with no model
+        /// reserves <see cref="DecorationFootprintRadius"/>.</summary>
+        public static float DecorationFootprintRadiusFor(string itemName) =>
+            Art.ComfortItemModels.TryGet(itemName, out var model) ? model.FootprintRadius : DecorationFootprintRadius;
 
         /// <summary>Rejection-sampling attempt budget per relaxation pass —
         /// the same generous-but-instant budget
@@ -322,7 +331,8 @@ namespace Doggiehood.Core.World
             {
                 if (decoration.HouseId == lot.HouseId)
                 {
-                    obstacles.Add(new YardObstacle(decoration.YardPosition, DecorationFootprintRadius));
+                    obstacles.Add(new YardObstacle(decoration.YardPosition,
+                        DecorationFootprintRadiusFor(decoration.ItemName)));
                 }
             }
 

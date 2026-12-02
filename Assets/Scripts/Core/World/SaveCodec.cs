@@ -49,6 +49,11 @@ namespace Doggiehood.Core.World
         private const string HouseDesignKey = "housedesign";
         private const int HouseDesignFieldCount = 3;
 
+        /// <summary>#932: the index of a decoration line's colour id
+        /// (houseId|itemName|x|z|colourId). Whichever of #932 and #977 lands
+        /// second appends its field after the other's.</summary>
+        private const int DecorationColourField = 4;
+
         /// <summary>An optional integer field: its value, or an empty field for
         /// null (how the codec spells "this quest has no cost / no target
         /// house / nothing hidden").</summary>
@@ -296,8 +301,15 @@ namespace Doggiehood.Core.World
                     .Append('|')
                     .Append(decoration.YardPosition.X.ToString(CultureInfo.InvariantCulture))
                     .Append('|')
-                    .Append(decoration.YardPosition.Z.ToString(CultureInfo.InvariantCulture))
-                    .Append('\n');
+                    .Append(decoration.YardPosition.Z.ToString(CultureInfo.InvariantCulture));
+
+                // #932: a comfort item's colour is the line's 5th field.
+                if (!string.IsNullOrEmpty(decoration.ColourId))
+                {
+                    builder.Append('|').Append(decoration.ColourId);
+                }
+
+                builder.Append('\n');
             }
 
             return builder.ToString();
@@ -530,12 +542,19 @@ namespace Doggiehood.Core.World
                 else if (key == "deco")
                 {
                     var parts = value.Split('|');
+                    var decorationHouseId = int.Parse(parts[0], CultureInfo.InvariantCulture);
+
+                    // #932: the 5th field is the comfort item's colour. A line
+                    // without one (an older save) or with an id no colour has
+                    // gets one derived from the house id, the same every load.
+                    var savedColourId = parts.Length > DecorationColourField ? parts[DecorationColourField] : null;
                     state.AddDecoration(new Decorations.Decoration(
                         parts[1],
-                        int.Parse(parts[0], CultureInfo.InvariantCulture),
+                        decorationHouseId,
                         new GridPoint(
                             float.Parse(parts[2], CultureInfo.InvariantCulture),
-                            float.Parse(parts[3], CultureInfo.InvariantCulture))));
+                            float.Parse(parts[3], CultureInfo.InvariantCulture)),
+                        Art.ComfortItemModels.ResolveColourId(parts[1], savedColourId, decorationHouseId)));
                 }
             }
 

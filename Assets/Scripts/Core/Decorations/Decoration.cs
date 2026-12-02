@@ -13,11 +13,17 @@ namespace Doggiehood.Core.Decorations
         public int HouseId { get; }
         public GridPoint YardPosition { get; }
 
-        public Decoration(string itemName, int houseId, GridPoint yardPosition)
+        /// <summary>#932: the colour a comfort item was delivered in
+        /// (<see cref="Art.ComfortItemModels"/>), picked once on delivery and
+        /// kept in the save. Null for an item with no model.</summary>
+        public string ColourId { get; }
+
+        public Decoration(string itemName, int houseId, GridPoint yardPosition, string colourId = null)
         {
             ItemName = itemName;
             HouseId = houseId;
             YardPosition = yardPosition;
+            ColourId = colourId;
         }
     }
 }
