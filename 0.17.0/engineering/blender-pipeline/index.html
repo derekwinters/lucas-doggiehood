@@ -2042,7 +2042,7 @@
 <li><strong>Names that break the convention:</strong> object names (see Conventions below) and file names (<code>base-NN-framing.glb</code>, <code>base-NN-level1.glb</code> … <code>level4.glb</code>, <code>driveway-base-NN.glb</code>, <code>piece-&lt;type&gt;.glb</code>, <code>piece-&lt;type&gt;-base-NN.glb</code>).</li>
 </ul>
 <p>The rules are plain Python in <code>art-source/blender/export_rules.py</code>, covered by <code>python3 -m unittest discover -s art-source/blender/tests</code>, which needs no Blender.</p>
-<p><strong>Invariant — a triangle count never fails an export.</strong> Counts are recorded, not enforced by the export scripts; the only limit is the Unity-side backstop below.</p>
+<p><strong>Invariant — a triangle count fails an export only through its tier.</strong> Counts are always recorded. A model that declares a size tier fails its set's export when it is over that tier's ceiling; a model with no tier (one approved before <a href="https://github.com/derekwinters/lucas-doggiehood/issues/943">#943</a>) is never failed for its count by the export. See <em>Triangle budget</em> below.</p>
 <h2 id="headless-blender">Headless Blender<a class="headerlink" href="#headless-blender" title="Permanent link">&para;</a></h2>
 <p>The scripts run Blender as a <strong>Python module</strong>, with no Blender install and no UI:</p>
 <div class="highlight"><pre><span></span><code>pip install bpy==5.3.0   # pinned; the scripts also use Pillow and numpy
@@ -2129,7 +2129,7 @@ python3 art-source/blender/export_houses.py art-source/blender/exports
 <li>Trees: every leaf material is <code>alphaMode: MASK</code> and <code>doubleSided</code>.</li>
 <li>Props: every textured material has both a colour and a normal map, and nothing is double-sided.</li>
 </ul>
-<p>The house export runs the house checks described under <em>The one command</em>. The triangle budget is not checked by the export; the Unity sweep enforces it (see <em>Triangle budget</em>).</p>
+<p>The house export runs the house checks described under <em>The one command</em>. A new set's export also runs the tier check on its stats JSON, and the Unity sweep enforces the per-mesh backstop (see <em>Triangle budget</em>).</p>
 <p><strong>Invariant — every committed model is reproducible from its script in the repo.</strong> Running a set's export command against a clean checkout rewrites its committed files byte for byte. This was verified with two runs of each export on <code>bpy</code> 5.3.0. A different <code>bpy</code> version can change the bytes, so it is pinned.</p>
 <p><strong>Invariant — a textured set stores each texture once.</strong> No <code>.gltf</code> embeds an image, and every image it references lives in its set's <code>textures/</code> folder.</p>
 <h2 id="textures">Textures<a class="headerlink" href="#textures" title="Permanent link">&para;</a></h2>
@@ -2144,8 +2144,67 @@ python3 art-source/blender/export_houses.py art-source/blender/exports
 <p>Each set has render scripts that draw the models at the game camera (orthographic, 45° pitch, yaw −40°), plus close-ups and line-ups for comparison. Examples are <code>render_base_1.py</code>, <code>render_bases.py</code> and <code>render_garage.py</code> for houses, <code>render_tree_closeup_tex.py</code> for trees, and <code>run_sampler.sh</code> and <code>render_street_props.py</code> for props. Each folder's README lists the full set.</p>
 <p>Renders go to <code>out/</code> by default. Only the renders Derek approved are copied into the set's <code>review/</code> folder and committed. Renders are not byte-reproducible and are not covered by the reproducibility invariant.</p>
 <h2 id="triangle-budget">Triangle budget<a class="headerlink" href="#triangle-budget" title="Permanent link">&para;</a></h2>
-<p>Each export records triangle counts (<code>tri_count()</code> in the kit) in the set's stats JSON and README. The scripts do <strong>not</strong> check them against a limit.</p>
-<p>The only enforced limit is in Unity: the <strong>provisional per-mesh backstop of 6,000 triangles</strong> (<code>ArtBudget.ProvisionalMaxTrianglesPerMesh</code>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/799">#799</a>), checked by the <code>LowPolyBudgetTests</code> EditMode sweep over every mesh under <code>Assets/Art</code>, including <code>Assets/Art/Houses/Doggiehood/</code>. The largest model going in is base 10's framing at 4,820 triangles. The real per-scene <a href="../../specs/world/art-style/#art-budget">art budget</a> is set later from phone measurements (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/910">#910</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/911">#911</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/912">#912</a>). A model over the backstop is changed, not exempted.</p>
+<p>Each export records triangle counts (<code>tri_count()</code> in the kit) in the set's stats JSON and README.</p>
+<p><strong>Tiers by real size and camera distance (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/943">#943</a>).</strong> The game camera (orthographic, 45° pitch, yaw −40°) never gets close to a small prop, so a model's triangle budget scales with its real size. The targets come from what approved models already cost at that camera:</p>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Real size</th>
+<th>Examples</th>
+<th>Target</th>
+<th>Ceiling (checked)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tiny</code></td>
+<td>under ~0.5 m</td>
+<td>ball, toy, chew bone, package, bug</td>
+<td>100–300</td>
+<td>300</td>
+</tr>
+<tr>
+<td><code>small</code></td>
+<td>~0.5–1.5 m</td>
+<td>hydrant, mailbox, bench, dog bed, cushion, blanket</td>
+<td>150–800</td>
+<td>800</td>
+</tr>
+<tr>
+<td><code>medium</code></td>
+<td>~1.5–5 m</td>
+<td>car, delivery truck, pool, garage, deck, tree</td>
+<td>800–3,000</td>
+<td>3,000</td>
+</tr>
+<tr>
+<td><code>hero-dog</code> / <code>hero-dog-lod1</code></td>
+<td>dogs</td>
+<td>each breed</td>
+<td>full / LOD1</td>
+<td>4,000 / 1,500 (the dog kit's <code>BUDGET</code>)</td>
+</tr>
+<tr>
+<td><code>hero-house</code></td>
+<td>houses</td>
+<td>each base house, finished</td>
+<td>up to ~3,000</td>
+<td>3,000</td>
+</tr>
+</tbody>
+</table>
+<p><strong>How to pick a tier.</strong> Use the model's real size in metres, as built (its longest side), and pick the row it falls in. Dogs and houses are always hero.</p>
+<p><strong>Rules of thumb.</strong></p>
+<ul>
+<li>Detail smaller than a few pixels at the closest zoom belongs in the texture or normal map, not the mesh: holes, grooves, seams, stitching, lettering.</li>
+<li>Round parts get as few sides as the silhouette allows at that tier, for example 6–8 sides for a tiny prop, more only for a hero.</li>
+<li>A model that is rarely the focus of the screen sits at the low end of its tier.</li>
+<li>The 6,000 backstop (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/799">#799</a>) and the per-scene budget (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/912">#912</a>) still apply on top. A tier is a target, not an exemption.</li>
+</ul>
+<p><strong>The tier check (new models only).</strong> The ceilings live in <code>art-source/blender/tier_checks.py</code> (plain Python, no Blender; tests in <code>art-source/blender/tests/test_tier_checks.py</code>). A <strong>new</strong> model declares its tier with a <code>"tier"</code> key next to its <code>"tris"</code> in its set's stats JSON, and the set's README names the tier. The set's export writes the stats JSON and then calls <code>tier_checks.enforce(stats_path)</code>, which <strong>exits non-zero</strong> naming each model over its tier's ceiling (or naming an unknown tier). The same check runs by hand as <code>python3 art-source/blender/tier_checks.py &lt;stats.json&gt; ...</code>. Models approved before #943 declare no tier and are not checked or reworked; a test asserts every committed stats file passes.</p>
+<p><strong>Invariant — a model's triangle count fits the tier for its real size; a model over its tier is simplified, not re-tiered.</strong></p>
+<p>The enforced limit for every model, tiered or not, is in Unity: the <strong>provisional per-mesh backstop of 6,000 triangles</strong> (<code>ArtBudget.ProvisionalMaxTrianglesPerMesh</code>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/799">#799</a>), checked by the <code>LowPolyBudgetTests</code> EditMode sweep over every mesh under <code>Assets/Art</code>, including <code>Assets/Art/Houses/Doggiehood/</code>. The largest model going in is base 10's framing at 4,820 triangles. The real per-scene <a href="../../specs/world/art-style/#art-budget">art budget</a> is set later from phone measurements (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/910">#910</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/911">#911</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/912">#912</a>). A model over the backstop is changed, not exempted.</p>
 <h2 id="from-an-approved-model-to-unity-partly-open">From an approved model to Unity — partly Open<a class="headerlink" href="#from-an-approved-model-to-unity-partly-open" title="Permanent link">&para;</a></h2>
 <p><strong>Where houses go (settled, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/775">#775</a>).</strong> The one command copies 50 house models into <code>Assets/Art/Houses/Doggiehood/Resources/</code>, the same load-by-name pattern as the Kenney houses in <code>Assets/Art/Houses/CityKitSuburban/Resources/</code>: each base's <code>base-NN-framing.glb</code> and <code>base-NN-level1.glb</code> (finished), and each piece fitted to each base (<code>piece-garage-base-NN.glb</code>, <code>piece-deck-base-NN.glb</code>, <code>piece-patio-base-NN.glb</code>; the garage's roof and the deck's stairs are solved per base). The level 2–4 composites, the default-size <code>piece-*.glb</code> files, the driveway proposals and <code>piece-addition.glb</code> stay in <code>art-source/</code> as review references. Only the two folders' <code>.meta</code> files are committed, like the Kenney folders; the <code>.glb</code> files follow the existing art convention below. Each model also has a committed <code>.meta</code> that pins its import settings (below).</p>
 <p><strong>The importer (settled, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/776">#776</a>).</strong> Unity's official glTFast, <code>com.unity.cloud.gltfast</code>, is pinned to <strong>6.7.1</strong> in <code>Packages/manifest.json</code> (<code>ModelImportMeta.GltfastVersion</code>; a Core test fails if the two drift). It reads <code>.glb</code> and <code>.gltf</code> offline and makes no network calls (<a href="../../specs/product-scope/">Product Scope</a>). Its <code>GltfImporter</code> is a <code>ScriptedImporter</code> that takes over <code>.glb</code> and <code>.gltf</code>, with external textures resolved by relative URI.</p>
