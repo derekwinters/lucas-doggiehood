@@ -75,6 +75,9 @@ namespace Doggiehood.Core.World
         /// spot falls in is always clear of the house.</summary>
         public const float BackDoorSetback = CellClearance + CellSize;
 
+        /// <summary>Where a cell's centre sits across the cell, as a fraction of it.</summary>
+        private const float CellCentreFraction = 0.5f;
+
         private const float StraightStepCost = 1f;
         private const float DiagonalStepCost = HalfSqrtTwo * 2f;
 
@@ -351,7 +354,9 @@ namespace Doggiehood.Core.World
 
         private static GridPoint CellCentre(LotRect yard, int column, int row)
         {
-            return new GridPoint(yard.MinX + (column + 0.5f) * CellSize, yard.MinZ + (row + 0.5f) * CellSize);
+            return new GridPoint(
+                yard.MinX + (column + CellCentreFraction) * CellSize,
+                yard.MinZ + (row + CellCentreFraction) * CellSize);
         }
 
         private static int CellOf(LotRect yard, GridPoint point, int columns, int rows)

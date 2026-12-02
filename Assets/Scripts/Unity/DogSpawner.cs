@@ -48,8 +48,10 @@ namespace Doggiehood.Unity
             // it wanders the whole unlocked map — and picks up tiles
             // unlocked after it spawned — rather than the starting
             // intersection's static singleton.
-            go.AddComponent<DogView>().Init(
-                dog, house != null ? house.WindowAnchor : null, () => state.WalkNetwork);
+            var view = go.AddComponent<DogView>();
+            view.Init(dog, house != null ? house.WindowAnchor : null, () => state.WalkNetwork);
+            // #937: lets the dog's debug hook plan a trip into its back yard.
+            view.BindState(state);
         }
 
         /// <summary>The house's walkway attach point on the walk network

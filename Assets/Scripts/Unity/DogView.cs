@@ -110,6 +110,33 @@ namespace Doggiehood.Unity
         // Walk clip's playback rate.
         private Vector3 lastPosition;
 
+        // #937: the in-progress trip into the dog's own back yard and back.
+        // Core owns every step (route, doors, fades, yard path); this view
+        // mirrors the trip's Position and Visibility onto the transform each
+        // frame and hands the dog back to the street when it ends. Null when
+        // the dog is not on a trip.
+        private BackYardTrip backYardTrip;
+
+        // #937: the live game, bound by DogSpawner, so the debug hook can plan
+        // a back-yard trip. Null in a bare EditMode Init.
+        private GameState boundState;
+
+        /// <summary>#937: how long the debug hook leaves the dog in its back
+        /// yard before it heads back in.</summary>
+        public const float DebugYardDwellSeconds = 5f;
+
+        /// <summary>#937: the dog's ground height while it is in its back yard
+        /// — the lawn, which sits on the shared ground plane.</summary>
+        private const float YardGroundHeight = WorldDimensions.RoadSurfaceHeight;
+
+        /// <summary>#937: the smallest scale a fading dog shrinks to; at zero
+        /// visibility its renderers are switched off instead, so the
+        /// transform never collapses to a zero scale.</summary>
+        private const float HiddenScale = 0.01f;
+
+        /// <summary>#937: a dog's visibility, and scale, when fully seen.</summary>
+        private const float FullyVisible = 1f;
+
         /// <summary>Name of the animation clip currently playing, or null
         /// when no animation is wired (primitive fallback, or the breed's
         /// clips weren't found). Exposed for EditMode tests, which can't run
@@ -405,7 +432,11 @@ namespace Doggiehood.Unity
             }
 
             var moving = false;
-            if (restApproach != null)
+            if (backYardTrip != null)
+            {
+                moving = TickBackYardTrip(Time.deltaTime);
+            }
+            else if (restApproach != null)
             {
                 moving = TickRestApproach(Time.deltaTime);
             }
@@ -675,6 +706,122 @@ namespace Doggiehood.Unity
             }
 
             return moving;
+        }
+
+        /// <summary>#937: binds the live game so the dog can plan a back-yard
+        /// trip from its debug hook. Called by DogSpawner.</summary>
+        public void BindState(GameState state)
+        {
+            boundState = state;
+        }
+
+        /// <summary>#937: true while the dog is on its back-yard trip.</summary>
+        public bool IsOnBackYardTrip => backYardTrip != null;
+
+        /// <summary>#937: the trip's current phase; Finished when there is no trip.</summary>
+        public BackYardTripPhase BackYardTripPhase =>
+            backYardTrip != null ? backYardTrip.Phase : BackYardTripPhase.Finished;
+
+        /// <summary>
+        /// #937: sends the dog through its own house into its own back yard,
+        /// to <paramref name="target"/>. Core plans the whole trip
+        /// (<see cref="BackYardTrip.TryPlan"/>); false when the dog has no
+        /// walk route to its front door, or is already busy (on a trip, walking
+        /// over to rest, or mid-delivery).
+        /// </summary>
+        public bool TrySendToBackYard(GameState state, GridPoint target, float? dwellSeconds = null)
+        {
+            if (backYardTrip != null || restApproach != null || !Dog.WantsToWander)
+            {
+                return false;
+            }
+
+            var position = new GridPoint(transform.position.x, transform.position.z);
+            if (!BackYardTrip.TryPlan(state, Dog, position, target, out var trip, dwellSeconds))
+            {
+                return false;
+            }
+
+            backYardTrip = trip;
+            Dog.BeginBackYardTrip();
+            hasTarget = false;
+            AbandonCrossing();
+            return true;
+        }
+
+        /// <summary>
+        /// #937: one step of the back-yard trip — mirrors Core's position and
+        /// visibility onto the dog, and on the trip's end hands the dog back
+        /// to the street at its front door. Returns whether the dog walked.
+        /// Called by Update, and directly by EditMode tests.
+        /// </summary>
+        public bool TickBackYardTrip(float deltaTime)
+        {
+            if (backYardTrip == null)
+            {
+                return false;
+            }
+
+            var before = transform.position;
+            backYardTrip.Advance(deltaTime, profile.Speed);
+
+            var groundY = backYardTrip.IsInBackYard ? YardGroundHeight : before.y;
+            transform.position = new Vector3(backYardTrip.Position.X, groundY, backYardTrip.Position.Z);
+
+            var toward = transform.position - before;
+            toward.y = 0f;
+            var moving = toward.sqrMagnitude > FacingThresholdSqr;
+            if (moving)
+            {
+                transform.rotation = Quaternion.LookRotation(toward.normalized, Vector3.up);
+            }
+
+            ApplyVisibility(backYardTrip.Visibility);
+
+            if (backYardTrip.IsFinished)
+            {
+                backYardTrip = null;
+                ApplyVisibility(FullyVisible);
+                Dog.PlaceOnStreet();
+            }
+
+            return moving;
+        }
+
+        /// <summary>#937: shows the trip's fade on the dog. The breed models'
+        /// glTF materials have no fade mode wired up in the built-in pipeline,
+        /// so the dog fades by shrinking away where it stands, and its
+        /// renderers switch off while it is unseen inside the house.</summary>
+        private void ApplyVisibility(float visibility)
+        {
+            transform.localScale = Vector3.one * Mathf.Max(visibility, HiddenScale);
+
+            var shown = visibility > 0f;
+            foreach (var bodyRenderer in GetComponentsInChildren<Renderer>(true))
+            {
+                bodyRenderer.enabled = shown;
+            }
+        }
+
+        /// <summary>#937: debug-only hook (from the component's context menu
+        /// in the Editor) to send this dog into its back yard, since nothing in
+        /// the game triggers a trip yet. It aims at the middle of the back
+        /// yard; if that spot can't be reached the dog comes back out of its
+        /// front door, which is the trip's own fallback.</summary>
+        [ContextMenu("Debug: send into back yard")]
+        private void DebugSendIntoBackYard()
+        {
+            if (boundState == null)
+            {
+                Debug.LogWarning($"DogView.{Dog.Name}: no game bound, so no back-yard trip can be planned.");
+                return;
+            }
+
+            var target = LotBounds.BackYard(boundState.GetHouseLot(Dog.HouseId)).Center;
+            if (!TrySendToBackYard(boundState, target, DebugYardDwellSeconds))
+            {
+                Debug.LogWarning($"DogView.{Dog.Name}: could not set off for its back yard.");
+            }
         }
 
         /// <summary>Advances the breed model's animation by one frame at the
