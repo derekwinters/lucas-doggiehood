@@ -2103,7 +2103,7 @@
 <li><strong>Name tags and tab labels</strong> are thin brushed-steel bones (light <code>#F4F7F9</code> to <code>#AEB9C4</code>) with the same proportions.</li>
 <li><strong>Panels:</strong> cream <code>#FFF6E5</code> fill, a red <code>#D64545</code> collar band across the top with a row of steel studs, soft drop shadow, no outline band. Navy <code>#22313F</code> text, collar-red headings.</li>
 <li><strong>Coin:</strong> a brass <a href="#coin-token-bone-coin">Bone Coin</a> — a round coin with a raised rim and an embossed bone.</li>
-<li><strong>Emblems</strong> (lock, star) are brass dog tags (<code>#F8DE90</code> to <code>#C69628</code>) with an embossed paw; emblems hang from a small steel ring.</li>
+<li><strong>Emblems</strong> (lock, star) are brass dog tags (<code>#F8DE90</code> to <code>#C69628</code>) hanging from a small steel ring. The star carries an embossed paw; the <strong>lock</strong> carries an <strong>embossed padlock</strong> in the paw colour <code>#8A6410</code>, and is drawn twice: <strong>gold</strong> (the brass tag, when the player can afford the unlock) and <strong>grey</strong> (the same tag, ring and padlock in the disabled paint <code>#DCD6CB</code> with a <code>#8E949B</code> padlock, when they can't).</li>
 <li><strong>HUD:</strong> the coin chip and toast are brushed-steel pills; the Settings gear sits on a tennis ball; switches use a tennis-ball knob on a leaf track.</li>
 <li><strong>Portraits</strong> (welcome medal, profile, resident rows) get a two-step steel ring.</li>
 <li><strong>Type:</strong> Lilita One for names, headings and buttons; Nunito for body.</li>
@@ -2113,9 +2113,12 @@
 <ul>
 <li><strong>Buttons and chips:</strong> full pills with a vertical gradient, a top highlight and bottom bevel, a white rim and a dark-blue drop shadow. Positive lime <code>#A2EE62</code> to <code>#3FAD27</code>, primary orange <code>#FFC861</code> to <code>#FF7A1A</code>, neutral <code>#F6F8FC</code> to <code>#BCC8DB</code>.</li>
 <li><strong>Panels:</strong> sky-blue gradient <code>#6CCBFF</code> to <code>#2F87E6</code> with a white rim, holding white content cards; white headings with a <code>#1A5DB5</code> drop.</li>
-<li><strong>Name tags:</strong> a pink pill <code>#FF8CD9</code> to <code>#D63AA8</code>. Coin: a glossy gold <a href="#coin-token-bone-coin">Bone Coin</a> with an orange bone. Emblems: glossy gold. Settings gear: a glossy blue disc.</li>
+<li><strong>Name tags:</strong> a pink pill <code>#FF8CD9</code> to <code>#D63AA8</code>. Coin: a glossy gold <a href="#coin-token-bone-coin">Bone Coin</a> with an orange bone. Emblems: glossy gold; the lock is a glossy gold disc with the white rim and a <code>#1A5DB5</code> padlock, and its can't-afford version is the same disc in the disabled grey <code>#E4E8EE</code> to <code>#BFC6D1</code>, no gloss, with a <code>#8A93A1</code> padlock. Settings gear: a glossy blue disc.</li>
 <li><strong>Type:</strong> Baloo 2 extra-bold throughout.</li>
 </ul>
+<blockquote>
+<p><strong>How the spec is changing (#844).</strong> This page used to give the expansion lock the same embossed paw as every other emblem, in one look → it now says the lock carries an <strong>embossed padlock</strong> and is drawn <strong>twice per theme</strong>, gold when the player can afford the unlock and grey when they can't → because Derek decided on 2026-12-01 that the lock's face should read as "locked" and that the can't-afford lock is its own grey drawing rather than the gold one greyed out at runtime. The vector art is in <code>art-source/ui/markers/</code>.</p>
+</blockquote>
 <h3 id="coin-token-bone-coin">Coin token: Bone Coin<a class="headerlink" href="#coin-token-bone-coin" title="Permanent link">&para;</a></h3>
 <p>The coin (<code>UiElement.Coin</code>) is the <strong>Bone Coin</strong>, approved by Derek on 2026-11-30 (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1023">#1023</a>) after two review rounds. It is one token everywhere a coin appears: the HUD <a href="../../ui/shared-components/#currency-chip-currencychip">currency chip</a> and the <a href="../../ui/toast/">toast</a> (60 px), the <a href="../../ui/onboarding-reward/">onboarding reward</a> button (56 px), and the cost on the <a href="../../ui/confirmation-dialog/">confirmation dialog</a>'s <strong>Yes</strong> (40 px). Those sizes belong to the UI pages; this section owns only how the coin is painted.</p>
 <p><img alt="The approved Bone Coin, close up: Collar &amp; Tag (top) and Jelly Toybox (bottom)" src="../images/coin-bone.png" /></p>
