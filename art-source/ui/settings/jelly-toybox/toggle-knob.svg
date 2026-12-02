@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
+<title>settings/jelly-toybox/toggle-knob</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="44"><stop offset="0" stop-color="#F6F8FC"/><stop offset="1" stop-color="#BCC8DB"/></linearGradient><clipPath id="fill-clip"><path d="M22 0H22A22 22 0 0 1 44 22V22A22 22 0 0 1 22 44H22A22 22 0 0 1 0 22V22A22 22 0 0 1 22 0Z"/></clipPath></defs>
+<g id="fill"><path d="M22 0H22A22 22 0 0 1 44 22V22A22 22 0 0 1 22 44H22A22 22 0 0 1 0 22V22A22 22 0 0 1 22 0Z" fill="url(#fill-gradient)"/></g>
+<g id="highlight" clip-path="url(#fill-clip)"><path d="M21.2 6H22.8A13.2 8 0 0 1 36 14V14A13.2 8 0 0 1 22.8 22H21.2A13.2 8 0 0 1 8 14V14A13.2 8 0 0 1 21.2 6Z" fill="#FFFFFF" fill-opacity="0.38"/></g>
+</svg>

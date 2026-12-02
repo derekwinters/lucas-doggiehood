@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="202" height="92" viewBox="0 0 202 92">
+<title>settings/collar-and-tag/tab-inactive-72</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="78"><stop offset="0" stop-color="#F4F7F9"/><stop offset="1" stop-color="#AEB9C4"/></linearGradient></defs>
+<g id="shadow"><path d="M36 26H166A15 15 0 1 1 181 41V53A15 15 0 1 1 166 68H36A15 15 0 1 1 21 53V41A15 15 0 1 1 36 26Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="fill"><path d="M36 21H166A15 15 0 1 1 181 36V48A15 15 0 1 1 166 63H36A15 15 0 1 1 21 48V36A15 15 0 1 1 36 21Z" fill="url(#fill-gradient)"/></g>
+</svg>

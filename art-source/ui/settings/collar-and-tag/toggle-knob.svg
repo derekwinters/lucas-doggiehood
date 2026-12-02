@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
+<title>settings/collar-and-tag/toggle-knob</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="44"><stop offset="0" stop-color="#CFE23E"/><stop offset="1" stop-color="#A9BF22"/></linearGradient></defs>
+<g id="fill"><path d="M22 0H22A22 22 0 0 1 44 22V22A22 22 0 0 1 22 44H22A22 22 0 0 1 0 22V22A22 22 0 0 1 22 0Z" fill="url(#fill-gradient)"/></g>
+</svg>
