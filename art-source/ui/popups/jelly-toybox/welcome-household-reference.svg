@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1200" viewBox="0 0 1920 1200">
+<title>popups/jelly-toybox/welcome-household-reference</title>
+
+<g id="scrim" transform="translate(0 0) scale(120 75)">
+<g id="scrim--scrim"><rect width="16" height="16" fill="#2E2A26" fill-opacity="0.46"/></g>
+</g>
+<g id="panel" transform="translate(544 236)">
+<defs><linearGradient id="panel--fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="722"><stop offset="0" stop-color="#6CCBFF"/><stop offset="1" stop-color="#2F87E6"/></linearGradient></defs>
+<g id="panel--shadow"><path d="M46 8H786A46 46 0 0 1 832 54V690A46 46 0 0 1 786 736H46A46 46 0 0 1 0 690V54A46 46 0 0 1 46 8Z" fill="#12306B" fill-opacity="0.45"/></g>
+<g id="panel--rim"><path d="M46 0H786A46 46 0 0 1 832 46V682A46 46 0 0 1 786 728H46A46 46 0 0 1 0 682V46A46 46 0 0 1 46 0Z" fill="#FFFFFF"/></g>
+<g id="panel--fill"><path d="M46 6H786A40 40 0 0 1 826 46V682A40 40 0 0 1 786 722H46A40 40 0 0 1 6 682V46A40 40 0 0 1 46 6Z" fill="url(#panel--fill-gradient)"/></g>
+</g>
+<g id="member-chip-1" transform="translate(868 640)">
+<g id="member-chip-1--rim"><path d="M87 46A41 41 0 1 1 5 46A41 41 0 1 1 87 46ZM82 46A36 36 0 1 1 10 46A36 36 0 1 1 82 46Z" fill="#FFFFFF" fill-rule="evenodd"/></g>
+</g>
+<g id="member-chip-2" transform="translate(960 640)">
+<g id="member-chip-2--rim"><path d="M87 46A41 41 0 1 1 5 46A41 41 0 1 1 87 46ZM82 46A36 36 0 1 1 10 46A36 36 0 1 1 82 46Z" fill="#FFFFFF" fill-rule="evenodd"/></g>
+</g>
+<g id="button-say-hi" transform="translate(794 794)">
+<defs><linearGradient id="button-say-hi--fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="102"><stop offset="0" stop-color="#A2EE62"/><stop offset="1" stop-color="#3FAD27"/></linearGradient><clipPath id="button-say-hi--fill-clip"><path d="M54 6H278A48 48 0 0 1 326 54V54A48 48 0 0 1 278 102H54A48 48 0 0 1 6 54V54A48 48 0 0 1 54 6Z"/></clipPath></defs>
+<g id="button-say-hi--shadow"><path d="M54 8H278A54 54 0 0 1 332 62V62A54 54 0 0 1 278 116H54A54 54 0 0 1 0 62V62A54 54 0 0 1 54 8Z" fill="#12306B" fill-opacity="0.45"/></g>
+<g id="button-say-hi--rim"><path d="M54 0H278A54 54 0 0 1 332 54V54A54 54 0 0 1 278 108H54A54 54 0 0 1 0 54V54A54 54 0 0 1 54 0Z" fill="#FFFFFF"/></g>
+<g id="button-say-hi--fill"><path d="M54 6H278A48 48 0 0 1 326 54V54A48 48 0 0 1 278 102H54A48 48 0 0 1 6 54V54A48 48 0 0 1 54 6Z" fill="url(#button-say-hi--fill-gradient)"/></g>
+<g id="button-say-hi--highlight" clip-path="url(#button-say-hi--fill-clip)"><path d="M42.8 12H289.2A28.8 21 0 0 1 318 33V33A28.8 21 0 0 1 289.2 54H42.8A28.8 21 0 0 1 14 33V33A28.8 21 0 0 1 42.8 12Z" fill="#FFFFFF" fill-opacity="0.38"/></g>
+<g id="button-say-hi--icon-slot" data-x="54" data-center-y="54" data-gap="16"/>
+</g>
+<g id="portrait-medal" transform="translate(856 144)">
+<g id="portrait-medal--rim"><path d="M200 104A96 96 0 1 1 8 104A96 96 0 1 1 200 104ZM192 104A88 88 0 1 1 16 104A88 88 0 1 1 192 104Z" fill="#FFFFFF" fill-rule="evenodd"/></g>
+</g>
+<g id="close-button" transform="translate(1286 242)">
+<defs><linearGradient id="close-button--fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="78"><stop offset="0" stop-color="#F6F8FC"/><stop offset="1" stop-color="#BCC8DB"/></linearGradient><clipPath id="close-button--fill-clip"><path d="M42 6H42A36 36 0 0 1 78 42V42A36 36 0 0 1 42 78H42A36 36 0 0 1 6 42V42A36 36 0 0 1 42 6Z"/></clipPath></defs>
+<g id="close-button--shadow"><path d="M42 5H42A42 42 0 0 1 84 47V47A42 42 0 0 1 42 89H42A42 42 0 0 1 0 47V47A42 42 0 0 1 42 5Z" fill="#12306B" fill-opacity="0.45"/></g>
+<g id="close-button--rim"><path d="M42 0H42A42 42 0 0 1 84 42V42A42 42 0 0 1 42 84H42A42 42 0 0 1 0 42V42A42 42 0 0 1 42 0Z" fill="#FFFFFF"/></g>
+<g id="close-button--fill"><path d="M42 6H42A36 36 0 0 1 78 42V42A36 36 0 0 1 42 78H42A36 36 0 0 1 6 42V42A36 36 0 0 1 42 6Z" fill="url(#close-button--fill-gradient)"/></g>
+<g id="close-button--highlight" clip-path="url(#close-button--fill-clip)"><path d="M35.6 12H48.4A21.6 15 0 0 1 70 27V27A21.6 15 0 0 1 48.4 42H35.6A21.6 15 0 0 1 14 27V27A21.6 15 0 0 1 35.6 12Z" fill="#FFFFFF" fill-opacity="0.38"/></g>
+</g>
+</svg>

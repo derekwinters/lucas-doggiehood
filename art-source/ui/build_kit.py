@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Build the UI chrome kit (#842), the HUD art (#843), the world markers (#844) and the
-conversation panel and onboarding coach art (#845) and the dog and house profile card art
-(#847): layered SVG sources and 1x/2x PNG
+conversation panel and onboarding coach art (#845), the dog and house profile card art
+(#847) and the confirmation dialog and welcome pop-up references (#846): layered SVG sources and 1x/2x PNG
 exports for the shared buttons, chip, panel shell, content cards, name tag and scrim, the
 HUD currency chip, Settings gear button, toast card and the Bone Coin token, the speech
 bubble and the gold and grey expansion locks, and the coach bar, paw badge, gesture arrow
 and the conversation-panel and coach reference renders, and the shared close button and
-portrait frames, the level pips and the two profile reference renders, in both UI themes
+portrait frames, the level pips, the two profile reference renders and the five popup
+reference renders, in both UI themes
 (Collar & Tag and Jelly Toybox).
 
 Deterministic: every output is written from scratch from the constants below, and
@@ -39,7 +40,8 @@ ONBOARDING = "onboarding"
 CONVERSATION = "conversation"
 SHARED_PIECES = "shared"   # pieces several screens reuse: close button, portrait frames (#847)
 PROFILES = "profiles"
-OUTPUT_FOLDERS = (KIT, HUD, MARKERS, ONBOARDING, CONVERSATION, SHARED_PIECES, PROFILES)
+POPUPS = "popups"
+OUTPUT_FOLDERS = (KIT, HUD, MARKERS, ONBOARDING, CONVERSATION, SHARED_PIECES, PROFILES, POPUPS)
 
 COLLAR = "collar-and-tag"
 JELLY = "jelly-toybox"
@@ -465,6 +467,54 @@ HOUSE_SAMPLE_RESIDENTS = 2
 MOCKUP_CLOSE_TOP = -24
 MOCKUP_CLOSE_RIGHT = -18
 MOCKUP_CARD_OUTLINE = 6
+
+# --------------------------------------------------------------------------
+# Popups (#846): docs/specs/ui/confirmation-dialog.md and welcome-popup.md, their mockups
+# and ConfirmationDialog.cs / WelcomePopup.cs. Reference renders only: every piece is
+# already a kit (#842), coin (#843) or shared (#847) export. The retired onboarding
+# reward panel is not drawn (Derek, 2026-12-01).
+# --------------------------------------------------------------------------
+REFERENCE_SCREEN = (1920, 1200)   # the references are the whole screen, card centred (DialogAnchor / WelcomeAnchor)
+POPUP_CARD_OUTLINE = 6            # the mockups' .card border: content sits inside it
+POPUP_BUTTON_HEIGHT = 96          # ButtonHeightPx (both popups)
+
+CONFIRM_WIDTH = 760               # DialogWidthPx
+CONFIRM_PADDING = 48              # DialogPaddingPx
+CONFIRM_TITLE_BODY_GAP = 20       # TitleBodyGapPx
+CONFIRM_ACTION_MARGIN = 40        # ActionRowMarginPx
+CONFIRM_ACTION_GAP = 20           # ActionGapPx
+CONFIRM_COIN_SIZE = 40            # CostCoinDiameterPx: the #843 coin-40 export
+CONFIRM_COST_GAP = 8              # CostGapPx
+# Text is live; the references reserve the mockup samples' line boxes, rounded up.
+CONFIRM_TITLE_SAMPLE_HEIGHT = 49  # one 44 px line at a 1.1 line height
+CONFIRM_BODY_SAMPLE_HEIGHT = 45   # one 32 px line at a 1.4 line height
+# The Yes button's content as the mockup measures it ("Yes" and the "100" amount), centred
+# the way ConfirmationDialog.LayoutYesButtonContent centres it.
+YES_LABEL_SAMPLE_WIDTH = 66
+COST_AMOUNT_SAMPLE_WIDTH = 67
+CONFIRM_VARIANTS = ("plain", "cost", "disabled")
+CONFIRM_NAMES = {"plain": "confirmation-reference", "cost": "confirmation-cost-reference",
+                 "disabled": "confirmation-disabled-reference"}
+
+WELCOME_WIDTH = 820               # WelcomeWidthPx
+WELCOME_PADDING = 56              # WelcomePaddingPx
+WELCOME_MEDAL = 176               # PortraitDiameterPx: #847's portrait-ring-176
+WELCOME_MEDAL_OVERLAP = 88        # PortraitOverlapPx
+WELCOME_HEADROOM = 96             # the mockup's .headroom under the medal
+WELCOME_HEADING_NAME_GAP = 18     # HeadingNameGapPx
+WELCOME_NAME_META_GAP = 8         # NameMetaGapPx
+WELCOME_ACTION_MARGIN = 40        # MetaActionMarginPx
+WELCOME_ACTION_MIN_WIDTH = 320    # ActionMinWidthPx: "Say hi!" fits, so the kit's 320 px button
+WELCOME_MEMBER_CHIP = 72          # MemberChipDiameterPx: #847's portrait-ring-72
+WELCOME_MEMBER_GAP = 20           # MemberChipGapPx
+WELCOME_MEMBER_ROW_MARGIN = 28    # MemberRowMarginPx
+WELCOME_MEMBER_NAME_GAP = 8       # MemberChipNameGapPx
+WELCOME_HEADING_SAMPLE_HEIGHT = 114   # "Welcome to the neighborhood!": two 54 px lines at 1.05
+WELCOME_NAME_SAMPLE_HEIGHT = 44       # one 40 px line at 1.1
+WELCOME_META_SAMPLE_HEIGHT = 38       # one 30 px line at 1.25
+WELCOME_MEMBER_NAME_SAMPLE_HEIGHT = 30  # one 20 px line at 1.5
+WELCOME_VARIANTS = (1, 2)         # dogs: a single move-in, and the mockup's two-dog household
+WELCOME_NAMES = {1: "welcome-reference", 2: "welcome-household-reference"}
 
 
 @dataclass(frozen=True)
@@ -1083,6 +1133,7 @@ class Part:
     origin: tuple         # where its own artboard's top-left lands
     canvas: tuple         # its own artboard size
     svg: str
+    scale: tuple = (1, 1)  # drawn scaled (the coin's 100-unit box, the scrim swatch)
 
 
 def _place(group: str, p: Piece, x: float, y: float, svg: str | None = None) -> Part:
@@ -1096,7 +1147,9 @@ def _embed(part: Part) -> str:
     inner = re.sub(r'id="([^"]+)"', lambda m: f'id="{part.group}--{m.group(1)}"', inner)
     inner = re.sub(r'url\(#([^)]+)\)', lambda m: f'url(#{part.group}--{m.group(1)})', inner)
     x, y = part.origin
-    return f'<g id="{part.group}" transform="translate({n(x)} {n(y)})">\n{inner}\n</g>'
+    sx, sy = part.scale
+    scale = "" if part.scale == (1, 1) else f" scale({n(sx)} {n(sy)})"
+    return f'<g id="{part.group}" transform="translate({n(x)} {n(y)}){scale}">\n{inner}\n</g>'
 
 
 def _name_tag(theme: str) -> Piece:
@@ -1248,10 +1301,11 @@ def _frame_part(group: str, theme: str, x: float, y: float, size: float) -> Part
                 portrait_frame_svg(theme, size))
 
 
-def _close_part(theme: str, card_w: float) -> Part:
+def _close_part(theme: str, card_w: float, top: float = MOCKUP_CLOSE_TOP, right: float = MOCKUP_CLOSE_RIGHT,
+                card_x: float = 0, card_y: float = 0) -> Part:
     p = close_button_piece(theme)
-    x = card_w - MOCKUP_CARD_OUTLINE - MOCKUP_CLOSE_RIGHT - CLOSE_BUTTON_SIZE
-    y = MOCKUP_CARD_OUTLINE + MOCKUP_CLOSE_TOP
+    x = card_x + card_w - MOCKUP_CARD_OUTLINE - right - CLOSE_BUTTON_SIZE
+    y = card_y + MOCKUP_CARD_OUTLINE + top
     return _place("close-button", p, x, y, svg_for(p, only=set(LAYERS) - {"x-glyph"}))
 
 
@@ -1361,6 +1415,121 @@ def house_profile_reference_svg(theme: str) -> str:
 
 
 # --------------------------------------------------------------------------
+# Popups (#846): confirmation dialog and welcome pop-up reference renders
+# --------------------------------------------------------------------------
+def _scrim_part() -> Part:
+    """The kit's scrim swatch stretched over the whole reference screen."""
+    W, H = REFERENCE_SCREEN
+    s = SCRIM_SWATCH
+    return Part("scrim", None, (0, 0, W, H), (0, 0), (s, s), scrim_svg(), (W / s, H / s))
+
+
+def _centred_card(w: float, h: float) -> tuple:
+    W, H = REFERENCE_SCREEN
+    return (W - w) / 2, (H - h) / 2
+
+
+def _ring_part(group: str, theme: str, x: float, y: float, diameter: int) -> Part:
+    """#847's round portrait frame with its opening at (x, y)."""
+    m = (portrait_ring_canvas(diameter)[0] - diameter) / 2
+    return Part(group, None, (x, y, diameter, diameter), (x - m, y - m), portrait_ring_canvas(diameter),
+                portrait_ring_svg(theme, diameter))
+
+
+def confirmation_height() -> float:
+    inset = POPUP_CARD_OUTLINE + CONFIRM_PADDING
+    return (2 * inset + CONFIRM_TITLE_SAMPLE_HEIGHT + CONFIRM_TITLE_BODY_GAP + CONFIRM_BODY_SAMPLE_HEIGHT
+            + CONFIRM_ACTION_MARGIN + POPUP_BUTTON_HEIGHT)
+
+
+def confirmation_parts(theme: str, variant: str) -> list:
+    """The confirmation dialog as the mockup lays it out, centred on the screen over the
+    scrim: the kit panel at 760 px, No (Neutral) and Yes (Positive, or Disabled when the
+    spend can't succeed) sharing the action row, and the 40 px coin on Yes when it costs."""
+    w, h = CONFIRM_WIDTH, confirmation_height()
+    cx, cy = _centred_card(w, h)
+    inset = POPUP_CARD_OUTLINE + CONFIRM_PADDING
+    inner = w - 2 * inset
+    bw = (inner - CONFIRM_ACTION_GAP) / 2
+    top = cy + inset + CONFIRM_TITLE_SAMPLE_HEIGHT + CONFIRM_TITLE_BODY_GAP + CONFIRM_BODY_SAMPLE_HEIGHT \
+        + CONFIRM_ACTION_MARGIN
+    radius = POPUP_BUTTON_HEIGHT / 2
+    yes_role = "button-disabled" if variant == "disabled" else "button-positive"
+    no = _piece(theme, "button-neutral", "button-neutral", (bw, POPUP_BUTTON_HEIGHT), radius)
+    yes = _piece(theme, yes_role, yes_role, (bw, POPUP_BUTTON_HEIGHT), radius)
+    yes_x = cx + inset + bw + CONFIRM_ACTION_GAP
+    parts = [
+        _scrim_part(),
+        _place("panel", _piece(theme, "panel", "panel", (w, h), PANEL_RADIUS), cx, cy),
+        _place("button-no", no, cx + inset, top),
+        _place("button-yes", yes, yes_x, top),
+    ]
+    if variant != "plain":
+        total = YES_LABEL_SAMPLE_WIDTH + BUTTON_ICON_GAP + CONFIRM_COIN_SIZE + CONFIRM_COST_GAP + COST_AMOUNT_SAMPLE_WIDTH
+        start = max(BUTTON_PADDING_X, (bw - total) / 2)
+        x = yes_x + start + YES_LABEL_SAMPLE_WIDTH + BUTTON_ICON_GAP
+        y = top + (POPUP_BUTTON_HEIGHT - CONFIRM_COIN_SIZE) / 2
+        s = CONFIRM_COIN_SIZE / COIN_BOX
+        parts.append(Part("cost-coin", None, (x, y, CONFIRM_COIN_SIZE, CONFIRM_COIN_SIZE), (x, y),
+                          (COIN_BOX, COIN_BOX), coin_svg(theme, CONFIRM_COIN_SIZE), (s, s)))
+    return parts
+
+
+def _welcome_text_bottom() -> float:
+    """From the card's top to the bottom of the meta line."""
+    return (POPUP_CARD_OUTLINE + WELCOME_PADDING + WELCOME_HEADROOM + WELCOME_HEADING_SAMPLE_HEIGHT
+            + WELCOME_HEADING_NAME_GAP + WELCOME_NAME_SAMPLE_HEIGHT + WELCOME_NAME_META_GAP
+            + WELCOME_META_SAMPLE_HEIGHT)
+
+
+def _welcome_member_row_height() -> float:
+    return WELCOME_MEMBER_CHIP + WELCOME_MEMBER_NAME_GAP + WELCOME_MEMBER_NAME_SAMPLE_HEIGHT
+
+
+def _welcome_action_top(dogs: int) -> float:
+    top = _welcome_text_bottom()
+    if dogs > 1:
+        top += WELCOME_MEMBER_ROW_MARGIN + _welcome_member_row_height()
+    return top + WELCOME_ACTION_MARGIN
+
+
+def welcome_height(dogs: int) -> float:
+    return _welcome_action_top(dogs) + POPUP_BUTTON_HEIGHT + WELCOME_PADDING + POPUP_CARD_OUTLINE
+
+
+def welcome_parts(theme: str, dogs: int) -> list:
+    """The welcome pop-up as the mockup lays it out, centred on the screen over the scrim:
+    the kit panel at 820 px, a member-chip ring per dog (households only), the kit Positive
+    Say hi! button, the 176 px portrait medal over the top edge and the flush close."""
+    w, h = WELCOME_WIDTH, welcome_height(dogs)
+    cx, cy = _centred_card(w, h)
+    parts = [_scrim_part(), _place("panel", _piece(theme, "panel", "panel", (w, h), PANEL_RADIUS), cx, cy)]
+    if dogs > 1:
+        d = WELCOME_MEMBER_CHIP
+        row_w = dogs * d + (dogs - 1) * WELCOME_MEMBER_GAP
+        y = cy + _welcome_text_bottom() + WELCOME_MEMBER_ROW_MARGIN
+        for i in range(dogs):
+            x = cx + (w - row_w) / 2 + i * (d + WELCOME_MEMBER_GAP)
+            parts.append(_ring_part(f"member-chip-{i + 1}", theme, x, y, d))
+    button = piece(theme, f"button-positive-{POPUP_BUTTON_HEIGHT}")
+    parts.append(_place("button-say-hi", button, cx + (w - button.tap[2]) / 2, cy + _welcome_action_top(dogs)))
+    parts.append(_ring_part("portrait-medal", theme, cx + (w - WELCOME_MEDAL) / 2,
+                            cy + POPUP_CARD_OUTLINE - WELCOME_MEDAL_OVERLAP, WELCOME_MEDAL))
+    parts.append(_close_part(theme, w, top=0, right=0, card_x=cx, card_y=cy))
+    return parts
+
+
+def confirmation_reference_svg(theme: str, variant: str) -> str:
+    return _doc(f"{POPUPS}/{theme}/{CONFIRM_NAMES[variant]}", REFERENCE_SCREEN,
+                [_embed(p) for p in confirmation_parts(theme, variant)], [])
+
+
+def welcome_reference_svg(theme: str, dogs: int) -> str:
+    return _doc(f"{POPUPS}/{theme}/{WELCOME_NAMES[dogs]}", REFERENCE_SCREEN,
+                [_embed(p) for p in welcome_parts(theme, dogs)], [])
+
+
+# --------------------------------------------------------------------------
 # Exports and self-check
 # --------------------------------------------------------------------------
 SCALES = {"1x": 1, "2x": 2}
@@ -1413,6 +1582,11 @@ def expected_outputs() -> dict:
             (f"{PROFILES}/{theme}", "house-profile-reference", house_profile_reference_svg(theme),
              house_profile_reference_svg(theme)),
         ]
+    for theme in THEMES:
+        sources += [(f"{POPUPS}/{theme}", CONFIRM_NAMES[v], confirmation_reference_svg(theme, v),
+                     confirmation_reference_svg(theme, v)) for v in CONFIRM_VARIANTS]
+        sources += [(f"{POPUPS}/{theme}", WELCOME_NAMES[d], welcome_reference_svg(theme, d),
+                     welcome_reference_svg(theme, d)) for d in WELCOME_VARIANTS]
     for folder, name, svg, png_svg in sources:
         out[f"{folder}/{name}.svg"] = svg.encode("utf-8")
         for label, scale in SCALES.items():
