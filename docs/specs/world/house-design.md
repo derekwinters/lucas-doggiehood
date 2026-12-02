@@ -210,6 +210,8 @@ Each base declares its **front line** (`FRONT_Y` in the table above): the facade
 
 **The front setback grows by 1.0 m, from 2.75 m to 3.75 m from the sidewalk's outer edge** (9.5 m from the street centreline), to make room for front landscaping. Derek asked to push houses back "slightly" ([#773](https://github.com/derekwinters/lucas-doggiehood/issues/773)); 1.0 m is this spec's proposal for that.
 
+**Invariant — the front setback is set once, in this spec: Core and every Blender concept scene place a base's front line exactly 3.75 m from the sidewalk's outer edge, and neither may carry its own value** ([#852](https://github.com/derekwinters/lucas-doggiehood/issues/852)). A Core test reads `FRONT_SETBACK` from `dh_scene.py` and checks it against `HouseLotPlacement.FrontSetback`, and checks every base at level 4, mirrored and not, on every lot kind: the front line at the setback, and the front-most point at the "Front → sidewalk" distance below. A plain-Python test in `art-source/blender/tests/` checks `dh_scene.py`'s `FRONT_SETBACK` (3.75) and `FRONT_D` (9.5) against this page. The Kenney houses still on the map use the old 2.75 m facade setback (`HousePlacement.FrontSetback`) until [#789](https://github.com/derekwinters/lucas-doggiehood/issues/789) retires them.
+
 ### Clearances on the tightest starter lot
 
 The "Each side fence" column below is the **centred** measurement from Blender. With the house moved to 1 m from its garage-side fence ([#978](https://github.com/derekwinters/lucas-doggiehood/issues/978)), the garage side is 1.00 m and the open side is the two sides' total minus 1 m: for a Craftsman at a starter corner lot, 5.76 m instead of 3.38 m. The front and rear columns do not change.
@@ -261,7 +263,9 @@ The envelope is symmetric, and mirroring changes only which side the pieces are 
 
 **Invariant — a lot envelope is derived from the fence and street numbers, never typed in.** Its width and depth are computed from `WorldDimensions`, `LotBounds.StreetCorridorInset` and `LotFence.BoundaryOffset`, and a test pins the starter envelope against the real fence geometry of a starting lot.
 
-**The front walkway** is the door-to-sidewalk strip: 2 m wide (`WorldDimensions.SidewalkWidth`), centred on the base's front door, from the sidewalk's outer edge to the front line. The door's position across the house is per base in the base scripts (`DOOR_X`: ranch +0.3 m, split-level +4.0 m, Tudor −3.45 m, Queen Anne +0.9 m, the others centred), and flips with a mirrored house.
+**The front walkway** is the door-to-sidewalk strip: 2 m wide (`WorldDimensions.SidewalkWidth`), centred on the base's front door, from the sidewalk's outer edge to the house's front-most step (or stoop, or porch front), so its length is the "Front → sidewalk" column in [Clearances on the tightest starter lot](#clearances-on-the-tightest-starter-lot) ([#852](https://github.com/derekwinters/lucas-doggiehood/issues/852)). The door's position across the house is per base in the base scripts (`DOOR_X`: ranch +0.3 m, split-level +4.0 m, Tudor −3.45 m, Queen Anne +0.9 m, the others centred), and flips with a mirrored house.
+
+> **How the spec is changing ([#852](https://github.com/derekwinters/lucas-doggiehood/issues/852)).** The front walkway used to run from the sidewalk to the front line → it now runs from the sidewalk to the front-most step, stoop or porch front, which is the "Front → sidewalk" distance in the clearances table → because on bases whose steps stand forward of the front line (the ranch's step is 1.4 m forward), a walkway ending at the front line would run under the steps; the concept scenes and the paving concept already end it at the bottom step. Derek also confirmed that this spec's 3.75 m setback, not the concept scenes' own numbers, is the one source of truth; the scenes already matched it.
 
 ### Piece footprints
 

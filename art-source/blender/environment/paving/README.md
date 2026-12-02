@@ -80,8 +80,11 @@ This set only decides where the **joints** go (`dh_paving_geom.py`):
   - the driveway's edges and centre: garage centre ± 1.5 m, and the centre.
 
   Map size does not matter. The layout takes 2.5 – 12.5 ms per tile in plain Python (shapely).
-- The house position is the lot scene's. Core places the starter houses differently, which is
-  open in #852.
+- The house position is the lot scene's, which follows the one setback rule in
+  `docs/specs/world/house-design.md` → Front line and setback (#852): a base's front line sits
+  3.75 m from the sidewalk's outer edge in Core and in every concept scene. The report's
+  `core_setback` still lists the Kenney starter houses' walkways, which keep their old placement
+  until #789 replaces them; re-run `check_paving.py` after #789 to refresh it.
 
 ## Heights (#839)
 
