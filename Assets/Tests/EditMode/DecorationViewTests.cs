@@ -1,5 +1,6 @@
 using System.Linq;
 using Doggiehood.Core.Art;
+using Doggiehood.Core.Cameras;
 using Doggiehood.Core.Decorations;
 using Doggiehood.Core.Dogs;
 using Doggiehood.Core.World;
