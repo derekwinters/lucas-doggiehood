@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="252" height="89" viewBox="0 0 252 89">
+<title>jelly-toybox/button-disabled-72</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="78"><stop offset="0" stop-color="#E4E8EE"/><stop offset="1" stop-color="#BFC6D1"/></linearGradient></defs>
+<g id="shadow"><path d="M42 5H210A42 42 0 0 1 252 47V47A42 42 0 0 1 210 89H42A42 42 0 0 1 0 47V47A42 42 0 0 1 42 5Z" fill="#12306B" fill-opacity="0.45"/></g>
+<g id="rim"><path d="M42 0H210A42 42 0 0 1 252 42V42A42 42 0 0 1 210 84H42A42 42 0 0 1 0 42V42A42 42 0 0 1 42 0Z" fill="#FFFFFF"/></g>
+<g id="fill"><path d="M42 6H210A36 36 0 0 1 246 42V42A36 36 0 0 1 210 78H42A36 36 0 0 1 6 42V42A36 36 0 0 1 42 6Z" fill="url(#fill-gradient)"/></g>
+<g id="icon-slot" data-x="54" data-center-y="42" data-gap="16"/>
+</svg>

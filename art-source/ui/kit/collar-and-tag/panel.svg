@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="652" height="380" viewBox="0 0 652 380">
+<title>collar-and-tag/panel</title>
+
+<g id="shadow"><path d="M46 14H606A40 40 0 0 1 646 54V334A40 40 0 0 1 606 374H46A40 40 0 0 1 6 334V54A40 40 0 0 1 46 14Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="fill"><path d="M46 6H606A40 40 0 0 1 646 46V326A40 40 0 0 1 606 366H46A40 40 0 0 1 6 326V46A40 40 0 0 1 46 6Z" fill="#FFF6E5"/></g>
+<g id="collar-band"><path d="M32 18H620A8 8 0 0 1 628 26V26A8 8 0 0 1 620 34H32A8 8 0 0 1 24 26V26A8 8 0 0 1 32 18Z" fill="#D64545"/></g>
+<g id="studs"><circle class="stud" cx="124.667" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="225.333" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="326" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="426.667" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="527.333" cy="26" r="4" fill="#F4F7F9"/></g>
+</svg>

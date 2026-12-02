@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="252" height="92" viewBox="0 0 252 92">
+<title>jelly-toybox/button-primary-72-pressed</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="86"><stop offset="0" stop-color="#FFC861"/><stop offset="1" stop-color="#FF7A1A"/></linearGradient><clipPath id="fill-clip"><path d="M42 14H210A36 36 0 0 1 246 50V50A36 36 0 0 1 210 86H42A36 36 0 0 1 6 50V50A36 36 0 0 1 42 14Z"/></clipPath></defs>
+<g id="rim"><path d="M42 8H210A42 42 0 0 1 252 50V50A42 42 0 0 1 210 92H42A42 42 0 0 1 0 50V50A42 42 0 0 1 42 8Z" fill="#FFFFFF"/></g>
+<g id="fill"><path d="M42 14H210A36 36 0 0 1 246 50V50A36 36 0 0 1 210 86H42A36 36 0 0 1 6 50V50A36 36 0 0 1 42 14Z" fill="url(#fill-gradient)"/></g>
+<g id="highlight" clip-path="url(#fill-clip)"><path d="M35.6 20H216.4A21.6 15 0 0 1 238 35V35A21.6 15 0 0 1 216.4 50H35.6A21.6 15 0 0 1 14 35V35A21.6 15 0 0 1 35.6 20Z" fill="#FFFFFF" fill-opacity="0.38"/></g>
+<g id="icon-slot" data-x="54" data-center-y="50" data-gap="16"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="252" height="92" viewBox="0 0 252 92">
+<title>collar-and-tag/button-primary-72</title>
+
+<g id="shadow"><path d="M36 26H216A15 15 0 1 1 231 41V53A15 15 0 1 1 216 68H36A15 15 0 1 1 21 53V41A15 15 0 1 1 36 26Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="fill"><path d="M36 21H216A15 15 0 1 1 231 36V48A15 15 0 1 1 216 63H36A15 15 0 1 1 21 48V36A15 15 0 1 1 36 21Z" fill="#D64545"/></g>
+<g id="icon-slot" data-x="54" data-center-y="42" data-gap="16"/>
+</svg>

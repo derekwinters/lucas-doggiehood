@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="332" height="116" viewBox="0 0 332 116">
+<title>jelly-toybox/button-positive-96-pressed</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="110"><stop offset="0" stop-color="#A2EE62"/><stop offset="1" stop-color="#3FAD27"/></linearGradient><clipPath id="fill-clip"><path d="M54 14H278A48 48 0 0 1 326 62V62A48 48 0 0 1 278 110H54A48 48 0 0 1 6 62V62A48 48 0 0 1 54 14Z"/></clipPath></defs>
+<g id="rim"><path d="M54 8H278A54 54 0 0 1 332 62V62A54 54 0 0 1 278 116H54A54 54 0 0 1 0 62V62A54 54 0 0 1 54 8Z" fill="#FFFFFF"/></g>
+<g id="fill"><path d="M54 14H278A48 48 0 0 1 326 62V62A48 48 0 0 1 278 110H54A48 48 0 0 1 6 62V62A48 48 0 0 1 54 14Z" fill="url(#fill-gradient)"/></g>
+<g id="highlight" clip-path="url(#fill-clip)"><path d="M42.8 20H289.2A28.8 21 0 0 1 318 41V41A28.8 21 0 0 1 289.2 62H42.8A28.8 21 0 0 1 14 41V41A28.8 21 0 0 1 42.8 20Z" fill="#FFFFFF" fill-opacity="0.38"/></g>
+<g id="icon-slot" data-x="54" data-center-y="62" data-gap="16"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="73" viewBox="0 0 212 73">
+<title>collar-and-tag/name-tag-56</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="62"><stop offset="0" stop-color="#F4F7F9"/><stop offset="1" stop-color="#AEB9C4"/></linearGradient></defs>
+<g id="shadow"><path d="M29.333 22.667H182.667A11.667 11.667 0 1 1 194.333 34.333V43.667A11.667 11.667 0 1 1 182.667 55.333H29.333A11.667 11.667 0 1 1 17.667 43.667V34.333A11.667 11.667 0 1 1 29.333 22.667Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="fill"><path d="M29.333 17.667H182.667A11.667 11.667 0 1 1 194.333 29.333V38.667A11.667 11.667 0 1 1 182.667 50.333H29.333A11.667 11.667 0 1 1 17.667 38.667V29.333A11.667 11.667 0 1 1 29.333 17.667Z" fill="url(#fill-gradient)"/></g>
+</svg>
