@@ -27,6 +27,12 @@ namespace Doggiehood.Unity
     /// The procedural paint stays underneath, fully transparent, as the
     /// fallback: when the sprite cannot load it is painted exactly as
     /// before.</para>
+    ///
+    /// <para>#961: the close button and the welcome pop-up's round portrait
+    /// rings are kit pieces too. A ring is hollow
+    /// (<see cref="UiKitSprite.Hollow"/>), so its fill, the portrait, stays
+    /// visible in the opening; only the procedural rim and Collar &amp; Tag's
+    /// outer step are hidden under the art.</para>
     /// </summary>
     public sealed class ThemedElement : MonoBehaviour
     {
@@ -213,7 +219,9 @@ namespace Doggiehood.Unity
             var bottom = UiTheme.ToColor(style.FillBottom);
             // Drawn from the kit, the procedural fill stays as the (invisible)
             // tap target; its shadow and gradient take the fill's alpha.
-            target.color = fromKit ? Hidden(top) : top;
+            // #961: a hollow frame (a portrait ring) keeps its fill visible,
+            // since that fill is the portrait the ring's opening shows.
+            target.color = fromKit && !kitInfo.Hollow ? Hidden(top) : top;
             gradient.Set(top, bottom);
             gradient.enabled = style.IsGradient;
 
@@ -225,12 +233,9 @@ namespace Doggiehood.Unity
             ThemedRim.Apply(gameObject, rimRadius, style, rimOverridePx);
             if (fromKit)
             {
-                // The rim is in the kit art; the band keeps its geometry.
-                var band = CandyChromeUgui.OutlineInk(gameObject);
-                if (band != null)
-                {
-                    band.color = Hidden(band.color);
-                }
+                // The rim (and #961: a two-step ring's outer step) is in the
+                // kit art; the bands keep their geometry.
+                ThemedRim.Hide(gameObject);
             }
 
             ApplyHighlight(style.HasHighlight && !fromKit, radius);
