@@ -5,9 +5,15 @@ shell, content cards, name tag and scrim — drawn as layered SVG in both UI the
 **Collar & Tag** (the default) and **Jelly Toybox** ([#842](https://github.com/derekwinters/lucas-doggiehood/issues/842),
 part of the UI art epic). The screen-art issues reuse this kit instead of redrawing it.
 
-Nothing here is used by the game yet, and nothing under `Assets/` changes: today the game
-still paints this chrome in code (`ThemedElement` / `ThemedGui`). Swapping these exports
-into the game is separate follow-up work, after Derek approves the kit.
+The kit pieces in `kit/` (except the pressed buttons) are in the game
+([#957](https://github.com/derekwinters/lucas-doggiehood/issues/957)):
+`python3 art-source/ui/import_chrome_kit.py` copies their 2x exports to
+`Assets/Art/UI/Chrome/Resources/UiChrome/` and writes each `.meta` (Sprite, the 9-slice
+border below at 2x, no mipmaps, clamped, pinned GUID); re-run it after a rebuild changes
+an export, and Core's `UiChromeKitImportTests` fails until you do. The game's
+`UiChromeKit` catalog copies the border table below, checked by a Core test. The HUD,
+marker, dialogue, profile, popup and Settings art is not in the game yet: its own
+follow-up issues swap it in.
 
 **Source of truth.** Every colour comes from the shipped paint table,
 `Assets/Scripts/Core/Ui/UiThemes.cs`, and every paint size (rim, shadow, gloss, collar

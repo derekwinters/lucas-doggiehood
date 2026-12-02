@@ -213,6 +213,7 @@ namespace Doggiehood.Unity
             Stretch(contentRect);
 
             var scrimImage = CreateImage("Scrim", contentRect, ScrimColor);
+            ThemedScrim.Apply(scrimImage, ScrimColor);
             scrimRect = scrimImage.rectTransform;
             Stretch(scrimRect);
             scrimRect.gameObject.AddComponent<Button>().onClick.AddListener(Cancel);
