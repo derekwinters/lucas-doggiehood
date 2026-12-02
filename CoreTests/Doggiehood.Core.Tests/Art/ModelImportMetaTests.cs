@@ -97,5 +97,19 @@ namespace Doggiehood.Core.Tests.Art
             Assert.AreEqual(ModelImportMeta.GltfastVersion, m.Groups[1].Value);
             Assert.That(m.Groups[1].Value, Does.Match(@"^\d+\.\d+\.\d+$"));
         }
+
+        [Test]
+        public void TheImageConversionModuleIsEnabled_SoGltfastLoadsPngTextures()
+        {
+            // #809: glTFast compiles its PNG/JPEG texture loading only under
+            // UNITY_IMAGECONVERSION, a version define set when the built-in
+            // Image Conversion module is in the manifest. Without it every
+            // texture is skipped (LogCode.ImageConversionNotEnabled) and the
+            // road kit, the trees and the house roofs import untextured.
+            var text = File.ReadAllText(Path.Combine(RepoRoot(), "Packages", "manifest.json"));
+            Assert.That(text, Does.Match(
+                "\"" + Regex.Escape(ModelImportMeta.ImageConversionModule) + "\"\\s*:\\s*\"1\\.0\\.0\""),
+                ModelImportMeta.ImageConversionModule + " is not enabled in Packages/manifest.json");
+        }
     }
 }

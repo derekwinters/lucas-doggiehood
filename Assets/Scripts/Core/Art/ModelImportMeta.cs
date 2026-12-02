@@ -23,6 +23,11 @@ namespace Doggiehood.Core.Art
         /// <summary>Pinned com.unity.cloud.gltfast version.</summary>
         public const string GltfastVersion = "6.7.1";
 
+        /// <summary>The built-in module glTFast needs to load PNG/JPEG
+        /// textures: its asmdef sets UNITY_IMAGECONVERSION only when this is in
+        /// the manifest, and without it every texture is skipped (#809).</summary>
+        public const string ImageConversionModule = "com.unity.modules.imageconversion";
+
         /// <summary>GUID of glTFast's GltfImporter script (its .cs.meta).</summary>
         public const string GltfastImporterGuid = "715df9372183c47e389bb6e19fbc3b52";
 
