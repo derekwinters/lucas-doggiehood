@@ -87,7 +87,7 @@ The UI is made of dog gear.
 - **Name tags and tab labels** are thin brushed-steel bones (light `#F4F7F9` to `#AEB9C4`) with the same proportions.
 - **Panels:** cream `#FFF6E5` fill, a red `#D64545` collar band across the top with a row of steel studs, soft drop shadow, no outline band. Navy `#22313F` text, collar-red headings.
 - **Coin:** a brass [Bone Coin](#coin-token-bone-coin) — a round coin with a raised rim and an embossed bone.
-- **Emblems** (lock, star) are brass dog tags (`#F8DE90` to `#C69628`) with an embossed paw; emblems hang from a small steel ring.
+- **Emblems** (lock, star) are brass dog tags (`#F8DE90` to `#C69628`) hanging from a small steel ring. The star carries an embossed paw; the **lock** carries an **embossed padlock** in the paw colour `#8A6410`, and is drawn twice: **gold** (the brass tag, when the player can afford the unlock) and **grey** (the same tag, ring and padlock in the disabled paint `#DCD6CB` with a `#8E949B` padlock, when they can't).
 - **HUD:** the coin chip and toast are brushed-steel pills; the Settings gear sits on a tennis ball; switches use a tennis-ball knob on a leaf track.
 - **Portraits** (welcome medal, profile, resident rows) get a two-step steel ring.
 - **Type:** Lilita One for names, headings and buttons; Nunito for body.
@@ -98,8 +98,10 @@ A glossy candy-toy look.
 
 - **Buttons and chips:** full pills with a vertical gradient, a top highlight and bottom bevel, a white rim and a dark-blue drop shadow. Positive lime `#A2EE62` to `#3FAD27`, primary orange `#FFC861` to `#FF7A1A`, neutral `#F6F8FC` to `#BCC8DB`.
 - **Panels:** sky-blue gradient `#6CCBFF` to `#2F87E6` with a white rim, holding white content cards; white headings with a `#1A5DB5` drop.
-- **Name tags:** a pink pill `#FF8CD9` to `#D63AA8`. Coin: a glossy gold [Bone Coin](#coin-token-bone-coin) with an orange bone. Emblems: glossy gold. Settings gear: a glossy blue disc.
+- **Name tags:** a pink pill `#FF8CD9` to `#D63AA8`. Coin: a glossy gold [Bone Coin](#coin-token-bone-coin) with an orange bone. Emblems: glossy gold; the lock is a glossy gold disc with the white rim and a `#1A5DB5` padlock, and its can't-afford version is the same disc in the disabled grey `#E4E8EE` to `#BFC6D1`, no gloss, with a `#8A93A1` padlock. Settings gear: a glossy blue disc.
 - **Type:** Baloo 2 extra-bold throughout.
+
+> **How the spec is changing (#844).** This page used to give the expansion lock the same embossed paw as every other emblem, in one look → it now says the lock carries an **embossed padlock** and is drawn **twice per theme**, gold when the player can afford the unlock and grey when they can't → because Derek decided on 2026-12-01 that the lock's face should read as "locked" and that the can't-afford lock is its own grey drawing rather than the gold one greyed out at runtime. The vector art is in `art-source/ui/markers/`.
 
 ### Coin token: Bone Coin
 

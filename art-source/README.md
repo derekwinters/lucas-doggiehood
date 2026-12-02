@@ -41,7 +41,9 @@ built by `splash/build_scene.py`. Our own work, like
 The shared UI building blocks (buttons in every role plus pressed and small variants,
 chip, panel shell with the collar band, content cards, name tag, scrim) as layered SVGs
 in both UI themes, Collar & Tag and Jelly Toybox, with transparent 1× and 2× PNGs and
-9-slice borders, built by `ui/build_kit.py` (#842). Every colour and paint size is read
+9-slice borders, built by `ui/build_kit.py` (#842). The same script builds the HUD art (#843)
+and the world markers (#844): the speech bubble over a dog and the expansion lock, gold
+and grey, which replaces the Kenney `locked.png` silhouette. Every colour and paint size is read
 from the shipped theme paint table; the game does not use these files yet. Our own work;
 the cleanup below does not apply. Details: `ui/README.md`.
 

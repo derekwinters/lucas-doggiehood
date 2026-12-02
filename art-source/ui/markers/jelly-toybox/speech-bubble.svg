@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="109" viewBox="0 0 104 109">
+<title>markers/jelly-toybox/speech-bubble</title>
+<defs><linearGradient id="body-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="98"><stop offset="0" stop-color="#F6F8FC"/><stop offset="1" stop-color="#BCC8DB"/></linearGradient><clipPath id="fill-clip"><path d="M52 6H52A46 46 0 0 1 98 52V52A46 46 0 0 1 52 98H52A46 46 0 0 1 6 52V52A46 46 0 0 1 52 6Z"/></clipPath></defs>
+<g id="tail"><circle cx="12" cy="92" r="12" fill="#FFFFFF"/></g>
+<g id="shadow"><path d="M52 5H52A52 52 0 0 1 104 57V57A52 52 0 0 1 52 109H52A52 52 0 0 1 0 57V57A52 52 0 0 1 52 5Z" fill="#12306B" fill-opacity="0.45"/></g>
+<g id="rim"><path d="M52 0H52A52 52 0 0 1 104 52V52A52 52 0 0 1 52 104H52A52 52 0 0 1 0 52V52A52 52 0 0 1 52 0Z" fill="#FFFFFF"/></g>
+<g id="body"><path d="M52 6H52A46 46 0 0 1 98 52V52A46 46 0 0 1 52 98H52A46 46 0 0 1 6 52V52A46 46 0 0 1 52 6Z" fill="url(#body-gradient)"/></g>
+<g id="highlight" clip-path="url(#fill-clip)"><path d="M41.6 12H62.4A27.6 20 0 0 1 90 32V32A27.6 20 0 0 1 62.4 52H41.6A27.6 20 0 0 1 14 32V32A27.6 20 0 0 1 41.6 12Z" fill="#FFFFFF" fill-opacity="0.38"/></g>
+<g id="dots"><circle cx="26" cy="52" r="6.5" fill="#1A5DB5"/><circle cx="52" cy="52" r="6.5" fill="#1A5DB5"/><circle cx="78" cy="52" r="6.5" fill="#1A5DB5"/></g>
+</svg>

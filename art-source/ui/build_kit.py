@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Build the UI chrome kit (#842) and the HUD art (#843): layered SVG sources and 1x/2x
-PNG exports for the shared buttons, chip, panel shell, content cards, name tag and
-scrim, plus the HUD currency chip, Settings gear button, toast card and the Bone Coin
-token, in both UI themes (Collar & Tag and Jelly Toybox).
+"""Build the UI chrome kit (#842), the HUD art (#843) and the world markers (#844):
+layered SVG sources and 1x/2x PNG exports for the shared buttons, chip, panel shell,
+content cards, name tag and scrim, the HUD currency chip, Settings gear button, toast
+card and the Bone Coin token, and the speech bubble and the gold and grey expansion
+locks, in both UI themes (Collar & Tag and Jelly Toybox).
 
 Deterministic: every output is written from scratch from the constants below, and
 `--check` re-renders everything in memory and compares it byte for byte with the files
@@ -28,7 +29,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 KIT = "kit"
 HUD = "hud"
-OUTPUT_FOLDERS = (KIT, HUD)
+MARKERS = "markers"
+OUTPUT_FOLDERS = (KIT, HUD, MARKERS)
 
 COLLAR = "collar-and-tag"
 JELLY = "jelly-toybox"
@@ -57,6 +59,9 @@ SOURCE_HEX = {
     "TennisBallDark": "#A9BF22",
     "BrassLight": "#F8DE90",
     "BrassDark": "#C69628",
+    "SteelRim": "#8896A3",
+    "DisabledText": "#8E949B",
+    "PawHex": "#8A6410",
     # Jelly Toybox
     "SkyTop": "#6CCBFF",
     "SkyBottom": "#2F87E6",
@@ -79,6 +84,8 @@ SOURCE_HEX = {
     "JellyRim": "#FFFFFF",
     "JellyShadow": "#12306B",
     "White": "#FFFFFF",
+    "JellyBlueDark": "#1A5DB5",
+    "JellyDisabledText": "#8A93A1",
     # Not themed: the one scrim every centred modal uses (ConfirmationDialog.ScrimColor)
     "ScrimColor": "#2E2A26",
 }
@@ -264,6 +271,65 @@ STYLES = {
         "toast": _jelly("pill", "SkyTop", "SkyBottom", SHADOW_SMALL, highlight=False),
     },
 }
+
+
+# --------------------------------------------------------------------------
+# World markers (#844): the speech bubble over a dog and the expansion lock.
+# --------------------------------------------------------------------------
+# Speech bubble: shared-components.md -> SpeechBubbleIndicator (HudOverlay mirrors it).
+BUBBLE_DIAMETER = 104             # DiameterPx; the outer disc, rim included (as ThemedGui draws it)
+BUBBLE_TAIL = 24                  # TailSizePx: a tail-sized disc at the bubble's lower left
+BUBBLE_DOT = 13                   # DotDiameterPx
+BUBBLE_DOT_COUNT = 3              # SpeechBubbleDotCount
+BUBBLE_DOT_PITCH = 2              # SpeechBubbleDotPitchDiameters: dot centre spacing, in dot diameters
+# UiThemes SpeechBubble paint, and (tail, dots) colours as HudOverlay.DrawSpeechBubbleIcon
+# paints them: the tail takes the rim colour when there is a rim, else the text colour.
+BUBBLE_STYLE = {
+    COLLAR: _collar("disc", "SteelLight", "SteelDark", shadow=SHADOW_SMALL),
+    JELLY: _jelly("disc", "CandyNeutralTop", "CandyNeutralBottom", SHADOW_SMALL),
+}
+BUBBLE_MARKS = {COLLAR: ("Navy", "Navy"), JELLY: ("JellyRim", "JellyBlueDark")}
+
+# Expansion lock: a square world sprite, exported at 100 px (1x, the size of the Kenney
+# locked.png it replaces) and 200 px (2x). Gold = affordable (UiThemes Emblem); grey =
+# can't afford, the same drawing in the theme's disabled paint (Derek, 2026-12-01).
+LOCK_BOX = 100
+LOCK_CENTRE = (50, 56)            # the tag disc; the same place in both themes
+LOCK_RADIUS = 38                  # outer radius, rim included
+LOCK_STATES = ("gold", "grey")
+LOCK_STYLE = {
+    (COLLAR, "gold"): _collar("disc", "BrassLight", "BrassDark", shadow=SHADOW_SMALL),
+    (COLLAR, "grey"): _collar("disc", "DisabledGrey", shadow=SHADOW_SMALL),
+    (JELLY, "gold"): _jelly("disc", "GoldTop", "GoldBottom", SHADOW_SMALL),
+    (JELLY, "grey"): _jelly("disc", "JellyDisabledTop", "JellyDisabledBottom", SHADOW_SMALL, highlight=False),
+}
+# The padlock stamp: the paw colour on brass, the emblem's mark colour on gold, and
+# each theme's disabled text colour on the grey lock.
+LOCK_STAMP = {
+    (COLLAR, "gold"): "PawHex",
+    (COLLAR, "grey"): "DisabledText",
+    (JELLY, "gold"): "JellyBlueDark",
+    (JELLY, "grey"): "JellyDisabledText",
+}
+LOCK_RING_THEMES = {COLLAR}       # art-style.md: Collar & Tag emblems hang from a small steel ring
+LOCK_RING_PAINT = ("SteelLight", "SteelDark", "SteelRim")
+LOCK_RING_CENTRE = (50, 14)       # behind the tag's top edge, so the tag hangs from it
+LOCK_RING_OUTER = 10
+LOCK_RING_INNER = 5.5
+LOCK_RING_RIM_WIDTH = 1.5
+# The padlock glyph, in the 100-unit lock box: a body with a keyhole and a U shackle.
+PADLOCK_BODY_SIZE = (32, 24)
+PADLOCK_BODY_TOP = 52
+PADLOCK_BODY_RADIUS = 4
+PADLOCK_SHACKLE_CENTRE_Y = 46     # centre of the shackle's arch; its legs run down into the body
+PADLOCK_SHACKLE_OUTER = 11
+PADLOCK_SHACKLE_WIDTH = 5
+PADLOCK_SHACKLE_OVERLAP = 1       # legs reach into the body so the two fuse
+PADLOCK_KEYHOLE_Y = 61
+PADLOCK_KEYHOLE_RADIUS = 4
+PADLOCK_KEYHOLE_SLOT = 9          # slot length below the keyhole centre
+PADLOCK_KEYHOLE_SLOT_WIDTH = 3.5
+MARKER_NAMES = ("speech-bubble",) + tuple(f"lock-{state}" for state in LOCK_STATES)
 
 
 @dataclass(frozen=True)
@@ -453,15 +519,9 @@ def svg_for(p: Piece, only: set | None = None) -> str:
         body.append(f'<g id="fill"><path d="{fill_d}" fill="{paint}"/></g>')
 
     if keep("highlight") and s.highlight:
-        x, y, w, h = p.fill
-        hx, hy = x + HIGHLIGHT_INSET, y + HIGHLIGHT_TOP_INSET
-        hw, hh = w - 2 * HIGHLIGHT_INSET, h * HIGHLIGHT_BOTTOM_SHARE - HIGHLIGHT_TOP_INSET
-        # ThemedElement: corner radius min(fill radius, height x 0.3); the sliced
-        # sprite then squashes that border to the gloss's own half-height.
-        hr = min(p.fill_radius, h * HIGHLIGHT_RADIUS_SHARE)
-        defs.append(f'<clipPath id="fill-clip"><path d="{fill_d}"/></clipPath>')
-        body.append(f'<g id="highlight" clip-path="url(#fill-clip)"><path d="{rounded_rect_path(hx, hy, hw, hh, hr, min(hr, hh / 2))}" '
-                    f'fill="{SOURCE_HEX["White"]}" fill-opacity="{n(HIGHLIGHT_ALPHA)}"/></g>')
+        clip, group = _highlight(fill_d, p.fill, p.fill_radius)
+        defs.append(clip)
+        body.append(group)
 
     if s.collar_band:
         x, y, w, _ = p.fill
@@ -502,6 +562,20 @@ def svg_for(p: Piece, only: set | None = None) -> str:
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{n(W)}" height="{n(H)}" '
             f'viewBox="0 0 {n(W)} {n(H)}">\n<title>{p.key}</title>\n{defs_xml}\n'
             + "\n".join(body) + "\n</svg>\n")
+
+
+def _highlight(fill_d: str, rect, radius: float) -> tuple:
+    """The gloss over the top half of a fill, clipped to it: (clipPath def, group)."""
+    x, y, w, h = rect
+    hx, hy = x + HIGHLIGHT_INSET, y + HIGHLIGHT_TOP_INSET
+    hw, hh = w - 2 * HIGHLIGHT_INSET, h * HIGHLIGHT_BOTTOM_SHARE - HIGHLIGHT_TOP_INSET
+    # ThemedElement: corner radius min(fill radius, height x 0.3); the sliced
+    # sprite then squashes that border to the gloss's own half-height.
+    hr = min(radius, h * HIGHLIGHT_RADIUS_SHARE)
+    clip = f'<clipPath id="fill-clip"><path d="{fill_d}"/></clipPath>'
+    group = (f'<g id="highlight" clip-path="url(#fill-clip)"><path d="{rounded_rect_path(hx, hy, hw, hh, hr, min(hr, hh / 2))}" '
+             f'fill="{SOURCE_HEX["White"]}" fill-opacity="{n(HIGHLIGHT_ALPHA)}"/></g>')
+    return clip, group
 
 
 def gear_glyph_path(cx: float, cy: float) -> str:
@@ -653,6 +727,131 @@ def scrim_svg() -> str:
 
 
 # --------------------------------------------------------------------------
+# World markers (#844)
+# --------------------------------------------------------------------------
+def marker_canvas(theme: str, name: str) -> tuple:
+    """Artboard of a marker: identical in both themes (paint, never layout)."""
+    if name == "speech-bubble":
+        shadow = max(BUBBLE_STYLE[t].shadow_offset for t in THEMES)
+        return (BUBBLE_DIAMETER, BUBBLE_DIAMETER + shadow)
+    return (LOCK_BOX, LOCK_BOX)
+
+
+def _disc_rect(cx, cy, r) -> tuple:
+    return (cx - r, cy - r, 2 * r, 2 * r)
+
+
+def _marker_svg(theme: str, name: str, groups: list, defs: list) -> str:
+    W, H = marker_canvas(theme, name)
+    defs_xml = f"<defs>{''.join(defs)}</defs>" if defs else ""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{n(W)}" height="{n(H)}" '
+            f'viewBox="0 0 {n(W)} {n(H)}">\n<title>{MARKERS}/{theme}/{name}</title>\n{defs_xml}\n'
+            + "\n".join(groups) + "\n</svg>\n")
+
+
+def _disc_shadow(style: Style, theme: str, outer: tuple, keep, groups: list):
+    """The flat shadow of a themed disc whose outer edge (rim included, as ThemedGui
+    draws it) is `outer`."""
+    if keep("shadow") and style.shadow_offset > 0:
+        x, y, w, h = outer
+        colour, opacity = THEME_SHADOW[theme]
+        d = shape_path("disc", (x, y + style.shadow_offset, w, h), w / 2)
+        groups.append(f'<g id="shadow"><path d="{d}" fill="{colour}" fill-opacity="{n(opacity)}"/></g>')
+
+
+def _disc_body(style: Style, outer: tuple, fill_layer: str, keep, defs: list, groups: list):
+    """Rim, fill (named `fill_layer`) and gloss of a themed disc; the rim sits inside
+    `outer`, so the outline is the same with or without one."""
+    x, y, w, _ = outer
+    r = w / 2
+    if keep("rim") and style.rim > 0:
+        groups.append(f'<g id="rim"><path d="{shape_path("disc", outer, r)}" fill="{SOURCE_HEX["JellyRim"]}"/></g>')
+    fr = r - style.rim
+    fill = (x + style.rim, y + style.rim, 2 * fr, 2 * fr)
+    fill_d = shape_path("disc", fill, fr)
+    if keep(fill_layer):
+        paint, grad = _paint(style, fill, f"{fill_layer}-gradient")
+        if grad:
+            defs.append(grad)
+        groups.append(f'<g id="{fill_layer}"><path d="{fill_d}" fill="{paint}"/></g>')
+    if keep("highlight") and style.highlight:
+        clip, group = _highlight(fill_d, fill, fr)
+        defs.append(clip)
+        groups.append(group)
+
+
+def bubble_svg(theme: str, only: set | None = None) -> str:
+    """The SpeechBubbleIndicator: tail, shadow, (rim,) body, (gloss,) three dots."""
+    keep = (lambda layer: only is None or layer in only)
+    style = BUBBLE_STYLE[theme]
+    tail_colour, dot_colour = (SOURCE_HEX[name] for name in BUBBLE_MARKS[theme])
+    defs, groups = [], []
+    t = BUBBLE_TAIL / 2
+    if keep("tail"):
+        # Under the bubble, like HudOverlay.DrawSpeechBubbleIcon draws it first.
+        groups.append(f'<g id="tail"><circle cx="{n(t)}" cy="{n(BUBBLE_DIAMETER - t)}" r="{n(t)}" '
+                      f'fill="{tail_colour}"/></g>')
+    outer = (0, 0, BUBBLE_DIAMETER, BUBBLE_DIAMETER)
+    _disc_shadow(style, theme, outer, keep, groups)
+    _disc_body(style, outer, "body", keep, defs, groups)
+    if keep("dots"):
+        c = BUBBLE_DIAMETER / 2
+        pitch = BUBBLE_DOT * BUBBLE_DOT_PITCH
+        first = c - pitch * (BUBBLE_DOT_COUNT - 1) / 2
+        dots = "".join(f'<circle cx="{n(first + i * pitch)}" cy="{n(c)}" r="{n(BUBBLE_DOT / 2)}" '
+                       f'fill="{dot_colour}"/>' for i in range(BUBBLE_DOT_COUNT))
+        groups.append(f'<g id="dots">{dots}</g>')
+    return _marker_svg(theme, "speech-bubble", groups, defs)
+
+
+def padlock_path() -> str:
+    """The padlock stamp as one nonzero-filled path: the body and the U shackle wound
+    clockwise, the keyhole (round hole plus slot, one outline) wound the other way so
+    it is cut out."""
+    cx = LOCK_CENTRE[0]
+    bw, bh = PADLOCK_BODY_SIZE
+    body = rounded_rect_path(cx - bw / 2, PADLOCK_BODY_TOP, bw, bh, PADLOCK_BODY_RADIUS)
+    ro, ri = PADLOCK_SHACKLE_OUTER, PADLOCK_SHACKLE_OUTER - PADLOCK_SHACKLE_WIDTH
+    cy, leg = PADLOCK_SHACKLE_CENTRE_Y, PADLOCK_BODY_TOP + PADLOCK_SHACKLE_OVERLAP
+    shackle = (f"M{n(cx - ro)} {n(leg)}V{n(cy)}A{n(ro)} {n(ro)} 0 0 1 {n(cx + ro)} {n(cy)}"
+               f"V{n(leg)}H{n(cx + ri)}V{n(cy)}A{n(ri)} {n(ri)} 0 0 0 {n(cx - ri)} {n(cy)}V{n(leg)}Z")
+    k, hw = PADLOCK_KEYHOLE_RADIUS, PADLOCK_KEYHOLE_SLOT_WIDTH / 2
+    meet = PADLOCK_KEYHOLE_Y + math.sqrt(k * k - hw * hw)
+    bottom = PADLOCK_KEYHOLE_Y + PADLOCK_KEYHOLE_SLOT
+    keyhole = (f"M{n(cx + hw)} {n(bottom)}V{n(meet)}A{n(k)} {n(k)} 0 1 0 {n(cx - hw)} {n(meet)}"
+               f"V{n(bottom)}Z")
+    return shackle + body + keyhole
+
+
+def lock_svg(theme: str, state: str, only: set | None = None) -> str:
+    """The expansion lock: (steel ring,) shadow, (rim,) tag, (gloss,) padlock stamp.
+    Gold and grey share every outline; only the paint changes."""
+    keep = (lambda layer: only is None or layer in only)
+    style = LOCK_STYLE[(theme, state)]
+    defs, groups = [], []
+    outer = _disc_rect(*LOCK_CENTRE, LOCK_RADIUS)
+    _disc_shadow(style, theme, outer, keep, groups)
+    if keep("ring") and theme in LOCK_RING_THEMES:
+        top, bottom, rim = (SOURCE_HEX[name] for name in LOCK_RING_PAINT)
+        rx, ry = LOCK_RING_CENTRE
+        defs.append(_vgrad("ring-gradient", top, bottom, ry - LOCK_RING_OUTER, ry + LOCK_RING_OUTER))
+        d = _circle_subpath(rx, ry, LOCK_RING_OUTER) + _circle_subpath(rx, ry, LOCK_RING_INNER)
+        groups.append(f'<g id="ring"><path d="{d}" fill="url(#ring-gradient)" fill-rule="evenodd" '
+                      f'stroke="{rim}" stroke-width="{n(LOCK_RING_RIM_WIDTH)}"/></g>')
+    _disc_body(style, outer, "tag", keep, defs, groups)
+    if keep("padlock-stamp"):
+        groups.append(f'<g id="padlock-stamp"><path d="{padlock_path()}" '
+                      f'fill="{SOURCE_HEX[LOCK_STAMP[(theme, state)]]}"/></g>')
+    return _marker_svg(theme, f"lock-{state}", groups, defs)
+
+
+def marker_svg(theme: str, name: str) -> str:
+    if name == "speech-bubble":
+        return bubble_svg(theme)
+    return lock_svg(theme, name[len("lock-"):])
+
+
+# --------------------------------------------------------------------------
 # Exports and self-check
 # --------------------------------------------------------------------------
 SCALES = {"1x": 1, "2x": 2}
@@ -676,6 +875,8 @@ def expected_outputs() -> dict:
                 for p in hud_pieces()]
     sources += [(f"{HUD}/{theme}", f"coin-{size}", coin_svg(theme, size), coin_svg(theme, size))
                 for theme in THEMES for size in COIN_SIZES]
+    sources += [(f"{MARKERS}/{theme}", name, marker_svg(theme, name), marker_svg(theme, name))
+                for theme in THEMES for name in MARKER_NAMES]
     for folder, name, svg, png_svg in sources:
         out[f"{folder}/{name}.svg"] = svg.encode("utf-8")
         for label, scale in SCALES.items():
@@ -719,7 +920,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     if not args.check:
         written = build()
-        print(f"wrote {len(written)} files under {HERE.name}/{KIT}/ and {HERE.name}/{HUD}/")
+        print(f"wrote {len(written)} files under {', '.join(f'{HERE.name}/{f}/' for f in OUTPUT_FOLDERS)}")
     problems = check()
     if problems:
         print(f"self-check FAILED: {len(problems)} problem(s)")
