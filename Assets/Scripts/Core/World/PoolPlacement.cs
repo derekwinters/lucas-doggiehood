@@ -306,8 +306,10 @@ namespace Doggiehood.Core.World
 
         /// <summary>Everything already standing in this lot's back yard that
         /// the pool has to stay off: its selected back-yard trees (#170) and
-        /// its own house's yard decorations (#48).</summary>
-        private static IReadOnlyList<YardObstacle> ObstaclesFor(HouseLot lot, GameState state)
+        /// its own house's yard decorations (#48). Shared with
+        /// <see cref="YardPath.RegionFor"/> (#937), so a dog walking its back
+        /// yard steers round exactly what the pool steers round.</summary>
+        internal static IReadOnlyList<YardObstacle> ObstaclesFor(HouseLot lot, GameState state)
         {
             var obstacles = new List<YardObstacle>();
 
