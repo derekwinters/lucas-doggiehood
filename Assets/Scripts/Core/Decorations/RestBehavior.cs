@@ -33,7 +33,8 @@ namespace Doggiehood.Core.Decorations
         public static RestApproach TryBeginApproach(
             Dog dog, GameState state, GridPoint dogPosition, WalkNetwork network, Random rng)
         {
-            if (dog.State != DogState.IdleWander)
+            // #937: a dog away on a back-yard trip is moved by the trip alone.
+            if (dog.State != DogState.IdleWander || dog.IsOnBackYardTrip)
             {
                 return null;
             }

@@ -1,0 +1,386 @@
+using System;
+using System.Collections.Generic;
+
+namespace Doggiehood.Core.World
+{
+    /// <summary>
+    /// #937: everything a dog's back-yard walk has to know about one lot — the
+    /// back yard it may walk in, the house and fence line it keeps clear of,
+    /// the yard objects standing in it, and the fixed back-door spot it comes
+    /// out of the house at.
+    /// </summary>
+    public readonly struct BackYardRegion
+    {
+        public LotRect Yard { get; }
+        public LotRect House { get; }
+        public IReadOnlyList<FenceRun> Fence { get; }
+        public IReadOnlyList<YardObstacle> Obstacles { get; }
+        public GridPoint BackDoor { get; }
+
+        public BackYardRegion(
+            LotRect yard,
+            LotRect house,
+            IReadOnlyList<FenceRun> fence,
+            IReadOnlyList<YardObstacle> obstacles,
+            GridPoint backDoor)
+        {
+            Yard = yard;
+            House = house;
+            Fence = fence ?? throw new ArgumentNullException(nameof(fence));
+            Obstacles = obstacles ?? throw new ArgumentNullException(nameof(obstacles));
+            BackDoor = backDoor;
+        }
+    }
+
+    /// <summary>
+    /// #937: a dog's walk inside its own back yard. A house has one fixed
+    /// back-door spot, just behind the rear wall of its largest (fully
+    /// upgraded) footprint, so it never moves when the house is upgraded. From
+    /// there <see cref="TryPlan"/> finds a short path to any reachable point of
+    /// the back yard over a coarse grid, keeping the dog's whole body clear of
+    /// the house, the fence line and every yard object.
+    ///
+    /// The grid's free cells are kept clear by the dog's clearance PLUS half a
+    /// cell diagonal, so every point on a leg between two neighbouring free
+    /// cells — not only the cell centres — keeps the dog's clearance. That is
+    /// also why a path can never step over the fence: no leg ever touches it.
+    /// A target beyond the fence, in a neighbour's lot, or inside a yard object
+    /// is simply unreachable, and the caller sends the dog back out of its
+    /// front door (#677: a dog is never left stuck).
+    /// </summary>
+    public static class YardPath
+    {
+        /// <summary>How far (metres) a walking dog's centre stays from the
+        /// house, the fence and a yard object's edge: half the rendered adult
+        /// dog's width, the same dog <see cref="PoolPlacement"/> sizes from.</summary>
+        public const float DogClearance = PoolPlacement.DogModelHalfWidthX;
+
+        /// <summary>The yard-path grid's cell size, metres.</summary>
+        public const float CellSize = 0.5f;
+
+        /// <summary>Half of √2 — a cell's half diagonal is
+        /// <see cref="CellSize"/> times this.</summary>
+        private const float HalfSqrtTwo = 0.70710677f;
+
+        /// <summary>The longest distance any point on a grid leg can be from
+        /// the nearer of its two cell centres.</summary>
+        public const float CellHalfDiagonal = CellSize * HalfSqrtTwo;
+
+        /// <summary>The clearance a free grid cell's centre keeps, so every
+        /// point on a leg out of it keeps <see cref="DogClearance"/>.</summary>
+        public const float CellClearance = DogClearance + CellHalfDiagonal;
+
+        /// <summary>How far behind the house's rear wall the back-door spot
+        /// sits: one free cell's clearance plus one cell, so the grid cell the
+        /// spot falls in is always clear of the house.</summary>
+        public const float BackDoorSetback = CellClearance + CellSize;
+
+        private const float StraightStepCost = 1f;
+        private const float DiagonalStepCost = HalfSqrtTwo * 2f;
+
+        /// <summary>The back-door spot of a house with footprint
+        /// <paramref name="house"/> facing <paramref name="facing"/> (a
+        /// cardinal unit direction toward its street): the middle of the rear
+        /// wall, stepped <see cref="BackDoorSetback"/> back into the yard.</summary>
+        public static GridPoint BackDoorSpot(LotRect house, GridPoint facing)
+        {
+            var centre = house.Center;
+            if (facing.X != 0f)
+            {
+                var back = house.Width / 2f + BackDoorSetback;
+                return new GridPoint(centre.X - Math.Sign(facing.X) * back, centre.Z);
+            }
+
+            if (facing.Z != 0f)
+            {
+                var back = house.Depth / 2f + BackDoorSetback;
+                return new GridPoint(centre.X, centre.Z - Math.Sign(facing.Z) * back);
+            }
+
+            throw new ArgumentException("A house faces a nonzero cardinal direction.", nameof(facing));
+        }
+
+        /// <summary><see cref="BackDoorSpot(LotRect, GridPoint)"/> for a real
+        /// lot, behind its largest footprint (<see cref="HousePlacement.MaxHouseFootprint"/>)
+        /// so the spot is fixed for the house at every level.</summary>
+        public static GridPoint BackDoorSpotFor(HouseLot lot)
+        {
+            return BackDoorSpot(HousePlacement.MaxHouseFootprint(lot), HousePlacement.FrontFacing(lot));
+        }
+
+        /// <summary>
+        /// The back-yard region of a real lot, resolved the same way the pool's
+        /// placement resolves it: its back yard, its largest house footprint,
+        /// its fence line (whether or not a fence was bought), and as yard
+        /// objects its back trees, its own decorations and its pool when it has
+        /// one.
+        /// </summary>
+        public static BackYardRegion RegionFor(HouseLot lot, GameState state)
+        {
+            if (lot == null)
+            {
+                throw new ArgumentNullException(nameof(lot));
+            }
+
+            if (state == null)
+            {
+                throw new ArgumentNullException(nameof(state));
+            }
+
+            var obstacles = new List<YardObstacle>(PoolPlacement.ObstaclesFor(lot, state));
+            if (PoolPlacement.HasPool(lot.HouseId, state) && PoolPlacement.TryPositionFor(lot, state, out var pool))
+            {
+                obstacles.Add(new YardObstacle(pool, PoolPlacement.PoolFootprintRadius));
+            }
+
+            return new BackYardRegion(
+                LotBounds.BackYard(lot),
+                HousePlacement.MaxHouseFootprint(lot),
+                LotFence.GeometryFor(lot),
+                obstacles,
+                BackDoorSpotFor(lot));
+        }
+
+        /// <summary>Whether a dog can stand at <paramref name="point"/>: inside
+        /// the yard and <paramref name="clearance"/> clear of the house, the
+        /// fence line and every yard object.</summary>
+        public static bool IsClear(BackYardRegion region, GridPoint point, float clearance)
+        {
+            if (!region.Yard.Contains(point))
+            {
+                return false;
+            }
+
+            if (region.House.DistanceTo(point) < clearance)
+            {
+                return false;
+            }
+
+            foreach (var run in region.Fence)
+            {
+                if (DistanceToSegment(point, run.A, run.B) < clearance)
+                {
+                    return false;
+                }
+            }
+
+            foreach (var obstacle in region.Obstacles)
+            {
+                if (Distance(point, obstacle.Position) < obstacle.Radius + clearance)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// A path from <paramref name="from"/> to <paramref name="to"/> inside
+        /// <paramref name="region"/>'s yard, every point of it
+        /// <see cref="DogClearance"/> clear of the house, fence and yard
+        /// objects. Starts exactly on <paramref name="from"/> and ends exactly
+        /// on <paramref name="to"/>. False, with a null path, when either end
+        /// is not a place a dog can stand or nothing connects them.
+        /// </summary>
+        public static bool TryPlan(
+            BackYardRegion region, GridPoint from, GridPoint to, out IReadOnlyList<GridPoint> path)
+        {
+            path = null;
+            var yard = region.Yard;
+            var columns = Math.Max(1, (int)Math.Ceiling(yard.Width / CellSize));
+            var rows = Math.Max(1, (int)Math.Ceiling(yard.Depth / CellSize));
+
+            if (!IsClear(region, from, DogClearance) || !IsClear(region, to, DogClearance))
+            {
+                return false;
+            }
+
+            var free = new bool[columns * rows];
+            for (var row = 0; row < rows; row++)
+            {
+                for (var column = 0; column < columns; column++)
+                {
+                    free[row * columns + column] = IsClear(region, CellCentre(yard, column, row), CellClearance);
+                }
+            }
+
+            var start = CellOf(yard, from, columns, rows);
+            var goal = CellOf(yard, to, columns, rows);
+            if (!free[start] || !free[goal])
+            {
+                return false;
+            }
+
+            var cells = Search(free, columns, rows, start, goal);
+            if (cells == null)
+            {
+                return false;
+            }
+
+            var result = new List<GridPoint> { from };
+            foreach (var cell in Straighten(cells, columns))
+            {
+                result.Add(CellCentre(yard, cell % columns, cell / columns));
+            }
+
+            result.Add(to);
+            path = result;
+            return true;
+        }
+
+        /// <summary>A* over the free cells, eight-connected. A diagonal step is
+        /// only taken when both cells it cuts past are free too, so it never
+        /// squeezes between two blocked cells.</summary>
+        private static List<int> Search(bool[] free, int columns, int rows, int start, int goal)
+        {
+            var cost = new float[free.Length];
+            var came = new int[free.Length];
+            var closed = new bool[free.Length];
+            for (var i = 0; i < cost.Length; i++)
+            {
+                cost[i] = float.PositiveInfinity;
+                came[i] = -1;
+            }
+
+            cost[start] = 0f;
+            var open = new SortedSet<(float Priority, int Cell)> { (Heuristic(start, goal, columns), start) };
+
+            while (open.Count > 0)
+            {
+                var current = open.Min;
+                open.Remove(current);
+                var cell = current.Cell;
+                if (closed[cell])
+                {
+                    continue;
+                }
+
+                if (cell == goal)
+                {
+                    return Unwind(came, goal);
+                }
+
+                closed[cell] = true;
+                var column = cell % columns;
+                var row = cell / columns;
+
+                for (var dz = -1; dz <= 1; dz++)
+                {
+                    for (var dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dz == 0)
+                        {
+                            continue;
+                        }
+
+                        var nextColumn = column + dx;
+                        var nextRow = row + dz;
+                        if (nextColumn < 0 || nextColumn >= columns || nextRow < 0 || nextRow >= rows)
+                        {
+                            continue;
+                        }
+
+                        var next = nextRow * columns + nextColumn;
+                        if (!free[next] || closed[next])
+                        {
+                            continue;
+                        }
+
+                        var diagonal = dx != 0 && dz != 0;
+                        if (diagonal && (!free[row * columns + nextColumn] || !free[nextRow * columns + column]))
+                        {
+                            continue;
+                        }
+
+                        var step = diagonal ? DiagonalStepCost : StraightStepCost;
+                        var candidate = cost[cell] + step;
+                        if (candidate < cost[next])
+                        {
+                            cost[next] = candidate;
+                            came[next] = cell;
+                            open.Add((candidate + Heuristic(next, goal, columns), next));
+                        }
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private static List<int> Unwind(int[] came, int goal)
+        {
+            var cells = new List<int>();
+            for (var cell = goal; cell != -1; cell = came[cell])
+            {
+                cells.Add(cell);
+            }
+
+            cells.Reverse();
+            return cells;
+        }
+
+        /// <summary>Drops the cells in the middle of a straight run, keeping
+        /// only the turns — the longer leg is the same cells' legs joined, so
+        /// it keeps the same clearance.</summary>
+        private static IEnumerable<int> Straighten(List<int> cells, int columns)
+        {
+            for (var i = 0; i < cells.Count; i++)
+            {
+                if (i > 0 && i < cells.Count - 1
+                    && Step(cells[i - 1], cells[i], columns) == Step(cells[i], cells[i + 1], columns))
+                {
+                    continue;
+                }
+
+                yield return cells[i];
+            }
+        }
+
+        private static (int, int) Step(int from, int to, int columns)
+        {
+            return (to % columns - from % columns, to / columns - from / columns);
+        }
+
+        private static float Heuristic(int cell, int goal, int columns)
+        {
+            var dx = Math.Abs(cell % columns - goal % columns);
+            var dz = Math.Abs(cell / columns - goal / columns);
+            return Math.Max(dx, dz) + (DiagonalStepCost - StraightStepCost) * Math.Min(dx, dz);
+        }
+
+        private static GridPoint CellCentre(LotRect yard, int column, int row)
+        {
+            return new GridPoint(yard.MinX + (column + 0.5f) * CellSize, yard.MinZ + (row + 0.5f) * CellSize);
+        }
+
+        private static int CellOf(LotRect yard, GridPoint point, int columns, int rows)
+        {
+            var column = Math.Min(columns - 1, Math.Max(0, (int)((point.X - yard.MinX) / CellSize)));
+            var row = Math.Min(rows - 1, Math.Max(0, (int)((point.Z - yard.MinZ) / CellSize)));
+            return row * columns + column;
+        }
+
+        private static float Distance(GridPoint a, GridPoint b)
+        {
+            var dx = a.X - b.X;
+            var dz = a.Z - b.Z;
+            return (float)Math.Sqrt(dx * dx + dz * dz);
+        }
+
+        private static float DistanceToSegment(GridPoint point, GridPoint a, GridPoint b)
+        {
+            var abx = b.X - a.X;
+            var abz = b.Z - a.Z;
+            var lengthSquared = abx * abx + abz * abz;
+            if (lengthSquared <= 0f)
+            {
+                return Distance(point, a);
+            }
+
+            var t = ((point.X - a.X) * abx + (point.Z - a.Z) * abz) / lengthSquared;
+            t = Math.Max(0f, Math.Min(1f, t));
+            return Distance(point, new GridPoint(a.X + t * abx, a.Z + t * abz));
+        }
+    }
+}

@@ -30,6 +30,13 @@ namespace Doggiehood.Core.Dogs
         /// over the same transform every frame.</summary>
         private bool deliveryInProgress;
 
+        /// <summary>#937: true while the dog is on a <see cref="BackYardTrip"/>
+        /// — walking to its front door, inside its house, or in its back yard.
+        /// The trip owns the dog's position meanwhile, so it neither wanders
+        /// nor sets off to rest. Cleared by <see cref="PlaceOnStreet"/> when
+        /// it comes back out of its front door.</summary>
+        public bool IsOnBackYardTrip { get; private set; }
+
         /// <summary>#470: a monotonic signal the Unity layer watches to know
         /// "pick a FRESH wander target now" rather than resuming a cached one.
         /// Bumped every time the dog is (re)placed on the street — most
@@ -51,7 +58,8 @@ namespace Doggiehood.Core.Dogs
             {
                 return Location == DogLocation.Street
                     && State == DogState.IdleWander
-                    && !deliveryInProgress;
+                    && !deliveryInProgress
+                    && !IsOnBackYardTrip;
             }
         }
 
@@ -98,6 +106,12 @@ namespace Doggiehood.Core.Dogs
             deliveryInProgress = true;
         }
 
+        /// <summary>#937: the dog sets off on a trip into its own back yard.</summary>
+        public void BeginBackYardTrip()
+        {
+            IsOnBackYardTrip = true;
+        }
+
         public void PlaceInsideAtWindow()
         {
             Location = DogLocation.InsideAtWindow;
@@ -112,6 +126,7 @@ namespace Doggiehood.Core.Dogs
             // delivery and bump the reset token so the Unity layer picks a
             // fresh wander target instead of the stale pre-quest one.
             deliveryInProgress = false;
+            IsOnBackYardTrip = false;
             WanderResetToken++;
         }
 
