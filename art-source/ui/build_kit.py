@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Build the UI chrome kit (#842), the HUD art (#843), the world markers (#844) and the
 conversation panel and onboarding coach art (#845), the dog and house profile card art
-(#847) and the confirmation dialog and welcome pop-up references (#846): layered SVG sources and 1x/2x PNG
+(#847), the confirmation dialog and welcome pop-up references (#846) and the Settings menu
+(#848): layered SVG sources and 1x/2x PNG
 exports for the shared buttons, chip, panel shell, content cards, name tag and scrim, the
 HUD currency chip, Settings gear button, toast card and the Bone Coin token, the speech
 bubble and the gold and grey expansion locks, and the coach bar, paw badge, gesture arrow
 and the conversation-panel and coach reference renders, and the shared close button and
-portrait frames, the level pips, the two profile reference renders and the five popup
+portrait frames, the level pips, the two profile reference renders, the five popup
+reference renders, and the Settings tabs, toggle switch, theme cards and three pane
 reference renders, in both UI themes
 (Collar & Tag and Jelly Toybox).
 
@@ -41,7 +43,8 @@ CONVERSATION = "conversation"
 SHARED_PIECES = "shared"   # pieces several screens reuse: close button, portrait frames (#847)
 PROFILES = "profiles"
 POPUPS = "popups"
-OUTPUT_FOLDERS = (KIT, HUD, MARKERS, ONBOARDING, CONVERSATION, SHARED_PIECES, PROFILES, POPUPS)
+SETTINGS = "settings"
+OUTPUT_FOLDERS = (KIT, HUD, MARKERS, ONBOARDING, CONVERSATION, SHARED_PIECES, PROFILES, POPUPS, SETTINGS)
 
 COLLAR = "collar-and-tag"
 JELLY = "jelly-toybox"
@@ -115,6 +118,7 @@ THEME_SHADOW = {
 SHADOW_LARGE = 8   # CollarShadowOffsetPx / JellyShadowOffsetPx
 SHADOW_SMALL = 5   # CollarSmallShadowOffsetPx / JellySmallShadowOffsetPx
 JELLY_RIM = 6      # JellyRimPx
+SELECTED_CARD_RIM = 8  # SelectedCardRimPx: the selected theme card's rim, outside the card
 
 # Gloss highlight (ThemedElement Highlight* constants)
 HIGHLIGHT_ALPHA = 0.38
@@ -239,6 +243,7 @@ class Style:
     shadow_offset: int = 0
     highlight: bool = False
     collar_band: bool = False
+    rim_colour: str = "JellyRim"  # UiThemes name of the rim (ThemeCardSelected's is its own)
 
 
 def _collar(shape, top, bottom=None, shadow=0, band=False):
@@ -274,6 +279,14 @@ STYLES = {
         "close-button": _collar("disc", "SteelLight", "SteelDark", shadow=SHADOW_SMALL),
         "pip-filled": _collar("disc", "BrassLight", "BrassDark"),
         "pip-empty": _collar("disc", "DisabledGrey"),
+        # Settings (#848): UiThemes TabActive / TabInactive, the toggle switch and theme cards.
+        "tab-active": _collar("bone", "CollarRed", shadow=SHADOW_SMALL),
+        "tab-inactive": _collar("bone", "SteelLight", "SteelDark", shadow=SHADOW_SMALL),
+        "toggle-track-on": _collar("pill", "LeafGreen"),
+        "toggle-track-off": _collar("pill", "DisabledGrey"),
+        "toggle-knob": _collar("disc", "TennisBall", "TennisBallDark"),
+        "theme-card": _collar("rect", "RowCream"),
+        "theme-card-selected": Style("rect", "RowCream", "RowCream", SELECTED_CARD_RIM, rim_colour="CollarRed"),
     },
     JELLY: {
         "panel": _jelly("rect", "SkyTop", "SkyBottom", SHADOW_LARGE, highlight=False),
@@ -294,6 +307,14 @@ STYLES = {
         "close-button": _jelly("disc", "CandyNeutralTop", "CandyNeutralBottom", SHADOW_SMALL),
         "pip-filled": _jelly("disc", "GoldTop", "GoldBottom", 0, rim=0),
         "pip-empty": _jelly("disc", "JellyDisabledTop", "JellyDisabledBottom", 0, highlight=False, rim=0),
+        "tab-active": _jelly("pill", "OrangeTop", "OrangeBottom"),
+        "tab-inactive": _jelly("pill", "CandyNeutralTop", "CandyNeutralBottom"),
+        "toggle-track-on": _jelly("pill", "LimeTop", "LimeBottom", 0, highlight=False),
+        "toggle-track-off": _jelly("pill", "JellyDisabledTop", "JellyDisabledBottom", 0, highlight=False),
+        "toggle-knob": _jelly("disc", "CandyNeutralTop", "CandyNeutralBottom", 0, rim=0),
+        "theme-card": Style("rect", "JellyCardWhite", "JellyCardWhite"),
+        "theme-card-selected": Style("rect", "JellyCardWhite", "JellyCardWhite", SELECTED_CARD_RIM,
+                                     rim_colour="OrangeBottom"),
     },
 }
 
@@ -516,6 +537,61 @@ WELCOME_MEMBER_NAME_SAMPLE_HEIGHT = 30  # one 20 px line at 1.5
 WELCOME_VARIANTS = (1, 2)         # dogs: a single move-in, and the mockup's two-dog household
 WELCOME_NAMES = {1: "welcome-reference", 2: "welcome-household-reference"}
 
+# --------------------------------------------------------------------------
+# Settings (#848): docs/specs/ui/settings.md, its mockup and SettingsPanel.cs. New pieces:
+# the tab labels, the toggle switch and the theme card; everything else is a kit (#842)
+# or shared (#847) export. The debug tuning menu stays drawn in code (Derek, 2026-12-01).
+# --------------------------------------------------------------------------
+SETTINGS_PANEL_SIZE = (1400, 820)     # SettingsPanelWidthPx x SettingsPanelHeightPx
+SETTINGS_PANEL_PADDING = 48           # SettingsPanelPaddingPx
+SETTINGS_SIDEBAR_WIDTH = 360          # SidebarWidthPx: the sidebar tab's width
+SETTINGS_SIDEBAR_GAP = 40             # SidebarContentGapPx
+SETTINGS_TAB_HEIGHT = 96              # TabHeightPx
+SETTINGS_TAB_GAP = 16                 # TabGapPx (= DebugSubTabGapPx)
+SETTINGS_SUBTAB_HEIGHT = 72           # DebugSubTabHeightPx (= DebugActionHeightPx)
+SETTINGS_SUBTAB_COUNT = 4             # General / Visuals / Reports / Perf (DebugSubTabRoster)
+SETTINGS_ROW_HEIGHT = 96              # DebugRowHeightPx
+SETTINGS_ROW_GAP = 20                 # DebugRowGapPx (= DebugSubTabBarGapPx)
+SETTINGS_ROW_RADIUS = 22              # DebugRowRadiusPx
+SETTINGS_ACTION_WIDTH = 200           # DebugActionWidthPx: the action pill
+TOGGLE_TRACK_SIZE = (104, 56)         # ToggleTrackWidthPx x ToggleTrackHeightPx
+TOGGLE_KNOB = 44                      # ToggleKnobPx
+TOGGLE_KNOB_INSET = 6                 # KnobInsetPx: knob edge to track edge
+THEME_CARD_TOP = 96                   # ThemeCardTopPx: the heading band above the cards
+THEME_CARD_HEIGHT = 380               # ThemeCardHeightPx
+THEME_CARD_RADIUS = 28                # ThemeCardRadiusPx
+THEME_CARD_GAP = 32                   # ThemeCardGapPx
+THEME_CARD_PADDING = 28               # ThemeCardPaddingPx
+THEME_PREVIEW_BUTTON = (220, 72)      # ThemePreviewButtonWidthPx x HeightPx (a Primary button)
+THEME_PREVIEW_TAG = (190, 48)         # ThemePreviewTagWidthPx x HeightPx (a name tag)
+THEME_PREVIEW_GAP = 24                # ThemePreviewGapPx: sample button to name tag
+# Export widths: the shares the game gives each piece (every one 9-slices). The game's pane
+# is the panel less its padding, the sidebar and the gap, and insets its content by the
+# panel padding again: 1400 - 96 - 360 - 40 = 904, 808 inside.
+SETTINGS_GAME_PANE_INNER = (SETTINGS_PANEL_SIZE[0] - 4 * SETTINGS_PANEL_PADDING - SETTINGS_SIDEBAR_WIDTH
+                            - SETTINGS_SIDEBAR_GAP)
+SETTINGS_SUBTAB_WIDTH = (SETTINGS_GAME_PANE_INNER - (SETTINGS_SUBTAB_COUNT - 1) * SETTINGS_TAB_GAP) // SETTINGS_SUBTAB_COUNT
+THEME_CARD_WIDTH = (SETTINGS_GAME_PANE_INNER - THEME_CARD_GAP) // 2
+TAB_WIDTHS = {SETTINGS_TAB_HEIGHT: SETTINGS_SIDEBAR_WIDTH, SETTINGS_SUBTAB_HEIGHT: SETTINGS_SUBTAB_WIDTH}
+TAB_STATES = ("active", "inactive")
+TOGGLE_STATES = ("on", "off")
+THEME_CARD_STATES = ("theme-card", "theme-card-selected")
+SETTINGS_PIECE_NAMES = tuple(f"tab-{state}-{h}" for h in TAB_WIDTHS for state in TAB_STATES) + tuple(
+    f"toggle-track-{state}" for state in TOGGLE_STATES) + ("toggle-knob",) + THEME_CARD_STATES
+
+# The references follow the settings.html mockup (state 1 About, state 4 Theme, state 2
+# Debug), whose pane and rows carry the old Candy Cottage outlines the content insets by.
+SETTINGS_PANEL_ORIGIN = (260, 190)    # mockup .panel left / top
+SETTINGS_TITLE_HEIGHT = 52            # .ptitle: one 52 px line at line-height 1
+SETTINGS_TITLE_GAP = 30               # .ptitle margin-bottom
+SETTINGS_PANE_OUTLINE = 5             # .pane and .drow border
+SETTINGS_PANE_PADDING = 44            # .pane padding (and the .cards left inset)
+SETTINGS_ROW_PAD_X = 30               # .drow side padding: the toggle and action sit inside it
+SETTINGS_PANES = ("about", "theme", "debug")
+SETTINGS_TABS = {"about": ("about", "theme"), "theme": ("about", "theme"), "debug": ("about", "theme", "debug")}
+SETTINGS_DEBUG_ROWS = ("toggle", "action", "action")  # the General sub-tab: fences (on), Add coins, Refresh
+SETTINGS_REFERENCE_NAMES = {pane: f"settings-{pane}-reference" for pane in SETTINGS_PANES}
+
 
 @dataclass(frozen=True)
 class Piece:
@@ -550,19 +626,21 @@ def bone_bar(height: float) -> float:
     return height * BONE_BAR_RATIO
 
 
-def _margins(element: str) -> tuple:
+def _margins(elements) -> tuple:
     """(side, top, bottom) around the tap rect: room for the widest rim and the
-    deepest shadow either theme paints, so both themes share one artboard."""
-    styles = [STYLES[t][element] for t in THEMES if element in STYLES[t]]
+    deepest shadow either theme paints (for any of `elements`, the states that swap
+    in place), so both themes and those states share one artboard."""
+    elements = (elements,) if isinstance(elements, str) else elements
+    styles = [STYLES[t][e] for t in THEMES for e in elements if e in STYLES[t]]
     side = max(s.rim for s in styles)
     bottom = max(s.rim + s.shadow_offset for s in styles)
     return side, side, bottom
 
 
-def _piece(theme, name, element, size, radius, pressed=False, stretch=True, folder=KIT):
+def _piece(theme, name, element, size, radius, pressed=False, stretch=True, folder=KIT, margin_of=None):
     style = STYLES[theme][element]
     w, h = size
-    side, top, bottom = _margins(element)
+    side, top, bottom = _margins(margin_of or element)
     tap = (side, top, w, h)
     drop = style.shadow_offset if pressed else 0
     fill = (side, top + drop, w, h)
@@ -694,7 +772,7 @@ def svg_for(p: Piece, only: set | None = None) -> str:
 
     if keep("rim") and s.rim > 0:
         d = shape_path(s.shape, p.rim_rect, p.rim_radius)
-        body.append(f'<g id="rim"><path d="{d}" fill="{SOURCE_HEX["JellyRim"]}"/></g>')
+        body.append(f'<g id="rim"><path d="{d}" fill="{SOURCE_HEX[s.rim_colour]}"/></g>')
 
     fill_d = shape_path(s.shape, p.fill, p.fill_radius)
     if keep("fill"):
@@ -959,7 +1037,7 @@ def _disc_body(style: Style, outer: tuple, fill_layer: str, keep, defs: list, gr
     x, y, w, _ = outer
     r = w / 2
     if keep("rim") and style.rim > 0:
-        groups.append(f'<g id="rim"><path d="{shape_path("disc", outer, r)}" fill="{SOURCE_HEX["JellyRim"]}"/></g>')
+        groups.append(f'<g id="rim"><path d="{shape_path("disc", outer, r)}" fill="{SOURCE_HEX[style.rim_colour]}"/></g>')
     fr = r - style.rim
     fill = (x + style.rim, y + style.rim, 2 * fr, 2 * fr)
     fill_d = shape_path("disc", fill, fr)
@@ -1530,6 +1608,127 @@ def welcome_reference_svg(theme: str, dogs: int) -> str:
 
 
 # --------------------------------------------------------------------------
+# Settings (#848): tabs, toggle switch, theme cards and the three pane references
+# --------------------------------------------------------------------------
+def _tab_piece(theme: str, state: str, size: tuple, name: str | None = None) -> Piece:
+    """A sidebar or Debug sub-tab label (UiThemes TabActive / TabInactive), shaped at its
+    height (ThemedElement.ApplyShaped): a bone or a full pill. The label is live text."""
+    w, h = size
+    return _normalise(_piece(theme, name or f"tab-{state}-{h}", f"tab-{state}", size, h / 2, folder=SETTINGS,
+                             margin_of=tuple(f"tab-{s}" for s in TAB_STATES)))
+
+
+def _theme_card_piece(theme: str, element: str, size: tuple) -> Piece:
+    """The Theme tab's card (UiThemes ThemeCard / ThemeCardSelected). Both states share
+    one artboard with room for the selected rim, so selecting a card never moves it."""
+    return _normalise(_piece(theme, element, element, size, THEME_CARD_RADIUS, folder=SETTINGS,
+                             margin_of=THEME_CARD_STATES))
+
+
+def settings_pieces() -> list:
+    out = []
+    for theme in THEMES:
+        for h, w in TAB_WIDTHS.items():
+            out += [_tab_piece(theme, state, (w, h)) for state in TAB_STATES]
+        r = TOGGLE_TRACK_SIZE[1] / 2
+        out += [_normalise(_piece(theme, f"toggle-track-{state}", f"toggle-track-{state}", TOGGLE_TRACK_SIZE, r,
+                                  folder=SETTINGS, margin_of=tuple(f"toggle-track-{s}" for s in TOGGLE_STATES)))
+                for state in TOGGLE_STATES]
+        out.append(_piece(theme, "toggle-knob", "toggle-knob", (TOGGLE_KNOB, TOGGLE_KNOB), TOGGLE_KNOB / 2,
+                          stretch=False, folder=SETTINGS))
+        out += [_theme_card_piece(theme, e, (THEME_CARD_WIDTH, THEME_CARD_HEIGHT)) for e in THEME_CARD_STATES]
+    return out
+
+
+def settings_piece(theme: str, name: str) -> Piece:
+    for p in settings_pieces():
+        if p.theme == theme and p.name == name:
+            return p
+    raise KeyError(f"{SETTINGS}/{theme}/{name}")
+
+
+def settings_parts(theme: str, pane: str) -> list:
+    """One Settings pane as the mockup lays it out, over the scrim: the kit panel at
+    1400x820, the sidebar tabs, the kit pane, the pane's content and #847's close."""
+    px, py = SETTINGS_PANEL_ORIGIN
+    pw, ph = SETTINGS_PANEL_SIZE
+    inset = MOCKUP_CARD_OUTLINE + SETTINGS_PANEL_PADDING
+    cx = px + inset
+    body_y = py + inset + SETTINGS_TITLE_HEIGHT + SETTINGS_TITLE_GAP
+    body_h = ph - 2 * inset - SETTINGS_TITLE_HEIGHT - SETTINGS_TITLE_GAP
+    parts = [_scrim_part(), _place("panel", _piece(theme, "panel", "panel", (pw, ph), PANEL_RADIUS), px, py)]
+    for i, tab in enumerate(SETTINGS_TABS[pane]):
+        state = TAB_STATES[0] if tab == pane else TAB_STATES[1]
+        parts.append(_place(f"tab-{tab}", _tab_piece(theme, state, (SETTINGS_SIDEBAR_WIDTH, SETTINGS_TAB_HEIGHT)),
+                            cx, body_y + i * (SETTINGS_TAB_HEIGHT + SETTINGS_TAB_GAP)))
+    pane_x = cx + SETTINGS_SIDEBAR_WIDTH + SETTINGS_SIDEBAR_GAP
+    pane_w = pw - 2 * inset - SETTINGS_SIDEBAR_WIDTH - SETTINGS_SIDEBAR_GAP
+    parts.append(_place("pane", _piece(theme, "pane", "pane", (pane_w, body_h), PANE_RADIUS), pane_x, body_y))
+    pane_inset = SETTINGS_PANE_OUTLINE + SETTINGS_PANE_PADDING
+    ix, iy, iw = pane_x + pane_inset, body_y + pane_inset, pane_w - 2 * pane_inset
+    if pane == "theme":
+        parts += _theme_cards(theme, ix, body_y + SETTINGS_PANE_OUTLINE + THEME_CARD_TOP, iw)
+    elif pane == "debug":
+        parts += _debug_content(theme, ix, iy, iw)
+    parts.append(_close_part(theme, pw, card_x=px, card_y=py))
+    return parts
+
+
+def _theme_cards(theme: str, x0: float, y: float, width: float) -> list:
+    """One card per theme, side by side. The card chrome is the active theme's (selected
+    on the active theme); the sample button and name tag are pinned to the card's theme."""
+    w = (width - THEME_CARD_GAP * (len(THEMES) - 1)) / len(THEMES)
+    parts = []
+    for i, card_theme in enumerate(THEMES):
+        x = x0 + i * (w + THEME_CARD_GAP)
+        element = THEME_CARD_STATES[1] if card_theme == theme else THEME_CARD_STATES[0]
+        parts.append(_place(f"theme-card-{card_theme}", _theme_card_piece(theme, element, (w, THEME_CARD_HEIGHT)), x, y))
+        bx, by = x + MOCKUP_CARD_OUTLINE + THEME_CARD_PADDING, y + MOCKUP_CARD_OUTLINE + THEME_CARD_PADDING
+        bw, bh = THEME_PREVIEW_BUTTON
+        tw, th = THEME_PREVIEW_TAG
+        parts += [
+            _place(f"preview-button-{card_theme}",
+                   _piece(card_theme, "button-primary", "button-primary", THEME_PREVIEW_BUTTON, bh / 2), bx, by),
+            _place(f"preview-tag-{card_theme}",
+                   _piece(card_theme, "name-tag", "name-tag", THEME_PREVIEW_TAG, th / 2), bx, by + bh + THEME_PREVIEW_GAP),
+        ]
+    return parts
+
+
+def _debug_content(theme: str, x: float, y: float, width: float) -> list:
+    """The Debug pane on its General sub-tab: the sub-tab bar, then the kit rows holding
+    the fence switch (on) and the two action pills, right-aligned inside each row."""
+    sw = (width - SETTINGS_TAB_GAP * (SETTINGS_SUBTAB_COUNT - 1)) / SETTINGS_SUBTAB_COUNT
+    parts = [_place(f"sub-tab-{i + 1}", _tab_piece(theme, TAB_STATES[0] if i == 0 else TAB_STATES[1],
+                                                   (sw, SETTINGS_SUBTAB_HEIGHT)),
+                    x + i * (sw + SETTINGS_TAB_GAP), y) for i in range(SETTINGS_SUBTAB_COUNT)]
+    row = _piece(theme, "row", "row", (width, SETTINGS_ROW_HEIGHT), SETTINGS_ROW_RADIUS)
+    right = x + width - SETTINGS_PANE_OUTLINE - SETTINGS_ROW_PAD_X
+    top = y + SETTINGS_SUBTAB_HEIGHT + SETTINGS_ROW_GAP
+    aw, ah = SETTINGS_ACTION_WIDTH, SETTINGS_SUBTAB_HEIGHT
+    action = _piece(theme, "button-primary", "button-primary", (aw, ah), ah / 2)
+    for i, kind in enumerate(SETTINGS_DEBUG_ROWS):
+        ry = top + i * (SETTINGS_ROW_HEIGHT + SETTINGS_ROW_GAP)
+        parts.append(_place(f"row-{i + 1}", row, x, ry))
+        if kind == "toggle":
+            tw, th = TOGGLE_TRACK_SIZE
+            tx, ty = right - tw, ry + (SETTINGS_ROW_HEIGHT - th) / 2
+            parts += [
+                _place("toggle-track", settings_piece(theme, f"toggle-track-{TOGGLE_STATES[0]}"), tx, ty),
+                _place("toggle-knob", settings_piece(theme, "toggle-knob"), tx + tw - TOGGLE_KNOB_INSET - TOGGLE_KNOB,
+                       ry + (SETTINGS_ROW_HEIGHT - TOGGLE_KNOB) / 2),
+            ]
+        else:
+            parts.append(_place(f"action-{i + 1}", action, right - aw, ry + (SETTINGS_ROW_HEIGHT - ah) / 2))
+    return parts
+
+
+def settings_reference_svg(theme: str, pane: str) -> str:
+    return _doc(f"{SETTINGS}/{theme}/{SETTINGS_REFERENCE_NAMES[pane]}", REFERENCE_SCREEN,
+                [_embed(p) for p in settings_parts(theme, pane)], [])
+
+
+# --------------------------------------------------------------------------
 # Exports and self-check
 # --------------------------------------------------------------------------
 SCALES = {"1x": 1, "2x": 2}
@@ -1587,6 +1786,10 @@ def expected_outputs() -> dict:
                      confirmation_reference_svg(theme, v)) for v in CONFIRM_VARIANTS]
         sources += [(f"{POPUPS}/{theme}", WELCOME_NAMES[d], welcome_reference_svg(theme, d),
                      welcome_reference_svg(theme, d)) for d in WELCOME_VARIANTS]
+    sources += [(f"{SETTINGS}/{p.theme}", p.name, svg_for(p), svg_for(p, only=set(LAYERS) - PNG_OMITS))
+                for p in settings_pieces()]
+    sources += [(f"{SETTINGS}/{theme}", SETTINGS_REFERENCE_NAMES[pane], settings_reference_svg(theme, pane),
+                 settings_reference_svg(theme, pane)) for theme in THEMES for pane in SETTINGS_PANES]
     for folder, name, svg, png_svg in sources:
         out[f"{folder}/{name}.svg"] = svg.encode("utf-8")
         for label, scale in SCALES.items():

@@ -1,4 +1,4 @@
-# art-source/ui — the UI chrome kit, HUD art, world markers, dialogue art, profile cards and popups, as layered vector art
+# art-source/ui — the UI chrome kit, HUD art, world markers, dialogue art, profile cards, popups and Settings menu, as layered vector art
 
 The shared building blocks every dialog and popup is made from — buttons, chip, panel
 shell, content cards, name tag and scrim — drawn as layered SVG in both UI themes,
@@ -288,40 +288,85 @@ boxes, rounded up (title 49, body 45; heading 114 for two lines, name 44, meta 3
 30). The coin sits where `ConfirmationDialog` centres the Yes content for the mockup's "Yes" and
 "100" (66 and 67 px wide). The household is the mockup's two-dog sample.
 
+## Settings menu
+
+The Settings menu ([#848](https://github.com/derekwinters/lucas-doggiehood/issues/848)): the
+pieces the kit lacks and three pane reference renders, under `settings/<theme>/` (1× and 2× PNGs
+in its `png/`). Sizes come from `docs/specs/ui/settings.md` and `SettingsPanel`'s constants, the
+paint from `UiThemes` exactly as #1022 ships it. The **debug tuning menu is not drawn**: it stays
+drawn in code as a plain developer tool (Derek, 2026-12-01), so there are no slider or reset
+button exports. The tabs carry no icons (the spec gives them none) and no label: labels, the
+"Selected" mark, theme names and the ✕ are live text.
+
+| Piece | Files | `UiThemes` element | Collar & Tag | Jelly Toybox |
+|---|---|---|---|---|
+| Sidebar tab | `tab-active-96`, `tab-inactive-96` (360×96) | `TabActive`, `TabInactive` | collar-red `CollarRed` bone; steel bone `SteelLight` → `SteelDark`; 5 px navy shadow | orange pill `OrangeTop` → `OrangeBottom`; candy pill `CandyNeutralTop` → `CandyNeutralBottom`; 6 px white rim, gloss, 8 px shadow |
+| Debug sub-tab | `tab-active-72`, `tab-inactive-72` (190×72) | `TabActive`, `TabInactive` | the same, at 72 px | the same, at 72 px |
+| Toggle track | `toggle-track-on`, `toggle-track-off` (104×56) | `ToggleTrackOn`, `ToggleTrackOff` | flat leaf `LeafGreen`; flat `DisabledGrey`; no shadow | lime `LimeTop` → `LimeBottom`; `JellyDisabledTop` → `JellyDisabledBottom`; 6 px white rim, no gloss, no shadow |
+| Toggle knob | `toggle-knob` (44 px, not stretched) | `ToggleKnob` | tennis ball `TennisBall` → `TennisBallDark` | candy disc `CandyNeutralTop` → `CandyNeutralBottom` with gloss, no rim |
+| Theme card | `theme-card`, `theme-card-selected` (388×380) | `ThemeCard`, `ThemeCardSelected` | flat `RowCream`; selected adds an 8 px `CollarRed` rim | flat white `JellyCardWhite`; selected adds an 8 px `OrangeBottom` rim |
+| Panel, pane, rows, action pills, close | no new file: the kit's `panel`, `pane`, `row` and `button-primary-72`, and #847's `close-button` | `Panel`, `Pane`, `Row`, `ButtonPrimary`, `CloseButton` | | |
+| About pane reference | `settings-about-reference` (1920×1200) | — | the panel at 1400×820, About (active) and Theme tabs, the pane at 892×630 and the close | same layout |
+| Theme pane reference | `settings-theme-reference` (1920×1200) | — | the Theme tab active; one 381×380 card per theme, the active theme's selected, each holding a 220×72 `button-primary` and a 190×48 name tag **in that card's own theme** | same layout |
+| Debug pane reference | `settings-debug-reference` (1920×1200) | — | the Debug tab active; four 186.5×72 sub-tabs (General active), three 794×96 rows (radius 22) holding the fence switch (on) and two 200×72 action pills | same layout |
+
+**Paired states share one artboard.** Active and inactive tabs, track on and off, and the plain
+and selected card each share one artboard and tap rect, so the game can swap the state in place:
+the card's artboard leaves room for the 8 px selected rim on every side, which (as `ThemedRim`
+paints it) sits outside the card. Both themes share every artboard. The tabs take the shape
+`ThemedElement.ApplyShaped` gives them at their height: Collar & Tag's bone, Jelly Toybox's full
+pill (the wireframe's 24 px `TabRadiusPx` is the label inset, not a corner). Export widths are
+the in-game shares, all 9-sliced: the sidebar's 360 px, a quarter of the game's 808 px pane
+content less three 16 px gaps (190) and half of it less the 32 px gap (388). Layers: `shadow`,
+`rim`, `fill`, `highlight` (where the paint has them).
+
+**Reference renders.** Each is the whole 1920×1200 screen with the kit scrim, laid out to
+`settings.html` (state 1 About, state 4 Theme, state 2 Debug on General): the panel at
+(260, 190), content inset by its 6 px outline and 48 px padding, the 52 px title band plus 30 px,
+then the 360 px tab rail and, 40 px on, the pane. The pane's contents are inset by the mockup's
+5 px outline and 44 px padding. The close follows the mockup's overhang (24 px above, 18 px past
+the panel's padding box). The toggle's knob sits `KnobInsetPx` (6) in from the track's end. Each
+part is one top-level group (`scrim`, `panel`, `tab-<name>`, `pane`, `theme-card-<theme>`,
+`preview-button-<theme>`, `preview-tag-<theme>`, `sub-tab-<n>`, `row-<n>`, `toggle-track`,
+`toggle-knob`, `action-<n>`, `close-button`) holding its own layers, ids prefixed `<group>--`.
+
+In Jelly Toybox the plain theme card is white on the white pane, exactly as `UiThemes` paints
+both, so only the selected card's orange rim outlines a card there.
+
 ## Palette
 
 Every colour the kit uses, by its `UiThemes.cs` name.
 
 | Theme | `UiThemes` name | Hex | Used for |
 |---|---|---|---|
-| Collar & Tag | `LeafGreen` | #78AE34 | Positive button |
-| Collar & Tag | `CollarRed` | #D64545 | Primary/spend button |
+| Collar & Tag | `LeafGreen` | #78AE34 | Positive button; toggle track on |
+| Collar & Tag | `CollarRed` | #D64545 | Primary/spend button; active tab; selected theme card rim |
 | Collar & Tag | `BoneCream` | #EFE0C2 | Neutral button |
-| Collar & Tag | `DisabledGrey` | #DCD6CB | Disabled button, grey lock tag |
+| Collar & Tag | `DisabledGrey` | #DCD6CB | Disabled button, grey lock tag; toggle track off |
 | Collar & Tag | `PanelCream` | #FFF6E5 | Panel fill, toast, coach bar |
 | Collar & Tag | `PaneCream` | #F6EAD0 | Pane and stat tile |
-| Collar & Tag | `RowCream` | #FFFBF1 | Row |
-| Collar & Tag | `SteelLight` → `SteelDark` | #F4F7F9 → #AEB9C4 | Name tag, chip and HUD chip (brushed steel) |
+| Collar & Tag | `RowCream` | #FFFBF1 | Row; theme card |
+| Collar & Tag | `SteelLight` → `SteelDark` | #F4F7F9 → #AEB9C4 | Name tag, chip and HUD chip (brushed steel); inactive tab |
 | Collar & Tag | `CollarBandHex` | #D64545 | Collar band |
 | Collar & Tag | `CollarStudHex` | #F4F7F9 | Studs |
 | Collar & Tag | `ShadowNavy` | #22313F | Shadow, at 0.28 opacity |
 | Collar & Tag | `Navy` | #22313F | Gear glyph (the gear button's text colour); speech-bubble tail and dots |
-| Collar & Tag | `TennisBall` → `TennisBallDark` | #CFE23E → #A9BF22 | Gear button |
+| Collar & Tag | `TennisBall` → `TennisBallDark` | #CFE23E → #A9BF22 | Gear button; toggle knob |
 | Collar & Tag | `BrassLight` → `BrassDark` | #F8DE90 → #C69628 | Coin face, gold lock tag, coach paw badge |
 | Collar & Tag | `SteelRim` | #8896A3 | Lock ring rim, portrait frame rim |
 | Collar & Tag | `PawHex` | #8A6410 | Gold lock padlock stamp (the paw colour) |
 | Collar & Tag | `DisabledText` | #8E949B | Grey lock padlock stamp |
 | Collar & Tag | `BrassText` | #6B4C0A | Coach paw badge paw (the emblem's text colour) |
 | Collar & Tag | `PortraitFill` | #C9C1B2 | Outer step of the two-step portrait ring |
-| Jelly Toybox | `LimeTop` → `LimeBottom` | #A2EE62 → #3FAD27 | Positive button |
-| Jelly Toybox | `OrangeTop` → `OrangeBottom` | #FFC861 → #FF7A1A | Primary/spend button |
-| Jelly Toybox | `CandyNeutralTop` → `CandyNeutralBottom` | #F6F8FC → #BCC8DB | Neutral button, chip and HUD chip |
-| Jelly Toybox | `JellyDisabledTop` → `JellyDisabledBottom` | #E4E8EE → #BFC6D1 | Disabled button, grey lock |
+| Jelly Toybox | `LimeTop` → `LimeBottom` | #A2EE62 → #3FAD27 | Positive button; toggle track on |
+| Jelly Toybox | `OrangeTop` → `OrangeBottom` | #FFC861 → #FF7A1A | Primary/spend button; active tab; selected theme card rim (`OrangeBottom`) |
+| Jelly Toybox | `CandyNeutralTop` → `CandyNeutralBottom` | #F6F8FC → #BCC8DB | Neutral button, chip and HUD chip; inactive tab; toggle knob |
+| Jelly Toybox | `JellyDisabledTop` → `JellyDisabledBottom` | #E4E8EE → #BFC6D1 | Disabled button, grey lock; toggle track off |
 | Jelly Toybox | `PinkTop` → `PinkBottom` | #FF8CD9 → #D63AA8 | Name tag |
 | Jelly Toybox | `SkyTop` → `SkyBottom` | #6CCBFF → #2F87E6 | Panel fill, toast, coach bar |
 | Jelly Toybox | `DiscBlueTop` → `DiscBlueBottom` | #63C2FF → #1E6FD6 | Gear button |
 | Jelly Toybox | `GoldTop` → `GoldBottom` | #FFE27A → #F2A81A | Coin face, gold lock, coach paw badge |
-| Jelly Toybox | `JellyCardWhite` | #FFFFFF | Pane and row |
+| Jelly Toybox | `JellyCardWhite` | #FFFFFF | Pane and row; theme card |
 | Jelly Toybox | `JellyCardTint` | #EAF5FF | Stat tile |
 | Jelly Toybox | `JellyRim` | #FFFFFF | Rim (6 px) |
 | Jelly Toybox | `White` | #FFFFFF | Gloss highlight, at 0.38 opacity; gear glyph |
@@ -410,12 +455,29 @@ everywhere (borders 0). `collar-stud`, `gear-button` and the coins are not stret
 | `onboarding/jelly-toybox/coach-bar` | 50 | 50 | 50 | 58 | 912×108 | 900×88 at (6, 6) |
 | `shared/collar-and-tag/portrait-frame` | 12 | 12 | 12 | 12 | 244×244 | 220×220 opening at (12, 12) |
 | `shared/jelly-toybox/portrait-frame` | 12 | 12 | 12 | 12 | 244×244 | 220×220 opening at (12, 12) |
+| `settings/collar-and-tag/tab-active-96` | 54 | 54 | 54 | 62 | 372×116 | 360×96 at (6, 6) |
+| `settings/collar-and-tag/tab-inactive-96` | 54 | 54 | 54 | 62 | 372×116 | 360×96 at (6, 6) |
+| `settings/collar-and-tag/tab-active-72` | 42 | 42 | 42 | 50 | 202×92 | 190×72 at (6, 6) |
+| `settings/collar-and-tag/tab-inactive-72` | 42 | 42 | 42 | 50 | 202×92 | 190×72 at (6, 6) |
+| `settings/collar-and-tag/toggle-track-on` | 34 | 34 | 34 | 34 | 116×68 | 104×56 at (6, 6) |
+| `settings/collar-and-tag/toggle-track-off` | 34 | 34 | 34 | 34 | 116×68 | 104×56 at (6, 6) |
+| `settings/collar-and-tag/theme-card` | 36 | 36 | 36 | 36 | 404×396 | 388×380 at (8, 8) |
+| `settings/collar-and-tag/theme-card-selected` | 36 | 36 | 36 | 36 | 404×396 | 388×380 at (8, 8) |
+| `settings/jelly-toybox/tab-active-96` | 54 | 54 | 54 | 62 | 372×116 | 360×96 at (6, 6) |
+| `settings/jelly-toybox/tab-inactive-96` | 54 | 54 | 54 | 62 | 372×116 | 360×96 at (6, 6) |
+| `settings/jelly-toybox/tab-active-72` | 42 | 42 | 42 | 50 | 202×92 | 190×72 at (6, 6) |
+| `settings/jelly-toybox/tab-inactive-72` | 42 | 42 | 42 | 50 | 202×92 | 190×72 at (6, 6) |
+| `settings/jelly-toybox/toggle-track-on` | 34 | 34 | 34 | 34 | 116×68 | 104×56 at (6, 6) |
+| `settings/jelly-toybox/toggle-track-off` | 34 | 34 | 34 | 34 | 116×68 | 104×56 at (6, 6) |
+| `settings/jelly-toybox/theme-card` | 36 | 36 | 36 | 36 | 404×396 | 388×380 at (8, 8) |
+| `settings/jelly-toybox/theme-card-selected` | 36 | 36 | 36 | 36 | 404×396 | 388×380 at (8, 8) |
 
 Not stretched: `gear-button` is a 100×105 artboard with its 88×88 tap rect at (6, 6);
 `coin-60`, `coin-56` and `coin-40` are exactly their size, with no margin; `paw-badge` is
 52×57 with its disc at (0, 0); `gesture-arrow` is 206×62 and only rotated; `close-button`
 is 84×89 with its 72×72 tap rect at (6, 6); `portrait-ring-176` is 208×208 and
-`portrait-ring-72` 92×92, each with its round opening centred; the pips are exactly 28×28. The reference
+`portrait-ring-72` 92×92, each with its round opening centred; the pips are exactly 28×28; `toggle-knob`
+is exactly 44×44. The reference
 renders are pictures for review, not pieces to place.
 
 ## Rebuilding
@@ -428,17 +490,18 @@ python3 -m unittest discover -s art-source/ui -p 'test_*.py'
 ```
 
 The self-check renders the whole kit, the HUD art, the markers, the dialogue art and the
-profile and popup art in memory and compares it byte for byte with the files in `kit/`, `hud/`,
-`markers/`, `onboarding/`, `conversation/`, `shared/`, `profiles/` and `popups/`, reporting any export that is **missing**, **stale** or
+profile, popup and Settings art in memory and compares it byte for byte with the files in `kit/`, `hud/`,
+`markers/`, `onboarding/`, `conversation/`, `shared/`, `profiles/`, `popups/` and `settings/`, reporting any export that is **missing**, **stale** or
 **unexpected**.
 All sizes and paint values are named constants at the top of `build_kit.py`; change them
 there and rebuild, never edit an export by hand. Byte-identical output holds for a given
 toolchain: the committed files were built with Python 3.13, CairoSVG 2.9.1 (cairo 1.18.0),
 Pillow 13 and NumPy 2.5; a different cairo version may anti-alias slightly differently.
 
-Everything in `kit/`, `hud/`, `markers/`, `onboarding/`, `conversation/`, `shared/`, `profiles/` and `popups/` is committed
+Everything in `kit/`, `hud/`, `markers/`, `onboarding/`, `conversation/`, `shared/`, `profiles/`, `popups/` and `settings/` is committed
 (SVGs and PNGs). `test_build_kit.py` covers the kit, `test_build_hud.py` the HUD pieces and
 coin, `test_build_markers.py` the speech bubble and locks, and `test_build_coach.py` the
 coach bar, paw badge, gesture arrow and the two reference renders, and `test_build_profiles.py`
 the close button, portrait frames, pips and the two profile reference renders, and
-`test_build_popups.py` the five popup reference renders.
+`test_build_popups.py` the five popup reference renders, and `test_build_settings.py` the
+Settings tabs, toggle switch, theme cards and three pane reference renders.

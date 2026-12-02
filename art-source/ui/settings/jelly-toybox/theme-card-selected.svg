@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="404" height="396" viewBox="0 0 404 396">
+<title>settings/jelly-toybox/theme-card-selected</title>
+
+<g id="rim"><path d="M36 0H368A36 36 0 0 1 404 36V360A36 36 0 0 1 368 396H36A36 36 0 0 1 0 360V36A36 36 0 0 1 36 0Z" fill="#FF7A1A"/></g>
+<g id="fill"><path d="M36 8H368A28 28 0 0 1 396 36V360A28 28 0 0 1 368 388H36A28 28 0 0 1 8 360V36A28 28 0 0 1 36 8Z" fill="#FFFFFF"/></g>
+</svg>

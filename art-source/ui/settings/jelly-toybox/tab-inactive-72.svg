@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="202" height="92" viewBox="0 0 202 92">
+<title>settings/jelly-toybox/tab-inactive-72</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="78"><stop offset="0" stop-color="#F6F8FC"/><stop offset="1" stop-color="#BCC8DB"/></linearGradient><clipPath id="fill-clip"><path d="M42 6H160A36 36 0 0 1 196 42V42A36 36 0 0 1 160 78H42A36 36 0 0 1 6 42V42A36 36 0 0 1 42 6Z"/></clipPath></defs>
+<g id="shadow"><path d="M42 8H160A42 42 0 0 1 202 50V50A42 42 0 0 1 160 92H42A42 42 0 0 1 0 50V50A42 42 0 0 1 42 8Z" fill="#12306B" fill-opacity="0.45"/></g>
+<g id="rim"><path d="M42 0H160A42 42 0 0 1 202 42V42A42 42 0 0 1 160 84H42A42 42 0 0 1 0 42V42A42 42 0 0 1 42 0Z" fill="#FFFFFF"/></g>
+<g id="fill"><path d="M42 6H160A36 36 0 0 1 196 42V42A36 36 0 0 1 160 78H42A36 36 0 0 1 6 42V42A36 36 0 0 1 42 6Z" fill="url(#fill-gradient)"/></g>
+<g id="highlight" clip-path="url(#fill-clip)"><path d="M35.6 12H166.4A21.6 15 0 0 1 188 27V27A21.6 15 0 0 1 166.4 42H35.6A21.6 15 0 0 1 14 27V27A21.6 15 0 0 1 35.6 12Z" fill="#FFFFFF" fill-opacity="0.38"/></g>
+</svg>
