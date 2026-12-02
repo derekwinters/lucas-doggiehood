@@ -2,10 +2,13 @@
 
     python3 art-source/blender/export_all.py [--no-renders] [--review-dir DIR]
 
-Runs, from the repo root, each set's own export (houses, colour schemes, trees, street props),
+Runs, from the repo root, each set's own export (houses, colour schemes, trees, street props,
+roads),
 then each set's review renders into DIR (default art-source/blender/out/review, git-ignored;
 copy the renders Derek approves into a set's review/ folder). Then copies the approved house
-models into Assets/Art/Houses/Doggiehood/Resources/ (export_rules.house_copy_list()).
+models into Assets/Art/Houses/Doggiehood/Resources/ (export_rules.house_copy_list()) and the
+road kit, with its textures beside it, into Assets/Art/World/roads/Resources/
+(export_rules.road_copy_list(), #809).
 
 Every step runs even if an earlier one fails, so one pass reports everything; the command then
 exits non-zero naming each failed step and copies nothing. The house export checks each part
@@ -42,10 +45,12 @@ def main(argv=None):
         R.run_steps(steps, lambda s: R.run_subprocess(s, REPO_ROOT))
         copied = R.copy_houses(os.path.join(REPO_ROOT, R.EXPORTS_DIR),
                                os.path.join(REPO_ROOT, R.HOUSE_DEST))
+        roads = R.copy_roads(os.path.join(REPO_ROOT, R.ROAD_SRC), os.path.join(REPO_ROOT, R.ROAD_DEST))
     except R.CheckFailed as e:
         print("EXPORT FAILED: %s" % e, file=sys.stderr)
         return 1
-    print("exported %d steps; copied %d house models into %s" % (len(steps), len(copied), R.HOUSE_DEST))
+    print("exported %d steps; copied %d house models into %s and %d road files into %s"
+          % (len(steps), len(copied), R.HOUSE_DEST, len(roads), R.ROAD_DEST))
     return 0
 
 
