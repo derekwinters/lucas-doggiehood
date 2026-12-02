@@ -880,10 +880,17 @@ namespace Doggiehood.Core.Quests
         /// one — never re-offer something already owned — rather than a per-item
         /// carve-out, so it holds for the fence
         /// (<see cref="ItemCatalog.FenceItemName"/>) exactly as it does for the
-        /// pool.</para></summary>
+        /// pool.</para>
+        ///
+        /// <para>#907: <b>Invariant — a fenced house always has a garage.</b>
+        /// The fence is dropped for a house without one
+        /// (<see cref="GameState.HouseHasGarage"/>), on top of the population
+        /// gate.</para></summary>
         private IReadOnlyList<string> OfferableGiftSubjectsFor(Dog dog)
         {
+            var hasGarage = state.HouseHasGarage(dog.HouseId);
             return pacing.EligibleSubjectPool(ItemEligibility.Gift, state)
+                .Where(name => hasGarage || name != ItemCatalog.FenceItemName)
                 .Where(name => !HouseAlreadyHasOrExpects(dog.HouseId, name))
                 .ToList();
         }

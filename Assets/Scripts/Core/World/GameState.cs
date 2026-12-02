@@ -331,6 +331,15 @@ namespace Doggiehood.Core.World
             return decorations.Count(decoration => decoration.HouseId == houseId);
         }
 
+        /// <summary>#907: whether <paramref name="houseId"/> has its garage — it
+        /// stands at or above the level that installs the garage on the fixed
+        /// path (#778). <b>Invariant — a fenced house always has a garage</b>:
+        /// the fence quest and fence rendering both ask this.</summary>
+        public bool HouseHasGarage(int houseId)
+        {
+            return GetHouseLevel(houseId) >= HousePieces.LevelAddingPiece(HousePieceType.Garage);
+        }
+
         /// <summary>#968: whether <paramref name="houseId"/> already holds its
         /// comfort item.</summary>
         public bool HouseHasComfortItem(int houseId)

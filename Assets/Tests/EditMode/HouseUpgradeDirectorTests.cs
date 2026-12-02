@@ -332,19 +332,24 @@ namespace Doggiehood.Unity.EditModeTests
             // rebuilt for the corrected termination points to render immediately
             // rather than only at the next full world build. Force fences visible
             // (they are hidden by default) so a container exists to observe, and
-            // upgrade house 1 whose ladder (r -> c) genuinely widens.
+            // upgrade house 1.
+            // #907: a fence only shows on a house with a garage, so house 1 starts
+            // at the garage level and the observed upgrade is the next rung.
             var original = WorldBuilder.ForceFencesVisible;
             try
             {
                 WorldBuilder.ForceFencesVisible = true;
+                const int houseId = 1;
+                var garageLevel = HousePieces.LevelAddingPiece(HousePieceType.Garage);
+                state.Wallet.Deposit(HouseUpgradeNumbers.CostToReach(garageLevel));
+                Assert.That(state.TryUpgradeHouse(houseId), Is.True, "house 1 gets its garage");
                 BuildWorldAndDirector();
 
-                const int houseId = 1;
                 var staleFence = worldRoot.transform.Find(WorldBuilder.FenceNamePrefix + houseId);
                 Assert.That(staleFence, Is.Not.Null,
                     "the forced-visible fence container renders at world-build time");
 
-                state.Wallet.Deposit(HouseUpgradeNumbers.CostToReach(2));
+                state.Wallet.Deposit(HouseUpgradeNumbers.CostToReach(garageLevel + 1));
                 Assert.That(state.TryUpgradeHouse(houseId), Is.True, "house 1 upgrades one level");
 
                 director.RefreshHouse(houseId);

@@ -116,8 +116,8 @@ namespace Doggiehood.Unity.EditModeTests
             // single-lot walkway/yard/fence helpers against the LIVE walk network
             // (#430), so the zone house gets the same treatments a starting house
             // gets at world-build time. Yard trees render for any zone lot; the
-            // fence renders here with ForceFencesVisible on (the default lot is
-            // unfenced). The walkway now renders too — since #430 the zone lot has
+            // fence stays off even with ForceFencesVisible on, because a new
+            // house has no garage yet (#907). The walkway now renders too — since #430 the zone lot has
             // a real front-walkway edge in GameState.WalkNetwork, so it is no
             // longer the pre-#430 no-op.
             var originalFences = WorldBuilder.ForceFencesVisible;
@@ -136,8 +136,11 @@ namespace Doggiehood.Unity.EditModeTests
                     Is.Not.Null, "the built zone house gets its front walkway rendered");
                 Assert.That(worldRoot.transform.Find(WorldBuilder.YardLandscapingNamePrefix + houseId),
                     Is.Not.Null, "the built zone house gets its yard trees rendered");
+                // #907: a newly built house is level 1 with no garage, so even a
+                // forced-visible fence stays off it (a fenced house always has a
+                // garage); WorldBuilderTests covers the fence appearing at level 2.
                 Assert.That(worldRoot.transform.Find(WorldBuilder.FenceNamePrefix + houseId),
-                    Is.Not.Null, "the built zone house gets its fence rendered (forced visible)");
+                    Is.Null, "a new level-1 house has no garage, so no fence even when forced visible");
             }
             finally
             {

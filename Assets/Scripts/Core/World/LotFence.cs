@@ -119,17 +119,45 @@ namespace Doggiehood.Core.World
         }
 
         /// <summary>
+        /// #907: the fence lines WorldBuilder renders for a lot. With
+        /// <paramref name="forceVisible"/> (the debug "show fences" switch) a lot
+        /// shows its level-aware geometry whether or not a fence was bought;
+        /// otherwise it is <see cref="RunsFor(HouseLot, GameState)"/>. Either
+        /// way a house without a garage shows no fence — the debug switch follows
+        /// the same invariant as the quest.
+        /// </summary>
+        public static IReadOnlyList<FenceRun> VisibleRunsFor(HouseLot lot, GameState state, bool forceVisible)
+        {
+            if (!forceVisible)
+            {
+                return RunsFor(lot, state);
+            }
+
+            return state.HouseHasGarage(lot.HouseId)
+                ? GeometryFor(lot, state)
+                : Array.Empty<FenceRun>();
+        }
+
+        /// <summary>
         /// #318: whether a lot's backyard fence should render given persisted
         /// state — its static <see cref="HouseLot.HasFence"/> flag OR a
         /// purchased fence recorded in <see cref="GameState.PlacedItems"/> for
         /// that house (the fence-purchase quest's completion effect). Additive:
         /// either source enables the fence.
+        /// #907: <b>Invariant — a fenced house always has a garage.</b> Neither
+        /// source shows a fence on a house without one
+        /// (<see cref="GameState.HouseHasGarage"/>, level 2+).
         /// </summary>
         public static bool IsFenced(HouseLot lot, GameState state)
         {
             if (state == null)
             {
                 throw new ArgumentNullException(nameof(state));
+            }
+
+            if (!state.HouseHasGarage(lot.HouseId))
+            {
+                return false;
             }
 
             if (lot.HasFence)

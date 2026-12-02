@@ -77,6 +77,11 @@ namespace Doggiehood.Core.Tests.Quests
                 }
 
                 state.MarkOnboardingComplete();
+                // #907: every extra dog lives in house 1, so without a garage the
+                // fence drops out of that house's Gift pool and #949's
+                // exhausted-house rule leaves a dog free — give house 1 its garage
+                // so the pool, and what this test measures, are as before.
+                GiveGarage(state, 1);
 
                 state.Quests.BeginInitialQuests(new System.Random(seed));
 
@@ -841,8 +846,11 @@ namespace Doggiehood.Core.Tests.Quests
                     state.AddDog(new Dog($"extra-{i}", Breed.GermanShepherd, Personality.Brave, 1, false));
                 }
 
-                state.Wallet.Deposit(1000);
+                // #907: the fence is only offered to a house with a garage (level 2+).
                 var dog = state.Dogs[0];
+                GiveGarage(state, dog.HouseId);
+
+                state.Wallet.Deposit(1000);
                 var quest = state.Quests.GiveQuestTo(dog, QuestType.BuyGift, new System.Random(seed));
                 if (quest.ItemName == ItemCatalog.FenceItemName)
                 {
@@ -962,6 +970,7 @@ namespace Doggiehood.Core.Tests.Quests
             {
                 var state = PremiumPopulationState();
                 var dog = state.Dogs[0];
+                GiveGarage(state, dog.HouseId); // #907: otherwise the garage rule alone excludes it
                 state.AddPlacedItem(dog.HouseId, ItemCatalog.FenceItemName);
 
                 var quest = state.Quests.GiveQuestTo(dog, QuestType.BuyGift, new Random(seed));
@@ -969,6 +978,77 @@ namespace Doggiehood.Core.Tests.Quests
                 Assert.That(quest.ItemName, Is.Not.EqualTo(ItemCatalog.FenceItemName),
                     $"seed {seed}: the house already has a fence");
             }
+        }
+
+        /// <summary>#907: upgrades <paramref name="houseId"/> to level 2 through
+        /// the real <see cref="GameState.TryUpgradeHouse"/> path, which installs
+        /// the garage (#778).</summary>
+        private static void GiveGarage(GameState state, int houseId)
+        {
+            state.Wallet.Deposit(Doggiehood.Core.Expansion.HouseUpgradeNumbers.CostToReach(
+                HousePieces.LevelAddingPiece(HousePieceType.Garage)));
+            Assert.That(state.TryUpgradeHouse(houseId), Is.True, $"house {houseId} gets its garage");
+        }
+
+        [Test]
+        public void BuyGift_NeverOffersTheFenceToAHouseWithoutAGarage_EvenPastThePopulationGate()
+        {
+            // #907: Invariant — a fenced house always has a garage. A level-1 house
+            // has no garage, so the fence is never offered to it, even once the
+            // premium population gate has put the fence in the Gift pool.
+            for (var seed = 0; seed < 200; seed++)
+            {
+                var state = PremiumPopulationState();
+                var dog = state.Dogs[0];
+                Assert.That(state.GetHouseLevel(dog.HouseId), Is.EqualTo(1), "precondition: no garage");
+
+                var quest = state.Quests.GiveQuestTo(dog, QuestType.BuyGift, new Random(seed));
+
+                Assert.That(quest.ItemName, Is.Not.EqualTo(ItemCatalog.FenceItemName),
+                    $"seed {seed}: a level-1 house has no garage, so no fence");
+            }
+        }
+
+        [Test]
+        public void BuyGift_OffersTheFenceToAHouseWithAGarage_OnceThePopulationGateIsMet()
+        {
+            // #907: a level-2+ house (garage installed) is offered the fence once
+            // the premium population gate is met.
+            var offered = false;
+            for (var seed = 0; seed < 200 && !offered; seed++)
+            {
+                var state = PremiumPopulationState();
+                var dog = state.Dogs[0];
+                GiveGarage(state, dog.HouseId);
+
+                var quest = state.Quests.GiveQuestTo(dog, QuestType.BuyGift, new Random(seed));
+                offered = quest.ItemName == ItemCatalog.FenceItemName;
+            }
+
+            Assert.That(offered, Is.True, "a house with a garage is offered the fence past the gate");
+        }
+
+        [Test]
+        public void UpgradingAHouseToLevelTwo_MakesTheFenceEligible_OnTheNextOffer()
+        {
+            // #907: the garage check reads the house's live level, so the offer
+            // right after the upgrade to level 2 can be the fence.
+            var offeredAfterUpgrade = false;
+            for (var seed = 0; seed < 200 && !offeredAfterUpgrade; seed++)
+            {
+                var state = PremiumPopulationState();
+                var dog = state.Dogs[0];
+                var before = state.Quests.GiveQuestTo(dog, QuestType.BuyGift, new Random(seed));
+                Assert.That(before.ItemName, Is.Not.EqualTo(ItemCatalog.FenceItemName),
+                    $"seed {seed}: no fence before the garage");
+
+                GiveGarage(state, dog.HouseId);
+                var after = state.Quests.GiveQuestTo(dog, QuestType.BuyGift, new Random(seed));
+                offeredAfterUpgrade = after.ItemName == ItemCatalog.FenceItemName;
+            }
+
+            Assert.That(offeredAfterUpgrade, Is.True,
+                "the next offer after the upgrade to level 2 can be the fence");
         }
 
         [Test]

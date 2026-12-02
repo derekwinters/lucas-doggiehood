@@ -259,8 +259,12 @@ namespace Doggiehood.Unity.EditModeTests
             // no DeliveryTruckView spawns, the dog never walks home (its
             // DeliveryPhase stays None, so Tick ignores it), and the fence
             // appears on the accept-time refresh with no animation.
-            state.Wallet.Deposit(1000);
             var dog = state.Dogs.First(d => d.HouseId == 3);
+            // #907: a fence only shows on a house with a garage (level 2+).
+            state.Wallet.Deposit(Doggiehood.Core.Expansion.HouseUpgradeNumbers.CostToReach(
+                HousePieces.LevelAddingPiece(HousePieceType.Garage)));
+            Assert.That(state.TryUpgradeHouse(dog.HouseId), Is.True, "house 3 gets its garage");
+            state.Wallet.Deposit(1000);
             var view = worldRoot.GetComponentsInChildren<DogView>().Single(v => v.Dog.Name == dog.Name);
             var positionBefore = view.transform.position;
 
