@@ -5,6 +5,7 @@ using Doggiehood.Core.Art;
 using Doggiehood.Core.Cameras;
 using Doggiehood.Core.Debugging;
 using Doggiehood.Core.Expansion;
+using Doggiehood.Core.Ui;
 using Doggiehood.Core.World;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -81,19 +82,12 @@ namespace Doggiehood.Unity
         /// height against a named constant.</summary>
         public const float EmptyLotFoundationSlabHeight = 0.6f;
 
-        /// <summary>Resources key for the #183 lock icon, staged at
-        /// Assets/Art/UI/ExpansionIndicator/Resources/locked.png (bare
-        /// filename, same convention as every other Resources-loaded art
-        /// key here).</summary>
-        private const string LockIconResource = "locked";
-
         /// <summary>World footprint (meters) of the expansion indicator
-        /// marker (#178): the staged icon is 100x100px at
-        /// TintedIcon.SpritePixelsPerUnit (100 px/unit), so a default,
-        /// unscaled sprite is 1m wide — this scales it up to a size that
-        /// reads clearly next to the house-sized empty-lot foundation
-        /// markers.</summary>
-        private const float ExpansionIndicatorWorldSize = 4f;
+        /// marker (#178): the #844 lock art (#959) is the 200 px 2x export at
+        /// 200 pixels per unit, so a default, unscaled sprite is 1 m wide —
+        /// this scales it up to a size that reads clearly next to the
+        /// house-sized empty-lot foundation markers.</summary>
+        public const float ExpansionIndicatorWorldSize = 4f;
 
         /// <summary>Ground footprint (local X/Z) of the graybox fallback
         /// house's single "Walls" box (#64) — only ever built when the
@@ -1266,7 +1260,6 @@ namespace Doggiehood.Unity
         public static void SyncExpansionIndicators(
             Transform parent, GameState state,
             IDictionary<TileCoordinate, ExpansionIndicatorView> views,
-            Sprite affordableSprite, Sprite lockedSprite,
             System.Action<ExpansionIndicatorView> onSpawned)
         {
             var wanted = new HashSet<TileCoordinate>();
@@ -1292,7 +1285,7 @@ namespace Doggiehood.Unity
                     continue;
                 }
 
-                var view = BuildExpansionIndicator(parent, state, coordinate, affordableSprite, lockedSprite);
+                var view = BuildExpansionIndicator(parent, state, coordinate);
                 views[coordinate] = view;
                 onSpawned?.Invoke(view);
             }
@@ -1306,13 +1299,13 @@ namespace Doggiehood.Unity
         /// <summary>
         /// Builds one map-expansion lock indicator marker (#178/#453) for the
         /// frontier <paramref name="coordinate"/>: a SpriteRenderer showing the
-        /// #183 lock icon, positioned and tinted for that coordinate by
+        /// active theme's #844 lock art (#959), positioned and swapped between
+        /// its gold and grey drawings for that coordinate by
         /// <see cref="ExpansionIndicatorView"/> off Core's live state. Public so
         /// the EditMode tests can build a single marker directly.
         /// </summary>
         public static ExpansionIndicatorView BuildExpansionIndicator(
-            Transform parent, GameState state, TileCoordinate coordinate,
-            Sprite affordableSprite, Sprite lockedSprite)
+            Transform parent, GameState state, TileCoordinate coordinate)
         {
             var marker = new GameObject(ExpansionIndicatorName);
             marker.transform.SetParent(parent);
@@ -1320,31 +1313,22 @@ namespace Doggiehood.Unity
             marker.AddComponent<SpriteRenderer>();
 
             var view = marker.AddComponent<ExpansionIndicatorView>();
-            view.Init(state, coordinate, affordableSprite, lockedSprite);
+            view.Init(state, coordinate);
             return view;
         }
 
         /// <summary>
-        /// #178/#453: loads and recolors the two lock-icon sprites once (gold =
-        /// affordable, grey/black = not), for the director to reuse across every
-        /// per-coordinate marker. Returns false if the repo-native icon can't
-        /// load — there's no designed graybox stand-in for it, so a missing icon
-        /// is a defensive no-op (no locks render) rather than a real fallback.
+        /// #178/#453/#959: whether the active theme's gold and grey lock
+        /// drawings both load. False means the art is missing — there's no
+        /// designed graybox stand-in for it, so a missing lock is a defensive
+        /// no-op (no locks render) rather than a real fallback. Never tints a
+        /// stand-in: the can't-afford look is always the drawn grey lock.
         /// </summary>
-        public static bool TryLoadExpansionIndicatorSprites(out Sprite affordableSprite, out Sprite lockedSprite)
+        public static bool ExpansionLockArtLoads()
         {
-            affordableSprite = null;
-            lockedSprite = null;
-
-            var baseTexture = Resources.Load<Texture2D>(LockIconResource);
-            if (baseTexture == null)
-            {
-                return false;
-            }
-
-            affordableSprite = TintedIcon.Recolor(baseTexture, CoreColors.FromHex(Palette.ExpansionIndicatorAffordableHex));
-            lockedSprite = TintedIcon.Recolor(baseTexture, CoreColors.FromHex(Palette.ExpansionIndicatorLockedHex));
-            return true;
+            var theme = UiTheme.Active;
+            return ChromeKitSprites.Load(UiChromeKit.Marker(theme, UiMarker.LockGold)) != null
+                && ChromeKitSprites.Load(UiChromeKit.Marker(theme, UiMarker.LockGrey)) != null;
         }
 
         /// <summary>Destroys a scene object, using the play-mode-safe call in

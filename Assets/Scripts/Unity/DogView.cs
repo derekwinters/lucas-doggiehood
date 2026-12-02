@@ -2,6 +2,7 @@ using Doggiehood.Core.Art;
 using Doggiehood.Core.Cameras;
 using Doggiehood.Core.Decorations;
 using Doggiehood.Core.Dogs;
+using Doggiehood.Core.Ui;
 using Doggiehood.Core.World;
 using UnityEngine;
 
@@ -33,11 +34,24 @@ namespace Doggiehood.Unity
         /// alike. Guarded by an EditMode test.</summary>
         public const float BubbleClearanceAboveHead = 1f;
 
+        /// <summary>#148/#959: the bubble's world height, the same for the
+        /// themed #844 sprite and the sphere fallback, so the hover clearance
+        /// above the head holds either way.</summary>
+        public const float BubbleWorldHeight = 2f;
+
         /// <summary>#148: bubble size fixed for all dogs (readability at
         /// DefaultZoom in the x7 kit-scale world — see the readable-tap-
         /// target EditMode test); only the hover height adapts, via the
-        /// measured body bounds.</summary>
-        private static readonly Vector3 BubbleScale = new Vector3(2.4f, 2f, 0.6f);
+        /// measured body bounds. The sphere fallback's scale; the themed
+        /// sprite (#959) is scaled uniformly to <see cref="BubbleWorldHeight"/>,
+        /// which keeps it inside this footprint.</summary>
+        private static readonly Vector3 BubbleScale = new Vector3(2.4f, BubbleWorldHeight, 0.6f);
+
+        /// <summary>#959: depth (sprite-local units, along the camera's view
+        /// axis once billboarded) of the bubble sprite's tap box, so the
+        /// raycast hits a solid box rather than a zero-thickness plane. It
+        /// adds nothing to the tap zone's on-screen footprint.</summary>
+        private const float BubbleColliderDepth = 0.5f;
 
         /// <summary>An axis-aligned bounding box has 8 corners; used when
         /// projecting the bubble's world bounds to screen space for
@@ -72,6 +86,12 @@ namespace Doggiehood.Unity
         // intersection's static network.
         private System.Func<WalkNetwork> networkProvider;
         private GameObject bubble;
+
+        // #959: the themed bubble sprite's renderer (null on the sphere
+        // fallback) and the theme it was last painted in, so a theme switch
+        // repaints a live bubble on its next refresh.
+        private SpriteRenderer bubbleSpriteRenderer;
+        private UiThemeId bubblePaintedTheme;
         private CameraRig cameraRig;
         private OnboardingOverlay onboardingOverlay;
         private Transform body;
@@ -219,18 +239,26 @@ namespace Doggiehood.Unity
                 dogTopLocalY = Mathf.Max(dogTopLocalY, bodyRenderer.bounds.max.y - transform.position.y);
             }
 
-            bubble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            bubble.name = BubbleName;
-            bubble.transform.SetParent(transform);
+            // #959: the bubble is the active theme's #844 speech-bubble art
+            // on a camera-facing quad; if that sprite can't load it falls
+            // back to today's white sphere.
+            var bubbleSprite = LoadBubbleSprite();
+            if (bubbleSprite != null)
+            {
+                BuildSpriteBubble(bubbleSprite);
+            }
+            else
+            {
+                BuildSphereBubble();
+            }
+
             // #148: sized for the x7 kit-scale world — at DefaultZoom the
             // camera shows 36 world units of height, so the bubble needs ~2
             // world units to project to a readable >=40 px tap target on a
             // 1080p-reference view (guarded by an EditMode test).
-            bubble.transform.localScale = BubbleScale;
             bubble.transform.localPosition = new Vector3(
-                0f, dogTopLocalY + BubbleClearanceAboveHead + BubbleScale.y / 2f, 0f);
-            Paint(bubble, Color.white);
-            // #148: the bubble keeps its primitive collider — it is the sole
+                0f, dogTopLocalY + BubbleClearanceAboveHead + BubbleWorldHeight / 2f, 0f);
+            // #148: the bubble carries a collider — it is the sole
             // quest-discovery tap surface (conversation-system.md), and a hit
             // on it routes to this DogView via GetComponentInParent. Inactive
             // bubble (no quest) means inactive collider, so it never
@@ -240,6 +268,59 @@ namespace Doggiehood.Unity
             RefreshBubble();
             FaceBubbleToCamera();
             lastPosition = transform.position;
+        }
+
+        /// <summary>#959: the active theme's speech-bubble sprite, or null
+        /// when it cannot load (the EditMode test seam).</summary>
+        private static Sprite LoadBubbleSprite()
+        {
+            return ChromeKitSprites.Load(UiChromeKit.Marker(UiTheme.Active, UiMarker.SpeechBubble));
+        }
+
+        /// <summary>#959: the themed bubble — a SpriteRenderer scaled
+        /// uniformly to <see cref="BubbleWorldHeight"/>, drawn untinted, with
+        /// a tap box sized to the art. Both themes share one artboard, so a
+        /// theme switch only swaps the sprite.</summary>
+        private void BuildSpriteBubble(Sprite sprite)
+        {
+            bubble = new GameObject(BubbleName);
+            bubble.transform.SetParent(transform);
+            bubble.transform.localScale = Vector3.one * (BubbleWorldHeight / sprite.bounds.size.y);
+            bubbleSpriteRenderer = bubble.AddComponent<SpriteRenderer>();
+            bubbleSpriteRenderer.sprite = sprite;
+            bubblePaintedTheme = UiTheme.Active;
+
+            var tapBox = bubble.AddComponent<BoxCollider>();
+            tapBox.size = new Vector3(sprite.bounds.size.x, sprite.bounds.size.y, BubbleColliderDepth);
+            tapBox.center = sprite.bounds.center;
+        }
+
+        /// <summary>#148: the fallback bubble — a white primitive sphere
+        /// that keeps its own SphereCollider.</summary>
+        private void BuildSphereBubble()
+        {
+            bubble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            bubble.name = BubbleName;
+            bubble.transform.SetParent(transform);
+            bubble.transform.localScale = BubbleScale;
+            Paint(bubble, Color.white);
+        }
+
+        /// <summary>#959: after a theme switch, swaps a live sprite bubble to
+        /// the new theme's art. The sphere fallback has nothing to repaint.</summary>
+        private void RepaintBubbleForTheme()
+        {
+            if (bubbleSpriteRenderer == null || bubblePaintedTheme == UiTheme.Active)
+            {
+                return;
+            }
+
+            bubblePaintedTheme = UiTheme.Active;
+            var sprite = LoadBubbleSprite();
+            if (sprite != null)
+            {
+                bubbleSpriteRenderer.sprite = sprite;
+            }
         }
 
         /// <summary>#922: shows the breed's low-detail model while the camera
@@ -417,6 +498,7 @@ namespace Doggiehood.Unity
             // only at the TapBubble step — so the player can't open the
             // conversation during Pan/Zoom and strand the tutorial.
             bubble.SetActive(Dog.HasActiveQuest && !SuppressedByOnboarding());
+            RepaintBubbleForTheme();
         }
 
         /// <summary>#329: consults the live onboarding overlay (if one exists)

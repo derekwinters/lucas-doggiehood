@@ -676,7 +676,8 @@ namespace Doggiehood.Unity.EditModeTests
             // ignored the body entirely and left puppy bubbles overlapping
             // the dog). Measured via localPosition minus the bubble's own
             // half height so the assertion is independent of the billboard
-            // rotation.
+            // rotation. #959: that height is DogView.BubbleWorldHeight
+            // whether the bubble is the themed sprite or the sphere fallback.
             foreach (var isPuppy in new[] { false, true })
             {
                 var dog = new Dog(isPuppy ? "Pup" : "Grown", Breed.Beagle, Personality.Brave, 1, isPuppy);
@@ -697,7 +698,7 @@ namespace Doggiehood.Unity.EditModeTests
                     dogTop = Mathf.Max(dogTop, renderer.bounds.max.y);
                 }
 
-                var bubbleBottom = bubble.position.y - bubble.localScale.y / 2f;
+                var bubbleBottom = bubble.position.y - DogView.BubbleWorldHeight / 2f;
                 Assert.That(bubbleBottom - dogTop,
                     Is.EqualTo(DogView.BubbleClearanceAboveHead).Within(0.05f),
                     $"{(isPuppy ? "puppy" : "adult")} bubble must hover the fixed clearance above the head");

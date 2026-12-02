@@ -55,15 +55,16 @@ namespace Doggiehood.Unity.EditModeTests
             buildDirector = new GameObject("build-director").AddComponent<ExpansionDirector>();
             buildDirector.Init(state, worldRoot.transform, dialog);
 
-            unlockDirector = new GameObject("unlock-director").AddComponent<ExpansionUnlockDirector>();
-            unlockDirector.Init(state, worldRoot.transform, dialog, buildDirector);
-
-            // Inject a test sprite so the lock set exists even if the staged icon
-            // Resource doesn't import in this EditMode run; this forces a Sync.
+            // Hand out a test sprite for every lock drawing (#959) so the lock
+            // set exists even if the marker art doesn't import in this EditMode
+            // run.
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             tex.Apply();
             sprite = Sprite.Create(tex, new Rect(0, 0, 2, 2), Vector2.one * 0.5f);
-            unlockDirector.UseSprites(sprite, sprite);
+            ChromeKitSprites.OverrideLoaderForTests(_ => sprite);
+
+            unlockDirector = new GameObject("unlock-director").AddComponent<ExpansionUnlockDirector>();
+            unlockDirector.Init(state, worldRoot.transform, dialog, buildDirector);
         }
 
         [TearDown]
@@ -73,6 +74,7 @@ namespace Doggiehood.Unity.EditModeTests
             Object.DestroyImmediate(canvasHost);
             Object.DestroyImmediate(buildDirector.gameObject);
             Object.DestroyImmediate(unlockDirector.gameObject);
+            ChromeKitSprites.ResetLoader();
             DeleteSaveIfPresent();
         }
 

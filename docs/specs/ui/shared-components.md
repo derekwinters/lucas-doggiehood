@@ -119,6 +119,8 @@ Floats over a dog that has something to say; tapping it opens the conversation. 
 | `DotDiameterPx` | 13 | "…" glyph ×3 |
 | `BobAmplitudePx` | 8 | idle motion |
 
+**In the world ([#959](https://github.com/derekwinters/lucas-doggiehood/issues/959)).** The bubble over a dog is the active theme's approved [#844](https://github.com/derekwinters/lucas-doggiehood/issues/844) speech-bubble art (`art-source/ui/markers/<theme>/speech-bubble`, the 104 px bubble at these sizes plus its 5 px shadow), drawn on a camera-facing quad that keeps facing the camera under free rotation ([#266](https://github.com/derekwinters/lucas-doggiehood/issues/266)). It is scaled uniformly to the bubble's existing 2 m world height (`DogView.BubbleWorldHeight`) and carries a tap box sized to the art, so tapping it still opens the conversation. A theme switch repaints live bubbles. If the art can't load, the bubble falls back to the white sphere it used to be. The HUD's next-quest icon is still painted in code from the same `UiElement.SpeechBubble` paint the art matches ([#1022](https://github.com/derekwinters/lucas-doggiehood/issues/1022)).
+
 ### Dialogue box (`DialogueBox`)
 
 The shared panel **shell** for conversation ([#175](https://github.com/derekwinters/lucas-doggiehood/issues/175)) and onboarding ([#176](https://github.com/derekwinters/lucas-doggiehood/issues/176)) surfaces — name tag, body, action row. Screens fill the content; the chrome is defined once here.

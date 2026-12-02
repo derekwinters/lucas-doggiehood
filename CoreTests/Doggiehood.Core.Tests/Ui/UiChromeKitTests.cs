@@ -192,7 +192,8 @@ namespace Doggiehood.Core.Tests.Ui
 
             // The collar stud, gear button and coin are not stretched, so the
             // README gives their sizes in prose (checked above), not the table.
-            var notStretched = new[] { "/collar-stud", "/gear-button", "/coin-60" };
+            // #959: so are the world markers (UiChromeKitMarkerTests).
+            var notStretched = new[] { "/collar-stud", "/gear-button", "/coin-60", "/speech-bubble", "/lock-gold", "/lock-grey" };
             foreach (var sprite in UiChromeKit.All.Where(s => !notStretched.Any(s.ResourcePath.EndsWith)))
             {
                 var name = sprite.ResourcePath.Substring(UiChromeKit.ResourceFolder.Length + 1);

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Doggiehood.Core.Expansion;
+using Doggiehood.Core.Ui;
 using Doggiehood.Core.World;
 using UnityEngine;
 
@@ -10,8 +11,10 @@ namespace Doggiehood.Unity
     /// Scene-side rendering for ONE map-expansion lock indicator (#178/#453),
     /// bound to a single frontier <see cref="TileCoordinate"/>: hovers just past
     /// that coordinate's shared edge (<see cref="ExpansionIndicatorPlacement"/>),
-    /// tinted gold when the wallet can afford the flat tile-unlock cost
-    /// (<see cref="TileUnlock"/>) or grey/black when not, and hidden the moment
+    /// drawn as the active theme's gold lock when the wallet can afford the flat
+    /// tile-unlock cost (<see cref="TileUnlock"/>) or its separately drawn grey
+    /// lock when not (#959: <see cref="ExpansionLockArt"/>; the sprite is never
+    /// tinted, and a theme switch repaints it on the next refresh), and hidden the moment
     /// its coordinate leaves the unlockable frontier (placed, or gated back out by
     /// onboarding). No decision logic here — Core resolves membership /
     /// position / affordability fresh every call; this view only applies the
@@ -38,8 +41,6 @@ namespace Doggiehood.Unity
         private GameState state;
         private TileCoordinate coordinate;
         private SpriteRenderer spriteRenderer;
-        private Sprite affordableSprite;
-        private Sprite lockedSprite;
         private CameraRig cameraRig;
         private BoxCollider tapCollider;
 
@@ -55,12 +56,10 @@ namespace Doggiehood.Unity
         /// a grey/unaffordable lock or one no longer on the frontier.</summary>
         public event Action<TileCoordinate> UnlockRequested;
 
-        public void Init(GameState state, TileCoordinate coordinate, Sprite affordableSprite, Sprite lockedSprite)
+        public void Init(GameState state, TileCoordinate coordinate)
         {
             this.state = state;
             this.coordinate = coordinate;
-            this.affordableSprite = affordableSprite;
-            this.lockedSprite = lockedSprite;
             spriteRenderer = GetComponent<SpriteRenderer>();
             EnsureTapCollider();
             Refresh();
@@ -85,7 +84,8 @@ namespace Doggiehood.Unity
         /// Physics.Raycast can hit the billboarded lock (imported sprites carry
         /// none, same reason houses/dogs need a fitted collider). Sized from the
         /// sprite's local bounds; the transform scale applied by WorldBuilder
-        /// grows it to the on-map footprint.</summary>
+        /// grows it to the on-map footprint. The gold and grey drawings share
+        /// one artboard (#844), so the size holds across a swap.</summary>
         private void EnsureTapCollider()
         {
             tapCollider = GetComponent<BoxCollider>();
@@ -94,7 +94,7 @@ namespace Doggiehood.Unity
                 tapCollider = gameObject.AddComponent<BoxCollider>();
             }
 
-            var sprite = affordableSprite != null ? affordableSprite : lockedSprite;
+            var sprite = CurrentLockSprite();
             if (sprite != null)
             {
                 tapCollider.size = sprite.bounds.size;
@@ -134,7 +134,15 @@ namespace Doggiehood.Unity
                 state.Map, coordinate, state.TargetMap.GetTileAt(coordinate));
             transform.position = new Vector3(position.X, HoverHeight, position.Z);
             WorldMarkerBillboard.Face(transform, ResolveCameraRig());
-            spriteRenderer.sprite = IsAffordable() ? affordableSprite : lockedSprite;
+            spriteRenderer.sprite = CurrentLockSprite();
+        }
+
+        /// <summary>#959: the active theme's drawing for this lock's live
+        /// affordability (Core's <see cref="ExpansionLockArt"/>), or null when
+        /// it cannot load.</summary>
+        private Sprite CurrentLockSprite()
+        {
+            return ChromeKitSprites.Load(UiChromeKit.Marker(UiTheme.Active, ExpansionLockArt.MarkerFor(IsAffordable())));
         }
 
         /// <summary>Whether this view's coordinate is currently on the

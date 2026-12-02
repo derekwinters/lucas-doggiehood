@@ -37,8 +37,6 @@ namespace Doggiehood.Unity
 
         private readonly Dictionary<TileCoordinate, ExpansionIndicatorView> views =
             new Dictionary<TileCoordinate, ExpansionIndicatorView>();
-        private Sprite affordableSprite;
-        private Sprite lockedSprite;
         private bool spritesLoaded;
 
         public void Init(GameState state, Transform worldRoot, ConfirmationDialog dialog,
@@ -49,18 +47,10 @@ namespace Doggiehood.Unity
             this.dialog = dialog;
             this.buildDirector = buildDirector;
 
-            spritesLoaded = WorldBuilder.TryLoadExpansionIndicatorSprites(out affordableSprite, out lockedSprite);
-            Sync();
-        }
-
-        /// <summary>Test seam: supply the lock sprites directly so an EditMode
-        /// test needn't depend on the staged icon Resource importing. Rebuilds the
-        /// current lock set with the supplied sprites.</summary>
-        public void UseSprites(Sprite affordable, Sprite locked)
-        {
-            affordableSprite = affordable;
-            lockedSprite = locked;
-            spritesLoaded = true;
+            // #959: each lock draws the active theme's gold or grey art itself
+            // (EditMode tests swap ChromeKitSprites' loader); this only checks
+            // the art is there at all.
+            spritesLoaded = WorldBuilder.ExpansionLockArtLoads();
             Sync();
         }
 
@@ -80,7 +70,7 @@ namespace Doggiehood.Unity
             }
 
             WorldBuilder.SyncExpansionIndicators(
-                worldRoot, state, views, affordableSprite, lockedSprite,
+                worldRoot, state, views,
                 view => view.UnlockRequested += OnUnlockRequested);
         }
 

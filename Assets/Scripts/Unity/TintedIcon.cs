@@ -3,9 +3,9 @@ using UnityEngine;
 namespace Doggiehood.Unity
 {
     /// <summary>
-    /// Recolors a monochrome, alpha-masked icon (#178): the staged lock
-    /// icon (#183, Assets/Art/UI/ExpansionIndicator/Resources/locked.png)
-    /// is stored as a literal black silhouette — RGB (0,0,0), with its
+    /// Recolors a monochrome, alpha-masked icon (#178): the Kenney
+    /// onboarding gesture arrow (#615; the Kenney lock it was written for
+    /// left the game in #959) is stored as a literal black silhouette — RGB (0,0,0), with its
     /// shape carried entirely in the alpha channel. A standard multiply
     /// tint (SpriteRenderer.color, UI Image.color) can never recolor
     /// that — black times any tint stays black — so this builds a new
@@ -16,8 +16,8 @@ namespace Doggiehood.Unity
     public static class TintedIcon
     {
         /// <summary>Pixels-per-unit for the generated sprite — matches the
-        /// staged icon's own import setting (spritePixelsToUnits: 100 in
-        /// locked.png.meta) so its world size is driven purely by the
+        /// staged icon's own import setting (spritePixelsToUnits: 100) so
+        /// its size is driven purely by the
         /// marker's transform scale, not a mismatched default.</summary>
         public const float SpritePixelsPerUnit = 100f;
 

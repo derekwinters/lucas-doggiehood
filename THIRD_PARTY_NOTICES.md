@@ -28,8 +28,7 @@ issue #6).
 
 ## Game Icons (Kenney)
 
-- **Files:** `Assets/Art/UI/ExpansionIndicator/Resources/locked.png`,
-  `Assets/Art/UI/Onboarding/GestureArrow/Resources/arrowRight.png`
+- **Files:** `Assets/Art/UI/Onboarding/GestureArrow/Resources/arrowRight.png`
 - **Asset:** Game Icons
 - **Author:** Kenney (www.kenney.nl)
 - **Source:** https://kenney.nl/assets/game-icons
@@ -41,12 +40,12 @@ issue #6).
 > (Kenney or www.kenney.nl) would be nice but is not mandatory."
 
 No attribution is legally required under CC0, but Kenney is credited here
-as a courtesy. The `locked` icon is the chosen map-expansion indicator —
-the marker that signals an unexplored/expandable zone (issue #178). The
-`arrowRight` icon is the onboarding gesture-arrow coach's directional arrow
-— tinted gold and rotated to the four directions during the pan/zoom
-onboarding steps (issue #615), replacing the former procedurally-drawn
-chevron. Both are recolored at runtime via `TintedIcon.Recolor`.
+as a courtesy. The `arrowRight` icon is the onboarding gesture-arrow
+coach's directional arrow — tinted gold and rotated to the four directions
+during the pan/zoom onboarding steps (issue #615), replacing the former
+procedurally-drawn chevron. It is recolored at runtime via
+`TintedIcon.Recolor`. (The `locked` icon that once marked the map-expansion
+lock left the game in issue #959, replaced by the drawn #844 lock art.)
 
 ## Car Kit (Kenney)
 
