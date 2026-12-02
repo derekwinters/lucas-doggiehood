@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="89" viewBox="0 0 84 89">
+<title>shared/collar-and-tag/close-button</title>
+<defs><linearGradient id="fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="78"><stop offset="0" stop-color="#F4F7F9"/><stop offset="1" stop-color="#AEB9C4"/></linearGradient></defs>
+<g id="shadow"><path d="M42 11H42A36 36 0 0 1 78 47V47A36 36 0 0 1 42 83H42A36 36 0 0 1 6 47V47A36 36 0 0 1 42 11Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="fill"><path d="M42 6H42A36 36 0 0 1 78 42V42A36 36 0 0 1 42 78H42A36 36 0 0 1 6 42V42A36 36 0 0 1 42 6Z" fill="url(#fill-gradient)"/></g>
+<g id="x-glyph"><path d="M31 31L53 53M53 31L31 53" fill="none" stroke="#22313F" stroke-width="5" stroke-linecap="round"/></g>
+</svg>
