@@ -41,6 +41,22 @@ namespace Doggiehood.Unity.EditModeTests
             }
         }
 
+        /// <summary>#907: a fresh state with every starter house upgraded to the
+        /// level that installs its garage — a fence only ever shows on a house
+        /// with a garage, even when forced visible.</summary>
+        private static GameState StateWithEveryHouseGaraged()
+        {
+            var state = GameState.CreateNew();
+            var garageLevel = HousePieces.LevelAddingPiece(HousePieceType.Garage);
+            foreach (var house in state.Houses.ToList())
+            {
+                state.Wallet.Deposit(Doggiehood.Core.Expansion.HouseUpgradeNumbers.CostToReach(garageLevel));
+                Assert.That(state.TryUpgradeHouse(house.Id), Is.True, $"house {house.Id} gets its garage");
+            }
+
+            return state;
+        }
+
         private IEnumerable<Transform> Children()
         {
             return root.transform.Cast<Transform>();
@@ -310,7 +326,8 @@ namespace Doggiehood.Unity.EditModeTests
             // side-wall anchors and back-yard corners.
             Object.DestroyImmediate(root);
             WorldBuilder.ForceFencesVisible = true;
-            root = WorldBuilder.Build(GameState.CreateNew());
+            var state = StateWithEveryHouseGaraged();
+            root = WorldBuilder.Build(state);
 
             var source = Resources.Load<GameObject>(WorldBuilder.FencePieceResource);
             Assert.That(source, Is.Not.Null, "sanity: fence piece staged");
@@ -322,7 +339,7 @@ namespace Doggiehood.Unity.EditModeTests
 
             foreach (var lot in NeighborhoodLayout.HouseLots)
             {
-                var expected = LotFence.GeometryFor(lot)
+                var expected = LotFence.GeometryFor(lot, state)
                     .SelectMany(run => FenceTiling.PiecesAlong(run))
                     .ToList();
                 Assert.That(expected, Is.Not.Empty, $"sanity: lot {lot.HouseId} has fence pieces");
@@ -518,7 +535,8 @@ namespace Doggiehood.Unity.EditModeTests
             // primitive rail per Core backyard run instead of kit pieces.
             Object.DestroyImmediate(root);
             WorldBuilder.ForceFencesVisible = true;
-            root = WorldBuilder.Build(GameState.CreateNew());
+            var garagedState = StateWithEveryHouseGaraged();
+            root = WorldBuilder.Build(garagedState);
 
             foreach (var lot in NeighborhoodLayout.HouseLots)
             {
@@ -526,7 +544,7 @@ namespace Doggiehood.Unity.EditModeTests
                 Assert.That(container, Is.Not.Null,
                     $"missing fallback fence for lot {lot.HouseId}");
                 Assert.That(container.GetComponentsInChildren<MeshRenderer>().Length,
-                    Is.EqualTo(LotFence.GeometryFor(lot).Count),
+                    Is.EqualTo(LotFence.GeometryFor(lot, garagedState).Count),
                     $"lot {lot.HouseId} fallback fence should render one rail per Core run");
             }
         }

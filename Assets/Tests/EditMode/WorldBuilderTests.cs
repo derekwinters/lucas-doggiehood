@@ -63,6 +63,80 @@ namespace Doggiehood.Unity.EditModeTests
             return Children().Count(t => t.name.StartsWith(WorldBuilder.FenceNamePrefix));
         }
 
+        /// <summary>#907: upgrades <paramref name="houseId"/> to the level that
+        /// installs its garage, through the real upgrade path — a fence only
+        /// ever shows on a house with a garage.</summary>
+        private static void GiveGarage(GameState target, int houseId)
+        {
+            target.Wallet.Deposit(HouseUpgradeNumbers.CostToReach(
+                HousePieces.LevelAddingPiece(HousePieceType.Garage)));
+            Assert.That(target.TryUpgradeHouse(houseId), Is.True, $"house {houseId} gets its garage");
+        }
+
+        /// <summary>#907: gives every built house its garage.</summary>
+        private static void GiveEveryHouseAGarage(GameState target)
+        {
+            foreach (var house in target.Houses.ToList())
+            {
+                GiveGarage(target, house.Id);
+            }
+        }
+
+        [Test]
+        public void ForcedVisibleFences_ShowOnlyOnAHouseWithAGarage()
+        {
+            // #907: Invariant — a fenced house always has a garage. The debug
+            // "show fences" switch follows the rule: a level-1 house shows no
+            // fence even when forced, a level-2 house (garage installed) does.
+            var original = WorldBuilder.ForceFencesVisible;
+            try
+            {
+                WorldBuilder.ForceFencesVisible = true;
+                WorldBuilder.RebuildFences(root.transform, state);
+                Assert.That(FenceContainerCount(), Is.EqualTo(0), "no house has a garage yet");
+
+                const int houseId = 1;
+                GiveGarage(state, houseId);
+                WorldBuilder.RebuildFences(root.transform, state);
+
+                Assert.That(FenceContainerCount(), Is.EqualTo(1), "only the house with a garage is fenced");
+                Assert.That(root.transform.Find(WorldBuilder.FenceNamePrefix + houseId), Is.Not.Null);
+            }
+            finally
+            {
+                WorldBuilder.ForceFencesVisible = original;
+            }
+        }
+
+        [Test]
+        public void BuildFence_WithHasFenceSet_ShowsAFenceOnlyOnceTheHouseHasAGarage()
+        {
+            // #907: the static HouseLot.HasFence debug flag follows the same
+            // garage rule as the quest.
+            var original = WorldBuilder.ForceFencesVisible;
+            var host = new GameObject("garage-fence-host");
+            try
+            {
+                WorldBuilder.ForceFencesVisible = false;
+                var starter = NeighborhoodLayout.HouseLots.First();
+                var fencedLot = new HouseLot(starter.HouseId, starter.Quadrant, starter.Position, hasFence: true);
+
+                WorldBuilder.BuildFence(host.transform, fencedLot, state);
+                Assert.That(host.transform.Find(WorldBuilder.FenceNamePrefix + fencedLot.HouseId), Is.Null,
+                    "a level-1 house has no garage, so no fence");
+
+                GiveGarage(state, fencedLot.HouseId);
+                WorldBuilder.BuildFence(host.transform, fencedLot, state);
+                Assert.That(host.transform.Find(WorldBuilder.FenceNamePrefix + fencedLot.HouseId), Is.Not.Null,
+                    "with the garage in, the flagged fence shows");
+            }
+            finally
+            {
+                WorldBuilder.ForceFencesVisible = original;
+                Object.DestroyImmediate(host);
+            }
+        }
+
         [Test]
         public void RebuildFences_ShowsAndHidesFencesOnALiveBuild()
         {
@@ -71,6 +145,7 @@ namespace Doggiehood.Unity.EditModeTests
             // #152 can be eyeballed on-device — fences appear when forced on
             // and disappear when forced off.
             var original = WorldBuilder.ForceFencesVisible;
+            GiveGarage(state, 1); // #907: only a house with a garage shows a fence
             try
             {
                 WorldBuilder.ForceFencesVisible = false;
@@ -185,6 +260,7 @@ namespace Doggiehood.Unity.EditModeTests
                 Assert.That(FenceContainerCount(), Is.EqualTo(0), "no fences bought yet");
 
                 var houseId = state.Houses.First().Id;
+                GiveGarage(state, houseId); // #907: a fence needs the garage
                 state.AddPlacedItem(houseId, ItemCatalog.FenceItemName);
                 WorldBuilder.RebuildFences(root.transform, state);
 
@@ -1641,6 +1717,7 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(state.TryUnlockTile(FrontierEditModeWorld.FirstTile), Is.True, "the first zone unlocks");
             var built = FrontierEditModeWorld.FirstTileLots().First();
             Assert.That(state.TryBuildHouse(built.HouseId), Is.True, "the zone house builds");
+            GiveGarage(state, built.HouseId); // #907: a fence needs the garage
             var zoneLot = new HouseLot(built.HouseId, built.Quadrant, built.Position, hasFence: true);
             var expected = LotFence.GeometryFor(zoneLot, state);
             Assert.That(expected, Is.Not.Empty, "a fenced zone lot resolves fence runs");
@@ -1678,6 +1755,7 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(withZoneHouse.TryBuildHouse(zoneLot.HouseId), Is.True, "the test needs a zone house built");
             Assert.That(zoneLot.HouseId, Is.GreaterThanOrEqualTo(HouseVariantAssignment.FirstZoneHouseId),
                 "the built lot is a real zone lot (id >= 5)");
+            GiveEveryHouseAGarage(withZoneHouse); // #907: only a house with a garage shows a fence
 
             var original = WorldBuilder.ForceFencesVisible;
             Object.DestroyImmediate(root);
@@ -1721,6 +1799,7 @@ namespace Doggiehood.Unity.EditModeTests
             withZoneHouse.TryUnlockTile(FrontierEditModeWorld.FirstTile);
             var zoneLot = withZoneHouse.LotsForUnlockedTile(FrontierEditModeWorld.FirstTile)[0];
             withZoneHouse.TryBuildHouse(zoneLot.HouseId);
+            GiveEveryHouseAGarage(withZoneHouse); // #907: only a house with a garage shows a fence
 
             var original = WorldBuilder.ForceFencesVisible;
             Object.DestroyImmediate(root);
@@ -1751,6 +1830,7 @@ namespace Doggiehood.Unity.EditModeTests
             // (and its one WorldBootstrap.BuildSettingsPanel call site) must not
             // change behavior for a world with no zone houses — the starting
             // four are still fenced, no more, no fewer.
+            GiveEveryHouseAGarage(state); // #907: only a house with a garage shows a fence
             var original = WorldBuilder.ForceFencesVisible;
             try
             {

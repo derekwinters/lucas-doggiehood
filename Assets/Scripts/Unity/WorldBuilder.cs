@@ -155,6 +155,8 @@ namespace Doggiehood.Unity
         /// toggle sets this flag and calls <see cref="RebuildFences"/> so the
         /// enclosures show/hide on a live build — used to check #152 on-device
         /// without the Unity Editor. Not part of normal gameplay state.
+        /// #907: it follows the garage rule — only houses with a garage
+        /// (level 2+) show a fence, so a fenced house always has a garage.
         /// </summary>
         public static bool ForceFencesVisible { get; set; }
 
@@ -677,7 +679,8 @@ namespace Doggiehood.Unity
         /// geometry resolves the lot's model via
         /// <see cref="Doggiehood.Core.World.HouseModelCatalog.ForHouse"/>, which
         /// is now zone-safe (#414). Unfenced lots (the default) render nothing,
-        /// same as the loop; <see cref="ForceFencesVisible"/> forces them on.
+        /// same as the loop; <see cref="ForceFencesVisible"/> forces them on for
+        /// every house with a garage (#907).
         /// </summary>
         public static void BuildFence(Transform parent, HouseLot lot, GameState state)
         {
@@ -688,9 +691,8 @@ namespace Doggiehood.Unity
             // #460: both paths resolve the connector footprint from the house's
             // CURRENT level (LotFence.GeometryFor(lot, state) / RunsFor(lot, state)),
             // so a forced-visible or purchased fence tracks the upgraded mesh too.
-            var runs = ForceFencesVisible
-                ? LotFence.GeometryFor(lot, state)
-                : LotFence.RunsFor(lot, state);
+            // #907: a house without a garage shows no fence, forced or not.
+            var runs = LotFence.VisibleRunsFor(lot, state, ForceFencesVisible);
             if (runs.Count == 0)
             {
                 return;
