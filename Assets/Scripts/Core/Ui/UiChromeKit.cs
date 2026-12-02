@@ -1,0 +1,243 @@
+using System;
+using System.Collections.Generic;
+
+namespace Doggiehood.Core.Ui
+{
+    /// <summary>
+    /// #957: the chrome sprite catalog. Maps (theme, chrome element, height) to
+    /// the approved vector-kit export (#842) the theme painters draw, with its
+    /// 9-slice border and artboard. Engine-free: the Unity painters load the
+    /// sprite by <see cref="UiKitSprite.ResourcePath"/> and fall back to the
+    /// theme's procedural paint (#966) when it is missing. Sizes are copied from
+    /// <c>art-source/ui/README.md</c> ("9-slice borders"), which a Core test
+    /// reads to keep them in step. Paint only: nothing here sizes or places an
+    /// element; the screens' layout constants still do.
+    /// </summary>
+    public static class UiChromeKit
+    {
+        /// <summary>The folder under a <c>Resources</c> folder that holds the kit.</summary>
+        public const string ResourceFolder = "UiChrome";
+
+        /// <summary>Where that <c>Resources</c> folder is in the project.</summary>
+        public const string ResourcesRoot = "Assets/Art/UI/Chrome/Resources/";
+
+        public const string PngExtension = ".png";
+
+        /// <summary>The imported PNGs are the 2x exports, for crisp edges when
+        /// the canvas scales up from the 1920x1200 reference.</summary>
+        public const int ExportScale = 2;
+
+        /// <summary>The scrim's baked colour and opacity (not themed).</summary>
+        public const string ScrimHex = "#2E2A26";
+        public const float ScrimAlpha = 0.46f;
+
+        private const string SharedFolder = "shared";
+
+        // --- Every export shares this artboard margin around its tap rect ---
+        private const int EdgeMarginPx = 6;
+        private const int NoMarginPx = 0;
+
+        // --- Buttons (PillButton 96 and the small 72 / 56), README "9-slice borders" ---
+        private const int Button96HeightPx = 96;
+        private const int Button96WidthPx = 320;
+        private const int Button96BorderPx = 54;
+        private const int Button96BottomPx = 62;
+        private const int Button96DisabledBottomPx = 59;
+
+        private const int Button72HeightPx = 72;
+        private const int Button72WidthPx = 240;
+        private const int Button72BorderPx = 42;
+        private const int Button72BottomPx = 50;
+        private const int Button72DisabledBottomPx = 47;
+
+        private const int Button56HeightPx = 56;
+        private const int Button56WidthPx = 192;
+        private const int Button56BorderPx = 34;
+        private const int Button56BottomPx = 42;
+        private const int Button56DisabledBottomPx = 39;
+
+        // --- Chip and name tag (56 px) ---
+        private const int SmallPieceHeightPx = 56;
+        private const int SmallPieceBorderPx = 34;
+        private const int ChipWidthPx = 160;
+        private const int ChipBottomPx = 34;
+        private const int NameTagWidthPx = 200;
+        private const int NameTagBottomPx = 39;
+
+        // --- Panel shell and content cards ---
+        private const int PanelWidthPx = 640;
+        private const int PanelHeightPx = 360;
+        private const int PanelBorderPx = 46;
+        private const int PanelBottomPx = 54;
+
+        private const int PaneWidthPx = 320;
+        private const int PaneHeightPx = 200;
+        private const int PaneBorderPx = 28;
+
+        private const int RowWidthPx = 480;
+        private const int RowHeightPx = 96;
+        private const int RowBorderPx = 24;
+
+        private const int StatTileWidthPx = 200;
+        private const int StatTileHeightPx = 120;
+        private const int StatTileBorderPx = 24;
+
+        // --- Scrim and collar stud ---
+        private const int ScrimSizePx = 16;
+        private const int CollarStudSizePx = 8;
+
+        private static readonly int[] ButtonHeights = { Button96HeightPx, Button72HeightPx, Button56HeightPx };
+
+        private static readonly UiElement[] ButtonElements =
+        {
+            UiElement.ButtonPositive, UiElement.ButtonPrimary, UiElement.ButtonNeutral, UiElement.ButtonDisabled,
+        };
+
+        private static readonly Dictionary<(UiThemeId, UiElement, int), UiKitSprite> Buttons =
+            new Dictionary<(UiThemeId, UiElement, int), UiKitSprite>();
+
+        private static readonly Dictionary<(UiThemeId, UiElement), UiKitSprite> Pieces =
+            new Dictionary<(UiThemeId, UiElement), UiKitSprite>();
+
+        private static readonly List<UiKitSprite> Everything = new List<UiKitSprite>();
+
+        private static readonly UiKitSprite ScrimSprite = new UiKitSprite(
+            ResourceFolder + "/" + SharedFolder + "/scrim",
+            NoMarginPx, NoMarginPx, NoMarginPx, NoMarginPx,
+            ScrimSizePx, ScrimSizePx, NoMarginPx, NoMarginPx, ScrimSizePx, ScrimSizePx, fixedHeight: false);
+
+        private static readonly UiKitSprite CollarStudSprite = new UiKitSprite(
+            ResourceFolder + "/" + UiThemeRegistry.SaveKey(UiThemeId.CollarAndTag) + "/collar-stud",
+            NoMarginPx, NoMarginPx, NoMarginPx, NoMarginPx,
+            CollarStudSizePx, CollarStudSizePx, NoMarginPx, NoMarginPx, CollarStudSizePx, CollarStudSizePx,
+            fixedHeight: false);
+
+        static UiChromeKit()
+        {
+            foreach (var theme in UiThemeRegistry.All)
+            {
+                foreach (var element in ButtonElements)
+                {
+                    AddButton(theme, element, Button96HeightPx, Button96WidthPx, Button96BorderPx,
+                        element == UiElement.ButtonDisabled ? Button96DisabledBottomPx : Button96BottomPx);
+                    AddButton(theme, element, Button72HeightPx, Button72WidthPx, Button72BorderPx,
+                        element == UiElement.ButtonDisabled ? Button72DisabledBottomPx : Button72BottomPx);
+                    AddButton(theme, element, Button56HeightPx, Button56WidthPx, Button56BorderPx,
+                        element == UiElement.ButtonDisabled ? Button56DisabledBottomPx : Button56BottomPx);
+                }
+
+                AddPiece(theme, UiElement.Chip, "chip-56", ChipWidthPx, SmallPieceHeightPx,
+                    SmallPieceBorderPx, ChipBottomPx, EdgeMarginPx, fixedHeight: true);
+                AddPiece(theme, UiElement.NameTag, "name-tag-56", NameTagWidthPx, SmallPieceHeightPx,
+                    SmallPieceBorderPx, NameTagBottomPx, EdgeMarginPx, fixedHeight: true);
+                AddPiece(theme, UiElement.Panel, "panel", PanelWidthPx, PanelHeightPx,
+                    PanelBorderPx, PanelBottomPx, EdgeMarginPx, fixedHeight: false);
+                AddPiece(theme, UiElement.Pane, "pane", PaneWidthPx, PaneHeightPx,
+                    PaneBorderPx, PaneBorderPx, NoMarginPx, fixedHeight: false);
+                AddPiece(theme, UiElement.Row, "row", RowWidthPx, RowHeightPx,
+                    RowBorderPx, RowBorderPx, NoMarginPx, fixedHeight: false);
+                AddPiece(theme, UiElement.StatTile, "stat-tile", StatTileWidthPx, StatTileHeightPx,
+                    StatTileBorderPx, StatTileBorderPx, NoMarginPx, fixedHeight: false);
+            }
+
+            Everything.Add(ScrimSprite);
+            Everything.Add(CollarStudSprite);
+        }
+
+        /// <summary>Every export the game imports, for the import guards.</summary>
+        public static IReadOnlyList<UiKitSprite> All => Everything;
+
+        /// <summary>The dim behind every centred modal: one flat swatch shared by
+        /// both themes, baked at <see cref="ScrimAlpha"/>.</summary>
+        public static UiKitSprite Scrim => ScrimSprite;
+
+        /// <summary>The kit sprite that draws <paramref name="element"/> in
+        /// <paramref name="theme"/>. A button picks the export whose height is
+        /// nearest <paramref name="heightPx"/> (a tie goes to the larger one).
+        /// False for an element the kit does not draw: it keeps the theme's
+        /// procedural paint.</summary>
+        public static bool TryGet(UiThemeId theme, UiElement element, float heightPx, out UiKitSprite sprite)
+        {
+            if (Array.IndexOf(ButtonElements, element) >= 0)
+            {
+                return Buttons.TryGetValue((theme, element, NearestButtonHeight(heightPx)), out sprite);
+            }
+
+            return Pieces.TryGetValue((theme, element), out sprite);
+        }
+
+        /// <summary>The steel stud placed five times along the Collar &amp; Tag
+        /// collar band (it is left out of the panel PNG so 9-slicing cannot
+        /// smear it). Jelly Toybox has no collar.</summary>
+        public static bool TryGetCollarStud(UiThemeId theme, out UiKitSprite sprite)
+        {
+            sprite = CollarStudSprite;
+            return theme == UiThemeId.CollarAndTag;
+        }
+
+        /// <summary>The project path of the imported PNG.</summary>
+        public static string AssetPath(UiKitSprite sprite)
+        {
+            return ResourcesRoot + sprite.ResourcePath + PngExtension;
+        }
+
+        private static int NearestButtonHeight(float heightPx)
+        {
+            var best = ButtonHeights[0];
+            foreach (var candidate in ButtonHeights)
+            {
+                if (Math.Abs(candidate - heightPx) < Math.Abs(best - heightPx))
+                {
+                    best = candidate;
+                }
+            }
+
+            return best;
+        }
+
+        private static void AddButton(UiThemeId theme, UiElement element, int heightPx, int widthPx, int borderPx, int bottomPx)
+        {
+            var sprite = Make(theme, ButtonFile(element) + "-" + heightPx, widthPx, heightPx, borderPx, bottomPx,
+                EdgeMarginPx, fixedHeight: true);
+            Buttons[(theme, element, heightPx)] = sprite;
+            Everything.Add(sprite);
+        }
+
+        private static void AddPiece(UiThemeId theme, UiElement element, string file, int tapWidthPx, int tapHeightPx,
+            int borderPx, int bottomPx, int marginPx, bool fixedHeight)
+        {
+            var sprite = Make(theme, file, tapWidthPx, tapHeightPx, borderPx, bottomPx, marginPx, fixedHeight);
+            Pieces[(theme, element)] = sprite;
+            Everything.Add(sprite);
+        }
+
+        // Every export's artboard is its tap rect plus the rim margin on each
+        // side; the drop shadow adds the bottom border's extra below.
+        private static UiKitSprite Make(UiThemeId theme, string file, int tapWidthPx, int tapHeightPx,
+            int borderPx, int bottomPx, int marginPx, bool fixedHeight)
+        {
+            var artboardWidth = tapWidthPx + marginPx + marginPx;
+            var artboardHeight = tapHeightPx + marginPx + marginPx + (bottomPx - borderPx);
+
+            return new UiKitSprite(
+                ResourceFolder + "/" + UiThemeRegistry.SaveKey(theme) + "/" + file,
+                borderPx, borderPx, borderPx, bottomPx,
+                artboardWidth, artboardHeight, marginPx, marginPx, tapWidthPx, tapHeightPx, fixedHeight);
+        }
+
+        private static string ButtonFile(UiElement element)
+        {
+            switch (element)
+            {
+                case UiElement.ButtonPositive:
+                    return "button-positive";
+                case UiElement.ButtonPrimary:
+                    return "button-primary";
+                case UiElement.ButtonNeutral:
+                    return "button-neutral";
+                default:
+                    return "button-disabled";
+            }
+        }
+    }
+}
