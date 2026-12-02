@@ -72,6 +72,7 @@ The tile-grid placement/adjacency system this all sits on is [#109](https://gith
 - **Households:** roster-style mix from day one — **70% single / 25% parent+puppy / 5% three-dog**. Parent+puppy pairs share a breed; every dog gets its own personality, randomly drawn from the [behavior](dogs/behavior.md) set.
 - **Breeds:** the reserved French Bulldog and Puggle are the first two move-ins; afterwards breeds are chosen by **count-weighted randomness** — each breed weighted inversely by how many currently live in the neighborhood, so variety self-adapts to the existing distribution.
 - **Easter eggs:** each move-in has a **5%** chance the household head is an [easter-egg dog](dogs/roster-names.md#easter-egg-dogs) (fixed breed/coat, breed roll skipped); once used, an easter-egg name is permanently removed from the reserve — each appears exactly once.
+- **Coats ([#922](https://github.com/derekwinters/lucas-doggiehood/issues/922)):** every dog that moves in rolls one of its own breed's coats from the move-in seed and keeps it in its saved coat; easter-egg dogs keep their fixed coat. See [Dog Behavior → Breeds & personality](dogs/behavior.md#breeds-personality).
 - **Names** come from the [general name pool](dogs/roster-names.md#general-name-pool-for-dogs-that-move-in-later), no duplicates among active dogs.
 - New dogs **join the daily quest rotation immediately**, and **stay** — a moved-in dog is durable, not a session guest ([#704](https://github.com/derekwinters/lucas-doggiehood/issues/704)).
 
