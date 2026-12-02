@@ -21,6 +21,10 @@ namespace Doggiehood.Unity
     /// procedural fill did (inside the theme's rim width) and the sprite's rim
     /// and shadow hang around it. When the sprite cannot load, the procedural
     /// shape is drawn as before.</para>
+    ///
+    /// <para>#958: the HUD's chip, toast card, gear button and coin token are
+    /// kit elements too. The coin's export has no margin (its rim is in the
+    /// art), so it fills the token's whole rect.</para>
     /// </summary>
     public static class ThemedGui
     {
@@ -72,8 +76,10 @@ namespace Doggiehood.Unity
                 return false;
             }
 
-            var scale = info.ScaleFor(fill.Height);
-            var board = UiNineSlice.Artboard(fill, info, scale);
+            // #958: a margin-less export (the coin) fills the whole rect.
+            var tap = UiNineSlice.TapRect(new UiRect(rect.xMin, rect.yMin, rect.xMax, rect.yMax), rim, info);
+            var scale = info.ScaleFor(tap.Height);
+            var board = UiNineSlice.Artboard(tap, info, scale);
             draw = new KitDraw(
                 sprite,
                 Rect.MinMaxRect(board.Left, board.Top, board.Right, board.Bottom),

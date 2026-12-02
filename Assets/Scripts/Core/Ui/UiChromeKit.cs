@@ -12,6 +12,8 @@ namespace Doggiehood.Core.Ui
     /// <c>art-source/ui/README.md</c> ("9-slice borders"), which a Core test
     /// reads to keep them in step. Paint only: nothing here sizes or places an
     /// element; the screens' layout constants still do.
+    /// #958 adds the HUD art (#843): the currency chip, toast card, Settings
+    /// gear button and coin token, under <c>UiChrome/hud/&lt;theme&gt;/</c>.
     /// </summary>
     public static class UiChromeKit
     {
@@ -82,6 +84,17 @@ namespace Doggiehood.Core.Ui
         private const int StatTileHeightPx = 120;
         private const int StatTileBorderPx = 24;
 
+        // --- HUD pieces (#843), under UiChrome/hud/<theme>/: README "HUD pieces" ---
+        private const string HudFolder = "hud";
+        private const int HudHeightPx = 88;
+        private const int HudBorderPx = 50;
+        private const int HudBottomPx = 55;
+        private const int HudChipWidthPx = 205;   // the hud.html "128" chip; stretches sideways
+        private const int ToastWidthPx = 640;     // the toast.html toast; stretches up to ToastMaxWidthPx
+        private const int GearSizePx = 88;        // not stretched
+        private const int CoinSizePx = 60;        // coin-60, exactly its size: the HUD chip and toast token
+        private const int HudShadowPx = HudBottomPx - HudBorderPx;   // the 5 px drop shadow below the gear
+
         // --- Scrim and collar stud ---
         private const int ScrimSizePx = 16;
         private const int CollarStudSizePx = 8;
@@ -138,6 +151,14 @@ namespace Doggiehood.Core.Ui
                     RowBorderPx, RowBorderPx, NoMarginPx, fixedHeight: false);
                 AddPiece(theme, UiElement.StatTile, "stat-tile", StatTileWidthPx, StatTileHeightPx,
                     StatTileBorderPx, StatTileBorderPx, NoMarginPx, fixedHeight: false);
+
+                AddPiece(theme, UiElement.HudChip, HudFolder + "/", "hud-chip", HudChipWidthPx, HudHeightPx,
+                    HudBorderPx, HudBottomPx, EdgeMarginPx, fixedHeight: true);
+                AddPiece(theme, UiElement.Toast, HudFolder + "/", "toast", ToastWidthPx, HudHeightPx,
+                    HudBorderPx, HudBottomPx, EdgeMarginPx, fixedHeight: true);
+                AddUnstretched(theme, UiElement.GearButton, "gear-button", GearSizePx, EdgeMarginPx,
+                    HudShadowPx, fixedHeight: true);
+                AddUnstretched(theme, UiElement.Coin, "coin-60", CoinSizePx, NoMarginPx, NoMarginPx, fixedHeight: false);
             }
 
             Everything.Add(ScrimSprite);
@@ -197,7 +218,7 @@ namespace Doggiehood.Core.Ui
 
         private static void AddButton(UiThemeId theme, UiElement element, int heightPx, int widthPx, int borderPx, int bottomPx)
         {
-            var sprite = Make(theme, ButtonFile(element) + "-" + heightPx, widthPx, heightPx, borderPx, bottomPx,
+            var sprite = Make(theme, string.Empty, ButtonFile(element) + "-" + heightPx, widthPx, heightPx, borderPx, bottomPx,
                 EdgeMarginPx, fixedHeight: true);
             Buttons[(theme, element, heightPx)] = sprite;
             Everything.Add(sprite);
@@ -206,23 +227,51 @@ namespace Doggiehood.Core.Ui
         private static void AddPiece(UiThemeId theme, UiElement element, string file, int tapWidthPx, int tapHeightPx,
             int borderPx, int bottomPx, int marginPx, bool fixedHeight)
         {
-            var sprite = Make(theme, file, tapWidthPx, tapHeightPx, borderPx, bottomPx, marginPx, fixedHeight);
+            AddPiece(theme, element, string.Empty, file, tapWidthPx, tapHeightPx, borderPx, bottomPx, marginPx, fixedHeight);
+        }
+
+        private static void AddPiece(UiThemeId theme, UiElement element, string set, string file, int tapWidthPx,
+            int tapHeightPx, int borderPx, int bottomPx, int marginPx, bool fixedHeight)
+        {
+            var sprite = Make(theme, set, file, tapWidthPx, tapHeightPx, borderPx, bottomPx, marginPx, fixedHeight);
+            Pieces[(theme, element)] = sprite;
+            Everything.Add(sprite);
+        }
+
+        // #958: a HUD piece drawn whole, never 9-sliced (the gear button and the
+        // coin): a square tap rect, the rim margin on each side and the shadow
+        // below, and no border.
+        private static void AddUnstretched(UiThemeId theme, UiElement element, string file, int sizePx, int marginPx,
+            int shadowPx, bool fixedHeight)
+        {
+            var side = sizePx + marginPx + marginPx;
+            var sprite = new UiKitSprite(
+                ResourcePath(theme, HudFolder + "/", file),
+                NoMarginPx, NoMarginPx, NoMarginPx, NoMarginPx,
+                side, side + shadowPx, marginPx, marginPx, sizePx, sizePx, fixedHeight);
             Pieces[(theme, element)] = sprite;
             Everything.Add(sprite);
         }
 
         // Every export's artboard is its tap rect plus the rim margin on each
         // side; the drop shadow adds the bottom border's extra below.
-        private static UiKitSprite Make(UiThemeId theme, string file, int tapWidthPx, int tapHeightPx,
+        private static UiKitSprite Make(UiThemeId theme, string set, string file, int tapWidthPx, int tapHeightPx,
             int borderPx, int bottomPx, int marginPx, bool fixedHeight)
         {
             var artboardWidth = tapWidthPx + marginPx + marginPx;
             var artboardHeight = tapHeightPx + marginPx + marginPx + (bottomPx - borderPx);
 
             return new UiKitSprite(
-                ResourceFolder + "/" + UiThemeRegistry.SaveKey(theme) + "/" + file,
+                ResourcePath(theme, set, file),
                 borderPx, borderPx, borderPx, bottomPx,
                 artboardWidth, artboardHeight, marginPx, marginPx, tapWidthPx, tapHeightPx, fixedHeight);
+        }
+
+        // UiChrome/<theme>/<file> for the kit, UiChrome/hud/<theme>/<file> for
+        // the HUD pieces (mirroring art-source/ui/kit/ and art-source/ui/hud/).
+        private static string ResourcePath(UiThemeId theme, string set, string file)
+        {
+            return ResourceFolder + "/" + set + UiThemeRegistry.SaveKey(theme) + "/" + file;
         }
 
         private static string ButtonFile(UiElement element)

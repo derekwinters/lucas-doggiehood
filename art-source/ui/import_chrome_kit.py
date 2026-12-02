@@ -14,6 +14,10 @@ mipmaps, clamped, 200 pixels per unit (the 2x export draws at 1x on the
 path (Core: ModelImportMeta.GuidForAssetPath) and the Sprite internal ID is
 pinned to 21300000 (docs/engineering/unity-serialization.md).
 
+#958 adds the HUD art (#843): hud-chip, toast, gear-button and coin-60 from
+art-source/ui/hud/<theme>/png/ to .../UiChrome/hud/<theme>/. The gear button
+and the coin are not stretched, so they have no border.
+
 The list of pieces mirrors Core's UiChromeKit catalog; the Core test
 UiChromeKitImportTests fails if the two drift or a copy goes stale. Pressed
 buttons are not imported: no screen shows a pressed state yet.
@@ -39,6 +43,8 @@ ROLES = ("positive", "primary", "neutral", "disabled")
 BUTTON_HEIGHTS = (96, 72, 56)
 THEMED_PIECES = ("chip-56", "name-tag-56", "panel", "pane", "row", "stat-tile")
 EXTRA_PIECES = (("collar-and-tag", "collar-stud"), ("shared", "scrim"))
+HUD_SET = "hud"
+HUD_PIECES = ("hud-chip", "toast", "gear-button", "coin-60")
 
 ROW = re.compile(r"^\| `(?P<name>[a-z0-9/-]+)` \| (?P<l>\d+) \| (?P<t>\d+) \| (?P<r>\d+) \| (?P<b>\d+) \|", re.M)
 
@@ -165,14 +171,18 @@ def guid_for(asset_path):
 
 
 def pieces():
+    """(art-source set, folder under that set and under UiChrome, piece)."""
     for theme in THEMES:
         for role in ROLES:
             for height in BUTTON_HEIGHTS:
-                yield theme, "button-%s-%d" % (role, height)
+                yield "kit", theme, "button-%s-%d" % (role, height)
         for piece in THEMED_PIECES:
-            yield theme, piece
+            yield "kit", theme, piece
     for folder, piece in EXTRA_PIECES:
-        yield folder, piece
+        yield "kit", folder, piece
+    for theme in THEMES:
+        for piece in HUD_PIECES:
+            yield HUD_SET, "%s/%s" % (HUD_SET, theme), piece
 
 
 def borders():
@@ -189,11 +199,15 @@ def write(path, text):
 def main():
     table = borders()
     folders = set(FOLDER_ROOTS)
-    for folder, piece in pieces():
-        source = os.path.join(HERE, "kit", folder, "png", "%s@%dx.png" % (piece, EXPORT_SCALE))
+    for art_set, folder, piece in pieces():
+        # The kit's README names drop the "kit/" set; the HUD's keep "hud/".
+        source_folder = folder if art_set == "kit" else folder[len(art_set) + 1:]
+        source = os.path.join(HERE, art_set, source_folder, "png", "%s@%dx.png" % (piece, EXPORT_SCALE))
         asset = "%s/%s/%s.png" % (DEST_ROOT, folder, piece)
-        folders.add("%s/%s" % (DEST_ROOT, folder))
-        # Not stretched (the collar stud) means no border.
+        parts = folder.split("/")
+        for depth in range(1, len(parts) + 1):
+            folders.add("%s/%s" % (DEST_ROOT, "/".join(parts[:depth])))
+        # Not stretched (the collar stud, gear button, coin) means no border.
         left, top, right, bottom = table.get("%s/%s" % (folder, piece), (0, 0, 0, 0))
         os.makedirs(os.path.dirname(os.path.join(REPO, asset)), exist_ok=True)
         shutil.copyfile(source, os.path.join(REPO, asset))

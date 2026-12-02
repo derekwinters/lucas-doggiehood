@@ -11,8 +11,11 @@ The kit pieces in `kit/` (except the pressed buttons) are in the game
 `Assets/Art/UI/Chrome/Resources/UiChrome/` and writes each `.meta` (Sprite, the 9-slice
 border below at 2x, no mipmaps, clamped, pinned GUID); re-run it after a rebuild changes
 an export, and Core's `UiChromeKitImportTests` fails until you do. The game's
-`UiChromeKit` catalog copies the border table below, checked by a Core test. The HUD,
-marker, dialogue, profile, popup and Settings art is not in the game yet: its own
+`UiChromeKit` catalog copies the border table below, checked by a Core test. The HUD
+pieces (`hud-chip`, `toast`, `gear-button`, `coin-60`) are in the game too
+([#958](https://github.com/derekwinters/lucas-doggiehood/issues/958)): the same script copies
+them to `.../UiChrome/hud/<theme>/`; the one `coin-60` sprite draws every coin in the game.
+The marker, dialogue, profile, popup and Settings art is not in the game yet: its own
 follow-up issues swap it in.
 
 **Source of truth.** Every colour comes from the shipped paint table,

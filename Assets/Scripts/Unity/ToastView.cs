@@ -17,8 +17,11 @@ namespace Doggiehood.Unity
     /// registers with <see cref="Doggiehood.Core.Cameras.ModalInputGate"/> and
     /// carries no scrim — it is a HUD element like the currency chip, just
     /// tappable. World taps outside the lane are unaffected. Kept on IMGUI
-    /// alongside the HUD chip (<see cref="HudOverlay"/>), drawn procedurally from
-    /// the shared <see cref="CandyChrome"/> primitives — no external raster art.
+    /// alongside the HUD chip (<see cref="HudOverlay"/>). #958: the card and
+    /// coin token are drawn from the active theme's approved HUD art (#843),
+    /// the card 9-sliced so it still grows with its text up to
+    /// <see cref="ToastMaxWidthPx"/>; when a sprite cannot load they fall back to
+    /// the theme's procedural paint. The message stays live text.
     /// Every geometry/tuning value is a named constant (#161).</para>
     /// </summary>
     public sealed class ToastView : MonoBehaviour
@@ -288,8 +291,8 @@ namespace Doggiehood.Unity
             }
         }
 
-        /// <summary>Draws the toast in the active theme (#966): the pill (a steel
-        /// pill in Collar &amp; Tag, a jelly pill in Jelly Toybox), the coin token
+        /// <summary>Draws the toast in the active theme (#966): the card (the
+        /// theme's HUD art, #958, or its procedural pill as the fallback), the coin token
         /// at its fixed spot, then the message line. Every position is a layout
         /// constant, so the toast sits in the same place whichever theme paints
         /// it.</summary>

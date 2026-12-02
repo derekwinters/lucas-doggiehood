@@ -96,9 +96,73 @@ namespace Doggiehood.Core.Tests.Ui
         }
 
         [Test]
+        public void TheHudPieces_ResolveInBothThemes_ToTheirHudExports()
+        {
+            var pieces = new[]
+            {
+                (UiElement.HudChip, "hud-chip"), (UiElement.Toast, "toast"),
+                (UiElement.GearButton, "gear-button"), (UiElement.Coin, "coin-60"),
+            };
+
+            foreach (var theme in UiThemeRegistry.All)
+            {
+                foreach (var (element, file) in pieces)
+                {
+                    Assert.That(UiChromeKit.TryGet(theme, element, 88f, out var sprite), Is.True, theme + "/" + element);
+                    Assert.That(sprite.ResourcePath, Is.EqualTo(
+                        UiChromeKit.ResourceFolder + "/hud/" + UiThemeRegistry.SaveKey(theme) + "/" + file));
+                }
+            }
+        }
+
+        [Test]
+        public void TheHudChipAndToast_StretchSideways_AtTheirFixedHeight()
+        {
+            foreach (var element in new[] { UiElement.HudChip, UiElement.Toast })
+            {
+                UiChromeKit.TryGet(UiThemeId.CollarAndTag, element, 88f, out var sprite);
+
+                Assert.That(sprite.FixedHeight, Is.True, element.ToString());
+                Assert.That(sprite.TapHeight, Is.EqualTo(88), element.ToString());
+                Assert.That(sprite.ScaleFor(64f), Is.EqualTo(64f / 88f).Within(1e-5f),
+                    element + ": the smaller next-quest pill scales the whole piece");
+            }
+        }
+
+        [Test]
+        public void TheGearButton_IsNotStretched_ItsArtboardHangsAroundIts88PxTapRect()
+        {
+            // README: "gear-button is a 100×105 artboard with its 88×88 tap rect at (6, 6)".
+            foreach (var theme in UiThemeRegistry.All)
+            {
+                UiChromeKit.TryGet(theme, UiElement.GearButton, 88f, out var gear);
+
+                Assert.That((gear.ArtboardWidth, gear.ArtboardHeight), Is.EqualTo((100, 105)), theme.ToString());
+                Assert.That((gear.TapX, gear.TapY, gear.TapWidth, gear.TapHeight), Is.EqualTo((6, 6, 88, 88)), theme.ToString());
+                Assert.That((gear.BorderLeft, gear.BorderTop, gear.BorderRight, gear.BorderBottom), Is.EqualTo((0, 0, 0, 0)));
+                Assert.That(gear.FixedHeight, Is.True, "scaled as a whole, never stretched out of round");
+            }
+        }
+
+        [Test]
+        public void TheCoinToken_IsExactlyItsSize_WithNoMargin_AndStretchesToTheTokenRect()
+        {
+            // README: "coin-60, coin-56 and coin-40 are exactly their size, with no margin".
+            foreach (var theme in UiThemeRegistry.All)
+            {
+                UiChromeKit.TryGet(theme, UiElement.Coin, 40f, out var coin);
+
+                Assert.That((coin.ArtboardWidth, coin.ArtboardHeight), Is.EqualTo((60, 60)), theme.ToString());
+                Assert.That((coin.TapX, coin.TapY, coin.TapWidth, coin.TapHeight), Is.EqualTo((0, 0, 60, 60)), theme.ToString());
+                Assert.That((coin.BorderLeft, coin.BorderTop, coin.BorderRight, coin.BorderBottom), Is.EqualTo((0, 0, 0, 0)));
+                Assert.That(coin.HasMargin, Is.False, "its rim is inside the art");
+            }
+        }
+
+        [Test]
         public void ElementsTheKitDoesNotDraw_HaveNoSprite_SoTheyKeepTheirProceduralPaint()
         {
-            foreach (var element in new[] { UiElement.Coin, UiElement.HudChip, UiElement.TabActive, UiElement.ToggleKnob })
+            foreach (var element in new[] { UiElement.Emblem, UiElement.SpeechBubble, UiElement.TabActive, UiElement.ToggleKnob })
             {
                 Assert.That(UiChromeKit.TryGet(UiThemeId.CollarAndTag, element, 56f, out _), Is.False, element.ToString());
             }
@@ -126,7 +190,10 @@ namespace Doggiehood.Core.Tests.Ui
             var readme = ReadmeBorders();
             Assert.That(UiChromeKit.All.Count, Is.GreaterThan(0));
 
-            foreach (var sprite in UiChromeKit.All.Where(s => !s.ResourcePath.EndsWith("/collar-stud")))
+            // The collar stud, gear button and coin are not stretched, so the
+            // README gives their sizes in prose (checked above), not the table.
+            var notStretched = new[] { "/collar-stud", "/gear-button", "/coin-60" };
+            foreach (var sprite in UiChromeKit.All.Where(s => !notStretched.Any(s.ResourcePath.EndsWith)))
             {
                 var name = sprite.ResourcePath.Substring(UiChromeKit.ResourceFolder.Length + 1);
                 Assert.That(readme.ContainsKey(name), Is.True, name + " has no row in art-source/ui/README.md");

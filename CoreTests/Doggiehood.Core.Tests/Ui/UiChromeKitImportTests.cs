@@ -24,9 +24,11 @@ namespace Doggiehood.Core.Tests.Ui
         private static string SourcePng(UiKitSprite sprite)
         {
             // UiChrome/<theme>/<piece> -> art-source/ui/kit/<theme>/png/<piece>@2x.png
+            // UiChrome/hud/<theme>/<piece> -> art-source/ui/hud/<theme>/png/<piece>@2x.png (#958)
             var parts = sprite.ResourcePath.Split('/');
-            return Path.Combine(RepoRoot(), "art-source", "ui", "kit", parts[1], "png",
-                parts[2] + "@" + UiChromeKit.ExportScale + "x.png");
+            var set = parts.Length == 4 ? parts[1] : "kit";
+            return Path.Combine(RepoRoot(), "art-source", "ui", set, parts[parts.Length - 2], "png",
+                parts[parts.Length - 1] + "@" + UiChromeKit.ExportScale + "x.png");
         }
 
         private static string Meta(UiKitSprite sprite) =>

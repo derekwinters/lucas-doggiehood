@@ -76,6 +76,11 @@ namespace Doggiehood.Core.Ui
 
         public int MarginBottom => ArtboardHeight - TapY - TapHeight;
 
+        /// <summary>#958: whether the artboard has room around the tap rect.
+        /// A margin-less export (the coin token) is exactly its size, so any
+        /// rim it has is drawn inside the art rather than hanging outside.</summary>
+        public bool HasMargin => MarginLeft > 0 || MarginTop > 0 || MarginRight > 0 || MarginBottom > 0;
+
         /// <summary>How much this piece is scaled to fit an element of
         /// <paramref name="elementHeightPx"/>: the height ratio for a
         /// fixed-height piece, 1 for one that stretches both ways.</summary>
