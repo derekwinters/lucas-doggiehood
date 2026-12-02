@@ -1,4 +1,4 @@
-# art-source/ui — the UI chrome kit, HUD art, world markers, dialogue art and profile cards, as layered vector art
+# art-source/ui — the UI chrome kit, HUD art, world markers, dialogue art, profile cards and popups, as layered vector art
 
 The shared building blocks every dialog and popup is made from — buttons, chip, panel
 shell, content cards, name tag and scrim — drawn as layered SVG in both UI themes,
@@ -258,6 +258,36 @@ places it flush inside the corner today. The house is the mockups' sample: level
 residents, Upgrade affordable. Names, labels, the ✕ and the portraits are live, so none are
 drawn here.
 
+## Popups: confirmation dialog and welcome pop-up
+
+The Yes/No confirmation dialog and the welcome pop-up ([#846](https://github.com/derekwinters/lucas-doggiehood/issues/846)),
+as reference renders under `popups/<theme>/` (1× and 2× PNGs in its `png/`). They need no
+new piece: every part is already a kit, HUD or shared export, so this folder holds only the
+compositions. Layout comes from `docs/specs/ui/confirmation-dialog.md` and `welcome-popup.md`,
+their mockups and the overlays' constants (`ConfirmationDialog`, `WelcomePopup`). The retired
+onboarding reward panel (`onboarding-reward.md`, replaced by the toast) is **not** drawn, and
+neither is its star medal (Derek, 2026-12-01).
+
+| Reference | Files (1920×1200) | Built from |
+|---|---|---|
+| Confirmation, no cost | `confirmation-reference` | `scrim`, the kit `panel` stretched to 760×358, Neutral **No** and Positive **Yes**, each 316×96 |
+| Confirmation, with a cost | `confirmation-cost-reference` | the same, plus `coin-40` (`Coin`, #843) on **Yes** |
+| Confirmation, Yes disabled | `confirmation-disabled-reference` | the same, with **Yes** in the Disabled paint; the coin stays (#690) |
+| Welcome, one dog | `welcome-reference` | `scrim`, the kit `panel` stretched to 820×578, the kit `button-positive-96` (**Say hi!**), `portrait-ring-176` as the medal and `close-button` (#847) |
+| Welcome, two-dog household | `welcome-household-reference` | the same at 820×716, plus a `portrait-ring-72` member chip per dog (`PortraitRing`) |
+
+Each reference is the whole 1920×1200 screen: the kit scrim (`ScrimColor` at 0.46) over it
+and the card centred, as `DialogAnchor` / `WelcomeAnchor` place it. Inside the card, pieces
+sit where the mockups put them (content inset by the mockups' 6 px card outline): the medal
+rises 88 px above the top edge, centred, and the close sits flush in the top-right corner, drawn
+above the medal. Each part is one top-level group (`scrim`, `panel`, `button-no`, `button-yes`,
+`cost-coin`, `member-chip-<n>`, `button-say-hi`, `portrait-medal`, `close-button`) holding its
+own layers, ids prefixed `<group>--`. Titles, body, names, the cost amount, labels, the ✕ and
+the portraits are live, so none are drawn; the references reserve the mockup samples' line
+boxes, rounded up (title 49, body 45; heading 114 for two lines, name 44, meta 38, member name
+30). The coin sits where `ConfirmationDialog` centres the Yes content for the mockup's "Yes" and
+"100" (66 and 67 px wide). The household is the mockup's two-dog sample.
+
 ## Palette
 
 Every colour the kit uses, by its `UiThemes.cs` name.
@@ -398,16 +428,17 @@ python3 -m unittest discover -s art-source/ui -p 'test_*.py'
 ```
 
 The self-check renders the whole kit, the HUD art, the markers, the dialogue art and the
-profile art in memory and compares it byte for byte with the files in `kit/`, `hud/`,
-`markers/`, `onboarding/`, `conversation/`, `shared/` and `profiles/`, reporting any export that is **missing**, **stale** or
+profile and popup art in memory and compares it byte for byte with the files in `kit/`, `hud/`,
+`markers/`, `onboarding/`, `conversation/`, `shared/`, `profiles/` and `popups/`, reporting any export that is **missing**, **stale** or
 **unexpected**.
 All sizes and paint values are named constants at the top of `build_kit.py`; change them
 there and rebuild, never edit an export by hand. Byte-identical output holds for a given
 toolchain: the committed files were built with Python 3.13, CairoSVG 2.9.1 (cairo 1.18.0),
 Pillow 13 and NumPy 2.5; a different cairo version may anti-alias slightly differently.
 
-Everything in `kit/`, `hud/`, `markers/`, `onboarding/`, `conversation/`, `shared/` and `profiles/` is committed
+Everything in `kit/`, `hud/`, `markers/`, `onboarding/`, `conversation/`, `shared/`, `profiles/` and `popups/` is committed
 (SVGs and PNGs). `test_build_kit.py` covers the kit, `test_build_hud.py` the HUD pieces and
 coin, `test_build_markers.py` the speech bubble and locks, and `test_build_coach.py` the
 coach bar, paw badge, gesture arrow and the two reference renders, and `test_build_profiles.py`
-the close button, portrait frames, pips and the two profile reference renders.
+the close button, portrait frames, pips and the two profile reference renders, and
+`test_build_popups.py` the five popup reference renders.

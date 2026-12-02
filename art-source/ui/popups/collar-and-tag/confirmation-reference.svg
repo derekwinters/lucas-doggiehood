@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1200" viewBox="0 0 1920 1200">
+<title>popups/collar-and-tag/confirmation-reference</title>
+
+<g id="scrim" transform="translate(0 0) scale(120 75)">
+<g id="scrim--scrim"><rect width="16" height="16" fill="#2E2A26" fill-opacity="0.46"/></g>
+</g>
+<g id="panel" transform="translate(574 415)">
+<g id="panel--shadow"><path d="M46 14H726A40 40 0 0 1 766 54V332A40 40 0 0 1 726 372H46A40 40 0 0 1 6 332V54A40 40 0 0 1 46 14Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="panel--fill"><path d="M46 6H726A40 40 0 0 1 766 46V324A40 40 0 0 1 726 364H46A40 40 0 0 1 6 324V46A40 40 0 0 1 46 6Z" fill="#FFF6E5"/></g>
+<g id="panel--collar-band"><path d="M32 18H740A8 8 0 0 1 748 26V26A8 8 0 0 1 740 34H32A8 8 0 0 1 24 26V26A8 8 0 0 1 32 18Z" fill="#D64545"/></g>
+<g id="panel--studs"><circle class="stud" cx="144.667" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="265.333" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="386" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="506.667" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="627.333" cy="26" r="4" fill="#F4F7F9"/></g>
+</g>
+<g id="button-no" transform="translate(628 623)">
+<g id="button-no--shadow"><path d="M46 31H282A20 20 0 1 1 302 51V67A20 20 0 1 1 282 87H46A20 20 0 1 1 26 67V51A20 20 0 1 1 46 31Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="button-no--fill"><path d="M46 26H282A20 20 0 1 1 302 46V62A20 20 0 1 1 282 82H46A20 20 0 1 1 26 62V46A20 20 0 1 1 46 26Z" fill="#EFE0C2"/></g>
+<g id="button-no--icon-slot" data-x="54" data-center-y="54" data-gap="16"/>
+</g>
+<g id="button-yes" transform="translate(964 623)">
+<g id="button-yes--shadow"><path d="M46 31H282A20 20 0 1 1 302 51V67A20 20 0 1 1 282 87H46A20 20 0 1 1 26 67V51A20 20 0 1 1 46 31Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="button-yes--fill"><path d="M46 26H282A20 20 0 1 1 302 46V62A20 20 0 1 1 282 82H46A20 20 0 1 1 26 62V46A20 20 0 1 1 46 26Z" fill="#78AE34"/></g>
+<g id="button-yes--icon-slot" data-x="54" data-center-y="54" data-gap="16"/>
+</g>
+</svg>

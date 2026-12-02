@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1200" viewBox="0 0 1920 1200">
+<title>popups/collar-and-tag/welcome-household-reference</title>
+
+<g id="scrim" transform="translate(0 0) scale(120 75)">
+<g id="scrim--scrim"><rect width="16" height="16" fill="#2E2A26" fill-opacity="0.46"/></g>
+</g>
+<g id="panel" transform="translate(544 236)">
+<g id="panel--shadow"><path d="M46 14H786A40 40 0 0 1 826 54V690A40 40 0 0 1 786 730H46A40 40 0 0 1 6 690V54A40 40 0 0 1 46 14Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="panel--fill"><path d="M46 6H786A40 40 0 0 1 826 46V682A40 40 0 0 1 786 722H46A40 40 0 0 1 6 682V46A40 40 0 0 1 46 6Z" fill="#FFF6E5"/></g>
+<g id="panel--collar-band"><path d="M32 18H800A8 8 0 0 1 808 26V26A8 8 0 0 1 800 34H32A8 8 0 0 1 24 26V26A8 8 0 0 1 32 18Z" fill="#D64545"/></g>
+<g id="panel--studs"><circle class="stud" cx="154.667" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="285.333" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="416" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="546.667" cy="26" r="4" fill="#F4F7F9"/><circle class="stud" cx="677.333" cy="26" r="4" fill="#F4F7F9"/></g>
+</g>
+<g id="member-chip-1" transform="translate(868 640)">
+<g id="member-chip-1--ring-step"><path d="M92 46A46 46 0 1 1 0 46A46 46 0 1 1 92 46ZM82 46A36 36 0 1 1 10 46A36 36 0 1 1 82 46Z" fill="#C9C1B2" fill-rule="evenodd"/></g>
+<g id="member-chip-1--rim"><path d="M87 46A41 41 0 1 1 5 46A41 41 0 1 1 87 46ZM82 46A36 36 0 1 1 10 46A36 36 0 1 1 82 46Z" fill="#8896A3" fill-rule="evenodd"/></g>
+</g>
+<g id="member-chip-2" transform="translate(960 640)">
+<g id="member-chip-2--ring-step"><path d="M92 46A46 46 0 1 1 0 46A46 46 0 1 1 92 46ZM82 46A36 36 0 1 1 10 46A36 36 0 1 1 82 46Z" fill="#C9C1B2" fill-rule="evenodd"/></g>
+<g id="member-chip-2--rim"><path d="M87 46A41 41 0 1 1 5 46A41 41 0 1 1 87 46ZM82 46A36 36 0 1 1 10 46A36 36 0 1 1 82 46Z" fill="#8896A3" fill-rule="evenodd"/></g>
+</g>
+<g id="button-say-hi" transform="translate(794 794)">
+<g id="button-say-hi--shadow"><path d="M46 31H286A20 20 0 1 1 306 51V67A20 20 0 1 1 286 87H46A20 20 0 1 1 26 67V51A20 20 0 1 1 46 31Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="button-say-hi--fill"><path d="M46 26H286A20 20 0 1 1 306 46V62A20 20 0 1 1 286 82H46A20 20 0 1 1 26 62V46A20 20 0 1 1 46 26Z" fill="#78AE34"/></g>
+<g id="button-say-hi--icon-slot" data-x="54" data-center-y="54" data-gap="16"/>
+</g>
+<g id="portrait-medal" transform="translate(856 144)">
+<g id="portrait-medal--ring-step"><path d="M208 104A104 104 0 1 1 0 104A104 104 0 1 1 208 104ZM192 104A88 88 0 1 1 16 104A88 88 0 1 1 192 104Z" fill="#C9C1B2" fill-rule="evenodd"/></g>
+<g id="portrait-medal--rim"><path d="M200 104A96 96 0 1 1 8 104A96 96 0 1 1 200 104ZM192 104A88 88 0 1 1 16 104A88 88 0 1 1 192 104Z" fill="#8896A3" fill-rule="evenodd"/></g>
+</g>
+<g id="close-button" transform="translate(1286 242)">
+<defs><linearGradient id="close-button--fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="78"><stop offset="0" stop-color="#F4F7F9"/><stop offset="1" stop-color="#AEB9C4"/></linearGradient></defs>
+<g id="close-button--shadow"><path d="M42 11H42A36 36 0 0 1 78 47V47A36 36 0 0 1 42 83H42A36 36 0 0 1 6 47V47A36 36 0 0 1 42 11Z" fill="#22313F" fill-opacity="0.28"/></g>
+<g id="close-button--fill"><path d="M42 6H42A36 36 0 0 1 78 42V42A36 36 0 0 1 42 78H42A36 36 0 0 1 6 42V42A36 36 0 0 1 42 6Z" fill="url(#close-button--fill-gradient)"/></g>
+</g>
+</svg>

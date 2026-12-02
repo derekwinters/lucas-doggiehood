@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1200" viewBox="0 0 1920 1200">
+<title>popups/jelly-toybox/confirmation-reference</title>
+
+<g id="scrim" transform="translate(0 0) scale(120 75)">
+<g id="scrim--scrim"><rect width="16" height="16" fill="#2E2A26" fill-opacity="0.46"/></g>
+</g>
+<g id="panel" transform="translate(574 415)">
+<defs><linearGradient id="panel--fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="364"><stop offset="0" stop-color="#6CCBFF"/><stop offset="1" stop-color="#2F87E6"/></linearGradient></defs>
+<g id="panel--shadow"><path d="M46 8H726A46 46 0 0 1 772 54V332A46 46 0 0 1 726 378H46A46 46 0 0 1 0 332V54A46 46 0 0 1 46 8Z" fill="#12306B" fill-opacity="0.45"/></g>
+<g id="panel--rim"><path d="M46 0H726A46 46 0 0 1 772 46V324A46 46 0 0 1 726 370H46A46 46 0 0 1 0 324V46A46 46 0 0 1 46 0Z" fill="#FFFFFF"/></g>
+<g id="panel--fill"><path d="M46 6H726A40 40 0 0 1 766 46V324A40 40 0 0 1 726 364H46A40 40 0 0 1 6 324V46A40 40 0 0 1 46 6Z" fill="url(#panel--fill-gradient)"/></g>
+</g>
+<g id="button-no" transform="translate(628 623)">
+<defs><linearGradient id="button-no--fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="102"><stop offset="0" stop-color="#F6F8FC"/><stop offset="1" stop-color="#BCC8DB"/></linearGradient><clipPath id="button-no--fill-clip"><path d="M54 6H274A48 48 0 0 1 322 54V54A48 48 0 0 1 274 102H54A48 48 0 0 1 6 54V54A48 48 0 0 1 54 6Z"/></clipPath></defs>
+<g id="button-no--shadow"><path d="M54 8H274A54 54 0 0 1 328 62V62A54 54 0 0 1 274 116H54A54 54 0 0 1 0 62V62A54 54 0 0 1 54 8Z" fill="#12306B" fill-opacity="0.45"/></g>
+<g id="button-no--rim"><path d="M54 0H274A54 54 0 0 1 328 54V54A54 54 0 0 1 274 108H54A54 54 0 0 1 0 54V54A54 54 0 0 1 54 0Z" fill="#FFFFFF"/></g>
+<g id="button-no--fill"><path d="M54 6H274A48 48 0 0 1 322 54V54A48 48 0 0 1 274 102H54A48 48 0 0 1 6 54V54A48 48 0 0 1 54 6Z" fill="url(#button-no--fill-gradient)"/></g>
+<g id="button-no--highlight" clip-path="url(#button-no--fill-clip)"><path d="M42.8 12H285.2A28.8 21 0 0 1 314 33V33A28.8 21 0 0 1 285.2 54H42.8A28.8 21 0 0 1 14 33V33A28.8 21 0 0 1 42.8 12Z" fill="#FFFFFF" fill-opacity="0.38"/></g>
+<g id="button-no--icon-slot" data-x="54" data-center-y="54" data-gap="16"/>
+</g>
+<g id="button-yes" transform="translate(964 623)">
+<defs><linearGradient id="button-yes--fill-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="102"><stop offset="0" stop-color="#A2EE62"/><stop offset="1" stop-color="#3FAD27"/></linearGradient><clipPath id="button-yes--fill-clip"><path d="M54 6H274A48 48 0 0 1 322 54V54A48 48 0 0 1 274 102H54A48 48 0 0 1 6 54V54A48 48 0 0 1 54 6Z"/></clipPath></defs>
+<g id="button-yes--shadow"><path d="M54 8H274A54 54 0 0 1 328 62V62A54 54 0 0 1 274 116H54A54 54 0 0 1 0 62V62A54 54 0 0 1 54 8Z" fill="#12306B" fill-opacity="0.45"/></g>
+<g id="button-yes--rim"><path d="M54 0H274A54 54 0 0 1 328 54V54A54 54 0 0 1 274 108H54A54 54 0 0 1 0 54V54A54 54 0 0 1 54 0Z" fill="#FFFFFF"/></g>
+<g id="button-yes--fill"><path d="M54 6H274A48 48 0 0 1 322 54V54A48 48 0 0 1 274 102H54A48 48 0 0 1 6 54V54A48 48 0 0 1 54 6Z" fill="url(#button-yes--fill-gradient)"/></g>
+<g id="button-yes--highlight" clip-path="url(#button-yes--fill-clip)"><path d="M42.8 12H285.2A28.8 21 0 0 1 314 33V33A28.8 21 0 0 1 285.2 54H42.8A28.8 21 0 0 1 14 33V33A28.8 21 0 0 1 42.8 12Z" fill="#FFFFFF" fill-opacity="0.38"/></g>
+<g id="button-yes--icon-slot" data-x="54" data-center-y="54" data-gap="16"/>
+</g>
+</svg>
