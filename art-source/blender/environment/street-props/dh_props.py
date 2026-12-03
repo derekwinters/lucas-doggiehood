@@ -538,6 +538,40 @@ def lamp_lantern(name="lamp_post_lantern"):
     return b.build()
 
 
+# --- levels of detail (#1030): same pivot, footprint and materials as LOD0 --------------------
+# The lantern's cap (six-sided, turned 30 degrees, 0.215 radius) sets LOD0's footprint, so every
+# level keeps that cap exactly and simplifies everything below it.
+def lamp_lantern_lod1(name="lamp_post_lantern_lod1"):
+    """LOD1: the same silhouette with six sides throughout, fewer profile rings, no corner
+    posts, no finial beads (about a third of LOD0)."""
+    b = PropBuilder(name)
+    k = lambda pr: [(r * S, z * S) for r, z in pr]
+    b.lathe(k([(0.17, 0.0), (0.17, 0.06), (0.12, 0.30), (0.065, 0.55)]), "lamp_black", n=6, rot=30)
+    b.tube([(0, 0, 0.55 * S), (0, 0, 3.3 * S)], [0.06 * S, 0.05 * S], "lamp_black", n=6, cap=False)
+    b.lathe(k([(0.05, 3.3), (0.12, 3.49), (0.145, 3.56)]), "lamp_black", n=6, rot=30)
+    g0, g1, r0, r1 = 3.56 * S, 3.98 * S, 0.12 * S, 0.19 * S
+    ang = [math.radians(30 + 60 * i) for i in range(6)]
+    for i in range(6):
+        j = (i + 1) % 6
+        vs = [(r0 * math.cos(ang[i]), r0 * math.sin(ang[i]), g0), (r0 * math.cos(ang[j]), r0 * math.sin(ang[j]), g0),
+              (r1 * math.cos(ang[j]), r1 * math.sin(ang[j]), g1), (r1 * math.cos(ang[i]), r1 * math.sin(ang[i]), g1)]
+        mid = math.radians(60 + 60 * i)
+        b.pface(vs, "glass", (math.cos(mid), math.sin(mid), 0))
+    b.lathe(k([(0.215, 3.99), (0.215, 4.03), (0.11, 4.16), (0.0, 4.36)]), "lamp_black", n=6, rot=30)
+    return b.build()
+
+
+def lamp_lantern_lod2(name="lamp_post_lantern_lod2"):
+    """LOD2: massing only. A four-sided tapered post, the six-sided glass and a six-sided
+    pointed cap (under 10% of LOD0)."""
+    b = PropBuilder(name)
+    k = lambda pr: [(r * S, z * S) for r, z in pr]
+    b.lathe(k([(0.15, 0.0), (0.065, 0.55), (0.05, 3.56)]), "lamp_black", n=4, rot=45)
+    b.lathe(k([(0.12, 3.56), (0.19, 3.98)]), "glass", n=6, rot=30)
+    b.lathe(k([(0.215, 3.99), (0.0, 4.36)]), "lamp_black", n=6, rot=30)
+    return b.build()
+
+
 def lamp_cobra(name="lamp_post_cobra"):
     """Contemporary street light: galvanised tapered pole on a concrete pier,
     curved davit arm reaching over the road (-Y), LED cobra-head with an
@@ -638,6 +672,20 @@ def hydrant(name="fire_hydrant"):
         b.tube([(sx * 0.17 * S, 0, 0.40 * S), (sx * 0.21 * S, 0, 0.40 * S)], 0.046 * S, "hydrant_cap", n=6)
     b.tube([(0, -0.10 * S, 0.33 * S), (0, -0.17 * S, 0.33 * S)], 0.06 * S, "hydrant_red", n=8, cap=False)
     b.tube([(0, -0.17 * S, 0.33 * S), (0, -0.22 * S, 0.33 * S)], 0.066 * S, "hydrant_cap", n=6)
+    return b.build()
+
+
+def hydrant_lod1(name="fire_hydrant_lod1"):
+    """LOD1 (the hydrant may be hidden when far away, so it has no LOD2): an eight-sided body
+    with the flange, barrel, bonnet and dome kept as fewer rings, no bolt heads or nut, and
+    each nozzle one capped six-sided tube from the barrel, ending where LOD0's does."""
+    b = PropBuilder(name)
+    k = lambda pr: [(r * S, z * S) for r, z in pr]
+    b.lathe(k([(0.17, 0.0), (0.17, 0.06), (0.115, 0.09), (0.115, 0.50), (0.145, 0.56), (0.10, 0.68),
+               (0.0, 0.75)]), "hydrant_red", n=8, smooth=40)
+    for sx in (-1, 1):
+        b.tube([(sx * 0.10 * S, 0, 0.40 * S), (sx * 0.21 * S, 0, 0.40 * S)], 0.046 * S, "hydrant_cap", n=6)
+    b.tube([(0, -0.10 * S, 0.33 * S), (0, -0.22 * S, 0.33 * S)], 0.066 * S, "hydrant_cap", n=6)
     return b.build()
 
 
@@ -893,4 +941,12 @@ PIECES = {
     "storm_drain": (storm_drain, "Storm drain (decal)"),
     "crosswalk": (crosswalk, "Crosswalk (decal)"),
     "stop_line": (stop_line, "Stop line (decal)"),
+}
+
+# Levels of detail (#1030): piece -> {level: builder}, exported beside LOD0 as
+# <piece>_lod<level>.gltf. Which pieces need which levels is street_prop_lods.py's (the rules
+# are in art-style.md); every other piece is exempt or reference only and has none.
+LEVELS = {
+    "lamp_post_lantern": {1: lamp_lantern_lod1, 2: lamp_lantern_lod2},
+    "fire_hydrant": {1: hydrant_lod1},
 }

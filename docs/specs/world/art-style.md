@@ -50,7 +50,7 @@ The **per-scene numbers are not set yet**: they come from the phone-measurement 
 
 Zoomed all the way out on a fully grown neighborhood (84 tiles, 280 house lots, every lot built and occupied), the approved art would cost roughly 6–7 million triangles — trees about 4.4M, dogs about 1.1M, houses 0.6–1.2M — while each dog is about 2 px tall and each house 15–25 px. So **every world model has three levels of detail**, and the game draws the simplest one that still looks the same at the current zoom.
 
-**Levels.** Every world model — dogs, houses and their upgrade pieces, trees and shrubs, street props, vehicles and yard items — has:
+**Levels.** Every world model — dogs, houses and their upgrade pieces, trees and shrubs, street props, vehicles and yard items — has the levels below, apart from the light models and flat ground pieces exempted below:
 
 | Level | What it is | Triangle target |
 |---|---|---|
@@ -71,11 +71,23 @@ The switch points live as **named constants in Core**, and the engine's per-mode
 
 **Transition.** A short dithered cross-fade between levels where the model's shader supports it; otherwise an instant switch is acceptable (it was hard to see in the test).
 
-**Tiny decorative props may be hidden at the farthest zoom.** Balls, toys, signs, mailboxes, hydrants and similar props are 1–3 px tall at maximum zoom-out, so each may be culled below its LOD2 switch point. Dogs, houses and trees are never hidden.
+> **How the spec is changing ([#1030](https://github.com/derekwinters/lucas-doggiehood/issues/1030)).** It used to say every world model gets LOD1 and LOD2, and that "balls, toys, signs, mailboxes, hydrants and similar props" may be hidden at the farthest zoom → it now says that, among street props, vehicles, yard items and fences, models of at most 300 triangles and flat ground pieces get no levels, it names exactly which models may be hidden and which are always drawn, and a model that may be hidden gets LOD1 only → because most props are already 88–360 triangles and 10% of them would be a handful of triangles (Derek, 2026-12-01), and a LOD2 mesh would only ever show where its model is hidden.
+
+**Street props, vehicles, yard items and fences ([#974](https://github.com/derekwinters/lucas-doggiehood/issues/974)'s families; Derek, 2026-11-30 and 2026-12-01).** These rules settle which of these models get levels:
+
+- **Ceilings.** LOD1 has at most **40%** of that model's LOD0 triangles and LOD2 at most **10%**. Going over either is a hard failure in the kit's level check. Each set's README names the pivot and footprint tolerance its levels are checked against.
+- **Light models are exempt.** A model with **at most 300** triangles at LOD0 — the tiny [size tier](#art-budget)'s ceiling ([#943](https://github.com/derekwinters/lucas-doggiehood/issues/943)) — gets no LOD1 or LOD2 and is drawn as LOD0 at every zoom.
+- **Flat ground pieces are exempt.** Road-kit markings, paving, driveways, the ground, crosswalks, stop lines, manhole covers and storm drains never get levels.
+- **May be hidden when far away** (below the 12 px LOD2 switch point): balls, toys, the chew bone, the package, beds, cushions, blankets, the bench, the newspaper box, signs, mailboxes and hydrants. These are 1–3 px tall at maximum zoom-out.
+- **Always drawn:** the pest bugs, lamp posts, fences, pools and the delivery truck, as well as dogs, houses and trees.
+
+**Invariant — A model that may be hidden gets LOD1 only.** It is hidden exactly where LOD2 would show, so it never ships a LOD2 mesh; its levels are LOD0 → LOD1 → hidden ([#975](https://github.com/derekwinters/lucas-doggiehood/issues/975)). An exempt model that may be hidden is LOD0 → hidden.
+
+**Invariant — An exempt model ships no levels.** A model of at most 300 triangles, or a flat ground piece, has no LOD1 or LOD2 file; the kit's level check fails one that does.
 
 **Trees use a mesh LOD2, not an impostor.** A ~200-triangle tree keeps lighting, shadows and rotation consistent and needs no bake step, custom shader or angle-picking code. At maximum zoom-out about 1,700 trees then cost ~340k triangles, which with far dogs (~100k) and far houses (~110k) lands around 0.55M. Impostors are revisited only if the phone measurements ([#911](https://github.com/derekwinters/lucas-doggiehood/issues/911) / [#912](https://github.com/derekwinters/lucas-doggiehood/issues/912)) show this isn't enough.
 
-**Invariant — Level of detail changes only how a thing is drawn.** No dog, house or tree is ever hidden by LOD at any zoom, and what a tap hits never changes between levels. The only exception is a tiny decorative prop, which may be hidden below its LOD2 switch point.
+**Invariant — Level of detail changes only how a thing is drawn.** No dog, house or tree is ever hidden by LOD at any zoom, and what a tap hits never changes between levels. The only exception is a model on the "may be hidden" list above, which may be hidden below its LOD2 switch point.
 
 **Invariant — Every level is a real 3D mesh.** The camera rotates freely, so no level of any model is a flat card, a camera-facing billboard or a baked multi-angle impostor; each level is a simplified mesh lit and shadowed like the rest of the world, so it reads correctly at every camera yaw.
 
@@ -246,7 +258,9 @@ Lilita One, Nunito and Baloo 2 are bundled under `Assets/UI/Fonts/Resources/` (a
 - [ ] Every dog breed has a LOD2 from the Blender dog kit ([#971](https://github.com/derekwinters/lucas-doggiehood/issues/971))
 - [x] Every house has LOD1 and LOD2 from the Blender house kit ([#972](https://github.com/derekwinters/lucas-doggiehood/issues/972))
 - [x] Every tree has LOD1 and LOD2 meshes, LOD2 a low-poly mesh of ~150–300 triangles ([#973](https://github.com/derekwinters/lucas-doggiehood/issues/973))
-- [ ] Street props, vehicles and yard items have LOD1 and LOD2, with tiny decorative props allowed to cull below their LOD2 switch point ([#974](https://github.com/derekwinters/lucas-doggiehood/issues/974))
+- [x] Light-model and flat-ground exemptions, the hide list, the always-drawn list and the LOD1-only rule for hidden models specified ([#1030](https://github.com/derekwinters/lucas-doggiehood/issues/1030))
+- [x] The in-use street props have their levels: lamp post LOD1 + LOD2, fire hydrant LOD1, the other four exempt ([#1030](https://github.com/derekwinters/lucas-doggiehood/issues/1030))
+- [ ] Vehicles, yard items and fences have their levels under the same rules ([#974](https://github.com/derekwinters/lucas-doggiehood/issues/974))
 - [ ] Core chooses the level from on-screen height using the named switch-point constants, the world prefabs carry LODGroups wired to them, and EditMode tests guard the invariants (no dog, house or tree culled; tap colliders identical across levels; every level a mesh) ([#975](https://github.com/derekwinters/lucas-doggiehood/issues/975))
 - [ ] The fully grown map at maximum zoom-out is checked against the art budget ([#976](https://github.com/derekwinters/lucas-doggiehood/issues/976), with [#912](https://github.com/derekwinters/lucas-doggiehood/issues/912)'s numbers)
 - [x] Two switchable UI themes, Collar & Tag (default) and Jelly Toybox, with a Settings Theme tab, a saved `theme=` choice, live repaint, the three invariants enforced by tests, and the bundled fonts ([#966](https://github.com/derekwinters/lucas-doggiehood/issues/966))
