@@ -149,9 +149,9 @@ def materials():
 class FenceBuilder(P.PropBuilder):
     """PropBuilder plus fence primitives with explicit UVs."""
 
-    def __init__(self, name):
+    def __init__(self, name, seed_name=None):
         super().__init__(name)
-        self.rng = random.Random(zlib.crc32(name.encode()) & 0xFFFFFF)
+        self.rng = random.Random(zlib.crc32((seed_name or name).encode()) & 0xFFFFFF)
 
     def prism_xz(self, outline, y0, y1, mat, uvfn):
         """Board: polygon `outline` [(x, z)...] (CCW seen from -Y) extruded
@@ -230,28 +230,40 @@ def _paint_uv(x0, x1):
     return lambda x, z: ((x - x0) / PAINT_TILE, z / PAINT_TILE)
 
 
-def _boards(b, st, x_lo, x_hi, y_front, mat, uv_kind):
-    """Fill x_lo..x_hi with boards/pickets on the face at y_front (their back
-    at y_front + board_t). Board count is the whole number that fits at the
-    style's board width + gap; the leftover is spread over the gaps."""
-    bw, gap, bt = st["board_w"], st["board_gap"], st["board_t"]
+def _board_spans(st, x_lo, x_hi):
+    """(x0, x1) of every board/picket filling x_lo..x_hi. Board count is the
+    whole number that fits at the style's board width + gap; the leftover is
+    spread over the gaps (privacy: the boards widen to close the bay)."""
+    bw, gap = st["board_w"], st["board_gap"]
     span = x_hi - x_lo
     n = max(1, int((span + gap) / (bw + gap)))
     g = (span - n * bw) / max(1, n - 1) if n > 1 else 0.0
     if st.get("dog_ear"):
         g, n = gap, max(1, int(round((span + gap) / (bw + gap))))
         bw = (span - (n - 1) * g) / n                  # privacy: boards close the bay
-    for i in range(n):
-        x0 = x_lo + i * (bw + g)
-        x1 = x0 + bw
-        zb, zt = st["board_bottom"], st["height"]
-        if "dog_ear" in st:
-            e = st["dog_ear"]
-            ol = [(x0, zb), (x1, zb), (x1, zt - e), (x1 - e, zt), (x0 + e, zt), (x0, zt - e)]
-        else:
-            ol = [(x0, zb), (x1, zb), (x1, zt - st["point"]), ((x0 + x1) / 2, zt), (x0, zt - st["point"])]
-        uvf = _cedar_uv(b.rng, x0, x1) if uv_kind == "cedar" else _paint_uv(x0, x1)
-        b.prism_xz(ol, y_front, y_front + bt, mat, uvf)
+    return [(x_lo + i * (bw + g), x_lo + i * (bw + g) + bw) for i in range(n)]
+
+
+def _board_outline(st, x0, x1):
+    """A board's (x, z) outline seen from -Y: dog-eared (privacy) or pointed (picket)."""
+    zb, zt = st["board_bottom"], st["height"]
+    if "dog_ear" in st:
+        e = st["dog_ear"]
+        return [(x0, zb), (x1, zb), (x1, zt - e), (x1 - e, zt), (x0 + e, zt), (x0, zt - e)]
+    return [(x0, zb), (x1, zb), (x1, zt - st["point"]), ((x0 + x1) / 2, zt), (x0, zt - st["point"])]
+
+
+def _board_uv(b, uv_kind, x0, x1):
+    return _cedar_uv(b.rng, x0, x1) if uv_kind == "cedar" else _paint_uv(x0, x1)
+
+
+def _boards(b, st, x_lo, x_hi, y_front, mat, uv_kind):
+    """Fill x_lo..x_hi with boards/pickets on the face at y_front (their back
+    at y_front + board_t)."""
+    for x0, x1 in _board_spans(st, x_lo, x_hi):
+        ol = _board_outline(st, x0, x1)
+        uvf = _board_uv(b, uv_kind, x0, x1)
+        b.prism_xz(ol, y_front, y_front + st["board_t"], mat, uvf)
 
 
 def _bracket(b, x_face, z, half_y):
@@ -330,6 +342,93 @@ def _board_gate(style, b):
     b.box((x_hi - 0.16, -hp, zl - 0.025), (x_hi - 0.02, -hp + 0.02, zl + 0.025), "hardware", tile=METAL_TILE)
     b.box((x_hi - 0.08, y_rail0 - st["board_t"] - 0.03, zl - 0.06),
           (x_hi - 0.06, y_rail0 - st["board_t"], zl + 0.06), "hardware", tile=METAL_TILE)
+
+
+# ---------------------------------------------------------------------------
+# levels of detail (#1033): the privacy and picket panels are the only fence
+# pieces over 300 triangles, so they are the only ones with levels. Every level
+# keeps LOD0's run ends (x_lo, x_hi on the post centres), pivot, plan depth and
+# material; the cedar levels reseed from LOD0's name, so each board keeps its
+# LOD0 tone.
+# ---------------------------------------------------------------------------
+LOD_RAIL_SKIP = ("-x", "+x")        # a level's rails end on the posts, so their end caps go
+
+
+def _board_level_frame(style):
+    """(material, uv kind, rail back y, rail front y, board front y) of a board panel."""
+    st = STYLES[style]
+    mat, uvk = _board_style_mat(style)
+    hp = st["post"] / 2
+    y_rail0 = -hp - st["rail_w"]
+    return mat, uvk, -hp, y_rail0, y_rail0 - st["board_t"]
+
+
+def _level_rails(style, b, x_lo, x_hi, skip=()):
+    st = STYLES[style]
+    mat, _uvk, y_back, y_rail0, _y_front = _board_level_frame(style)
+    for z in st["rails_z"]:
+        b.box((x_lo, y_rail0, z - st["rail_h"] / 2), (x_hi, y_back, z + st["rail_h"] / 2), mat,
+              tile=PAINT_TILE if mat != "cedar" else WOOD_V_TILE, grain=(1, 0, 0), skip=skip)
+
+
+def _board_faces(b, outline, y0, y1, mat, uvf):
+    """A board as its front (-Y) and back (+Y) faces only: no edge faces."""
+    b.oface([(x, y0, z) for x, z in outline], [uvf(x, z) for x, z in outline], mat, (0, -1, 0))
+    b.oface([(x, y1, z) for x, z in outline], [uvf(x, z) for x, z in outline], mat, (0, 1, 0))
+
+
+def _privacy_panel_lod1(b, x_lo, x_hi):
+    """LOD1: the three rails as LOD0; every board kept (same place, same tone)
+    as a flat-topped front and back face, the dog-ears and board edges dropped,
+    and one top strip and two end faces closing the board wall."""
+    st = STYLES["privacy"]
+    mat, uvk, _y_back, y_rail0, y_front = _board_level_frame("privacy")
+    _level_rails("privacy", b, x_lo, x_hi)
+    zb, zt = st["board_bottom"], st["height"]
+    spans = _board_spans(st, x_lo, x_hi)
+    # each board's faces run on to the next board, so the 4 mm gaps (closed by
+    # LOD0's board edges) don't show through at a grazing angle
+    for i, (x0, x1) in enumerate(spans):
+        xe = spans[i + 1][0] if i + 1 < len(spans) else x_hi
+        _board_faces(b, [(x0, zb), (xe, zb), (xe, zt), (x0, zt)], y_front, y_rail0, mat, _board_uv(b, uvk, x0, x1))
+    b.box((x_lo, y_front, zb), (x_hi, y_rail0, zt), mat, tile=WOOD_V_TILE, skip=("-y", "+y", "-z"))
+
+
+def _privacy_panel_lod2(b, x_lo, x_hi):
+    """LOD2: massing only. One slab through the boards and rails; the cedar
+    texture's board columns carry the boards, one column per board pitch."""
+    st = STYLES["privacy"]
+    mat, _uvk, y_back, _y_rail0, y_front = _board_level_frame("privacy")
+    spans = _board_spans(st, x_lo, x_hi)
+    pitch = (x_hi - x_lo) / len(spans)
+    zb, zt = st["board_bottom"], st["height"]
+    b.prism_xz([(x_lo, zb), (x_hi, zb), (x_hi, zt), (x_lo, zt)], y_front, y_back, mat,
+               lambda x, z: ((x - x_lo) / pitch / FT.CEDAR_COLS, z / WOOD_V_TILE))
+
+
+def _picket_panel_lod1(b, x_lo, x_hi):
+    """LOD1: both rails without their end caps; every picket kept, pointed, in
+    the same place, as its front and back faces only."""
+    st = STYLES["picket"]
+    mat, uvk, _y_back, y_rail0, y_front = _board_level_frame("picket")
+    _level_rails("picket", b, x_lo, x_hi, skip=LOD_RAIL_SKIP)
+    for x0, x1 in _board_spans(st, x_lo, x_hi):
+        _board_faces(b, _board_outline(st, x0, x1), y_front, y_rail0, mat, _board_uv(b, uvk, x0, x1))
+
+
+def _picket_panel_lod2(b, x_lo, x_hi):
+    """LOD2: massing only. One slab through the pickets and rails, up to the
+    pickets' shoulders."""
+    st = STYLES["picket"]
+    mat, _uvk, y_back, _y_rail0, y_front = _board_level_frame("picket")
+    zb, zs = st["board_bottom"], st["height"] - st["point"]
+    b.prism_xz([(x_lo, zb), (x_hi, zb), (x_hi, zs), (x_lo, zs)], y_front, y_back, mat, _paint_uv(x_lo, x_hi))
+
+
+PANEL_LEVELS = {
+    "privacy": {1: _privacy_panel_lod1, 2: _privacy_panel_lod2},
+    "picket": {1: _picket_panel_lod1, 2: _picket_panel_lod2},
+}
 
 
 # ---------------------------------------------------------------------------
@@ -523,6 +622,25 @@ def build_piece(style, kind, name=None):
         else:
             _split_post(b, kind)
     return b.build()
+
+
+def level_name(style, kind, lod):
+    return "%s_lod%d" % (piece_name(style, kind), lod)
+
+
+def build_level(style, lod):
+    """One panel level (PANEL_LEVELS) as a single mesh object at the origin,
+    seeded like LOD0 so the boards keep their tones."""
+    b = FenceBuilder(level_name(style, "panel", lod), seed_name=piece_name(style, "panel"))
+    PANEL_LEVELS[style][lod](b, -NOMINAL_LEN / 2, NOMINAL_LEN / 2)
+    return b.build()
+
+
+def levels_of(style, kind):
+    """{lod: builder} for the levels a piece ships (only the privacy and picket panels)."""
+    if kind != "panel" or style not in PANEL_LEVELS:
+        return {}
+    return {lod: (lambda lod=lod: build_level(style, lod)) for lod in sorted(PANEL_LEVELS[style])}
 
 
 def build_style_pieces(style):

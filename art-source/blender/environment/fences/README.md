@@ -21,7 +21,10 @@ fences/
   dh_fences.py        the styles, the pieces, and lay_runs() (FenceTiling's compress-to-fit)
   dh_fence_fit.py     the starter corner lot + LotFence runs + the ray-cast clearance check
   fit_check.py        prints the fit check, writes out/fit_check.json
-  export_fences.py    20 .gltf + .bin pairs in exports/, read-back checks, fences_stats.json
+  export_fences.py    20 .gltf + .bin pairs in exports/ plus the panel levels, read-back checks, fences_stats.json
+  fence_lods.py       which pieces ship levels of detail, and the level checks (plain Python, #1033)
+  render_lods_fences.py  the level review renders (lod-fence-*.png in review/)
+  tests/              test_fence_lods.py: the level checks, on plain data and the committed exports
   render_fences.py    review renders to out/, plus self-contained viewer .glb files in out/glb/
   textures/           fence_{cedar,paintwood,rail,wire,chainlink,metal}_{color,normal}.png, each stored once
   exports/            one .gltf per piece, all pointing at ../textures/
@@ -155,6 +158,48 @@ side or on the neighbour side, every base-local number is identical, so each bas
 garage end wall or a porch). This is only to illustrate. It was drawn before #829 and isn't the
 rule for the other connector; #829 and #783 are.
 
+## Levels of detail (#1033)
+
+The zoom-out rules are in [Art Style → Level of detail on zoom-out](../../../../docs/specs/world/art-style.md#level-of-detail-on-zoom-out).
+Fences are always drawn, so a piece over 300 triangles gets LOD1 (at most 40% of LOD0) and LOD2
+(at most 10%), and every other piece is exempt and is drawn as LOD0 at every zoom. Pieces are
+placed one by one along a run, so the count is per exported piece. Only the privacy and picket
+panels are over 300.
+
+| Piece | LOD0 | LOD1 (ceiling) | LOD2 (ceiling) |
+|---|---|---|---|
+| Privacy panel | 376 | **110** (150) | **12** (37) |
+| Picket panel | 312 | **124** (124) | **12** (31) |
+| Every post, every gate, the split-rail and chain-link panels | 10–244 | exempt | exempt |
+
+- **Privacy LOD1** keeps the three rails as LOD0 and every board in the same place with the same
+  tone, as flat-topped front and back faces running on to the next board (so the 4 mm gaps don't
+  show through at a grazing angle). The dog-ears and board edges go: at the 35 px switch a board is
+  about 2.7 px wide and a dog-ear about half a pixel. **LOD2** is one slab through the boards and
+  rails, with the cedar texture's board columns carrying the boards.
+- **Picket LOD1** keeps every picket, pointed, in the same place, as its front and back faces,
+  and both rails without their end caps. The pickets stay separate because their gaps are what
+  make the fence read as a light outline at the default zoom. **LOD2** is one slab through the
+  pickets and rails, up to the pickets' shoulders (1.01 m). It shows below 12 px, where a picket
+  is under a pixel wide.
+- Both use only LOD0's material and its `../textures/` images: no new texture.
+
+**Tolerances.** Every level is checked against LOD0 with pivot **0.001 m** and
+footprint **0.02 m** (the other #974 sets' figures) and, for the fences, end points **0.001 m**: a level's
+length and both ends along the run (local X) stay on LOD0's, which are the post centres, so a panel
+still meets its posts without a gap at every zoom and under FenceTiling's compression. Every level
+here keeps LOD0's run ends and plan depth exactly. `export_fences.py` fails if any check fails, and
+`fences_stats.json` records each piece's triangles per level under `lod_tris`.
+
+**Review renders** (`render_lods_fences.py`, from the committed exports): `lod-fence-<style>-lineup.png`
+shows LOD0, LOD1 and LOD2 of each panel between two line posts, close up, for checking the joints.
+`lod-fence-<style>-zoom54.png` and `-zoom400.png` show the fenced ranch lot at the game camera at
+the real pixel size of zoom 54 and the full-map zoom-out, with every panel at the level the game
+would draw there (privacy LOD1 at zoom 54, 20 px tall; picket LOD2, 11.9 px; both LOD2 at 400),
+each with a nearest-neighbour enlargement (`-x4`, `-x8`). No render shows a gap between panels
+and posts. The levels stay here in `art-source/` until #975 wires the LODGroup and #813 builds
+fences in Unity.
+
 ## Regenerating
 
 ```
@@ -163,6 +208,8 @@ python3 art-source/blender/environment/fences/dh_fence_tex.py      # textures/ (
 python3 art-source/blender/environment/fences/export_fences.py     # exports/ (byte-identical each run, checks)
 python3 art-source/blender/environment/fences/fit_check.py [OUT] [--bases 2,7]
 python3 art-source/blender/environment/fences/render_fences.py [OUT] [--styles ...] [--views lineup,lot,connector,garage,compare,glb]
+python3 art-source/blender/environment/fences/render_lods_fences.py OUT   # level review renders (about 2 minutes)
+python3 -m unittest discover -s art-source/blender/environment/fences/tests   # level checks, no Blender
 ```
 
 Two runs of the texture and export scripts were compared and are byte-identical (also after D
