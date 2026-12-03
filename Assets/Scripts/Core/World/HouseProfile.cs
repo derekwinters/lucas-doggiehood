@@ -4,7 +4,7 @@ namespace Doggiehood.Core.World
 {
     /// <summary>
     /// Engine-free presentation model for the house profile view (#208,
-    /// docs/specs/ui/house-profile.md): the header level badge (`Lv N` plus a
+    /// docs/specs/ui/house-profile.md): the header level badge (`Level N` plus a
     /// row of N-of-4 pips), the vacant empty-state line, and the footer
     /// Upgrade entry point (#59) — its next cost, or a disabled Max-level
     /// state at the cap. All read from a <see cref="House"/>'s Core data; the
@@ -17,7 +17,9 @@ namespace Doggiehood.Core.World
     /// </summary>
     public readonly struct HouseProfile
     {
-        private const string LevelBadgePrefix = "Lv ";
+        // #1024: spelled out in full — player-facing text never abbreviates
+        // (shared-components.md "words, not abbreviations" invariant).
+        private const string LevelBadgePrefix = "Level ";
         private const string UpgradeLabel = "Upgrade";
         private const string UpgradeCostSeparator = " · ";
         private const string MaxLevelLabel = "Max level";
@@ -40,7 +42,7 @@ namespace Doggiehood.Core.World
             return new HouseProfile(house.Level, house.IsVacant);
         }
 
-        /// <summary>The `Lv N` badge label shown in the header.</summary>
+        /// <summary>The `Level N` badge label shown in the header.</summary>
         public string LevelText => LevelBadgePrefix + Level;
 
         /// <summary>Total level pips — the level cap

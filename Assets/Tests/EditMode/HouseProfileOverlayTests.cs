@@ -15,7 +15,7 @@ namespace Doggiehood.Unity.EditModeTests
     /// asserted against the approved wireframe's named constants
     /// (docs/specs/ui/house-profile.md / mockups/house-profile.html,
     /// #161/#293). Covers the centered card + scrim, the level badge
-    /// (`Lv N` + N-of-4 pips), 0–3 resident link rows sourced from the dogs'
+    /// (`Level N` + N-of-4 pips), 0–3 resident link rows sourced from the dogs'
     /// Core <see cref="DogProfile"/> (each opening that dog's profile, #165),
     /// the vacant empty-state, and the footer Upgrade action (#59/#294): its
     /// next cost, the disabled Max-level state, the live affordability greying
@@ -151,14 +151,51 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void LevelBadge_ShowsLvNPlusFourPips_WithTheCurrentLevelFilled()
+        public void LevelBadge_ShowsLevelNPlusFourPips_WithTheCurrentLevelFilled()
         {
             overlay.Open(HouseAt(2, false), new List<Dog> { ResidentDog("Biscuit", Breed.FrenchBulldog) });
 
-            Assert.That(overlay.LevelLabel.text, Is.EqualTo("Lv 2"));
+            Assert.That(overlay.LevelLabel.text, Is.EqualTo("Level 2"));
             Assert.That(overlay.LevelPips.Count, Is.EqualTo(4));
             Assert.That(overlay.FilledPipCount, Is.EqualTo(2),
                 "filled pips = current level");
+        }
+
+        // #1024: the spelled-out `Level N` label must fit inside the badge's
+        // padded width in BOTH theme fonts (Lilita One / Baloo 2 Extra Bold),
+        // and the badge is one width shared by both themes (#966), so the pips
+        // always start LevelBadgeGapPx after it.
+        private const float LayoutTolerancePx = 0.01f;
+        private static readonly UiThemeId[] BothThemes = { UiThemeId.CollarAndTag, UiThemeId.JellyToybox };
+
+        [Test]
+        public void LevelBadge_FitsEveryLevelLabel_InBothThemes_WithThePipsAfterIt()
+        {
+            foreach (var theme in BothThemes)
+            {
+                UiTheme.Set(theme);
+                var themed = new GameObject("house-profile-overlay-" + theme).AddComponent<HouseProfileOverlay>();
+                themed.transform.SetParent(canvasHost.transform, false);
+                themed.Init();
+
+                for (var level = 1; level <= HouseProfileOverlay.LevelPipCount; level++)
+                {
+                    themed.Open(HouseAt(level, false), new List<Dog> { ResidentDog("Biscuit", Breed.FrenchBulldog) });
+
+                    var label = themed.LevelLabel;
+                    Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width),
+                        theme + ": \"" + label.text + "\" is wider than the level badge's padded width");
+
+                    var badge = themed.LevelBadge.rectTransform;
+                    var badgeRight = badge.anchoredPosition.x + badge.rect.width;
+                    Assert.That(badge.rect.width, Is.EqualTo(HouseProfileOverlay.LevelBadgeWidthPx).Within(LayoutTolerancePx),
+                        theme + ": the badge is one width shared by both themes");
+                    Assert.That(themed.LevelPips[0].rectTransform.anchoredPosition.x - badgeRight,
+                        Is.EqualTo(HouseProfileOverlay.LevelBadgeGapPx).Within(LayoutTolerancePx),
+                        theme + ": the first pip starts LevelBadgeGapPx after the badge");
+                    themed.Close();
+                }
+            }
         }
 
         [Test]
@@ -334,7 +371,7 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(upgradeCalls, Is.EqualTo(1), "the Core entry point is called exactly once");
             Assert.That(house.Level, Is.EqualTo(2), "the house upgraded one level via Core");
             Assert.That(state.Wallet.Coins, Is.EqualTo(0), "the coins were spent directly (no confirmation)");
-            Assert.That(overlay.LevelLabel.text, Is.EqualTo("Lv 2"), "the profile re-rendered the new level");
+            Assert.That(overlay.LevelLabel.text, Is.EqualTo("Level 2"), "the profile re-rendered the new level");
             Assert.That(overlay.FilledPipCount, Is.EqualTo(2));
             Assert.That(overlay.UpgradeButtonLabel.text, Is.EqualTo("Upgrade · 200"),
                 "the button now shows the next step's cost");

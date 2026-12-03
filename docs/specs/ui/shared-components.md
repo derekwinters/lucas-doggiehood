@@ -62,6 +62,14 @@ Palettes are per theme and live in [Art & UI Style](../world/art-style.md#ui-chr
 
 **Role mapping** (used by the button and any tinted chrome): Positive, Primary/spend, Neutral/decline, Disabled (rim and text dim together).
 
+### Player-facing text
+
+Doggiehood is a kids' game, so on-screen words should be plain and obvious ([#1024](https://github.com/derekwinters/lucas-doggiehood/issues/1024)).
+
+**Invariant — player-facing text spells words out in full ("Level", not "Lv"); abbreviations appear only on Debug screens.** The house profile's level badge (`Level N`) is the case that set this rule, and a Core test checks that its label never contains `Lv`.
+
+> **How the spec is changing ([#1024](https://github.com/derekwinters/lucas-doggiehood/issues/1024)).** This page used to say nothing about wording → it now says player-facing text is spelled out in full, with abbreviations only on Debug screens → because Derek asked for plain words in a kids' game after the house profile showed its level as "Lv 2".
+
 ## Components
 
 Each component's subsection gives its regions and its **named layout constants**, corresponding 1:1 with the [mockup](mockups/shared-components.html). Screens reuse these by name; they do not redefine them. Style itself is sourced from [Art & UI Style](../world/art-style.md) — the tables below are layout/constants only.

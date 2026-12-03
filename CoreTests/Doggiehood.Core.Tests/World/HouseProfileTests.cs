@@ -7,7 +7,7 @@ namespace Doggiehood.Core.Tests.World
     /// #208 / docs/specs/ui/house-profile.md: the house profile view reads a
     /// house's level and vacancy from its Core data. <see cref="HouseProfile"/>
     /// is the engine-free presentation model behind the header level badge
-    /// (`Lv N` + N-of-4 pips) and the footer Upgrade entry point (#59) — the
+    /// (`Level N` + N-of-4 pips) and the footer Upgrade entry point (#59) — the
     /// Unity overlay is thin wiring on top of it. The upgrade flow's own
     /// confirmation UI is out of scope (#294); this model only surfaces the
     /// entry-point affordance's state (next cost, or a disabled Max-level).
@@ -29,9 +29,20 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void LevelText_IsTheLvNBadgeLabel()
+        public void LevelText_IsTheLevelNBadgeLabel()
         {
-            Assert.That(HouseProfile.For(HouseAt(3, false)).LevelText, Is.EqualTo("Lv 3"));
+            Assert.That(HouseProfile.For(HouseAt(3, false)).LevelText, Is.EqualTo("Level 3"));
+        }
+
+        // #1024 invariant (shared-components.md): player-facing text spells
+        // words out in full — "Level", never the abbreviation "Lv".
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        public void LevelText_NeverAbbreviatesLevel(int level)
+        {
+            Assert.That(HouseProfile.For(HouseAt(level, false)).LevelText, Does.Not.Contain("Lv"));
         }
 
         [Test]

@@ -263,9 +263,9 @@ namespace Doggiehood.Unity.EditModeTests
 
                 AssertDrawnFrom(overlay.CardRect, Expected(theme, UiElement.Panel, 0f), theme + " card");
                 AssertDrawnFrom(overlay.CloseButtonRect, Expected(theme, UiElement.CloseButton, CloseButtonSizePx), theme + " close");
-                AssertDrawnFrom(overlay.LevelBadge, Expected(theme, UiElement.Chip, DogChipHeightPx), theme + " Lv badge");
+                AssertDrawnFrom(overlay.LevelBadge, Expected(theme, UiElement.Chip, DogChipHeightPx), theme + " level badge");
                 AssertFramedLiveRender(overlay.ThumbnailImage, theme, theme + " thumbnail");
-                Assert.That(overlay.LevelLabel.text, Is.EqualTo("Lv " + SampleLevel), theme + ": the level stays live text");
+                Assert.That(overlay.LevelLabel.text, Is.EqualTo("Level " + SampleLevel), theme + ": the level stays live text");
 
                 Assert.That(overlay.LevelPips.Count, Is.EqualTo(HouseProfileOverlay.LevelPipCount), theme.ToString());
                 for (var i = 0; i < overlay.LevelPips.Count; i++)
