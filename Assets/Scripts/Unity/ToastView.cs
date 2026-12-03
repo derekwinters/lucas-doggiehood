@@ -5,8 +5,8 @@ namespace Doggiehood.Unity
 {
     /// <summary>
     /// #541: the non-modal completion toast (docs/specs/ui/toast.md /
-    /// mockups/toast.html, approved wireframe #562). A small cream pill on the
-    /// shared Candy Cottage baseline (#173) — a leading gold coin token + one
+    /// mockups/toast.html, approved wireframe #562). A small pill painted in the
+    /// active theme's panel colours (#1025, one dialog palette) — a leading coin token + one
     /// message line — that slides into the reserved top-left HUD lane, holds for
     /// <see cref="ToastAutoDismissSeconds"/>, then slides out (or exits early the
     /// instant it is tapped). It renders the single current slot of the shared

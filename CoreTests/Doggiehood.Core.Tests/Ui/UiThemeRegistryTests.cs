@@ -136,6 +136,51 @@ namespace Doggiehood.Core.Tests.Ui
             Assert.That(primary.HasHighlight, Is.True);
         }
 
+        // Invariant — one dialog palette (#1025): every dialog-like surface takes
+        // its fill, rim and text colours from the active theme's panel style.
+        [Test]
+        public void EveryDialogLikeSurface_SharesThePanelsColours_InEveryTheme()
+        {
+            foreach (var id in UiThemeRegistry.All)
+            {
+                var theme = UiThemes.For(id);
+                theme.TryGetStyle(UiElement.Panel, out var panel);
+                foreach (var element in new[] { UiElement.CoachCard, UiElement.Toast })
+                {
+                    theme.TryGetStyle(element, out var style);
+                    var what = id + " " + element;
+                    Assert.That(style.FillTop.ToHex(), Is.EqualTo(panel.FillTop.ToHex()), what + " fill top");
+                    Assert.That(style.FillBottom.ToHex(), Is.EqualTo(panel.FillBottom.ToHex()), what + " fill bottom");
+                    Assert.That(style.TextColor.ToHex(), Is.EqualTo(panel.TextColor.ToHex()), what + " text");
+                    Assert.That(style.RimColor.ToHex(), Is.EqualTo(panel.RimColor.ToHex()), what + " rim colour");
+                    Assert.That(style.RimWidthPx, Is.EqualTo(panel.RimWidthPx).Within(FloatTolerance), what + " rim width");
+                    Assert.That(style.ShadowColor.ToHex(), Is.EqualTo(panel.ShadowColor.ToHex()), what + " shadow colour");
+                    Assert.That(style.ShadowAlpha, Is.EqualTo(panel.ShadowAlpha).Within(FloatTolerance), what + " shadow alpha");
+                    Assert.That(style.HasHighlight, Is.EqualTo(panel.HasHighlight), what + " highlight");
+                }
+            }
+        }
+
+        // #1025: the toast takes the panel's colours, not its shape — it stays a
+        // pill with the small shadow offset and no Collar & Tag collar band.
+        [Test]
+        public void Toast_StaysASmallShadowPill_WithNoCollarBand_InEveryTheme()
+        {
+            foreach (var id in UiThemeRegistry.All)
+            {
+                var theme = UiThemes.For(id);
+                theme.TryGetStyle(UiElement.Toast, out var toast);
+                theme.TryGetStyle(UiElement.HudChip, out var hudChip);
+                Assert.That(toast.Shape, Is.EqualTo(UiShape.Pill), id + " toast shape");
+                Assert.That(toast.ShadowOffsetPx, Is.EqualTo(hudChip.ShadowOffsetPx).Within(FloatTolerance),
+                    id + " toast keeps the small HUD shadow offset");
+                Assert.That(toast.Decoration, Is.EqualTo(UiDecoration.None), id + " toast has no collar band");
+                Assert.That(toast.HasPaw, Is.False, id + " toast has no paw");
+            }
+        }
+
+        private const float FloatTolerance = 0.0001f;
+
         [Test]
         public void Fonts_FollowTheApprovedDesign()
         {
