@@ -1,6 +1,11 @@
 """Export each textured tree as .gltf (JSON) + .bin, then read back each
 file's JSON and check its leaf materials kept alphaMode MASK + doubleSided.
 
+Each tree also gets its two simpler levels (#973): tree-NAME_lod1.gltf and
+tree-NAME_lod2.gltf (+ .bin), checked with tree_lod_checks (ceilings, pivot,
+canopy footprint, no new textures); the LOD2 canopy materials must export
+OPAQUE. The stats record the triangles of every level under "lod_tris".
+
 Images are NOT embedded or copied: every tree references the one shared
 copy of its atlas and bark maps in ../textures/ by relative URI
 (export_keep_originals), so each texture is stored once in the repository.
@@ -11,6 +16,7 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dh_trees_tex as TT  # noqa
+import tree_lod_checks as LC  # noqa
 import dh_house_kit as K  # noqa
 import bpy  # noqa
 from mathutils import Vector  # noqa
@@ -48,6 +54,17 @@ def uris_ok(path, j):
     return True
 
 
+def export_level(key, fn, lod):
+    """Build and export one simpler level; its canopy materials' alpha modes."""
+    K.reset_scene()
+    ob = fn(lod)
+    bpy.context.view_layer.update()
+    path = os.path.join(OUT, LC.lod_file_name(key, lod))
+    export_gltf(path, ob)
+    j = gltf_json(path)
+    return {m["name"]: m.get("alphaMode", "OPAQUE") for m in j["materials"] if m["name"].endswith("_canopy")}
+
+
 stats = {}
 for key, (fn, label) in TT.PIECES.items():
     K.reset_scene()
@@ -72,11 +89,22 @@ for key, (fn, label) in TT.PIECES.items():
                   "shared_texture_uris_ok": uris_ok(path, j),
                   "gltf_bytes": os.path.getsize(path),
                   "bin_bytes": os.path.getsize(os.path.splitext(path)[0] + ".bin")}
+    canopy = {}
+    for lod in LC.LEVELS:
+        canopy.update(export_level(key, fn, lod))
+    lod_tris = {"lod0": LC.gltf_summary(path)["tris"]}
+    lod_tris.update({"lod%d" % lod: LC.gltf_summary(os.path.join(OUT, LC.lod_file_name(key, lod)))["tris"]
+                     for lod in LC.LEVELS})
+    problems = LC.export_problems(OUT, key)
+    problems += ["%s is %s, not OPAQUE" % (n, a) for n, a in sorted(canopy.items()) if a != "OPAQUE"]
+    stats[key]["lod_tris"] = lod_tris
+    stats[key]["lod_problems"] = problems
     print(key, stats[key]["tris"], size, "MASK/doubleSided ok" if ok else "CHECK FAILED",
-          "URIs ok" if stats[key]["shared_texture_uris_ok"] else "URI CHECK FAILED")
+          "URIs ok" if stats[key]["shared_texture_uris_ok"] else "URI CHECK FAILED",
+          "levels %(lod0)d / %(lod1)d / %(lod2)d" % lod_tris, "; ".join(problems) or "level checks ok")
 with open(os.path.join(OUT, "trees_textured_stats.json"), "w") as f:
     json.dump(stats, f, indent=1)
 bad = [k for k, v in stats.items()
-       if not (v["leaf_alpha_mask_double_sided_ok"] and v["shared_texture_uris_ok"])]
+       if not (v["leaf_alpha_mask_double_sided_ok"] and v["shared_texture_uris_ok"]) or v["lod_problems"]]
 if bad:
     sys.exit("glTF check failed: %s" % ", ".join(bad))
