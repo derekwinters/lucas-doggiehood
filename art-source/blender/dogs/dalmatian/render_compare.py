@@ -30,8 +30,8 @@ TMP = RDG.TMP
 GLTF = {"labrador": os.path.join(DOGS, "labrador", "exports", "dog_labrador_yellow.gltf"),
         "golden": os.path.join(DOGS, "golden-retriever", "exports", "dog_golden_default.gltf")}
 NAMES = {"labrador": "Labrador (Yellow)", "golden": "Golden Retriever (Default)", "dalmatian": "Dalmatian (Default)"}
-BOX = ((-0.42, -1.00, 0.0), (0.42, 1.08, 1.62))       # holds all three dogs, rest pose, standing
-VIEWS = [("Front", 0, 0, (560, 680)), ("Side", -90, 0, (900, 680)), ("3/4 front", -40, 14, (760, 680))]   # landscape tiles: the kit camera fits the width
+BOX = ((-0.42, -1.06, 0.0), (0.42, 1.16, 1.62))       # holds all three dogs, rest pose, standing
+VIEWS = [("Front", 0, 0, (700, 680)), ("Side", -90, 0, (900, 680)), ("3/4 front", -40, 14, (760, 680))]   # landscape tiles: the kit camera fits the width
 OUTLINE = {"labrador": (40, 110, 200), "golden": (200, 60, 150)}
 
 
