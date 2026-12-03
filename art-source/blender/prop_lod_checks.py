@@ -14,9 +14,12 @@ The rules are in docs/specs/world/art-style.md, "Level of detail on zoom-out" (#
   - every level keeps LOD0's pivot (its root node origin) and footprint (its plan bounds),
     within the tolerances its set names in its README;
   - every image a level uses is one LOD0 already uses, by its shared ../textures/ URI, and none
-    is embedded, so the levels add no texture memory.
+    is embedded, so the levels add no texture memory. A self-contained .glb set (the pools and
+    the blanket, #1032) embeds its images in every file, so there an embedded image of a level
+    must be byte for byte one LOD0 already embeds: a level adds no new texture.
 
-A model's levels are <stem>_lod1.gltf and <stem>_lod2.gltf beside its <stem>.gltf. Which models
+A model's levels are <stem>_lod1.gltf and <stem>_lod2.gltf beside its <stem>.gltf (or
+<stem>_lod1.glb and <stem>_lod2.glb beside a self-contained <stem>.glb). Which models
 may be hidden, and which are flat ground, is each family's own list; this module only checks.
 """
 import json
@@ -33,10 +36,12 @@ EXEMPT_TIER = "tiny"
 EXEMPT_MAX_TRIS = T.ceiling(EXEMPT_TIER)
 PERCENT = 100
 ORIGIN = [0.0, 0.0, 0.0]
+GLTF = ".gltf"
+GLB = ".glb"
 
 
-def lod_file_name(stem, lod):
-    return "%s_lod%d.gltf" % (stem, lod)
+def lod_file_name(stem, lod, ext=GLTF):
+    return "%s_lod%d%s" % (stem, lod, ext)
 
 
 def expected_levels(lod0_tris, flat_ground=False, may_hide=False):
@@ -101,6 +106,29 @@ def texture_problems(name, lod0_gltf, lod_gltf):
     return out
 
 
+def embedded_images(gltf, binary):
+    """The bytes of every image a .glb embeds."""
+    out = []
+    for im in gltf.get("images", []):
+        view = gltf["bufferViews"][im["bufferView"]]
+        start = view.get("byteOffset", 0)
+        out.append(bytes(binary[start:start + view["byteLength"]]))
+    return out
+
+
+def embedded_texture_problems(name, lod0_model, lod_model):
+    """Every image a .glb level embeds is byte for byte one LOD0 embeds. Models are
+    (glTF JSON, binary chunk) pairs, as read_model() returns them."""
+    known = set(embedded_images(*lod0_model))
+    out = []
+    for i, im in enumerate(lod_model[0].get("images", [])):
+        if "bufferView" not in im:
+            out.append("%s: image %d is not embedded, but the set is self-contained" % (name, i))
+        elif embedded_images(lod_model[0], lod_model[1])[i] not in known:
+            out.append("%s: embeds image %d (%s), which LOD0 does not" % (name, i, im.get("name", "")))
+    return out
+
+
 def pivot_of(gltf):
     """The model's root node origin, in the kit's Z-up metres."""
     nodes = gltf["nodes"]
@@ -114,30 +142,40 @@ def read_gltf(path):
         return json.load(f)
 
 
+def read_model(path):
+    """(glTF JSON, binary chunk) of a .glb, or (glTF JSON, None) of a .gltf."""
+    if path.endswith(GLB):
+        return HL.read_glb(path)
+    return read_gltf(path), None
+
+
 def summary_of(gltf):
     s = HL.summary_of(gltf)
     return {"tris": s["tris"], "bounds": s["bounds"], "pivot": pivot_of(gltf)}
 
 
-def shipped_levels(exports_dir, stem):
-    """The levels that exist on disk beside <stem>.gltf."""
+def shipped_levels(exports_dir, stem, ext=GLTF):
+    """The levels that exist on disk beside <stem><ext>."""
     return tuple(lod for lod in LEVELS
-                 if os.path.isfile(os.path.join(exports_dir, lod_file_name(stem, lod))))
+                 if os.path.isfile(os.path.join(exports_dir, lod_file_name(stem, lod, ext))))
 
 
 def export_problems(exports_dir, stem, pivot_tolerance_m, footprint_tolerance_m,
-                    flat_ground=False, may_hide=False):
+                    flat_ground=False, may_hide=False, ext=GLTF):
     """Every check on one model's levels, read from its exports folder."""
-    lod0_gltf = read_gltf(os.path.join(exports_dir, stem + ".gltf"))
-    lod0 = summary_of(lod0_gltf)
-    shipped = shipped_levels(exports_dir, stem)
+    lod0_model = read_model(os.path.join(exports_dir, stem + ext))
+    lod0 = summary_of(lod0_model[0])
+    shipped = shipped_levels(exports_dir, stem, ext)
     out = shape_problems(stem, lod0["tris"], shipped, flat_ground, may_hide)
     levels = {}
     for lod in shipped:
-        name = lod_file_name(stem, lod)
-        g = read_gltf(os.path.join(exports_dir, name))
-        s = summary_of(g)
+        name = lod_file_name(stem, lod, ext)
+        model = read_model(os.path.join(exports_dir, name))
+        s = summary_of(model[0])
         levels[lod] = s["tris"]
         out += placement_problems(name, lod0, s, pivot_tolerance_m, footprint_tolerance_m)
-        out += texture_problems(name, lod0_gltf, g)
+        if ext == GLB:
+            out += embedded_texture_problems(name, lod0_model, model)
+        else:
+            out += texture_problems(name, lod0_model[0], model[0])
     return out + tri_problems(stem, lod0["tris"], levels)
