@@ -6,7 +6,7 @@ bush, fence, mailbox, flower and toy - is authored as crisp geometric primitives
 polygons with straight edges, plus circles, ellipses and simple arcs only where the
 original is round (and the clouds, round by Derek's choice where the original's are blocky).
 The original's corner sparkle is not drawn. The geometry lives in env_shapes.py, measured on
-`Assets/Art/Splash/cover-art.png` (read-only); this module turns it into SVG.
+`original/cover-art.png` (the legacy splash, read-only); this module turns it into SVG.
 
 Invariant: no traced, VTracer or bitmap-derived path appears in any environment layer;
 every edge is an authored shape (self-checked by check_primitives()).

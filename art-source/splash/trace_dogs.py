@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Doggiehood splash dogs, vector-traced from the original art (the default dogs).
 
-Each dog is cut out of `Assets/Art/Splash/cover-art.png` (read-only) with a precise alpha
+Each dog is cut out of `original/cover-art.png` (the legacy splash, read-only) with a precise alpha
 mask, upscaled, flattened to a small per-dog palette and traced to smooth vector paths
 with VTracer. The traced paths are grouped by colour family, so a part can still be
 recoloured on its own:

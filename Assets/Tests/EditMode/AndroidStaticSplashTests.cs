@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -18,6 +19,24 @@ namespace Doggiehood.Unity.EditModeTests
         private const string SplashAssetPath = "Assets/Art/Splash/cover-art.png";
         private const string SplashGuid = "de77c4a46f2441dfa4bdebeccd7eaa25";
         private const string ProjectSettingsPath = "ProjectSettings/ProjectSettings.asset";
+
+        // The launch splash is the layered #841 splash's flattened composite,
+        // written by art-source/splash/build_scene.py and copied in by
+        // art-source/splash/import_splash.py — never hand-edited (#965).
+        private const string SplashCompositePath = "art-source/splash/scene/composite.png";
+
+        [Test]
+        public void CoverArtPng_IsByteIdenticalToTheLayeredSplashComposite()
+        {
+            Assert.That(System.IO.File.Exists(SplashCompositePath), Is.True,
+                $"the layered splash composite {SplashCompositePath} is missing");
+
+            var shipped = System.IO.File.ReadAllBytes(SplashAssetPath);
+            var composite = System.IO.File.ReadAllBytes(SplashCompositePath);
+            Assert.That(shipped.SequenceEqual(composite), Is.True,
+                $"{SplashAssetPath} has drifted from the splash composite {SplashCompositePath} — "
+                + "run art-source/splash/import_splash.py, don't hand-edit the splash");
+        }
 
         [Test]
         public void CoverArtTexture_ExistsAtItsPinnedPathAndGuid()

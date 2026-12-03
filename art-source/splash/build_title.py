@@ -12,7 +12,7 @@ Letterforms: Fredoka (SIL OFL 1.1, fonts/OFL.txt), SemiBold instance, converted 
 plain SVG paths -- the SVGs have no font dependency. Paw prints are our own
 shapes (see paw_shapes()).
 
-Coordinates are in the pixel space of Assets/Art/Splash/cover-art.png, so the
+Coordinates are in the pixel space of original/cover-art.png, so the
 rebuild can be laid directly over the original for comparison.
 """
 from __future__ import annotations
@@ -39,7 +39,10 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 FONT = HERE / "fonts" / "Fredoka-Variable.ttf"
-ORIGINAL = REPO / "Assets" / "Art" / "Splash" / "cover-art.png"
+# The legacy flattened splash (#120) every layer is traced and measured from. The game ships
+# the rebuilt composite since #965, so the original is kept here and a rebuild never traces
+# or measures its own output.
+ORIGINAL = HERE / "original" / "cover-art.png"
 OUT = HERE / "title"
 REVIEW = HERE / "review"
 

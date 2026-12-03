@@ -1,15 +1,29 @@
 # art-source/splash — the splash art, rebuilt as separate layers
 
-The game's splash image (`Assets/Art/Splash/cover-art.png`, from #120 / #90) is one
-flattened 2816×1536 raster. This folder rebuilds it as separate, reusable layers
-(#841): the **DOGGIEHOOD title text**, the **background and environment**, and the **dogs**. Nothing here is used by the game;
-nothing under `Assets/` changes.
+The game's original splash image (from #120 / #90) was one flattened 2816×1536 raster, now
+kept here as `original/cover-art.png`. This folder rebuilds it as separate, reusable layers
+(#841): the **DOGGIEHOOD title text**, the **background and environment**, and the **dogs**.
+
+**The game's launch splash is this folder's composite (#965).** `scene/composite.png` is
+copied to `Assets/Art/Splash/cover-art.png`, the static splash Android shows the moment the
+app opens, by `import_splash.py`; the `.meta` beside it (and its pinned GUID, which
+`androidSplashScreen` in `ProjectSettings.asset` references) is never touched. The EditMode
+test `AndroidStaticSplashTests` and `tests/test_import_splash.py` keep the two files
+byte-identical, so after rebuilding the scene, run:
+
+```sh
+python3 art-source/splash/build_scene.py
+python3 art-source/splash/import_splash.py
+```
+
+Every layer is traced and measured from `original/cover-art.png`, never from the file the
+game ships, so a rebuild never traces or measures its own output.
 
 | Layer | Status | How it is made |
 |---|---|---|
 | Title text | approved (paw-in-the-O option A) | vector rebuild, `build_title.py` |
-| Sky, sun, clouds, street, houses (far / left / right), trees, props | hand-built clean objects — awaiting Derek's review | authored geometric primitives, `build_env.py` + `env_shapes.py` (written by `build_scene.py`); the previous trace (`--env traced`) and the first hand-built scene (`--env hand`) stay available |
-| Each dog (corgi, schnauzer, golden retriever, dalmatian, puppy) and their shadows | traced — awaiting Derek's review | vector trace of the original, `trace_dogs.py` (written by `build_scene.py`); the earlier hand-drawn dogs stay available in `build_dogs.py` (`--dogs hand`) |
+| Sky, sun, clouds, street, houses (far / left / right), trees, props | hand-built clean objects — approved (#841) | authored geometric primitives, `build_env.py` + `env_shapes.py` (written by `build_scene.py`); the previous trace (`--env traced`) and the first hand-built scene (`--env hand`) stay available |
+| Each dog (corgi, schnauzer, golden retriever, dalmatian, puppy) and their shadows | traced — approved (#841) | vector trace of the original, `trace_dogs.py` (written by `build_scene.py`); the earlier hand-drawn dogs stay available in `build_dogs.py` (`--dogs hand`) |
 
 ## What is in git
 
@@ -24,6 +38,7 @@ committed ones, and all of `review/`).
 | `title/doggiehood-title-6000.png` and `title/doggiehood-title-flat-6000.png` | Everything in `review/` |
 | `scene/composite.png` and every full-frame layer PNG `scene/<layer>.png` (5632 × 3072, dog layers included) | |
 | The standalone dog PNGs `dogs/<dog>.png` | |
+| `original/cover-art.png`, the legacy splash every layer is traced from | |
 
 Regenerate the rest with:
 
@@ -125,7 +140,7 @@ python3 art-source/splash/build_title.py
 
 The script lays the letters out in the original image's pixel space (so the rebuild can
 be compared directly against the raster), writes both SVGs, renders the PNGs with
-CairoSVG, writes the review images (they read the original from `Assets/Art/Splash/`,
+CairoSVG, writes the review images (they read the original from `original/cover-art.png`,
 read-only), and then **self-checks**:
 
 - the print PNGs are at least 6000 px wide;

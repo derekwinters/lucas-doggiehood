@@ -2,7 +2,7 @@
 """Doggiehood splash environment, vector-traced from the original art (the default scene).
 
 The environment (clouds, street, houses, trees, props) is cut out of
-`Assets/Art/Splash/cover-art.png` (read-only) object by object, completed where the dogs,
+`original/cover-art.png` (the legacy splash, read-only) object by object, completed where the dogs,
 the title and nearer objects hide it, and traced to vector paths with VTracer, the same
 way as the dogs (trace_dogs.py). The sky stays a clean gradient and the sun a radial
 glow, both fitted to the original.
