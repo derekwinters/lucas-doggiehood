@@ -24,6 +24,8 @@
     --bulb: #b0aaa0;
     --map-ground: #cde7bf;
     --mismatch: #d64545;
+    --park: #a6d884;
+    --park-tree: #4f9a3c;
 
     --r: 12px;
     --font-display: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
@@ -268,7 +270,8 @@ const TYPES = {
   StraightNS:     "NS--.", StraightEW: "--EW.",
   TurnNE:         "N-E-.", TurnNW: "N--W.", TurnSE: "-SE-.", TurnSW: "-S-W.",
   TeeNorth:       "N-EW.", TeeSouth: "-SEW.", TeeEast: "NSE-.", TeeWest: "NS-W.",
-  CulDeSacNorth:  "N---.", CulDeSacSouth: "-S--.", CulDeSacEast: "--E-.", CulDeSacWest: "---W."
+  CulDeSacNorth:  "N---.", CulDeSacSouth: "-S--.", CulDeSacEast: "--E-.", CulDeSacWest: "---W.",
+  GreenSpace:     "----."   /* #993: roadless park tile (#539) — no road, no lots, no houses */
 };
 const CODE_TO_TYPE = Object.fromEntries(Object.entries(TYPES).map(([k, v]) => [v, k]));
 
@@ -278,7 +281,8 @@ const PALETTE = [
   ["Straights", [["StraightNS", "Up–down"], ["StraightEW", "Left–right"]]],
   ["Bends",     [["TurnNE", "Bend NE"], ["TurnNW", "Bend NW"], ["TurnSE", "Bend SE"], ["TurnSW", "Bend SW"]]],
   ["T-junctions",[["TeeNorth", "Tee N"], ["TeeSouth", "Tee S"], ["TeeEast", "Tee E"], ["TeeWest", "Tee W"]]],
-  ["Dead ends", [["CulDeSacNorth", "End N"], ["CulDeSacSouth", "End S"], ["CulDeSacEast", "End E"], ["CulDeSacWest", "End W"]]]
+  ["Dead ends", [["CulDeSacNorth", "End N"], ["CulDeSacSouth", "End S"], ["CulDeSacEast", "End E"], ["CulDeSacWest", "End W"]]],
+  ["Parks",     [["GreenSpace", "Park"]]]
 ];
 
 function parseCode(code) {
@@ -312,6 +316,9 @@ function tileMarkup(typeName, opts) {
   // grass base
   s += `<rect x="0" y="0" width="100" height="100" class="m-grass"/>`;
 
+  // #993: a park (GreenSpace) is a plain swatch — lawn plus a few trees, no road
+  if (roadEdges.length === 0) return s + parkMarkup();
+
   // houses on this type's lots (drawn under the roads)
   if (showHouses) {
     for (const [cx, cy] of houseCorners(typeName)) s += house(cx, cy);
@@ -338,6 +345,7 @@ function tileMarkup(typeName, opts) {
    NOTE: house *orientation* on bends & cul-de-sacs is an open design question
    (turn to face the curved road, or remove) — kept axis-aligned here for now. */
 function houseCorners(typeName) {
+  if (typeName === "GreenSpace") return [];   // #993: a park never holds a house
   const e = parseCode(TYPES[typeName]);
   const C = { NE: [76, 24], NW: [24, 24], SE: [76, 76], SW: [24, 76] };
   const road = ["N", "S", "E", "W"].filter(d => e[d]);
@@ -347,6 +355,15 @@ function houseCorners(typeName) {
     return Object.entries(C).filter(([k]) => k !== inside).map(([, v]) => v);
   }
   return Object.values(C);
+}
+
+/* #993: the park swatch — an inner lawn and three round tree canopies */
+function parkMarkup() {
+  let s = `<rect x="12" y="12" width="76" height="76" rx="14" class="m-park"/>`;
+  for (const [cx, cy, r] of [[32, 34, 11], [68, 40, 13], [44, 70, 10]]) {
+    s += `<circle cx="${cx}" cy="${cy}" r="${r}" class="m-park-tree"/>`;
+  }
+  return s;
 }
 
 function band(d) {
@@ -623,6 +640,8 @@ fetch("map-data.json").then(r => r.ok ? r.json() : null).then(d => { if (d && Ar
   .m-arc { fill: none; stroke: var(--road); stroke-width: 30; stroke-linecap: butt; }
   .m-line { stroke: var(--centerline); stroke-width: 2.5; stroke-linecap: round; opacity: .9; }
   .m-bulb { fill: var(--bulb); }
+  .m-park { fill: var(--park); }
+  .m-park-tree { fill: var(--park-tree); stroke: var(--grass-edge); stroke-width: 1.5; }
   .m-house-body { fill: var(--house); stroke: var(--house-edge); stroke-width: 1; }
   .m-roof { fill: var(--roof); }
   .m-coord { fill: #2b2a26; font-family: var(--font-mono); font-size: 11px; opacity: .55; }
