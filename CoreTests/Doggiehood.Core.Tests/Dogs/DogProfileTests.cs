@@ -44,6 +44,7 @@ namespace Doggiehood.Core.Tests.Dogs
         [TestCase(Breed.FrenchBulldog, "French Bulldog")]
         [TestCase(Breed.Puggle, "Puggle")]
         [TestCase(Breed.Frenchton, "Frenchton")]
+        [TestCase(Breed.Dalmatian, "Dalmatian")]
         public void Breed_UsesTheRecognizableBreedName(Breed breed, string expected)
         {
             var dog = new Dog("Rex", breed, Personality.Brave, 1, false);

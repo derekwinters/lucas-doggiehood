@@ -22,6 +22,7 @@ namespace Doggiehood.Core.Tests.Art
         [TestCase(Breed.Puggle, "puggle", "dog_puggle")]
         [TestCase(Breed.Chihuahua, "chihuahua", "dog_chihuahua")]
         [TestCase(Breed.Frenchton, "frenchton", "dog_frenchton")]
+        [TestCase(Breed.Dalmatian, "dalmatian", "dog_dalmatian")]
         public void EachBreedMapsToItsKitFolderAndFileStem(Breed breed, string folder, string stem)
         {
             Assert.That(DogModelCatalog.Folder(breed), Is.EqualTo(folder));
@@ -44,6 +45,7 @@ namespace Doggiehood.Core.Tests.Art
         [TestCase(Breed.Puggle, new[] { CoatColor.Default, CoatColor.Black, CoatColor.Light })]
         [TestCase(Breed.Chihuahua, new[] { CoatColor.Default, CoatColor.Black })]
         [TestCase(Breed.Frenchton, new[] { CoatColor.Default, CoatColor.Dark, CoatColor.Light })]
+        [TestCase(Breed.Dalmatian, new[] { CoatColor.Default })]
         public void EachBreedOffersExactlyItsKitCoats_DefaultFirst(Breed breed, CoatColor[] coats)
         {
             Assert.That(DogModelCatalog.Coats(breed), Is.EqualTo(coats));
@@ -68,18 +70,21 @@ namespace Doggiehood.Core.Tests.Art
         [TestCase(Breed.Frenchton, CoatColor.Default, "default")]
         [TestCase(Breed.Frenchton, CoatColor.Dark, "dark")]
         [TestCase(Breed.Frenchton, CoatColor.Light, "light")]
+        [TestCase(Breed.Dalmatian, CoatColor.Default, "default")]
         public void EachSavedCoatMapsToTheBreedsKitCoat(Breed breed, CoatColor coat, string kitCoat)
         {
             Assert.That(DogModelCatalog.KitCoat(breed, coat), Is.EqualTo(kitCoat));
         }
 
-        [Test]
-        public void ABreedWithOneCoat_AlwaysGetsDefault()
+        // #936: the Dalmatian has one black-spotted coat (Derek, 2026-12-01).
+        [TestCase(Breed.FrenchBulldog)]
+        [TestCase(Breed.Dalmatian)]
+        public void ABreedWithOneCoat_AlwaysGetsDefault(Breed breed)
         {
             foreach (CoatColor coat in Enum.GetValues(typeof(CoatColor)))
             {
-                Assert.That(DogModelCatalog.ModelCoat(Breed.FrenchBulldog, coat), Is.EqualTo(CoatColor.Default), coat.ToString());
-                Assert.That(DogModelCatalog.KitCoat(Breed.FrenchBulldog, coat), Is.EqualTo("default"), coat.ToString());
+                Assert.That(DogModelCatalog.ModelCoat(breed, coat), Is.EqualTo(CoatColor.Default), coat.ToString());
+                Assert.That(DogModelCatalog.KitCoat(breed, coat), Is.EqualTo("default"), coat.ToString());
             }
         }
 

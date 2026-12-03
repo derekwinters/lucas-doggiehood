@@ -8,6 +8,8 @@ All three specs below are implemented as data in the project. The name-selection
 
 Breed pool used for the starting cast: German Shepherd, Golden Retriever, Labrador, Beagle, Chihuahua, French Bulldog, Puggle, Frenchton. Personality types: see [Dog Behavior](behavior.md).
 
+The game has a ninth breed, the **Dalmatian** ([#936](https://github.com/derekwinters/lucas-doggiehood/issues/936)). It is not in the starting cast or the easter-egg table, so Dalmatians arrive only through move-ins.
+
 | House | Dog | Breed | Personality |
 |---|---|---|---|
 | 1 — Parent + puppy | Zeus | German Shepherd | Brave |
@@ -57,3 +59,4 @@ Each expansion move-in has a **5% chance** its household head is drawn from this
 - [x] General name pool (68 names) exists as data, excluding `Hank` and `Stella`
 - [x] Name-selection logic picks a random unused name from the pool when a new dog is needed, with no duplicates among currently-active dogs
 - [x] Easter-egg name table exists and always resolves to its fixed breed/coat when that name comes up, bypassing random breed assignment
+- [x] The Dalmatian is a ninth breed (the last `Breed` value) that is in neither the starting cast nor the easter-egg table, so it arrives only through move-ins ([#936](https://github.com/derekwinters/lucas-doggiehood/issues/936))

@@ -25,7 +25,21 @@ namespace Doggiehood.Core.Tests.Dogs
                 "FrenchBulldog",
                 "Puggle",
                 "Frenchton",
+                "Dalmatian",
             }));
+        }
+
+        [Test]
+        public void Dalmatian_IsTheLastBreed_SoEveryEarlierBreedKeepsItsNumber()
+        {
+            // #936: the ninth breed is appended, never inserted, so the eight
+            // existing values keep their numeric order (saves store breeds by
+            // name, but nothing else should shift either).
+            var values = (Breed[])Enum.GetValues(typeof(Breed));
+
+            Assert.That(values.Last(), Is.EqualTo(Breed.Dalmatian));
+            Assert.That((int)Breed.Frenchton, Is.EqualTo(7));
+            Assert.That((int)Breed.Dalmatian, Is.EqualTo(8));
         }
 
         [Test]

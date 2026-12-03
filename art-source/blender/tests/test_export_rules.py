@@ -319,10 +319,11 @@ class DogCopyList(unittest.TestCase):
         "puggle": ("dog_puggle", ("default", "black", "light")),
         "chihuahua": ("dog_chihuahua", ("default", "black")),
         "frenchton": ("dog_frenchton", ("default", "dark", "light")),
+        "dalmatian": ("dog_dalmatian", ("default",)),  # #936: the ninth breed, one black-spotted coat
     }
     REPO = os.path.normpath(os.path.join(TESTS, "..", "..", ".."))
 
-    def test_the_eight_approved_breeds_are_copied(self):
+    def test_the_nine_approved_breeds_are_copied(self):
         self.assertEqual(sorted(R.DOG_BREEDS), sorted(self.BREEDS))
 
     def test_each_breed_goes_into_its_own_resources_subfolder(self):

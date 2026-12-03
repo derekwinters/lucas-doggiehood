@@ -62,6 +62,8 @@ namespace Doggiehood.Core.Dogs
                     return "Puggle";
                 case Dogs.Breed.Frenchton:
                     return "Frenchton";
+                case Dogs.Breed.Dalmatian:
+                    return "Dalmatian";
                 default:
                     return breed.ToString();
             }

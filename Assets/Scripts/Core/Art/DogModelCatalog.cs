@@ -65,6 +65,9 @@ namespace Doggiehood.Core.Art
                 C(CoatColor.Default, "default"), C(CoatColor.Black, "black")) },
             { Breed.Frenchton, new Entry("frenchton", "dog_frenchton",
                 C(CoatColor.Default, "default"), C(CoatColor.Dark, "dark"), C(CoatColor.Light, "light")) },
+            // #936: one black-spotted coat (Derek, 2026-12-01).
+            { Breed.Dalmatian, new Entry("dalmatian", "dog_dalmatian",
+                C(CoatColor.Default, "default")) },
         };
 
         private static Entry For(Breed breed)
