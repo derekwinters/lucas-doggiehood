@@ -8,7 +8,7 @@
  "height_m": 2.475,
  "door_open_deg_about_hinge_z_blender": -90.0,
  "budget_tris": 6000,
- "per_mesh_cap_tris": 2000,
+ "per_mesh_cap_tris": 6000,
  "glb_bytes": 114636,
  "errors": [],
  "size_gltf_xyz_m": [
@@ -121,5 +121,40 @@
    "DH_Truck_taillight",
    "DH_Truck_trim"
   ]
+ },
+ "lod_tris": {
+  "lod0": 1830,
+  "lod1": 580,
+  "lod2": 144
+ },
+ "lods": {
+  "lod1": {
+   "file": "delivery_truck_lod1.glb",
+   "glb_bytes": 40308,
+   "tris": {
+    "decal_delivery_left": 4,
+    "decal_delivery_right": 4,
+    "door_rear": 24,
+    "wheel_front_left": 64,
+    "wheel_front_right": 64,
+    "wheel_rear_left": 64,
+    "wheel_rear_right": 64,
+    "delivery_truck": 292
+   }
+  },
+  "lod2": {
+   "file": "delivery_truck_lod2.glb",
+   "glb_bytes": 16028,
+   "tris": {
+    "decal_delivery_left": 4,
+    "decal_delivery_right": 4,
+    "door_rear": 12,
+    "wheel_front_left": 20,
+    "wheel_front_right": 20,
+    "wheel_rear_left": 20,
+    "wheel_rear_right": 20,
+    "delivery_truck": 44
+   }
+  }
  }
 }
