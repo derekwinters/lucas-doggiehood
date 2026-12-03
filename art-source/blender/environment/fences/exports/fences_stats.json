@@ -30,7 +30,12 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 2067,
-  "bin_bytes": 24144
+  "bin_bytes": 24144,
+  "lod_tris": {
+   "lod0": 376,
+   "lod1": 110,
+   "lod2": 12
+  }
  },
  "fence_privacy_line_post": {
   "style": "privacy",
@@ -63,7 +68,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 2075,
-  "bin_bytes": 1680
+  "bin_bytes": 1680,
+  "lod_tris": {
+   "lod0": 24
+  }
  },
  "fence_privacy_corner_post": {
   "style": "privacy",
@@ -96,7 +104,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 2079,
-  "bin_bytes": 1680
+  "bin_bytes": 1680,
+  "lod_tris": {
+   "lod0": 24
+  }
  },
  "fence_privacy_end_post": {
   "style": "privacy",
@@ -143,7 +154,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 3719,
-  "bin_bytes": 5040
+  "bin_bytes": 5040,
+  "lod_tris": {
+   "lod0": 72
+  }
  },
  "fence_privacy_gate": {
   "style": "privacy",
@@ -190,7 +204,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 3766,
-  "bin_bytes": 16056
+  "bin_bytes": 16056,
+  "lod_tris": {
+   "lod0": 244
+  }
  },
  "fence_picket_panel": {
   "style": "picket",
@@ -223,7 +240,12 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 2197,
-  "bin_bytes": 20688
+  "bin_bytes": 20688,
+  "lod_tris": {
+   "lod0": 312,
+   "lod1": 124,
+   "lod2": 12
+  }
  },
  "fence_picket_line_post": {
   "style": "picket",
@@ -256,7 +278,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 2206,
-  "bin_bytes": 2088
+  "bin_bytes": 2088,
+  "lod_tris": {
+   "lod0": 28
+  }
  },
  "fence_picket_corner_post": {
   "style": "picket",
@@ -289,7 +314,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 2211,
-  "bin_bytes": 2088
+  "bin_bytes": 2088,
+  "lod_tris": {
+   "lod0": 28
+  }
  },
  "fence_picket_end_post": {
   "style": "picket",
@@ -336,7 +364,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 3865,
-  "bin_bytes": 5448
+  "bin_bytes": 5448,
+  "lod_tris": {
+   "lod0": 76
+  }
  },
  "fence_picket_gate": {
   "style": "picket",
@@ -383,7 +414,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 3898,
-  "bin_bytes": 15384
+  "bin_bytes": 15384,
+  "lod_tris": {
+   "lod0": 228
+  }
  },
  "fence_splitrail_panel": {
   "style": "splitrail",
@@ -430,7 +464,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 3753,
-  "bin_bytes": 3956
+  "bin_bytes": 3956,
+  "lod_tris": {
+   "lod0": 62
+  }
  },
  "fence_splitrail_line_post": {
   "style": "splitrail",
@@ -463,7 +500,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 2076,
-  "bin_bytes": 700
+  "bin_bytes": 700,
+  "lod_tris": {
+   "lod0": 10
+  }
  },
  "fence_splitrail_corner_post": {
   "style": "splitrail",
@@ -496,7 +536,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 2083,
-  "bin_bytes": 700
+  "bin_bytes": 700,
+  "lod_tris": {
+   "lod0": 10
+  }
  },
  "fence_splitrail_end_post": {
   "style": "splitrail",
@@ -543,7 +586,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 3715,
-  "bin_bytes": 4060
+  "bin_bytes": 4060,
+  "lod_tris": {
+   "lod0": 58
+  }
  },
  "fence_splitrail_gate": {
   "style": "splitrail",
@@ -604,7 +650,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 5477,
-  "bin_bytes": 6860
+  "bin_bytes": 6860,
+  "lod_tris": {
+   "lod0": 98
+  }
  },
  "fence_chainlink_panel": {
   "style": "chainlink",
@@ -651,7 +700,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 3891,
-  "bin_bytes": 1260
+  "bin_bytes": 1260,
+  "lod_tris": {
+   "lod0": 18
+  }
  },
  "fence_chainlink_line_post": {
   "style": "chainlink",
@@ -696,7 +748,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 3657,
-  "bin_bytes": 4176
+  "bin_bytes": 4176,
+  "lod_tris": {
+   "lod0": 56
+  }
  },
  "fence_chainlink_corner_post": {
   "style": "chainlink",
@@ -741,7 +796,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 3644,
-  "bin_bytes": 4176
+  "bin_bytes": 4176,
+  "lod_tris": {
+   "lod0": 56
+  }
  },
  "fence_chainlink_end_post": {
   "style": "chainlink",
@@ -786,7 +844,10 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 3621,
-  "bin_bytes": 7536
+  "bin_bytes": 7536,
+  "lod_tris": {
+   "lod0": 104
+  }
  },
  "fence_chainlink_gate": {
   "style": "chainlink",
@@ -845,6 +906,9 @@
   "uris_ok": true,
   "materials_ok": true,
   "gltf_bytes": 5391,
-  "bin_bytes": 8308
+  "bin_bytes": 8308,
+  "lod_tris": {
+   "lod0": 126
+  }
  }
 }
