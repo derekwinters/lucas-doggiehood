@@ -45,6 +45,13 @@ avatars, 9-sliced) from art-source/ui/shared/<theme>/png/ to
 border) from art-source/ui/profiles/<theme>/png/ to
 .../UiChrome/profiles/<theme>/. The rest of each card is kit art.
 
+#963 adds the Settings menu's own pieces (#848): the sidebar tabs and Debug
+sub-tabs (tab-active-96, tab-inactive-96, tab-active-72, tab-inactive-72),
+the toggle track (toggle-track-on, toggle-track-off), the toggle knob (drawn
+whole, so no border) and the theme cards (theme-card, theme-card-selected)
+from art-source/ui/settings/<theme>/png/ to .../UiChrome/settings/<theme>/.
+The panel, pane, rows, action pills and close button are kit and #961 art.
+
 The list of pieces mirrors Core's UiChromeKit catalog; the Core test
 UiChromeKitImportTests fails if the two drift or a copy goes stale. Pressed
 buttons are not imported: no screen shows a pressed state yet.
@@ -81,6 +88,11 @@ SHARED_SET = "shared"
 SHARED_PIECES = ("close-button", "portrait-ring-176", "portrait-ring-72", "portrait-frame")
 PROFILES_SET = "profiles"
 PROFILES_PIECES = ("pip-filled", "pip-empty")
+SETTINGS_SET = "settings"
+SETTINGS_PIECES = (
+    "tab-active-96", "tab-inactive-96", "tab-active-72", "tab-inactive-72",
+    "toggle-track-on", "toggle-track-off", "toggle-knob", "theme-card", "theme-card-selected",
+)
 
 ROW = re.compile(r"^\| `(?P<name>[a-z0-9/-]+)` \| (?P<l>\d+) \| (?P<t>\d+) \| (?P<r>\d+) \| (?P<b>\d+) \|", re.M)
 
@@ -233,6 +245,9 @@ def pieces():
     for theme in THEMES:
         for piece in PROFILES_PIECES:
             yield PROFILES_SET, "%s/%s" % (PROFILES_SET, theme), piece
+    for theme in THEMES:
+        for piece in SETTINGS_PIECES:
+            yield SETTINGS_SET, "%s/%s" % (SETTINGS_SET, theme), piece
 
 
 def borders():

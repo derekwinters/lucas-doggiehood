@@ -291,8 +291,9 @@ namespace Doggiehood.Unity.EditModeTests
         {
             var rect = new Rect(0f, 0f, 260f, 56f);
 
-            Assert.That(ThemedGui.TryKit(rect, UiElement.TabActive, out _), Is.False,
-                "the tabs' art arrives with the Settings issue; until then they are procedural");
+            // #963: the Settings tabs are kit art now; the generic emblem still is not.
+            Assert.That(ThemedGui.TryKit(rect, UiElement.Emblem, out _), Is.False,
+                "an element the kit does not draw stays procedural");
 
             ChromeKitSprites.OverrideLoaderForTests(_ => null);
             Assert.That(ThemedGui.TryKit(rect, UiElement.NameTag, out _), Is.False);
@@ -371,9 +372,10 @@ namespace Doggiehood.Unity.EditModeTests
         [Test]
         public void AnElementTheKitDoesNotDraw_KeepsItsProceduralPaint()
         {
-            var image = NewImage("knob", ButtonHeightPx, ButtonHeightPx);
+            // #963: the Settings toggle knob is kit art now; the generic emblem is not.
+            var image = NewImage("emblem", ButtonHeightPx, ButtonHeightPx);
 
-            ThemedElement.ApplyShaped(image, UiElement.ToggleKnob, ButtonHeightPx);
+            ThemedElement.ApplyShaped(image, UiElement.Emblem, ButtonHeightPx);
 
             Assert.That(KitChild(image), Is.Null);
             Assert.That(image.color.a, Is.EqualTo(1f));

@@ -28,7 +28,10 @@ The popups' own pieces (`close-button`, `portrait-ring-176`, `portrait-ring-72`)
 The profile cards' own pieces (`portrait-frame` and the `pip-filled` / `pip-empty` pips) are in the game too
 ([#962](https://github.com/derekwinters/lucas-doggiehood/issues/962)): the same script copies the frame to
 `.../UiChrome/shared/<theme>/` and the pips to `.../UiChrome/profiles/<theme>/`; the rest of each card is kit art.
-The Settings art is not in the game yet: its own follow-up issue swaps it in.
+The Settings menu's own pieces (the four tabs, `toggle-track-on` / `toggle-track-off`, `toggle-knob`,
+`theme-card` and `theme-card-selected`) are in the game too
+([#963](https://github.com/derekwinters/lucas-doggiehood/issues/963)): the same script copies them to
+`.../UiChrome/settings/<theme>/`; the rest of the menu is kit and close-button art, and the reference renders stay here.
 
 **Source of truth.** Every colour comes from the shipped paint table,
 `Assets/Scripts/Core/Ui/UiThemes.cs`, and every paint size (rim, shadow, gloss, collar

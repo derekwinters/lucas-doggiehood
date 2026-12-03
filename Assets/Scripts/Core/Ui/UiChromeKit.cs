@@ -30,6 +30,12 @@ namespace Doggiehood.Core.Ui
     /// <c>UiChrome/shared/&lt;theme&gt;/</c> (<see cref="TryGetFrame"/>) and
     /// the filled and empty level pips under
     /// <c>UiChrome/profiles/&lt;theme&gt;/</c>.
+    /// #963 adds the Settings menu's own pieces (#848; the panel, pane, rows,
+    /// action pills and close button are kit and #961 art): the sidebar tab
+    /// (96 px) and Debug sub-tab (72 px) in active and inactive paint, the
+    /// toggle track on and off, the toggle knob, and the plain and selected
+    /// theme card, under <c>UiChrome/settings/&lt;theme&gt;/</c>. The debug
+    /// tuning menu stays drawn in code and has no art here.
     /// </summary>
     public static class UiChromeKit
     {
@@ -148,6 +154,22 @@ namespace Doggiehood.Core.Ui
         private const int PortraitFrameMarginPx = 12;    // Collar & Tag's 6 px rim plus its 12 px outer step behind it
         private const int PipSizePx = 28;                // HouseProfileOverlay.LevelPipDiameterPx
 
+        // --- Settings menu (#848), under UiChrome/settings/<theme>/: README
+        // "Settings menu" and "9-slice borders". Paired states share one artboard ---
+        private const string SettingsFolder = "settings";
+        private const int SidebarTabHeightPx = 96;      // SettingsPanel.TabHeightPx
+        private const int SidebarTabWidthPx = 360;      // SettingsPanel.SidebarWidthPx
+        private const int SubTabHeightPx = 72;          // SettingsPanel.DebugSubTabHeightPx
+        private const int SubTabWidthPx = 190;          // a quarter of the pane content less three gaps
+        private const int ToggleTrackWidthPx = 104;     // SettingsPanel.ToggleTrackWidthPx
+        private const int ToggleTrackHeightPx = 56;     // SettingsPanel.ToggleTrackHeightPx
+        private const int ToggleTrackBorderPx = 34;
+        private const int ToggleKnobSizePx = 44;        // SettingsPanel.ToggleKnobPx, not stretched
+        private const int ThemeCardWidthPx = 388;       // half the pane content less the card gap
+        private const int ThemeCardHeightPx = 380;      // SettingsPanel.ThemeCardHeightPx
+        private const int ThemeCardBorderPx = 36;
+        private const int ThemeCardMarginPx = 8;        // room for the selected card's 8 px rim
+
         // --- Collar & Tag collar band, as ThemedElement paints it and the
         // panel and coach-bar SVGs draw it: studs centred at sixths of the band ---
         private const float CollarBandTopInsetPx = 12f;
@@ -168,6 +190,12 @@ namespace Doggiehood.Core.Ui
         };
 
         private static readonly Dictionary<(UiThemeId, UiElement, int), UiKitSprite> Buttons =
+            new Dictionary<(UiThemeId, UiElement, int), UiKitSprite>();
+
+        // #963: the Settings sidebar tab (96) and Debug sub-tab (72), by role and height.
+        private static readonly int[] TabHeights = { SidebarTabHeightPx, SubTabHeightPx };
+
+        private static readonly Dictionary<(UiThemeId, UiElement, int), UiKitSprite> Tabs =
             new Dictionary<(UiThemeId, UiElement, int), UiKitSprite>();
 
         private static readonly Dictionary<(UiThemeId, UiElement), UiKitSprite> Pieces =
@@ -261,6 +289,8 @@ namespace Doggiehood.Core.Ui
                 AddPortraitFrame(theme);
                 AddPip(theme, UiElement.PipFilled, "pip-filled");
                 AddPip(theme, UiElement.PipEmpty, "pip-empty");
+
+                AddSettingsPieces(theme);
             }
 
             Everything.Add(ScrimSprite);
@@ -321,7 +351,12 @@ namespace Doggiehood.Core.Ui
         {
             if (Array.IndexOf(ButtonElements, element) >= 0)
             {
-                return Buttons.TryGetValue((theme, element, NearestButtonHeight(heightPx)), out sprite);
+                return Buttons.TryGetValue((theme, element, NearestHeight(ButtonHeights, heightPx)), out sprite);
+            }
+
+            if (element == UiElement.TabActive || element == UiElement.TabInactive)
+            {
+                return Tabs.TryGetValue((theme, element, NearestHeight(TabHeights, heightPx)), out sprite);
             }
 
             if (element == UiElement.PortraitRing)
@@ -367,10 +402,10 @@ namespace Doggiehood.Core.Ui
             return ResourcesRoot + sprite.ResourcePath + PngExtension;
         }
 
-        private static int NearestButtonHeight(float heightPx)
+        private static int NearestHeight(int[] heights, float heightPx)
         {
-            var best = ButtonHeights[0];
-            foreach (var candidate in ButtonHeights)
+            var best = heights[0];
+            foreach (var candidate in heights)
             {
                 if (Math.Abs(candidate - heightPx) < Math.Abs(best - heightPx))
                 {
@@ -495,6 +530,48 @@ namespace Doggiehood.Core.Ui
                 NoMarginPx, NoMarginPx, NoMarginPx, NoMarginPx,
                 PipSizePx, PipSizePx, NoMarginPx, NoMarginPx, PipSizePx, PipSizePx, fixedHeight: true);
             Pieces[(theme, element)] = sprite;
+            Everything.Add(sprite);
+        }
+
+        // #963: the Settings menu's own pieces (#848). The tabs are bones or
+        // pills like the kit buttons, with the same borders at each height;
+        // the toggle track's borders cover its whole height; the knob is drawn
+        // whole; the theme cards stretch both ways, with room on every side
+        // for the selected card's rim.
+        private static void AddSettingsPieces(UiThemeId theme)
+        {
+            const string set = SettingsFolder + "/";
+            foreach (var element in new[] { UiElement.TabActive, UiElement.TabInactive })
+            {
+                var file = element == UiElement.TabActive ? "tab-active-" : "tab-inactive-";
+                AddTab(theme, element, Make(theme, set, file + SidebarTabHeightPx, SidebarTabWidthPx, SidebarTabHeightPx,
+                    Button96BorderPx, Button96BottomPx, EdgeMarginPx, fixedHeight: true), SidebarTabHeightPx);
+                AddTab(theme, element, Make(theme, set, file + SubTabHeightPx, SubTabWidthPx, SubTabHeightPx,
+                    Button72BorderPx, Button72BottomPx, EdgeMarginPx, fixedHeight: true), SubTabHeightPx);
+            }
+
+            AddPiece(theme, UiElement.ToggleTrackOn, set, "toggle-track-on", ToggleTrackWidthPx, ToggleTrackHeightPx,
+                ToggleTrackBorderPx, ToggleTrackBorderPx, EdgeMarginPx, fixedHeight: true);
+            AddPiece(theme, UiElement.ToggleTrackOff, set, "toggle-track-off", ToggleTrackWidthPx, ToggleTrackHeightPx,
+                ToggleTrackBorderPx, ToggleTrackBorderPx, EdgeMarginPx, fixedHeight: true);
+
+            var knob = new UiKitSprite(
+                ResourcePath(theme, set, "toggle-knob"),
+                NoMarginPx, NoMarginPx, NoMarginPx, NoMarginPx,
+                ToggleKnobSizePx, ToggleKnobSizePx, NoMarginPx, NoMarginPx, ToggleKnobSizePx, ToggleKnobSizePx,
+                fixedHeight: true);
+            Pieces[(theme, UiElement.ToggleKnob)] = knob;
+            Everything.Add(knob);
+
+            AddPiece(theme, UiElement.ThemeCard, set, "theme-card", ThemeCardWidthPx, ThemeCardHeightPx,
+                ThemeCardBorderPx, ThemeCardBorderPx, ThemeCardMarginPx, fixedHeight: false);
+            AddPiece(theme, UiElement.ThemeCardSelected, set, "theme-card-selected", ThemeCardWidthPx, ThemeCardHeightPx,
+                ThemeCardBorderPx, ThemeCardBorderPx, ThemeCardMarginPx, fixedHeight: false);
+        }
+
+        private static void AddTab(UiThemeId theme, UiElement element, UiKitSprite sprite, int heightPx)
+        {
+            Tabs[(theme, element, heightPx)] = sprite;
             Everything.Add(sprite);
         }
 
