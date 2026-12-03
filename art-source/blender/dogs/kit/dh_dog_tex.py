@@ -63,6 +63,11 @@ STRAND.update(getattr(B, "FUR_STRAND", {}))
 # blaze, white legs, a tail tip), or "plain" clearing the feathering channel (a solid coat with no
 # paler underside). A breed without FUR_PATCHES bakes exactly as before.
 PATCHES = list(getattr(B, "FUR_PATCHES", []))
+# Optional fixed spots (a Dalmatian's): {"spots": [(x, y, z, r), ...], "regions", "soft", "strength",
+# "wobble"} painted into the dark channel after the patches. A breed without FUR_SPOTS bakes exactly
+# as before.
+SPOT_FIELD = dict(getattr(B, "FUR_SPOTS", {}))
+SPOTS = list(SPOT_FIELD.get("spots", []))
 
 # trim palette regions (u0, v0, u1, v1) in UV space
 TRIM = {
@@ -329,7 +334,24 @@ def fur_masks(P, N, A, low=None):
     e += w["ear"] * (1 - 0.25 * _smooth(*MARK["ear_tip_z"], z))
     if PATCHES:
         f, e = _patches(P, N, w, np.clip(f, 0, 1), np.clip(e, 0, 1), low)
+    if SPOTS:
+        e = _spots(P, w, np.clip(e, 0, 1), low)
     return np.clip(f, 0, 1), np.clip(e, 0, 1)
+
+
+def _spots(P, w, e, low):
+    """Paint the breed's FUR_SPOTS into the dark channel e. Each spot (x, y, z, r) covers the texels of
+    its regions (default: all) within r of its centre, a ball, so a centre on the surface paints a
+    disc; its edge is `soft` m wide and moved up to `wobble` m by the coat's low-frequency noise. e is
+    raised to at least the spot's strength there. Returns e."""
+    S = SPOT_FIELD
+    s = S.get("soft", 0.006)
+    reg = np.clip(sum(w[r] for r in S.get("regions", ATTRS)), 0, 1) * S.get("strength", 1.0)
+    lo = (np.zeros(len(P)) if low is None else low) * S.get("wobble", 0.0)
+    for x, y, z, r in SPOTS:
+        d = np.linalg.norm(P - np.array((x, y, z)), axis=1) + lo
+        e = np.maximum(e, reg * (1 - _smooth(r - s, r + s, d)))
+    return e
 
 
 def _line_z(line, y):

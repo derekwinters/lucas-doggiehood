@@ -33,7 +33,7 @@ sys.path.insert(0, KIT)
 
 import dh_breed  # noqa: E402
 
-BREEDS = ("beagle", "chihuahua", "french-bulldog", "frenchton", "german-shepherd", "golden-retriever",
+BREEDS = ("beagle", "chihuahua", "dalmatian", "french-bulldog", "frenchton", "german-shepherd", "golden-retriever",
           "labrador", "puggle")
 LIE_KEYS = {"hips", "drop", "elbow_z", "wrist_z", "stifle_z", "hock_z", "foot_pitch", "tail", "tail_2", "tail_3"}
 # the groups that rest on the ground in the lie; the tail is not one (a short or curled tail cannot
