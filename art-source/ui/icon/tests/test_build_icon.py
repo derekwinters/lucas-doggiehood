@@ -29,7 +29,8 @@ sys.path.insert(0, str(ICON))
 import build_icon as bi  # noqa: E402
 
 REPO = ICON.parent.parent.parent
-ORIGINAL_DIR = REPO / "Assets" / "Art" / "Icon"
+ORIGINAL_DIR = ICON / "original"         # the legacy raster icon the vectors were traced from
+SHIPPED_DIR = REPO / "Assets" / "Art" / "Icon"
 SVG_NS = "http://www.w3.org/2000/svg"
 INK_NS = "http://www.inkscape.org/namespaces/inkscape"
 
@@ -245,12 +246,35 @@ class Reproducible(unittest.TestCase):
                 self.assertEqual((ICON / rel).read_bytes(), p.read_bytes(), f"{rel} is stale")
 
 
+class TraceSource(unittest.TestCase):
+    """The game ships the exports (#964), so the legacy raster the vectors are traced from
+    is kept under art-source, and a rebuild never traces its own output."""
+
+    def test_trace_source_is_the_kept_legacy_icon_not_the_shipped_one(self):
+        self.assertEqual(bi.ORIGINAL, ORIGINAL_DIR / "app-icon.png")
+        self.assertNotEqual(bi.ORIGINAL.parent, SHIPPED_DIR)
+
+    def test_every_legacy_icon_png_is_kept(self):
+        for name in ICON_PNGS:
+            self.assertTrue((ORIGINAL_DIR / name).is_file(), f"missing legacy {name}")
+
+    def test_game_ships_the_committed_exports(self):
+        for name in ICON_PNGS:
+            self.assertEqual((SHIPPED_DIR / name).read_bytes(), (ICON / "png" / name).read_bytes(),
+                             f"Assets/Art/Icon/{name} is not the vector export")
+
+
 class Docs(unittest.TestCase):
     def test_ui_readme_has_an_icon_section(self):
         text = (ICON.parent / "README.md").read_text(encoding="utf-8")
         self.assertIn("## App icon", text)
         self.assertIn("build_icon.py", text)
         self.assertIn("safe zone", text)
+
+    def test_ui_readme_says_the_shipped_icons_are_exports(self):
+        text = (ICON.parent / "README.md").read_text(encoding="utf-8")
+        self.assertIn("`icon/original/`", text)
+        self.assertIn("are exports of", text)
 
     def test_art_source_readme_mentions_the_icon(self):
         text = (ICON.parent.parent / "README.md").read_text(encoding="utf-8")

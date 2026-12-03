@@ -2,9 +2,10 @@
 """Doggiehood app icon, rebuilt as layered vector art (#849).
 
 The launcher icon (the golden retriever in a red bandana in front of a colourful street)
-exists in the game only as three flattened 1024 px PNGs in `Assets/Art/Icon/` (read-only
-here). This script traces the full-size legacy icon, `app-icon.png`, into named vector
-layers and writes:
+was drawn as three flattened 1024 px raster PNGs, kept in `original/` (read-only here).
+This script traces the full-size legacy icon, `original/app-icon.png`, into named vector
+layers and writes the files below; since #964 the game ships the three icon PNGs, copied
+one for one into `Assets/Art/Icon/`:
 
     icon-foreground.svg       the rounded picture, transparent around it, sized and placed
                               exactly like today's adaptive-icon foreground (696 px at 164)
@@ -56,7 +57,9 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent.parent
-ORIGINAL = REPO / "Assets" / "Art" / "Icon" / "app-icon.png"
+# The legacy raster icon the vectors are traced from. The game ships this script's exports
+# since #964, so the original is kept here and a rebuild never traces its own output.
+ORIGINAL = HERE / "original" / "app-icon.png"
 REVIEW = HERE / "review"
 
 # --------------------------------------------------------------------------
