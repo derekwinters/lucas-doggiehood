@@ -162,7 +162,10 @@ namespace Doggiehood.Core.Tests.Ui
         [Test]
         public void ElementsTheKitDoesNotDraw_HaveNoSprite_SoTheyKeepTheirProceduralPaint()
         {
-            foreach (var element in new[] { UiElement.Emblem, UiElement.SpeechBubble, UiElement.TabActive, UiElement.ToggleKnob })
+            // #963: the Settings tabs and toggle knob are kit art now
+            // (UiChromeKitSettingsTests); the generic emblem and the speech
+            // bubble's UGUI element still keep their procedural paint.
+            foreach (var element in new[] { UiElement.Emblem, UiElement.SpeechBubble })
             {
                 Assert.That(UiChromeKit.TryGet(UiThemeId.CollarAndTag, element, 56f, out _), Is.False, element.ToString());
             }
@@ -198,11 +201,12 @@ namespace Doggiehood.Core.Tests.Ui
             // #962: the level pips (UiChromeKitProfileTests). The square
             // portrait frame is 9-sliced, so it has a row; its tap rect is the
             // hollow "opening".
+            // #963: the Settings toggle knob (UiChromeKitSettingsTests).
             var notStretched = new[]
             {
                 "/collar-stud", "/gear-button", "/coin-60", "/speech-bubble", "/lock-gold", "/lock-grey",
                 "/paw-badge", "/gesture-arrow", "/close-button", "/portrait-ring-176", "/portrait-ring-72",
-                "/pip-filled", "/pip-empty",
+                "/pip-filled", "/pip-empty", "/toggle-knob",
             };
             foreach (var sprite in UiChromeKit.All.Where(s => !notStretched.Any(s.ResourcePath.EndsWith)))
             {
