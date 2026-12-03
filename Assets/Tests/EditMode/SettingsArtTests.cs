@@ -476,9 +476,15 @@ namespace Doggiehood.Unity.EditModeTests
 
         private List<(string, Rect, Vector2, bool)> SettingsRects()
         {
+            // The fence switch seeds from (and writes) a static seam, so each
+            // build starts it off; otherwise the tap below flips the knob the
+            // other way on the second pass.
+            WorldBuilder.ForceFencesVisible = false;
+            WorldBuilder.ShowDebugElementColors = false;
             var panel = NewPanel();
             UnlockDebug(panel);
             panel.FenceToggleRect.GetComponent<Button>().onClick.Invoke();
+            Assert.That(panel.FenceToggleOn, Is.True, "both builds compare the same switch state");
 
             var rects = new List<RectTransform>
             {
