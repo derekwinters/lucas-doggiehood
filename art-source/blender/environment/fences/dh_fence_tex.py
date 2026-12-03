@@ -19,6 +19,11 @@ so the exported .gltf files reference them as ../textures/<name>.png.
   fence_wire      512 x 512    RGBA welded-wire mesh, 50 x 100 mm openings,
                   black vinyl-coated 5 mm wire; alpha is the mask. One repeat
                   is WIRE_TILE metres square.
+  fence_chainlink 512 x 512    RGBA chain-link fabric (#986): 50 mm diamond
+                  mesh of black vinyl-coated wire, 4.5 mm over the coat, the
+                  two wire families crossing at the knuckles; alpha is the
+                  mask. One repeat is CHAIN_TILE metres square (CHAIN_PER_TILE
+                  diamonds each way).
   fence_metal     256 x 256    powder-coated hardware (hinges, latch, wall
                   brackets); near-white, tinted per material.
 """
@@ -49,6 +54,12 @@ WIRE_TILE = 0.5                 # metres per wire-texture repeat (set in dh_fenc
 WIRE_CELL = (0.05, 0.10)        # (horizontal, vertical) opening, metres
 WIRE_D = 0.005                  # vinyl-coated wire diameter, metres
 METAL_SIZE = 256
+CHAIN_SIZE = 512
+CHAIN_MESH = 0.05               # chain-link mesh: distance between parallel wires, metres (2 in)
+CHAIN_PER_TILE = 6              # diamonds across one texture repeat, each way
+CHAIN_TILE = CHAIN_MESH * math.sqrt(2) * CHAIN_PER_TILE   # metres per repeat (set in dh_fences too)
+CHAIN_D = 0.0045                # vinyl-coated wire diameter, metres
+CHAIN_RGB = "#18191A"
 
 # Cedar board tones: freshly installed western red cedar varies board to
 # board from honey through salmon to red-brown.
@@ -163,6 +174,39 @@ def wire(seed=67):
     return _save("fence_wire", col, al * 2.0, 2.0, alpha=al)
 
 
+def chainlink(seed=71):
+    """Chain link: two families of diagonal wires, (x - y) and (x + y) on a
+    CHAIN_MESH * sqrt(2) diagonal pitch, so every opening is a 50 mm diamond
+    with its points up. Height is a round wire profile; at each crossing the
+    families take turns on top. Drawn at SS x then downsampled; alpha =
+    coverage."""
+    S = CHAIN_SIZE * SS
+    pitch = S / CHAIN_PER_TILE                # supersampled px per diamond diagonal
+    r = CHAIN_D / 2 * S / CHAIN_TILE          # wire radius, supersampled px
+    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32) + 0.5
+    prof = []
+    for fam in (xx - yy, xx + yy):
+        m = np.mod(fam, pitch)
+        d = np.minimum(m, pitch - m) / math.sqrt(2)          # perpendicular distance to the nearest wire
+        prof.append(np.sqrt(np.clip(1 - (d / r) ** 2, 0, 1)))
+    # which family is on top at a knuckle alternates diamond by diamond
+    over = (np.floor(xx / pitch) + np.floor(yy / pitch)) % 2
+    h = np.where(over > 0, np.maximum(prof[0] + 0.3 * (prof[0] > 0), prof[1]),
+                 np.maximum(prof[0], prof[1] + 0.3 * (prof[1] > 0)))
+    cov = np.maximum(prof[0] > 0, prof[1] > 0).astype(np.float32)
+
+    def down(a):
+        return np.asarray(Image.fromarray((a * 255).astype(np.uint8)).resize((CHAIN_SIZE, CHAIN_SIZE), Image.LANCZOS),
+                          np.float32) / 255
+    al = np.clip(down(cov) * 1.6, 0, 1)     # widen so the 0.5 cutoff keeps a solid wire
+    hh = down(np.clip(h / 1.3, 0, 1))
+    rng = random.Random(seed)
+    mott = T._periodic_noise((CHAIN_SIZE, CHAIN_SIZE), 6, 6, rng, octaves=2)
+    base = np.array(T._hex(CHAIN_RGB), np.float32)
+    col = np.ones((CHAIN_SIZE, CHAIN_SIZE, 3), np.float32) * base * (0.85 + 0.2 * mott[..., None] + 0.35 * hh[..., None])
+    return _save("fence_chainlink", col, hh * 2.0, 2.0, alpha=al)
+
+
 def metal(seed=69):
     S = METAL_SIZE
     rng = random.Random(seed)
@@ -173,10 +217,11 @@ def metal(seed=69):
 
 
 def build_all():
-    return {"cedar": cedar(), "paintwood": paintwood(), "rail": rail(), "wire": wire(), "metal": metal()}
+    return {"cedar": cedar(), "paintwood": paintwood(), "rail": rail(), "wire": wire(), "chainlink": chainlink(),
+            "metal": metal()}
 
 
-KEYS = ("cedar", "paintwood", "rail", "wire", "metal")
+KEYS = ("cedar", "paintwood", "rail", "wire", "chainlink", "metal")
 
 
 def paths():

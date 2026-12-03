@@ -8,6 +8,7 @@
    0.054,
    1.78
   ],
+  "top_z_m": 1.83,
   "materials": {
    "DH_Fence_cedar": {
     "alphaMode": "OPAQUE",
@@ -40,6 +41,7 @@
    0.113,
    1.825
   ],
+  "top_z_m": 1.825,
   "materials": {
    "DH_Fence_cedar": {
     "alphaMode": "OPAQUE",
@@ -72,6 +74,7 @@
    0.164,
    1.885
   ],
+  "top_z_m": 1.885,
   "materials": {
    "DH_Fence_cedar": {
     "alphaMode": "OPAQUE",
@@ -104,6 +107,7 @@
    0.149,
    1.825
   ],
+  "top_z_m": 1.825,
   "materials": {
    "DH_Fence_cedar": {
     "alphaMode": "OPAQUE",
@@ -150,6 +154,7 @@
    0.104,
    1.78
   ],
+  "top_z_m": 1.83,
   "materials": {
    "DH_Fence_cedar": {
     "alphaMode": "OPAQUE",
@@ -196,6 +201,7 @@
    0.057,
    1.01
   ],
+  "top_z_m": 1.07,
   "materials": {
    "DH_Fence_white_paint": {
     "alphaMode": "OPAQUE",
@@ -228,6 +234,7 @@
    0.14,
    1.21
   ],
+  "top_z_m": 1.21,
   "materials": {
    "DH_Fence_white_paint": {
     "alphaMode": "OPAQUE",
@@ -260,6 +267,7 @@
    0.165,
    1.288
   ],
+  "top_z_m": 1.288,
   "materials": {
    "DH_Fence_white_paint": {
     "alphaMode": "OPAQUE",
@@ -292,6 +300,7 @@
    0.16,
    1.21
   ],
+  "top_z_m": 1.21,
   "materials": {
    "DH_Fence_white_paint": {
     "alphaMode": "OPAQUE",
@@ -338,6 +347,7 @@
    0.107,
    1.01
   ],
+  "top_z_m": 1.07,
   "materials": {
    "DH_Fence_white_paint": {
     "alphaMode": "OPAQUE",
@@ -384,6 +394,7 @@
    0.115,
    1.229
   ],
+  "top_z_m": 1.259,
   "materials": {
    "DH_Fence_split_rail": {
     "alphaMode": "OPAQUE",
@@ -430,6 +441,7 @@
    0.12,
    1.35
   ],
+  "top_z_m": 1.35,
   "materials": {
    "DH_Fence_split_rail": {
     "alphaMode": "OPAQUE",
@@ -462,6 +474,7 @@
    0.15,
    1.4
   ],
+  "top_z_m": 1.4,
   "materials": {
    "DH_Fence_split_rail": {
     "alphaMode": "OPAQUE",
@@ -494,6 +507,7 @@
    0.18,
    1.35
   ],
+  "top_z_m": 1.35,
   "materials": {
    "DH_Fence_split_rail": {
     "alphaMode": "OPAQUE",
@@ -540,6 +554,7 @@
    0.09,
    1.19
   ],
+  "top_z_m": 1.245,
   "materials": {
    "DH_Fence_split_rail": {
     "alphaMode": "OPAQUE",
@@ -590,5 +605,246 @@
   "materials_ok": true,
   "gltf_bytes": 5477,
   "bin_bytes": 6860
+ },
+ "fence_chainlink_panel": {
+  "style": "chainlink",
+  "kind": "panel",
+  "tris": 18,
+  "size_xyz_m": [
+   2.375,
+   0.055,
+   1.18
+  ],
+  "top_z_m": 1.22,
+  "materials": {
+   "DH_Fence_black_vinyl": {
+    "alphaMode": "OPAQUE",
+    "doubleSided": false,
+    "baseColorTexture": true,
+    "normalTexture": true,
+    "baseColorFactor": [
+     0.011,
+     0.012,
+     0.012,
+     1
+    ]
+   },
+   "DH_Fence_chainlink": {
+    "alphaMode": "MASK",
+    "doubleSided": true,
+    "baseColorTexture": true,
+    "normalTexture": true,
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "images": [
+   "../textures/fence_chainlink_color.png",
+   "../textures/fence_chainlink_normal.png",
+   "../textures/fence_metal_color.png",
+   "../textures/fence_metal_normal.png"
+  ],
+  "uris_ok": true,
+  "materials_ok": true,
+  "gltf_bytes": 3891,
+  "bin_bytes": 1260
+ },
+ "fence_chainlink_line_post": {
+  "style": "chainlink",
+  "kind": "line_post",
+  "tris": 56,
+  "size_xyz_m": [
+   0.058,
+   0.058,
+   1.24
+  ],
+  "top_z_m": 1.24,
+  "materials": {
+   "DH_Fence_black_vinyl": {
+    "alphaMode": "OPAQUE",
+    "doubleSided": false,
+    "baseColorTexture": true,
+    "normalTexture": true,
+    "baseColorFactor": [
+     0.011,
+     0.012,
+     0.012,
+     1
+    ]
+   },
+   "DH_Fence_hardware": {
+    "alphaMode": "OPAQUE",
+    "doubleSided": false,
+    "baseColorTexture": true,
+    "normalTexture": true,
+    "baseColorFactor": [
+     0.018,
+     0.019,
+     0.023,
+     1
+    ]
+   }
+  },
+  "images": [
+   "../textures/fence_metal_color.png",
+   "../textures/fence_metal_normal.png"
+  ],
+  "uris_ok": true,
+  "materials_ok": true,
+  "gltf_bytes": 3657,
+  "bin_bytes": 4176
+ },
+ "fence_chainlink_corner_post": {
+  "style": "chainlink",
+  "kind": "corner_post",
+  "tris": 56,
+  "size_xyz_m": [
+   0.07,
+   0.07,
+   1.25
+  ],
+  "top_z_m": 1.25,
+  "materials": {
+   "DH_Fence_black_vinyl": {
+    "alphaMode": "OPAQUE",
+    "doubleSided": false,
+    "baseColorTexture": true,
+    "normalTexture": true,
+    "baseColorFactor": [
+     0.011,
+     0.012,
+     0.012,
+     1
+    ]
+   },
+   "DH_Fence_hardware": {
+    "alphaMode": "OPAQUE",
+    "doubleSided": false,
+    "baseColorTexture": true,
+    "normalTexture": true,
+    "baseColorFactor": [
+     0.018,
+     0.019,
+     0.023,
+     1
+    ]
+   }
+  },
+  "images": [
+   "../textures/fence_metal_color.png",
+   "../textures/fence_metal_normal.png"
+  ],
+  "uris_ok": true,
+  "materials_ok": true,
+  "gltf_bytes": 3644,
+  "bin_bytes": 4176
+ },
+ "fence_chainlink_end_post": {
+  "style": "chainlink",
+  "kind": "end_post",
+  "tris": 104,
+  "size_xyz_m": [
+   0.125,
+   0.12,
+   1.25
+  ],
+  "top_z_m": 1.25,
+  "materials": {
+   "DH_Fence_black_vinyl": {
+    "alphaMode": "OPAQUE",
+    "doubleSided": false,
+    "baseColorTexture": true,
+    "normalTexture": true,
+    "baseColorFactor": [
+     0.011,
+     0.012,
+     0.012,
+     1
+    ]
+   },
+   "DH_Fence_hardware": {
+    "alphaMode": "OPAQUE",
+    "doubleSided": false,
+    "baseColorTexture": true,
+    "normalTexture": true,
+    "baseColorFactor": [
+     0.018,
+     0.019,
+     0.023,
+     1
+    ]
+   }
+  },
+  "images": [
+   "../textures/fence_metal_color.png",
+   "../textures/fence_metal_normal.png"
+  ],
+  "uris_ok": true,
+  "materials_ok": true,
+  "gltf_bytes": 3621,
+  "bin_bytes": 7536
+ },
+ "fence_chainlink_gate": {
+  "style": "chainlink",
+  "kind": "gate",
+  "tris": 126,
+  "size_xyz_m": [
+   1.243,
+   0.05,
+   1.16
+  ],
+  "top_z_m": 1.22,
+  "materials": {
+   "DH_Fence_black_vinyl": {
+    "alphaMode": "OPAQUE",
+    "doubleSided": false,
+    "baseColorTexture": true,
+    "normalTexture": true,
+    "baseColorFactor": [
+     0.011,
+     0.012,
+     0.012,
+     1
+    ]
+   },
+   "DH_Fence_chainlink": {
+    "alphaMode": "MASK",
+    "doubleSided": true,
+    "baseColorTexture": true,
+    "normalTexture": true,
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "DH_Fence_hardware": {
+    "alphaMode": "OPAQUE",
+    "doubleSided": false,
+    "baseColorTexture": true,
+    "normalTexture": true,
+    "baseColorFactor": [
+     0.018,
+     0.019,
+     0.023,
+     1
+    ]
+   }
+  },
+  "images": [
+   "../textures/fence_chainlink_color.png",
+   "../textures/fence_chainlink_normal.png",
+   "../textures/fence_metal_color.png",
+   "../textures/fence_metal_normal.png"
+  ],
+  "uris_ok": true,
+  "materials_ok": true,
+  "gltf_bytes": 5391,
+  "bin_bytes": 8308
  }
 }

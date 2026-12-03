@@ -1,14 +1,15 @@
-# Backyard fences (approved reference set, #830)
+# Backyard fences (approved reference set, #830; style D #986)
 
-Three backyard fence styles, each built from the same modular pieces so they can be laid along
-the five runs `LotFence` traces today without changing that geometry. Derek reviewed the
-concepts on 2026-11-23 (#806) and approved all three for style and size, and #830 locked them in
-here as **source assets only**. Nothing in this folder is imported by Unity (it is outside
+Four backyard fence styles, each built from the same modular pieces so they can be laid along
+the five runs `LotFence` traces today without changing that geometry. Derek reviewed the first
+three concepts on 2026-11-23 (#806) and approved all three for style and size, and #830 locked them in
+here as **source assets only**. Style D, black chain link, was added by
+[#986](https://github.com/derekwinters/lucas-doggiehood/issues/986) at the height and top rail
+Derek chose on 2026-11-28 (1.22 m, plain top rail). Nothing in this folder is imported by Unity (it is outside
 `Assets/`), so the game still draws today's Kenney fence.
 
 **Which style a lot uses is decided** ([#831](https://github.com/derekwinters/lucas-doggiehood/issues/831)): each
-fenced lot picks one of four styles at random from its seed, these three plus black chain link
-([#986](https://github.com/derekwinters/lucas-doggiehood/issues/986)). The rule is in
+fenced lot picks one of the four styles at random from its seed. The rule is in
 [World Art → Fences](../../../../docs/specs/world/world-art.md#fences). Nothing here picks one. Exporting the chosen pieces into `Assets/` for the game is #806's remaining work, and
 building fences from them in Unity is #813.
 
@@ -16,19 +17,19 @@ building fences from them in Unity is #813.
 
 ```
 fences/
-  dh_fence_tex.py     generates the five texture pairs in textures/ (seeded, numpy + PIL)
+  dh_fence_tex.py     generates the six texture pairs in textures/ (seeded, numpy + PIL)
   dh_fences.py        the styles, the pieces, and lay_runs() (FenceTiling's compress-to-fit)
   dh_fence_fit.py     the starter corner lot + LotFence runs + the ray-cast clearance check
   fit_check.py        prints the fit check, writes out/fit_check.json
-  export_fences.py    15 .gltf + .bin pairs in exports/, read-back checks, fences_stats.json
+  export_fences.py    20 .gltf + .bin pairs in exports/, read-back checks, fences_stats.json
   render_fences.py    review renders to out/, plus self-contained viewer .glb files in out/glb/
-  textures/           fence_{cedar,paintwood,rail,wire,metal}_{color,normal}.png, each stored once
+  textures/           fence_{cedar,paintwood,rail,wire,chainlink,metal}_{color,normal}.png, each stored once
   exports/            one .gltf per piece, all pointing at ../textures/
   review/             the approved review renders (see below)
 ```
 
-`review/` holds `fence-compare.png` (the three styles side by side on the ranch lot at the game
-camera) and, for each style (`privacy`, `picket`, `splitrail`), `fence-<style>-lineup.png` (every
+`review/` holds `fence-compare.png` (the four styles side by side on the ranch lot at the game
+camera) and, for each style (`privacy`, `picket`, `splitrail`, `chainlink`), `fence-<style>-lineup.png` (every
 piece), `fence-<style>-lot.png` (the ranch at level 4, fenced, at the game camera),
 `fence-<style>-connector.png` (the connector meeting the ranch's side wall) and
 `fence-<style>-garage.png` (the connector meeting the garage). They are copied unchanged from
@@ -38,18 +39,18 @@ The script imports the committed street-prop builder and materials (`../street-p
 tree modules (`../trees`) and the house kit and `dh_scene.py` (`../..`) by relative path, the
 same way the props do. It does not copy them.
 
-## The three styles
+## The four styles
 
-| | A. Cedar privacy | B. White picket | C. Split rail + wire |
-|---|---|---|---|
-| Height | **1.83 m** board tops (6 ft); posts 1.80 m + cap, corner 1.86 m + cap | **1.07 m** picket points (3.5 ft); posts 1.12 m + pyramid cap | **1.35 m** post tops (today's height); top rail 1.20 m, wire 0.03–1.12 m |
-| Look | Vertical dog-eared western red cedar boards, 14 cm, tight gaps, each board a different natural tone | Pointed 7 cm pickets, 6 cm gaps, white exterior paint over visible grain | Three rough split-cedar rails through weathered posts, black vinyl-coated welded wire (50 × 100 mm, 5 mm) on the yard side |
-| From the game camera | A solid wall. It hides the ground and dogs right behind the near runs | Reads as a light outline and keeps the yard fully visible | Reads as a rustic outline; the wire nearly disappears at game distance |
-| Panel tris | 376 | 312 | 62 |
-| Line / corner / end post | 24 / 24 / 72 | 28 / 28 / 76 | 10 / 10 / 58 |
-| Gate (1.19 m leaf) | 244 | 228 | 98 |
-| Fenced ranch lot (27 panels, 22 line, 4 corner, 2 end posts) | **10,920** | **9,304** | **2,050** |
-| Materials | `DH_Fence_cedar`, `DH_Fence_hardware` | `DH_Fence_white_paint`, `DH_Fence_hardware` | `DH_Fence_split_rail`, `DH_Fence_wire`, `DH_Fence_hardware` |
+| | A. Cedar privacy | B. White picket | C. Split rail + wire | D. Black chain link |
+|---|---|---|---|---|
+| Height | **1.83 m** board tops (6 ft); posts 1.80 m + cap, corner 1.86 m + cap | **1.07 m** picket points (3.5 ft); posts 1.12 m + pyramid cap | **1.35 m** post tops (today's height); top rail 1.20 m, wire 0.03–1.12 m | **1.22 m** top of the top rail (4 ft); line posts 1.24 m with loop cap, corner and end posts 1.22 m + dome cap (1.25 m); fabric 0.04 m to the rail |
+| Look | Vertical dog-eared western red cedar boards, 14 cm, tight gaps, each board a different natural tone | Pointed 7 cm pickets, 6 cm gaps, white exterior paint over visible grain | Three rough split-cedar rails through weathered posts, black vinyl-coated welded wire (50 × 100 mm, 5 mm) on the yard side | Black vinyl-coated round steel: 48 mm line posts, 60 mm corner and end posts, a plain 42 mm top rail; 50 mm diamond chain-link fabric (4.5 mm coated wire) on the outside face |
+| From the game camera | A solid wall. It hides the ground and dogs right behind the near runs | Reads as a light outline and keeps the yard fully visible | Reads as a rustic outline; the wire nearly disappears at game distance | Reads as a thin black outline (posts and top rail); the fabric disappears at game distance, like C's wire |
+| Panel tris | 376 | 312 | 62 | 18 |
+| Line / corner / end post | 24 / 24 / 72 | 28 / 28 / 76 | 10 / 10 / 58 | 56 / 56 / 104 |
+| Gate (1.19 m leaf) | 244 | 228 | 98 | 126 |
+| Fenced ranch lot (27 panels, 22 line, 4 corner, 2 end posts) | **10,920** | **9,304** | **2,050** | **2,150** |
+| Materials | `DH_Fence_cedar`, `DH_Fence_hardware` | `DH_Fence_white_paint`, `DH_Fence_hardware` | `DH_Fence_split_rail`, `DH_Fence_wire`, `DH_Fence_hardware` | `DH_Fence_black_vinyl`, `DH_Fence_chainlink`, `DH_Fence_hardware` |
 
 **Why C.** The game camera looks down into backyards where the dogs play. C is the option you
 can see through (A is not). It is a natural, unpainted material (B is crisp white paint). And a
@@ -58,7 +59,8 @@ doesn't hold a dog. It also keeps today's 1.35 m height.
 
 **Heights.** Today's fence is 1.35 m (Kenney piece × 5). A is 1.83 m because privacy fences are
 6 ft; at that height it blocks the view into the yard from the camera side. B is 1.07 m because
-a picket fence is about 3.5 ft. Derek approved each style at its own height. Every piece is modelled at real
+a picket fence is about 3.5 ft. D is 1.22 m, a standard 4 ft residential chain link (Derek,
+2026-11-28). Derek approved each style at its own height. Every piece is modelled at real
 size (1 unit = 1 m), so the game would place these models at scale 1, not × 5.
 
 ## Pieces
@@ -81,6 +83,15 @@ faces out of the yard, and the pivot is on the ground.
 Colour comes from generated textures, not geometry. The cedar texture holds eight boards of
 different tones, and each board's UVs pick one of them (seeded per piece), so neighbouring boards
 differ without extra materials. The wire is one alpha-masked, double-sided quad.
+
+**How D's chain link is built.** The fabric is one alpha-masked, double-sided quad per panel
+(`fence_chainlink`: a 50 mm diamond mesh with a normal map that rounds the wires and lifts them
+at the knuckles), not a triangle per wire, so a panel is 18 triangles. The quad hangs 4 mm
+outside the corner posts on the −Y face, from 0.04 m up to the top rail's centre line. The top
+rail runs through the line posts' loop caps on the post centre line, and the corner and end posts
+carry dome caps. Posts, rail and gate frame are `DH_Fence_black_vinyl` (the shared metal
+texture under a black tint); caps, brackets, hinges and the latch are `DH_Fence_hardware`. As with
+the boards and wire, compressing a panel narrows its diamonds; posts are never squashed.
 
 ## Fit check
 
@@ -154,8 +165,10 @@ python3 art-source/blender/environment/fences/fit_check.py [OUT] [--bases 2,7]
 python3 art-source/blender/environment/fences/render_fences.py [OUT] [--styles ...] [--views lineup,lot,connector,garage,compare,glb]
 ```
 
-Two runs of the texture and export scripts were compared and are byte-identical. A full render
-of the three styles takes about 6 minutes on CPU EEVEE.
+Two runs of the texture and export scripts were compared and are byte-identical (also after D
+was added, #986; A–C's exports did not change). A full render of the first three styles took about
+6 minutes on CPU EEVEE; D's four views take about 2 more. `fit_check.py` doesn't depend on the style; D sits within the ray heights
+and its half-depth (0.034 m) is thinner than A–C's.
 
 ## Still open
 
@@ -163,7 +176,7 @@ of the three styles takes about 6 minutes on CPU EEVEE.
 - **Bay length**: keep 2.375 m (today's FenceTiling count) or use a real 8 ft (2.44 m) bay. The
   second changes FenceTiling's nominal length.
 - **Gates**: whether a fence has one, and where. The front is open today.
-- **Wire visibility (C)**: at game distance the alpha-masked mesh mostly mips away. Keeping it
+- **Wire visibility (C and D)**: at game distance the alpha-masked meshes mostly mip away. Keeping it
   visible needs coverage-preserving mipmaps or a coarser texture, the same Unity import question
   the tree leaves have (#776).
 - **For the Unity models (#806, #813)**: the models are 1 m units with the good face on −Y, so
