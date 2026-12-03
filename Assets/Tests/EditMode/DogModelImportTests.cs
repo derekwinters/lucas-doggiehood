@@ -197,6 +197,24 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
+        public void TheProfilePortrait_OfADalmatian_IsTheDalmatianModel()
+        {
+            // #936: the ninth breed's profile shows its own spotted model.
+            var dog = new Dog("Domino", Breed.Dalmatian, Personality.Athletic, 1, false);
+            var portrait = PortraitSubjects.ForDog(dog);
+            try
+            {
+                Assert.That(portrait.GetComponentsInChildren<SkinnedMeshRenderer>(true), Is.Not.Empty);
+                Assert.That(portrait.GetComponentsInChildren<Transform>(true).Select(t => t.name),
+                    Does.Contain(DogModelCatalog.ArmatureName(Breed.Dalmatian)));
+            }
+            finally
+            {
+                Object.DestroyImmediate(portrait);
+            }
+        }
+
+        [Test]
         public void ATransitionClip_FinishesAndHolds_WhileALoopWraps()
         {
             var rig = DogModelRig.TryCreate(Breed.Beagle, CoatColor.Default, false, host.transform, "finish-test");

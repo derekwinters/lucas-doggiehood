@@ -19,7 +19,7 @@ It follows `docs/engineering/blender-pipeline.md`.
 | `puggle/` | The approved Puggle (#909): `breed.py`, its outputs (fawn default, black and apricot light coats), `render_compare.py` (beside the Beagle and the Lab) and `check_tail.py` (the curled tail stays clear of the back in every clip) |
 | `chihuahua/` | The approved Chihuahua (#914): `breed.py`, its outputs (fawn default and black-and-tan coats), and `render_compare.py` (beside the Beagle and the Lab) |
 | `frenchton/` | The approved Frenchton, French Bulldog x Boston Terrier (#918): `breed.py`, its outputs (black-and-white default, brindle-and-white dark and fawn-and-white light coats), and `render_compare.py` (beside the Beagle and the Puggle) |
-| `dalmatian/` | The Dalmatian, round 1 (#1029): `breed.py`, its outputs (one coat: white with black spots and black ears, a fixed layout of 124 spots), `make_spots.py` (proposes the spot layout), `render_compare.py` (beside the Lab and the Golden) and `render_spots.py` (the spots close up) |
+| `dalmatian/` | The Dalmatian, round 1 (#1029): `breed.py`, its outputs (one coat: white with black spots and black ears, a fixed layout of 124 spots), `make_spots.py` (proposes the spot layout), `render_compare.py` (beside the Lab and the Golden) and `render_spots.py` (the spots close up). Copied into the game by #936 |
 
 > **Invariants**
 > - **A breed definition holds data only:** numbers, strings, booleans, `None`, and tuples, lists

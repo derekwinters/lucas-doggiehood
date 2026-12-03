@@ -310,6 +310,38 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
+        public void ADalmatian_RendersItsOwnModelAndClips_AdultAndPuppy_WithTheLowDetailModelWhenZoomedOut()
+        {
+            // #936: the ninth breed goes through the same per-breed path as
+            // the other eight (#922): its own model, its own clips, its own
+            // game scale, and its LOD1 past the default zoom.
+            foreach (var isPuppy in new[] { false, true })
+            {
+                var dog = new Dog("Domino", Breed.Dalmatian, Personality.Athletic, 1, isPuppy);
+                var go = new GameObject("dalmatian-dog");
+                go.transform.SetParent(worldRoot.transform);
+                var view = go.AddComponent<DogView>();
+                view.Init(dog, null);
+
+                var body = go.transform.Find("Body");
+                Assert.That(body.GetComponentsInChildren<SkinnedMeshRenderer>(true), Is.Not.Empty);
+                Assert.That(body.GetComponentsInChildren<Transform>(true).Select(t => t.name),
+                    Does.Contain(DogModelCatalog.ArmatureName(Breed.Dalmatian)));
+                Assert.That(body.localScale.x, Is.EqualTo(DogSizes.Scale(Breed.Dalmatian, isPuppy)).Within(1e-4f));
+                Assert.That(view.CurrentAnimationClipName, Is.EqualTo(DogClips.Name(DogClip.Idle)),
+                    "the Dalmatian plays its own imported Idle clip");
+
+                var full = go.transform.Find("Body/" + DogModelRig.FullDetailName);
+                var low = go.transform.Find("Body/" + DogModelRig.LowDetailName);
+                view.ApplyCameraZoom(CameraController.DefaultZoom + 1f);
+                Assert.That(full.gameObject.activeSelf, Is.False);
+                Assert.That(low.gameObject.activeSelf, Is.True, "zoomed out, the Dalmatian shows its LOD1");
+
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
         public void ZoomingOutPastTheDefaultView_SwitchesToTheLowDetailModel()
         {
             var view = InitModelDog(out var go);

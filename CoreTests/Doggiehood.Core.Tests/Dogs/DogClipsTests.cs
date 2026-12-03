@@ -1,4 +1,7 @@
 using System;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Doggiehood.Core.Art;
 using Doggiehood.Core.Dogs;
 using NUnit.Framework;
@@ -120,6 +123,25 @@ namespace Doggiehood.Core.Tests.Dogs
             Assert.That(rate, Is.EqualTo(1f).Within(1e-4f));
 
             Assert.That(DogClips.WalkGroundSpeed(Breed.Chihuahua), Is.EqualTo(0.5f));
+        }
+
+        private static Breed[] AllBreeds => (Breed[])Enum.GetValues(typeof(Breed));
+
+        private static string RepoRoot([CallerFilePath] string f = null) =>
+            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(f), "..", "..", ".."));
+
+        [TestCaseSource(nameof(AllBreeds))]
+        public void WalkGroundSpeed_MatchesTheBreedsKitClip(Breed breed)
+        {
+            // #936: the table mirrors each breed's Walk clip, so a new breed
+            // (the Dalmatian) plays its Walk at its own stride.
+            var path = Path.Combine(RepoRoot(), "art-source", "blender", "dogs", DogModelCatalog.Folder(breed),
+                "motion", "exports", DogModelCatalog.FileStem(breed) + "_anim_clips.json");
+            var walk = JsonDocument.Parse(File.ReadAllText(path)).RootElement
+                .GetProperty("clips").GetProperty("Walk");
+
+            Assert.That(DogClips.WalkGroundSpeed(breed),
+                Is.EqualTo(walk.GetProperty("ground_speed_mps").GetSingle()).Within(1e-4f));
         }
 
         [Test]

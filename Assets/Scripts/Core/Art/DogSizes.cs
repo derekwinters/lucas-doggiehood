@@ -32,6 +32,7 @@ namespace Doggiehood.Core.Art
             { Breed.GermanShepherd, 1.053f },
             { Breed.Labrador, 1.035f },
             { Breed.GoldenRetriever, 1.034f },
+            { Breed.Dalmatian, 1.028f },
             { Breed.Beagle, 0.703f },
             { Breed.Puggle, 0.644f },
             { Breed.Frenchton, 0.639f },

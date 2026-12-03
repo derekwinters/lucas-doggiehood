@@ -252,6 +252,7 @@ DOG_BREEDS = {
     "puggle": ("dog_puggle", ("default", "black", "light")),
     "chihuahua": ("dog_chihuahua", ("default", "black")),
     "frenchton": ("dog_frenchton", ("default", "dark", "light")),
+    "dalmatian": ("dog_dalmatian", ("default",)),  # #936; art from #1029
 }
 DOG_SUBDIRS = ("exports", "motion/exports", "textures")
 

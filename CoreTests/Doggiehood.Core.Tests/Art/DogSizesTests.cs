@@ -1,5 +1,8 @@
 using System;
+using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Doggiehood.Core.Art;
 using Doggiehood.Core.Dogs;
 using NUnit.Framework;
@@ -46,6 +49,34 @@ namespace Doggiehood.Core.Tests.Art
             Assert.That(DogSizes.AdultScale(Breed.Chihuahua), Is.EqualTo(1.78f).Within(0.01f));
             Assert.That(DogSizes.AdultScale(Breed.Labrador), Is.EqualTo(1f).Within(0.02f));
         }
+
+        [TestCaseSource(nameof(AllBreeds))]
+        public void BuiltBackHeight_MatchesTheBreedsKitStats(Breed breed)
+        {
+            // #936: the table mirrors each breed's dog_stats.json, so a new
+            // breed (the Dalmatian) can't join with a made-up height.
+            var path = Path.Combine(RepoRoot(), "art-source", "blender", "dogs",
+                DogModelCatalog.Folder(breed), "exports", "dog_stats.json");
+            var backHeight = JsonDocument.Parse(File.ReadAllText(path)).RootElement
+                .GetProperty("measurements_m").GetProperty("back_height").GetSingle();
+
+            Assert.That(DogSizes.BuiltBackHeight(breed), Is.EqualTo(backHeight).Within(Tolerance));
+        }
+
+        [Test]
+        public void TheDalmatian_SitsBetweenTheRetrieversAndTheBeagle()
+        {
+            // #936: built at 1.028 m, just under the Golden Retriever, so the
+            // invariant keeps it a big dog and the Shepherd stays the tallest.
+            Assert.That(DogSizes.AdultBackHeight(Breed.Dalmatian),
+                Is.LessThan(DogSizes.AdultBackHeight(Breed.GoldenRetriever)));
+            Assert.That(DogSizes.AdultBackHeight(Breed.Dalmatian),
+                Is.GreaterThan(DogSizes.AdultBackHeight(Breed.Beagle)));
+            Assert.That(DogSizes.AdultScale(Breed.GermanShepherd), Is.EqualTo(1f).Within(Tolerance));
+        }
+
+        private static string RepoRoot([CallerFilePath] string f = null) =>
+            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(f), "..", "..", ".."));
 
         [Test]
         public void APuppyIsPointFiveFiveOfItsOwnBreedsAdult()

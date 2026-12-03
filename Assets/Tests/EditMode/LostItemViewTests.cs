@@ -81,6 +81,23 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
+        public void SpawnForPuppy_OfADalmatian_IsADalmatianPuppy()
+        {
+            // #936: a Dalmatian that moved in loses a Dalmatian puppy.
+            const string dalmatianName = "Domino";
+            state.AddDog(new Dog(dalmatianName, Breed.Dalmatian, Personality.Athletic, 1, false));
+            var quest = new Quest(1, QuestType.LostItem, dalmatianName, "puppy",
+                Array.Empty<string>(), new GridPoint(3f, -4f), null, null);
+
+            var view = LostItemView.Spawn(state, quest, parent.transform);
+            var body = view.transform.Find("Body");
+
+            Assert.That(body.GetComponentsInChildren<Transform>(true).Select(t => t.name),
+                Does.Contain(DogModelCatalog.ArmatureName(Breed.Dalmatian)));
+            Assert.That(body.localScale.x, Is.EqualTo(DogSizes.Scale(Breed.Dalmatian, isPuppy: true)).Within(0.0001f));
+        }
+
+        [Test]
         public void SpawnForNonPuppySubject_StillUsesTheSphereFallback()
         {
             // Only "puppy" has a reusable model; toy (#332) / ball (#333) keep
