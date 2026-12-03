@@ -1088,6 +1088,15 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#player-facing-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      Player-facing text
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1945,6 +1954,15 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#player-facing-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      Player-facing text
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2120,6 +2138,12 @@
 </tbody>
 </table>
 <p><strong>Role mapping</strong> (used by the button and any tinted chrome): Positive, Primary/spend, Neutral/decline, Disabled (rim and text dim together).</p>
+<h3 id="player-facing-text">Player-facing text<a class="headerlink" href="#player-facing-text" title="Permanent link">&para;</a></h3>
+<p>Doggiehood is a kids' game, so on-screen words should be plain and obvious (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1024">#1024</a>).</p>
+<p><strong>Invariant — player-facing text spells words out in full ("Level", not "Lv"); abbreviations appear only on Debug screens.</strong> The house profile's level badge (<code>Level N</code>) is the case that set this rule, and a Core test checks that its label never contains <code>Lv</code>.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1024">#1024</a>).</strong> This page used to say nothing about wording → it now says player-facing text is spelled out in full, with abbreviations only on Debug screens → because Derek asked for plain words in a kids' game after the house profile showed its level as "Lv 2".</p>
+</blockquote>
 <h2 id="components">Components<a class="headerlink" href="#components" title="Permanent link">&para;</a></h2>
 <p>Each component's subsection gives its regions and its <strong>named layout constants</strong>, corresponding 1:1 with the <a href="../mockups/shared-components.html">mockup</a>. Screens reuse these by name; they do not redefine them. Style itself is sourced from <a href="../../world/art-style/">Art &amp; UI Style</a> — the tables below are layout/constants only.</p>
 <blockquote>
