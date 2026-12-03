@@ -131,7 +131,10 @@ namespace Doggiehood.Core.Ui
                 [UiElement.NameTag] = Steel(UiShape.Bone, CollarSmallShadowOffsetPx),
                 [UiElement.Chip] = Steel(UiShape.Pill, 0f),
                 [UiElement.HudChip] = Steel(UiShape.Pill, CollarSmallShadowOffsetPx),
-                [UiElement.Toast] = Steel(UiShape.Pill, CollarSmallShadowOffsetPx),
+                // #1025: the toast is dialog-like, so it takes the panel's colours
+                // (one dialog palette) but keeps its own pill shape, small shadow
+                // and no collar band.
+                [UiElement.Toast] = Flat(UiShape.Pill, PanelCream, Navy, CollarSmallShadowOffsetPx),
                 [UiElement.Coin] = Brass(UiShape.Disc, 0f),
                 [UiElement.Emblem] = Brass(UiShape.Disc, CollarSmallShadowOffsetPx),
                 [UiElement.GearButton] = new UiElementStyle(UiShape.Disc, TennisBall, TennisBallDark, Navy,
@@ -191,7 +194,9 @@ namespace Doggiehood.Core.Ui
                 [UiElement.NameTag] = Jelly(UiShape.Pill, PinkTop, PinkBottom, White, JellySmallShadowOffsetPx),
                 [UiElement.Chip] = Jelly(UiShape.Pill, CandyNeutralTop, CandyNeutralBottom, JellyBlueDark, 0f),
                 [UiElement.HudChip] = Jelly(UiShape.Pill, CandyNeutralTop, CandyNeutralBottom, JellyBlueDark, JellySmallShadowOffsetPx),
-                [UiElement.Toast] = Jelly(UiShape.Pill, CandyNeutralTop, CandyNeutralBottom, JellyBlueDark, JellySmallShadowOffsetPx),
+                // #1025: one dialog palette — the panel's sky gradient, white rim
+                // and white text, no gloss; still a small-shadow pill.
+                [UiElement.Toast] = Jelly(UiShape.Pill, SkyTop, SkyBottom, White, JellySmallShadowOffsetPx, false),
                 [UiElement.Coin] = Jelly(UiShape.Disc, GoldTop, GoldBottom, JellyBlueDark, 0f),
                 [UiElement.Emblem] = Jelly(UiShape.Disc, GoldTop, GoldBottom, JellyBlueDark, JellySmallShadowOffsetPx),
                 [UiElement.GearButton] = Jelly(UiShape.Disc, DiscBlueTop, DiscBlueBottom, White, JellySmallShadowOffsetPx),

@@ -225,6 +225,28 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
+        public void LabelColour_IsThePanelTextColour_InEveryTheme()
+        {
+            // #1025 one dialog palette: the toast's message is painted in the
+            // same text colour as the dialogs' panels, whichever theme is active.
+            try
+            {
+                foreach (var id in UiThemeRegistry.All)
+                {
+                    UiTheme.Set(id);
+                    var expected = (Color32)UiTheme.ToColor(UiTheme.Style(UiElement.Panel).TextColor);
+                    var actual = (Color32)ToastView.LabelStyle().normal.textColor;
+                    Assert.That((actual.r, actual.g, actual.b), Is.EqualTo((expected.r, expected.g, expected.b)),
+                        id + " toast label colour");
+                }
+            }
+            finally
+            {
+                UiTheme.ResetToDefault();
+            }
+        }
+
+        [Test]
         public void LabelStyle_IsSingleLineAndClipsAtThePillEdge()
         {
             // #578 fail-safe: the label never wraps to a second row and any message
