@@ -25,7 +25,8 @@ up +Z, dog's left = +X. Origin on the ground under the middle of the
 nose-to-rump span. Bind pose = standing, mouth closed; the default ("rest")
 pose opens the jaw 12 degrees, as in round 2.
 
-build(coat=None, lod=False) -> dict part -> object (plus "armature"); coat None = the breed's first coat
+build(coat=None, lod=0) -> dict part -> object (plus "armature"); coat None = the breed's first coat;
+lod is the level of detail: 0 = full, 1 = LOD1, 2 = LOD2 (False / True still mean 0 / 1)
 """
 import math
 import os
@@ -78,7 +79,7 @@ def _img(path):
 def make_materials(coat=None, tex_dir=None, lod=False):
     coat = coat or DEFAULT_COAT
     tex_dir = tex_dir or TEX_DIR
-    pre = "dog_fur_lod1" if lod else "dog_fur"
+    pre = dh_breed.fur_prefix(lod)
     mats = []
     # fur: colour + normal
     m = bpy.data.materials.new(MAT_NAMES[0] % coat.capitalize())
@@ -390,13 +391,17 @@ def nose_part(q, head_bvh):
     return p, c
 
 
+# segments per part, per level of detail (0 = full, 1 = LOD1, 2 = LOD2: the far one, #971)
 QUALITY = {
-    False: dict(lod=False, body_n=18, head_n=16, web_steps=3, tongue_n=8, ear_n=8, eye_n=10, eye_m=5,
-                shine_n=6, shine_m=3, nose_n=10, nose_m=4, collar_seg=16, collar_x=4, tag_n=8, tail_n=8,
-                leg_n=10, paw_m=5),
-    True: dict(lod=True, body_n=10, head_n=10, web_steps=2, tongue_n=6, ear_n=6, eye_n=8, eye_m=3,
-               shine_n=4, shine_m=2, nose_n=6, nose_m=3, collar_seg=10, collar_x=4, tag_n=5, tail_n=6,
-               leg_n=7, paw_m=3),
+    0: dict(lod=0, body_n=18, head_n=16, web_steps=3, tongue_n=8, ear_n=8, eye_n=10, eye_m=5,
+            shine_n=6, shine_m=3, nose_n=10, nose_m=4, collar_seg=16, collar_x=4, tag_n=8, tag_m=3, tail_n=8,
+            leg_n=10, paw_m=5),
+    1: dict(lod=1, body_n=10, head_n=10, web_steps=2, tongue_n=6, ear_n=6, eye_n=8, eye_m=3,
+            shine_n=4, shine_m=2, nose_n=6, nose_m=3, collar_seg=10, collar_x=4, tag_n=5, tag_m=3, tail_n=6,
+            leg_n=7, paw_m=3),
+    2: dict(lod=2, body_n=6, head_n=6, web_steps=1, tongue_n=4, ear_n=4, eye_n=4, eye_m=2,
+            shine_n=3, shine_m=1, nose_n=4, nose_m=2, collar_seg=6, collar_x=3, tag_n=3, tag_m=2, tail_n=4,
+            leg_n=4, paw_m=2),
 }
 
 
@@ -418,9 +423,10 @@ def tri_count(ob):
 
 
 
-QUALITY[False].update(skin_faces=B.SKIN_FACES)
-QUALITY[True].update(skin_faces=B.SKIN_FACES, skin_tris=B.LOD_SKIN_TRIS)    # LOD: the full retopology, decimated
-TEX_SIZE = {False: 1024, True: 512}
+QUALITY[0].update(skin_faces=B.SKIN_FACES)
+QUALITY[1].update(skin_faces=B.SKIN_FACES, skin_tris=B.LOD_SKIN_TRIS)    # LOD1: the full retopology, decimated
+QUALITY[2].update(skin_faces=B.SKIN_FACES, skin_tris=B.LOD2_SKIN_TRIS)   # LOD2: the same retopology, decimated further
+TEX_SIZE = {0: 1024, 1: 512, 2: 256}    # each level's own fur atlas halves the one before (#971)
 ACCESSORY_BONE = {"eye_L": "head", "eye_R": "head", "nose": "head", "collar": "neck", "tongue": "jaw"}
 REGION_OF = {"torso": "body", "head": "head", "tail": "tail"}
 for _s in "LR":
@@ -464,7 +470,7 @@ def collar_part(q, bvh):
     hit = bvh.ray_cast(c + d * out, -d)[0] or (c + d * 0.2)
     throat = hit + d * C["tag_out"] + Vector((0, 0, -C["tag_drop"]))
     tr = C["tag_radii"]
-    p.ellipsoid(throat, tr[0], tr[1], tr[0], q["tag_n"], 3, d, X, _remap("tag"), GLOSS, e=2.0)
+    p.ellipsoid(throat, tr[0], tr[1], tr[0], q["tag_n"], q["tag_m"], d, X, _remap("tag"), GLOSS, e=2.0)
     return p, c
 
 
@@ -495,10 +501,10 @@ def build(coat=None, lod=False, tex_dir=None, collection=None, bake=False, pose=
     from mathutils.bvhtree import BVHTree
     import dh_dog_rig as RG
     import dh_dog_skin as K
-    q = QUALITY[bool(lod)]
+    q = QUALITY[int(lod)]
     col = collection or bpy.context.scene.collection
     tex_dir = tex_dir or TEX_DIR
-    sfx = "_lod1" if lod else ""
+    sfx = dh_breed.level_suffix(lod)
     shift = Vector((0, OY, 0))
 
     skin = K.skin_part(q)
@@ -557,7 +563,7 @@ def build(coat=None, lod=False, tex_dir=None, collection=None, bake=False, pose=
         ea[:, T.ATTRS.index("ear")] = 1
         et = _tris_for_bake(eob, ea, shift)
         tris = {k: np.concatenate([tris[k], et[k]]) for k in tris}
-        build.coverage = T.bake_fur(tex_dir, "dog_fur_lod1" if lod else "dog_fur", TEX_SIZE[bool(lod)], tris)
+        build.coverage = T.bake_fur(tex_dir, dh_breed.fur_prefix(lod), TEX_SIZE[int(lod)], tris)
     if materials:
         mats = make_materials(coat, tex_dir, lod)
         for ob in parts.values():
