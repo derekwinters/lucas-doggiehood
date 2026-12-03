@@ -50,7 +50,9 @@ the cleanup below does not apply. Details: `ui/README.md`.
 The app icon is rebuilt the same way under `ui/icon/` (#849): the launcher icon traced into
 named vector layers (scene, dog, bandana), split into Android's adaptive foreground and
 background, with 1024 px PNGs at today's names and a mask preview sheet, built by
-`ui/icon/build_icon.py`. Nothing under `Assets/` uses it yet.
+`ui/icon/build_icon.py`. Since #964 the game ships those PNGs as its launcher icon
+(`Assets/Art/Icon/`, copied by `ui/icon/import_icon.py`); the legacy raster icon they were
+traced from is kept in `ui/icon/original/`.
 
 ## Cleanup later (TODO)
 

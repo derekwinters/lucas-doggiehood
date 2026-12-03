@@ -19,6 +19,10 @@ namespace Doggiehood.Unity.EditModeTests
         private const string AdaptiveForegroundGuid = "edb4eaefd10543289c324d86831fb595";
         private const string ProjectSettingsPath = "ProjectSettings/ProjectSettings.asset";
 
+        // The three icon PNGs are exports of the layered vector icon (#849),
+        // written by art-source/ui/icon/build_icon.py — never hand-edited (#964).
+        private const string VectorIconExportDir = "art-source/ui/icon/png/";
+
         // Deliberately NOT asserted via PlayerSettings.GetIconsForTargetGroup's
         // texture references: PlayerSettings deserializes at editor startup,
         // and on a fresh Library rebuild (CI) the icon texture — referenced by
@@ -50,6 +54,34 @@ namespace Doggiehood.Unity.EditModeTests
 
             Assert.That(AssetDatabase.AssetPathToGUID(assetPath), Is.EqualTo(guid),
                 $"the icon's GUID changed — ProjectSettings' {referencingSettingsKey} reference would break");
+        }
+
+        [TestCase(IconAssetPath)]
+        [TestCase(AdaptiveBackgroundAssetPath)]
+        [TestCase(AdaptiveForegroundAssetPath)]
+        public void IconPng_IsByteIdenticalToItsVectorExport(string assetPath)
+        {
+            var exportPath = VectorIconExportDir + System.IO.Path.GetFileName(assetPath);
+            Assert.That(System.IO.File.Exists(exportPath), Is.True,
+                $"the vector icon export {exportPath} is missing");
+
+            var shipped = System.IO.File.ReadAllBytes(assetPath);
+            var exported = System.IO.File.ReadAllBytes(exportPath);
+            Assert.That(shipped.SequenceEqual(exported), Is.True,
+                $"{assetPath} has drifted from its vector export {exportPath} — re-copy the export, don't hand-edit the icon");
+        }
+
+        [Test]
+        public void AdaptiveForeground_KeepsItsAlpha_SoTheBackgroundShowsAroundThePicture()
+        {
+            var importer = AssetImporter.GetAtPath(AdaptiveForegroundAssetPath) as TextureImporter;
+            Assert.That(importer, Is.Not.Null,
+                $"no TextureImporter for {AdaptiveForegroundAssetPath}");
+
+            Assert.That(importer.DoesSourceTextureHaveAlpha(), Is.True,
+                "the adaptive foreground is opaque — the background layer could never show around the picture");
+            Assert.That(importer.alphaSource, Is.EqualTo(TextureImporterAlphaSource.FromInput),
+                "the adaptive foreground's import drops the PNG's alpha (alphaUsage must be 1, FromInput)");
         }
 
         [Test]
