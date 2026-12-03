@@ -44,7 +44,13 @@
   "leaf_alpha_mask_double_sided_ok": true,
   "shared_texture_uris_ok": true,
   "gltf_bytes": 5154,
-  "bin_bytes": 336920
+  "bin_bytes": 336920,
+  "lod_tris": {
+   "lod0": 4740,
+   "lod1": 1658,
+   "lod2": 284
+  },
+  "lod_problems": []
  },
  "tree-maple-small": {
   "label": "Maple (young)",
@@ -91,7 +97,13 @@
   "leaf_alpha_mask_double_sided_ok": true,
   "shared_texture_uris_ok": true,
   "gltf_bytes": 5157,
-  "bin_bytes": 247320
+  "bin_bytes": 247320,
+  "lod_tris": {
+   "lod0": 3460,
+   "lod1": 1210,
+   "lod2": 236
+  },
+  "lod_problems": []
  },
  "tree-cherry-large": {
   "label": "Cherry (large)",
@@ -138,7 +150,13 @@
   "leaf_alpha_mask_double_sided_ok": true,
   "shared_texture_uris_ok": true,
   "gltf_bytes": 5209,
-  "bin_bytes": 304320
+  "bin_bytes": 304320,
+  "lod_tris": {
+   "lod0": 4256,
+   "lod1": 1486,
+   "lod2": 292
+  },
+  "lod_problems": []
  },
  "tree-cherry-small": {
   "label": "Cherry (young)",
@@ -185,7 +203,13 @@
   "leaf_alpha_mask_double_sided_ok": true,
   "shared_texture_uris_ok": true,
   "gltf_bytes": 5205,
-  "bin_bytes": 209400
+  "bin_bytes": 209400,
+  "lod_tris": {
+   "lod0": 2900,
+   "lod1": 1014,
+   "lod2": 244
+  },
+  "lod_problems": []
  },
  "tree-spruce-large": {
   "label": "Spruce (large)",
@@ -220,7 +244,13 @@
   "leaf_alpha_mask_double_sided_ok": true,
   "shared_texture_uris_ok": true,
   "gltf_bytes": 3664,
-  "bin_bytes": 111800
+  "bin_bytes": 111800,
+  "lod_tris": {
+   "lod0": 1593,
+   "lod1": 530,
+   "lod2": 172
+  },
+  "lod_problems": []
  },
  "tree-spruce-small": {
   "label": "Spruce (young)",
@@ -255,7 +285,13 @@
   "leaf_alpha_mask_double_sided_ok": true,
   "shared_texture_uris_ok": true,
   "gltf_bytes": 3663,
-  "bin_bytes": 86600
+  "bin_bytes": 86600,
+  "lod_tris": {
+   "lod0": 1233,
+   "lod1": 410,
+   "lod2": 172
+  },
+  "lod_problems": []
  },
  "tree-columnar-large": {
   "label": "Columnar (large)",
@@ -302,7 +338,13 @@
   "leaf_alpha_mask_double_sided_ok": true,
   "shared_texture_uris_ok": true,
   "gltf_bytes": 5160,
-  "bin_bytes": 123200
+  "bin_bytes": 123200,
+  "lod_tris": {
+   "lod0": 1760,
+   "lod1": 614,
+   "lod2": 156
+  },
+  "lod_problems": []
  },
  "tree-columnar-small": {
   "label": "Columnar (young)",
@@ -349,7 +391,13 @@
   "leaf_alpha_mask_double_sided_ok": true,
   "shared_texture_uris_ok": true,
   "gltf_bytes": 5149,
-  "bin_bytes": 53200
+  "bin_bytes": 53200,
+  "lod_tris": {
+   "lod0": 760,
+   "lod1": 266,
+   "lod2": 156
+  },
+  "lod_problems": []
  },
  "tree-street": {
   "label": "Street tree",
@@ -396,7 +444,13 @@
   "leaf_alpha_mask_double_sided_ok": true,
   "shared_texture_uris_ok": true,
   "gltf_bytes": 5143,
-  "bin_bytes": 210824
+  "bin_bytes": 210824,
+  "lod_tris": {
+   "lod0": 2961,
+   "lod1": 1034,
+   "lod2": 228
+  },
+  "lod_problems": []
  },
  "tree-japanese-maple": {
   "label": "Japanese maple (yard)",
@@ -443,6 +497,12 @@
   "leaf_alpha_mask_double_sided_ok": true,
   "shared_texture_uris_ok": true,
   "gltf_bytes": 5206,
-  "bin_bytes": 169104
+  "bin_bytes": 169104,
+  "lod_tris": {
+   "lod0": 2365,
+   "lod1": 824,
+   "lod2": 216
+  },
+  "lod_problems": []
  }
 }
