@@ -19,13 +19,19 @@ delivery-truck/
                        colours, road width and per-mesh triangle cap from Core (plain Python)
   dh_truck.py          builds the truck in Blender (house kit MeshBuilder), plus pose and tint
                        helpers for the renders
-  export_truck.py      writes exports/delivery_truck.glb and exports/delivery_truck_stats.json,
-                       then runs truck_check on the file; exits non-zero on any error
+  export_truck.py      writes exports/delivery_truck.glb, its two levels and
+                       exports/delivery_truck_stats.json, then runs truck_check and
+                       truck_lods on the files; exits non-zero on any error
   truck_check.py       reads the .glb back with plain Python (no Blender) and checks it
+  truck_lods.py        the level-of-detail checks on LOD1 and LOD2 (#1031), plain Python
+  render_lods_truck.py the level-of-detail review renders (#1031)
   render_truck.py      the review renders (to out/, git-ignored)
   tests/test_delivery_truck.py   the checks as unit tests, plus the byte-for-byte rebuild
+  tests/test_truck_lods.py       the level checks as unit tests, plus the levels' rebuild
   exports/delivery_truck.glb     self-contained glTF binary, truck at rest (door closed)
-  exports/delivery_truck_stats.json   size, bounds, triangles, pivots, materials
+  exports/delivery_truck_lod1.glb, delivery_truck_lod2.glb   its levels of detail (#1031)
+  exports/delivery_truck_stats.json   size, bounds, triangles, pivots, materials, and the
+                                      triangles of every level (lod_tris, lods)
   review/              the review renders (see below)
 ```
 
@@ -117,16 +123,57 @@ material, so the body tint never reaches the lettering. `DeliveryTruckView.Apply
 | `decal_delivery_right` | 267 |
 | **Total** | **1,830** |
 
-Every mesh is under today's enforced `ArtBudget.MaxTrianglesPerMesh` (2,000), and the
-whole truck is well under the provisional 6,000-triangle backstop (#799). The `.glb` is
+Every mesh, and the whole truck, is well under the provisional 6,000-triangle per-mesh
+backstop Unity enforces (`ArtBudget.ProvisionalMaxTrianglesPerMesh`, #799). The `.glb` is
 about 115 KB.
+
+## Levels of detail (#1031)
+
+The truck is **always drawn** (art-style.md, "Level of detail on zoom-out"), so it ships
+**LOD1 and LOD2** beside LOD0: `exports/delivery_truck_lod1.glb` and
+`exports/delivery_truck_lod2.glb`, self-contained like LOD0, in the same `DH_Truck_*`
+materials and with no textures. They stay in `art-source/` for now; the game's LODGroup that
+switches to them is #975.
+
+| Level | Triangles | Share of LOD0 | Ceiling |
+|---|---:|---:|---:|
+| **LOD0** | **1,830** | 100% | |
+| **LOD1** | **580** | 32% | 732 (40%) |
+| **LOD2** | **144** | 8% | 183 (10%) |
+
+| Node | LOD0 | LOD1 | LOD2 |
+|---|---:|---:|---:|
+| `delivery_truck` (body) | 392 | 292 | 44 |
+| each wheel (×4) | 208 | 64 | 20 |
+| `door_rear` | 72 | 24 | 12 |
+| each lettering decal (×2) | 267 | 4 | 4 |
+
+- **Every level has the same eight nodes at the same pivots**, so the wheels turn and the
+  rear door swings at every zoom, and only the body and door carry `DH_Truck_body`, so the
+  car colour lands the same way.
+- **LOD1:** LOD0's body with three-segment wheel arches and no grille, cab handles or
+  mirror arms; 12-sided tyres with a 6-sided hub (no cap or lug nuts); the door keeps its
+  handle and drops its ribs and hinge knuckles.
+- **LOD2:** massing only. A dark chassis slab from bumper to bumper, the cab as one prism
+  whose windscreen face is glass, the cargo box as one prism whose rear face is the dark
+  hold, 6-sided tyres and a plain door slab. The body sits on the wheel-arch tops.
+- **Lettering:** on both levels the word becomes a flat off-white band with a dark border
+  (`truck_dims.LOD_DECAL_*`), on the same decal nodes. The word is only a few pixels wide
+  where LOD1 takes over, and there is no body texture to fold it into.
+
+**Tolerances** (`truck_lods.py`, checked by the shared `prop_lod_checks.py`):
+- Pivot: **0.001 m**, for the root and for every wheel and door pivot: the
+  game turns the wheels and swings the door about them.
+- Footprint: **0.02 m**, the street props' figure: well under a pixel where
+  LOD1 takes over on the truck (2.475 m at 35 px, about 0.07 m per pixel). Both levels in
+  fact keep LOD0's 4.875 × 2.25 m plan exactly.
 
 ## Checks
 
 `truck_check.py` (run by `export_truck.py` on every export, and by the tests):
 - length and width equal Core's footprint (±1 mm), centred on the pivot, on the ground;
   height 2.475 m; fits inside its lane
-- every mesh ≤ `ArtBudget.MaxTrianglesPerMesh`, the total ≤ 6,000
+- every mesh ≤ `ArtBudget.ProvisionalMaxTrianglesPerMesh`, the total ≤ 6,000
 - the nodes are the body, four wheels, the door and the two lettering decals, nothing else; wheel pivots on their
   axles, the wheel round about the pivot; the door pivot on its hinge edge
 - the door, opened to −90°, stays inside the width
@@ -136,12 +183,20 @@ about 115 KB.
   on the left and back to front on the right (its one descender, the final "y", marks the
   end); only the decals carry `DH_Truck_lettering`
 
+`truck_lods.py` (run by `export_truck.py` on every export, and by the tests) checks the
+levels against LOD0:
+- the truck ships LOD1 and LOD2; LOD1 ≤ 40% and LOD2 ≤ 10% of LOD0's triangles (a hard
+  failure); each keeps LOD0's pivot and footprint within the tolerances above and uses no
+  texture LOD0 does not (the shared check, `art-source/blender/prop_lod_checks.py`)
+- every level has the four wheel nodes and the rear-door node at LOD0's pivots
+- every level carries `DH_Truck_body` on the body and door only
+
 ```
 python3 -m unittest discover -s art-source/blender/vehicles/delivery-truck/tests
 ```
 
-All 22 tests pass. Only `RebuildIsByteIdentical` needs `bpy`; it exports twice in fresh
-processes and compares with the committed `.glb` (skipped without `bpy`).
+All 42 tests pass. Only the two `RebuildIsByteIdentical` tests need `bpy`; they export
+twice in fresh processes and compare with the committed `.glb` files (skipped without `bpy`).
 
 ## Review renders (review/)
 
@@ -162,6 +217,13 @@ in `Palette.CarColorHex`.
   dog), in dark brown.
 - `motion-sheet.png`: the door at 0°, −30°, −60° and −90°, and a front wheel turned 0°, 15°,
   30° and 45°.
+- **Levels of detail (#1031)**, by `render_lods_truck.py` from the committed exports: LOD0,
+  LOD1 and LOD2 side by side (front left to back right), each mid-delivery with the door
+  open and the package behind it, in dark brown, at the game camera:
+  `lod-truck-zoom54-yaw-40.png` and `lod-truck-zoom54-yaw50.png` at zoom 54's real pixel size
+  (about 11 px per metre, with `-x4` nearest-neighbour enlargements), `lod-truck-zoom400.png`
+  at the full-map zoom-out (1.5 px per metre, with an `-x8` enlargement), and
+  `lod-truck-closeup.png` large.
 
 ## Regenerating
 
@@ -171,7 +233,12 @@ From the repository root, with `pip install bpy==5.3.0` (the renders also need P
 ```
 python3 art-source/blender/vehicles/delivery-truck/export_truck.py          # exports/, prints ALL OK
 python3 art-source/blender/vehicles/delivery-truck/render_truck.py [OUT] [--views gamecam,sides,colors,closeup,motion] [--samples 32]
+python3 art-source/blender/vehicles/delivery-truck/render_lods_truck.py OUT   # the level-of-detail renders
 ```
+
+`export_truck.py` writes its own `.glb` export rather than the house kit's `export_glb`,
+which renames palette materials to the scheme-independent `DH_<slot>` (#906): the truck
+keeps its `DH_Truck_*` names, which the game finds the tint material by.
 
 Two exports give byte-identical files (sha256), and so does the test's fresh-process
 rebuild. Renders are not byte-reproducible. EEVEE on lavapipe can stop partway through a long

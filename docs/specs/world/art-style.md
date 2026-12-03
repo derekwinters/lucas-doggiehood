@@ -260,6 +260,7 @@ Lilita One, Nunito and Baloo 2 are bundled under `Assets/UI/Fonts/Resources/` (a
 - [x] Every tree has LOD1 and LOD2 meshes, LOD2 a low-poly mesh of ~150–300 triangles ([#973](https://github.com/derekwinters/lucas-doggiehood/issues/973))
 - [x] Light-model and flat-ground exemptions, the hide list, the always-drawn list and the LOD1-only rule for hidden models specified ([#1030](https://github.com/derekwinters/lucas-doggiehood/issues/1030))
 - [x] The in-use street props have their levels: lamp post LOD1 + LOD2, fire hydrant LOD1, the other four exempt ([#1030](https://github.com/derekwinters/lucas-doggiehood/issues/1030))
+- [x] The delivery truck has LOD1 (580 triangles) and LOD2 (144), each keeping the four wheel nodes and the rear-door node at LOD0's pivots ([#1031](https://github.com/derekwinters/lucas-doggiehood/issues/1031))
 - [ ] Vehicles, yard items and fences have their levels under the same rules ([#974](https://github.com/derekwinters/lucas-doggiehood/issues/974))
 - [ ] Core chooses the level from on-screen height using the named switch-point constants, the world prefabs carry LODGroups wired to them, and EditMode tests guard the invariants (no dog, house or tree culled; tap colliders identical across levels; every level a mesh) ([#975](https://github.com/derekwinters/lucas-doggiehood/issues/975))
 - [ ] The fully grown map at maximum zoom-out is checked against the art budget ([#976](https://github.com/derekwinters/lucas-doggiehood/issues/976), with [#912](https://github.com/derekwinters/lucas-doggiehood/issues/912)'s numbers)

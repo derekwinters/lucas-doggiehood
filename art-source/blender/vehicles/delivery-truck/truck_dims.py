@@ -38,8 +38,8 @@ def core_road_width():
 
 
 def core_max_tris_per_mesh():
-    """The per-mesh triangle cap Unity enforces today (ArtBudget, LowPolyBudgetTests)."""
-    return int(_const(os.path.join(CORE_ART, "ArtBudget.cs"), "MaxTrianglesPerMesh"))
+    """The per-mesh backstop Unity enforces today (ArtBudget, LowPolyBudgetTests, #799)."""
+    return int(_const(os.path.join(CORE_ART, "ArtBudget.cs"), "ProvisionalMaxTrianglesPerMesh"))
 
 
 LENGTH, WIDTH = core_footprint()          # 4.875 x 2.25 m
@@ -50,7 +50,7 @@ KENNEY_MODEL_SCALE = 1.5                  # DeliveryTruckFootprint.ModelScale
 HEIGHT = round(KENNEY_HEIGHT_AT_IMPORT * KENNEY_MODEL_SCALE, 4)   # 2.475 m
 
 # Art budget (#799): provisional 6,000-triangle backstop for the whole truck. Each
-# mesh also stays under today's enforced ArtBudget.MaxTrianglesPerMesh (2,000).
+# mesh also stays under today's enforced ArtBudget.ProvisionalMaxTrianglesPerMesh (6,000).
 BUDGET_TRIS = 6000
 
 # --- Wheels -----------------------------------------------------------------
@@ -180,3 +180,25 @@ CAR_COLORS = core_car_colors()
 # #930 or a new issue.
 DARK_BROWN = ("dark brown", "#312316")
 REVIEW_COLORS = [("white", "#DADAD6"), DARK_BROWN, ("dark blue", "#0A0D28")]
+
+# --- Levels of detail (#1031): LOD1 and LOD2 for the zoom-out --------------------------
+# The truck is always drawn, so it ships both (art-style.md, "Level of detail on zoom-out").
+# Every level keeps the root, the four wheels, the rear door and the two lettering decals as
+# separate nodes at LOD0's pivots, so the wheels turn and the door swings at every zoom.
+# LOD1: the same body with coarser wheel arches and no grille, handles or mirror arms;
+# 12-sided tyres with a 6-sided hub (no cap or lug nuts); the door without ribs or hinges.
+LOD1_ARCH_SEGMENTS = 3
+LOD1_WHEEL_SIDES = 12
+LOD1_HUB_SIDES = 6
+# LOD2: massing only. A dark chassis slab from bumper to bumper (it carries the footprint's
+# length), a cab prism whose windscreen face is glass, a cargo box whose rear face is the dark
+# hold, 6-sided tyres and a plain door slab. The body sits on the wheel-arch tops.
+LOD2_WHEEL_SIDES = 6
+LOD2_BODY_BOTTOM = BODY_BOTTOM + ARCH_RADIUS
+LOD2_CHASSIS = {"half_w": CHASSIS["half_w"], "z0": BUMPER_FRONT["z0"]}
+LOD2_BOX_REAR_Y = BOX_REAR_Y - DOOR_T - 0.01     # just inside the closed door
+# Both simpler levels draw the lettering as a flat off-white band with a dark border, in the
+# lettering materials, on the same decal nodes (the word itself is a few pixels wide there).
+# (length along the truck, height), centred on LETTERING_CENTRE.
+LOD_DECAL_OUTLINE = (1.86, 0.50)
+LOD_DECAL_FILL = (1.76, 0.40)
