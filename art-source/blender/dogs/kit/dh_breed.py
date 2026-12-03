@@ -46,6 +46,9 @@ REQUIRED = (
 #                markings over the feathering channel and clear the dark one (../beagle/breed.py);
 #                "plain" patches clear the feathering channel, so a coat has no paler underside
 #                apart from its own "pale" markings (../frenchton/breed.py)
+#   FUR_SPOTS    a fixed list of small round spots painted into the coat's dark channel after the
+#                patches: {"spots": [(x, y, z, r), ...], "regions", "soft", "strength", "wobble"}
+#                (dh_dog_tex._spots; ../dalmatian/breed.py); every build paints the same spots
 #   TAIL_SWING   multipliers on the clips' tail rotations per world axis (Idle, Walk, Run, TailWag,
 #                PlayBow, Shake and the "wag" test pose; not the sit): a tail curled over the back
 #                drops the lifts that would drive it into the back (../puggle/breed.py)
