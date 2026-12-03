@@ -25,6 +25,11 @@ namespace Doggiehood.Core.Ui
     /// rings (the welcome medal, the member chips) that #847 drew, under
     /// <c>UiChrome/shared/&lt;theme&gt;/</c>. The rings are hollow: the
     /// portrait still draws in their opening.
+    /// #962 adds the profile cards' own pieces (#847; the rest of each card is
+    /// kit art): the square, hollow portrait frame under
+    /// <c>UiChrome/shared/&lt;theme&gt;/</c> (<see cref="TryGetFrame"/>) and
+    /// the filled and empty level pips under
+    /// <c>UiChrome/profiles/&lt;theme&gt;/</c>.
     /// </summary>
     public static class UiChromeKit
     {
@@ -135,6 +140,14 @@ namespace Doggiehood.Core.Ui
         private const int MemberRingOpeningPx = 72;    // WelcomePopup.MemberChipDiameterPx
         private const int MemberRingMarginPx = 10;     // the 5 px ring plus its 5 px outer step
 
+        // --- Profile cards (#847): the square portrait frame under
+        // UiChrome/shared/<theme>/ and the level pips under
+        // UiChrome/profiles/<theme>/: README "Profile cards ..." and "9-slice borders" ---
+        private const string ProfilesFolder = "profiles";
+        private const int PortraitFrameOpeningPx = 220;  // DogProfileOverlay.PortraitSizePx (the house thumbnail too)
+        private const int PortraitFrameMarginPx = 12;    // Collar & Tag's 6 px rim plus its 12 px outer step behind it
+        private const int PipSizePx = 28;                // HouseProfileOverlay.LevelPipDiameterPx
+
         // --- Collar & Tag collar band, as ThemedElement paints it and the
         // panel and coach-bar SVGs draw it: studs centred at sixths of the band ---
         private const float CollarBandTopInsetPx = 12f;
@@ -169,6 +182,11 @@ namespace Doggiehood.Core.Ui
         // the square profile frames are not round rings.
         private static readonly Dictionary<(UiThemeId, int), UiKitSprite> PortraitRings =
             new Dictionary<(UiThemeId, int), UiKitSprite>();
+
+        // #962: the square, hollow portrait frame around the profiles' live
+        // renders, by element (only the PortraitRing has one).
+        private static readonly Dictionary<(UiThemeId, UiElement), UiKitSprite> Frames =
+            new Dictionary<(UiThemeId, UiElement), UiKitSprite>();
 
         private static readonly List<UiKitSprite> Everything = new List<UiKitSprite>();
 
@@ -239,6 +257,10 @@ namespace Doggiehood.Core.Ui
                 AddCloseButton(theme);
                 AddPortraitRing(theme, MedalRingOpeningPx, MedalRingMarginPx);
                 AddPortraitRing(theme, MemberRingOpeningPx, MemberRingMarginPx);
+
+                AddPortraitFrame(theme);
+                AddPip(theme, UiElement.PipFilled, "pip-filled");
+                AddPip(theme, UiElement.PipEmpty, "pip-empty");
             }
 
             Everything.Add(ScrimSprite);
@@ -308,6 +330,17 @@ namespace Doggiehood.Core.Ui
             }
 
             return Pieces.TryGetValue((theme, element), out sprite);
+        }
+
+        /// <summary>#962: the square frame (#847) drawn around a live render
+        /// (a profile portrait, the house thumbnail, a resident avatar) framed as
+        /// <paramref name="element"/> in <paramref name="theme"/>: hollow, and
+        /// 9-sliced both ways so one export fits every box size with the bands
+        /// at their own width. False for any element that is not a portrait
+        /// frame: it keeps the theme's procedural rim.</summary>
+        public static bool TryGetFrame(UiThemeId theme, UiElement element, out UiKitSprite sprite)
+        {
+            return Frames.TryGetValue((theme, element), out sprite);
         }
 
         /// <summary>The steel stud placed five times along the Collar &amp; Tag
@@ -435,6 +468,33 @@ namespace Doggiehood.Core.Ui
                 side, side, marginPx, marginPx, openingPx, openingPx,
                 fixedHeight: true, hollow: true);
             PortraitRings[(theme, openingPx)] = sprite;
+            Everything.Add(sprite);
+        }
+
+        // #962: the square portrait frame (#847), hollow and 9-sliced: the
+        // opening is the live render's own rect and the border is just the
+        // bands, so it stretches to any box (the opening has square corners).
+        private static void AddPortraitFrame(UiThemeId theme)
+        {
+            var side = PortraitFrameOpeningPx + PortraitFrameMarginPx + PortraitFrameMarginPx;
+            var sprite = new UiKitSprite(
+                ResourcePath(theme, SharedFolder + "/", "portrait-frame"),
+                PortraitFrameMarginPx, PortraitFrameMarginPx, PortraitFrameMarginPx, PortraitFrameMarginPx,
+                side, side, PortraitFrameMarginPx, PortraitFrameMarginPx, PortraitFrameOpeningPx, PortraitFrameOpeningPx,
+                fixedHeight: false, hollow: true);
+            Frames[(theme, UiElement.PortraitRing)] = sprite;
+            Everything.Add(sprite);
+        }
+
+        // #962: a level pip (#847), drawn whole and exactly its size: any rim
+        // is inside the art.
+        private static void AddPip(UiThemeId theme, UiElement element, string file)
+        {
+            var sprite = new UiKitSprite(
+                ResourcePath(theme, ProfilesFolder + "/", file),
+                NoMarginPx, NoMarginPx, NoMarginPx, NoMarginPx,
+                PipSizePx, PipSizePx, NoMarginPx, NoMarginPx, PipSizePx, PipSizePx, fixedHeight: true);
+            Pieces[(theme, element)] = sprite;
             Everything.Add(sprite);
         }
 

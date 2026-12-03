@@ -25,7 +25,10 @@ The conversation panel needed no new piece; it draws the kit's panel, name tag a
 The popups' own pieces (`close-button`, `portrait-ring-176`, `portrait-ring-72`) are in the game too
 ([#961](https://github.com/derekwinters/lucas-doggiehood/issues/961)): the same script copies them to
 `.../UiChrome/shared/<theme>/`; the rest of each popup is kit, HUD and scrim art already in the game.
-The profile and Settings art is not in the game yet: its own follow-up issues swap it in.
+The profile cards' own pieces (`portrait-frame` and the `pip-filled` / `pip-empty` pips) are in the game too
+([#962](https://github.com/derekwinters/lucas-doggiehood/issues/962)): the same script copies the frame to
+`.../UiChrome/shared/<theme>/` and the pips to `.../UiChrome/profiles/<theme>/`; the rest of each card is kit art.
+The Settings art is not in the game yet: its own follow-up issue swaps it in.
 
 **Source of truth.** Every colour comes from the shipped paint table,
 `Assets/Scripts/Core/Ui/UiThemes.cs`, and every paint size (rim, shadow, gloss, collar

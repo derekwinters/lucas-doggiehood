@@ -195,10 +195,14 @@ namespace Doggiehood.Core.Tests.Ui
             // #959: so are the world markers (UiChromeKitMarkerTests), and
             // #960: the coach's paw badge and gesture arrow (UiChromeKitOnboardingTests).
             // #961: the close button and round portrait rings (UiChromeKitPopupTests).
+            // #962: the level pips (UiChromeKitProfileTests). The square
+            // portrait frame is 9-sliced, so it has a row; its tap rect is the
+            // hollow "opening".
             var notStretched = new[]
             {
                 "/collar-stud", "/gear-button", "/coin-60", "/speech-bubble", "/lock-gold", "/lock-grey",
                 "/paw-badge", "/gesture-arrow", "/close-button", "/portrait-ring-176", "/portrait-ring-72",
+                "/pip-filled", "/pip-empty",
             };
             foreach (var sprite in UiChromeKit.All.Where(s => !notStretched.Any(s.ResourcePath.EndsWith)))
             {
@@ -212,7 +216,7 @@ namespace Doggiehood.Core.Tests.Ui
                 Assert.That(sprite.ArtboardWidth, Is.EqualTo(int.Parse(row.Groups["w"].Value)), name + " artboard width");
                 Assert.That(sprite.ArtboardHeight, Is.EqualTo(int.Parse(row.Groups["h"].Value)), name + " artboard height");
 
-                var tap = Regex.Match(row.Groups["tap"].Value, @"(\d+)×(\d+) at \((\d+), (\d+)\)");
+                var tap = Regex.Match(row.Groups["tap"].Value, @"(\d+)×(\d+)(?: opening)? at \((\d+), (\d+)\)");
                 if (tap.Success)
                 {
                     Assert.That(sprite.TapWidth, Is.EqualTo(int.Parse(tap.Groups[1].Value)), name + " tap width");

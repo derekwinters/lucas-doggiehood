@@ -38,6 +38,13 @@ them and the profile and Settings screens reuse them. They are drawn whole, so
 they have no border. Everything else in the two popups is already a kit, HUD
 or shared piece.
 
+#962 adds the profile cards' own pieces (#847): portrait-frame (the square,
+hollow frame around the profile portrait, the house thumbnail and the resident
+avatars, 9-sliced) from art-source/ui/shared/<theme>/png/ to
+.../UiChrome/shared/<theme>/, and pip-filled and pip-empty (drawn whole, so no
+border) from art-source/ui/profiles/<theme>/png/ to
+.../UiChrome/profiles/<theme>/. The rest of each card is kit art.
+
 The list of pieces mirrors Core's UiChromeKit catalog; the Core test
 UiChromeKitImportTests fails if the two drift or a copy goes stale. Pressed
 buttons are not imported: no screen shows a pressed state yet.
@@ -71,7 +78,9 @@ ONBOARDING_SET = "onboarding"
 ONBOARDING_PIECES = ("coach-bar", "paw-badge")
 ONBOARDING_SHARED_PIECES = ("gesture-arrow",)
 SHARED_SET = "shared"
-SHARED_PIECES = ("close-button", "portrait-ring-176", "portrait-ring-72")
+SHARED_PIECES = ("close-button", "portrait-ring-176", "portrait-ring-72", "portrait-frame")
+PROFILES_SET = "profiles"
+PROFILES_PIECES = ("pip-filled", "pip-empty")
 
 ROW = re.compile(r"^\| `(?P<name>[a-z0-9/-]+)` \| (?P<l>\d+) \| (?P<t>\d+) \| (?P<r>\d+) \| (?P<b>\d+) \|", re.M)
 
@@ -221,6 +230,9 @@ def pieces():
     for theme in THEMES:
         for piece in SHARED_PIECES:
             yield SHARED_SET, "%s/%s" % (SHARED_SET, theme), piece
+    for theme in THEMES:
+        for piece in PROFILES_PIECES:
+            yield PROFILES_SET, "%s/%s" % (PROFILES_SET, theme), piece
 
 
 def borders():
