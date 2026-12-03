@@ -43,7 +43,12 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 3680,
-  "bin_bytes": 25228
+  "bin_bytes": 25228,
+  "lod_tris": {
+   "lod0": 354,
+   "lod1": 114,
+   "lod2": 34
+  }
  },
  "lamp_post_cobra": {
   "label": "Street light, cobra-head",
@@ -119,7 +124,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 6666,
-  "bin_bytes": 12320
+  "bin_bytes": 12320,
+  "lod_tris": {
+   "lod0": 176
+  }
  },
  "stop_sign": {
   "label": "Stop",
@@ -167,7 +175,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 3577,
-  "bin_bytes": 4224
+  "bin_bytes": 4224,
+  "lod_tris": {
+   "lod0": 64
+  }
  },
  "yield_sign": {
   "label": "Yield",
@@ -215,7 +226,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 3574,
-  "bin_bytes": 2448
+  "bin_bytes": 2448,
+  "lod_tris": {
+   "lod0": 34
+  }
  },
  "speed_limit_25": {
   "label": "Speed limit 25",
@@ -263,7 +277,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 3599,
-  "bin_bytes": 5648
+  "bin_bytes": 5648,
+  "lod_tris": {
+   "lod0": 88
+  }
  },
  "slow_dogs_at_play": {
   "label": "Slow - Dogs at Play",
@@ -311,7 +328,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 3609,
-  "bin_bytes": 8472
+  "bin_bytes": 8472,
+  "lod_tris": {
+   "lod0": 132
+  }
  },
  "pedestrian_crossing_ahead": {
   "label": "Pedestrian crossing",
@@ -359,7 +379,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 3619,
-  "bin_bytes": 4224
+  "bin_bytes": 4224,
+  "lod_tris": {
+   "lod0": 64
+  }
  },
  "crosswalk_sign": {
   "label": "Crosswalk (with arrow)",
@@ -407,7 +430,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 3602,
-  "bin_bytes": 8472
+  "bin_bytes": 8472,
+  "lod_tris": {
+   "lod0": 132
+  }
  },
  "dead_end": {
   "label": "Dead end",
@@ -455,7 +481,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 3568,
-  "bin_bytes": 4224
+  "bin_bytes": 4224,
+  "lod_tris": {
+   "lod0": 64
+  }
  },
  "no_parking": {
   "label": "No parking",
@@ -503,7 +532,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 3587,
-  "bin_bytes": 5648
+  "bin_bytes": 5648,
+  "lod_tris": {
+   "lod0": 88
+  }
  },
  "bus_stop_sign": {
   "label": "Bus stop sign",
@@ -551,7 +583,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 3590,
-  "bin_bytes": 5648
+  "bin_bytes": 5648,
+  "lod_tris": {
+   "lod0": 88
+  }
  },
  "bench_park": {
   "label": "Park bench",
@@ -599,7 +634,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 3689,
-  "bin_bytes": 15960
+  "bin_bytes": 15960,
+  "lod_tris": {
+   "lod0": 228
+  }
  },
  "bench_bus": {
   "label": "Bus-stop bench",
@@ -632,7 +670,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 2178,
-  "bin_bytes": 24780
+  "bin_bytes": 24780,
+  "lod_tris": {
+   "lod0": 354
+  }
  },
  "fire_hydrant": {
   "label": "Fire hydrant",
@@ -678,7 +719,11 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 3595,
-  "bin_bytes": 25560
+  "bin_bytes": 25560,
+  "lod_tris": {
+   "lod0": 361,
+   "lod1": 136
+  }
  },
  "mailbox": {
   "label": "Mailbox",
@@ -750,7 +795,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 6377,
-  "bin_bytes": 8032
+  "bin_bytes": 8032,
+  "lod_tris": {
+   "lod0": 117
+  }
  },
  "trash_bin": {
   "label": "Trash cart",
@@ -796,7 +844,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 3551,
-  "bin_bytes": 8460
+  "bin_bytes": 8460,
+  "lod_tris": {
+   "lod0": 130
+  }
  },
  "recycling_bin": {
   "label": "Recycling cart",
@@ -857,7 +908,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 5093,
-  "bin_bytes": 8600
+  "bin_bytes": 8600,
+  "lod_tris": {
+   "lod0": 132
+  }
  },
  "dog_waste_station": {
   "label": "Dog-waste station",
@@ -920,7 +974,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 5352,
-  "bin_bytes": 10720
+  "bin_bytes": 10720,
+  "lod_tris": {
+   "lod0": 149
+  }
  },
  "bike_rack": {
   "label": "Bike rack",
@@ -953,7 +1010,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 2067,
-  "bin_bytes": 20160
+  "bin_bytes": 20160,
+  "lod_tris": {
+   "lod0": 288
+  }
  },
  "newspaper_box": {
   "label": "Newspaper box",
@@ -1001,7 +1061,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 3688,
-  "bin_bytes": 3424
+  "bin_bytes": 3424,
+  "lod_tris": {
+   "lod0": 48
+  }
  },
  "utility_pole": {
   "label": "Utility pole",
@@ -1079,7 +1142,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 7101,
-  "bin_bytes": 25344
+  "bin_bytes": 25344,
+  "lod_tris": {
+   "lod0": 352
+  }
  },
  "utility_wires": {
   "label": "Wires, one 30 m span",
@@ -1112,7 +1178,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 2195,
-  "bin_bytes": 26880
+  "bin_bytes": 26880,
+  "lod_tris": {
+   "lod0": 384
+  }
  },
  "manhole_cover": {
   "label": "Manhole cover (decal)",
@@ -1145,7 +1214,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 2062,
-  "bin_bytes": 444
+  "bin_bytes": 444,
+  "lod_tris": {
+   "lod0": 10
+  }
  },
  "storm_drain": {
   "label": "Storm drain (decal)",
@@ -1178,7 +1250,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 2026,
-  "bin_bytes": 140
+  "bin_bytes": 140,
+  "lod_tris": {
+   "lod0": 2
+  }
  },
  "crosswalk": {
   "label": "Crosswalk (decal)",
@@ -1211,7 +1286,10 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 1989,
-  "bin_bytes": 840
+  "bin_bytes": 840,
+  "lod_tris": {
+   "lod0": 12
+  }
  },
  "stop_line": {
   "label": "Stop line (decal)",
@@ -1244,6 +1322,9 @@
   "textured_ok": true,
   "single_sided_ok": true,
   "gltf_bytes": 2042,
-  "bin_bytes": 140
+  "bin_bytes": 140,
+  "lod_tris": {
+   "lod0": 2
+  }
  }
 }

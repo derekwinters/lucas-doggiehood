@@ -22,7 +22,8 @@ The bus-stop sign is the only place a bus appears.
 street-props/
   dh_prop_tex.py, dh_props.py, export_props.py, ...   the generators (see Regenerating)
   exports/*.gltf + *.bin       one glTF per piece, all pointing at ../textures/
-  exports/street_props_stats.json   triangles, sizes, materials, URI + texture checks per piece
+  exports/*_lod1.gltf, *_lod2.gltf  levels of detail of the lamp post and hydrant (see Levels of detail)
+  exports/street_props_stats.json   triangles (per level too), sizes, materials, URI + texture checks per piece
   textures/                    6 colour + normal pairs shared by every piece, each stored once
   review/sampler-street-props.png   every piece, labelled (triangles, size), dog stand-in for scale
   review/street-props-dressed.png   the street (approved houses + textured trees) dressed with the props
@@ -86,6 +87,61 @@ All 26 pieces: 3853 triangles in total. In use: the lantern lamp post, stop sign
 
 The round-2 two-blade street-name sign was dropped because the brief says no
 street names.
+
+## Levels of detail (#1030)
+
+The in-use props follow the rules in `docs/specs/world/art-style.md`, *Level of detail on
+zoom-out* ([#970](https://github.com/derekwinters/lucas-doggiehood/issues/970),
+[#1030](https://github.com/derekwinters/lucas-doggiehood/issues/1030)): LOD1 at most 40% of
+LOD0's triangles and LOD2 at most 10%; a model of at most 300 triangles is exempt and ships no
+levels; a model that may be hidden when far away ships LOD1 only. Levels sit beside LOD0 in
+`exports/` as `<piece>_lod1.gltf` / `<piece>_lod2.gltf` (each with its `.bin`), sharing
+`../textures/` and LOD0's materials. Every level is a real 3D mesh, lit and shadowed like LOD0.
+Unity import and the LODGroups are [#975](https://github.com/derekwinters/lucas-doggiehood/issues/975)'s.
+
+| Piece | LOD0 tris | LOD1 tris | LOD2 tris | Result |
+|---|---:|---:|---:|---|
+| Lamp post, lantern | 354 | 114 (32%) | 34 (9.6%) | LOD1 + LOD2, always drawn |
+| Fire hydrant | 361 | 136 (38%) | none | LOD1 only, hidden below 12 px |
+| Stop sign | 64 | none | none | Exempt, hidden below 12 px |
+| Mailbox | 117 | none | none | Exempt, hidden below 12 px |
+| Park bench | 228 | none | none | Exempt, hidden below 12 px |
+| Newspaper box | 48 | none | none | Exempt, hidden below 12 px |
+
+`street_props_stats.json` records each piece's triangles per level under `lod_tris`. Reference-only
+props never ship and have no levels.
+
+**What each level is** (`dh_props.py`, `LEVELS`). The lantern's six-sided cap sets LOD0's
+footprint, so every lamp level keeps it exactly.
+- **Lamp LOD1:** six sides throughout, fewer base and collar rings, no glass corner posts and no
+  finial beads.
+- **Lamp LOD2:** massing only: a four-sided tapered post, the six-sided glass and a pointed cap.
+- **Hydrant LOD1:** an eight-sided body keeping the flange, barrel, bonnet and dome as fewer rings,
+  no bolt heads or nut, and each nozzle one capped six-sided tube ending where LOD0's does.
+
+**Level checks.** `street_prop_lods.py` lists which in-use props may be hidden and runs the shared
+check `art-source/blender/prop_lod_checks.py` (the one the vehicle, yard-item and fence sets
+reuse). `export_props.py` fails when any check fails, and
+`tests/test_street_prop_lods.py` runs them on the committed files:
+- **Ceilings and shape:** the ceilings above; an exempt prop ships no level; a prop that may be
+  hidden ships no LOD2; any other prop ships both.
+- **Pivot:** each level's root node is where LOD0's is (on the ground at the post base), within
+  **0.001 m**.
+- **Footprint:** each level's plan bounds match LOD0's edge for edge within **0.02 m**, under one
+  pixel where LOD1 takes over on the shortest prop with levels (the 0.92 m hydrant is 35 px tall
+  there, about 0.026 m per pixel).
+- **No new textures:** every image a level uses is one LOD0 already uses, and none is embedded.
+
+Two export runs give byte-identical files, and adding the levels left every LOD0 `.gltf` and
+`.bin` byte-identical.
+
+**Review renders** (`render_lods_props.py`): the six in-use props in three rows, LOD0 at the back,
+LOD1 in the middle and each prop's simplest level in front (exempt props are LOD0 in every row).
+- `review/lod-props-closeup.png`: large, to see what each level is.
+- `review/lod-props-zoom54-yaw-40.png`, `review/lod-props-zoom54-yaw50.png` (+ `-x4`): the game
+  camera at the real pixel size of zoom 54 (about 11 px per metre) at two yaws. Here the lamp is
+  about 56 px tall (LOD0 in the game), and the hydrant (about 10 px) and bench (about 11 px)
+  would already be hidden.
 
 ## Textures (shared by every piece)
 
@@ -179,6 +235,8 @@ art-source/blender/environment/street-props/run_sampler.sh            # four pan
 python3 art-source/blender/environment/street-props/render_street_props.py dressed out/street-props-dressed.png
 python3 art-source/blender/environment/street-props/render_street_props.py closeup out/street-props-closeup.png
 python3 art-source/blender/environment/street-props/props_table.py art-source/blender/environment/street-props/exports/street_props_stats.json
+python3 art-source/blender/environment/street-props/render_lods_props.py art-source/blender/environment/street-props/out/review
+python3 -m unittest discover -s art-source/blender/environment/street-props/tests   # level checks, no Blender
 ```
 
 Two export runs produce byte-identical files, matching the committed
@@ -191,7 +249,9 @@ table above without the Status column, which is maintained by hand.
 |---|---|
 | `dh_prop_tex.py` | Procedural textures |
 | `dh_props.py` | Builders, materials and the `PIECES` registry |
-| `export_props.py` | glTF export and checks |
+| `export_props.py` | glTF export and checks, levels of detail included |
+| `street_prop_lods.py` | Which in-use props ship which levels, and the level checks (plain Python) |
+| `render_lods_props.py` | Level-of-detail review renders |
 | `render_props_sampler.py`, `run_sampler.sh` | Sampler |
 | `render_street_props.py` | Dressed street and close-up |
 | `props_table.py` | README pieces table |
