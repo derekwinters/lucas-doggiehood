@@ -3,6 +3,10 @@
  "units": "metres, Blender axes (front -Y, up +Z); the glTF file is Y-up (front +Z)",
  "object": "dog_bed",
  "tris": 1792,
+ "lod_tris": {
+  "lod0": 1792,
+  "lod1": 644
+ },
  "budget_tris": 6000,
  "target_tris": 2000,
  "size_xyz_m": [
@@ -82,7 +86,9 @@
   "budget": [],
   "flat_top": [],
   "gltf": [],
-  "palette": []
+  "palette": [],
+  "lod1_gltf": [],
+  "levels": []
  },
  "all_checks_ok": true
 }

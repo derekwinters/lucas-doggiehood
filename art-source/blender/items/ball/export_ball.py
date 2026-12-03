@@ -26,6 +26,8 @@ from mathutils import Vector  # noqa: E402
 import dh_house_kit as K  # noqa: E402
 import dh_ball_tex as BT  # noqa: E402
 import dh_ball as B  # noqa: E402
+sys.path.insert(0, os.path.dirname(HERE))   # art-source/blender/items
+import item_lods as IL  # noqa: E402  (the level checks, #1032)
 
 SIZE_TOLERANCE_M = 0.002       # the faceted sphere is a hair under the true diameter across flats
 ORIGIN_TOLERANCE_M = 1e-5
@@ -54,12 +56,14 @@ def _uri(j, info):
     return j["images"][j["textures"][info["index"]]["source"]].get("uri")
 
 
-def export_variant(exp, tex, tex_dir, key):
-    """Export one colour variant to exports/ball_<key>.gltf + .bin; returns (its stats, the object)."""
+def export_variant(exp, tex, tex_dir, key, lod=0):
+    """Export one colour variant to exports/ball_<key>.gltf + .bin (or its LOD1 beside it as
+    ball_<key>_lod1.gltf, #1032); returns (its stats, the object)."""
     K.reset_scene()
-    ob = B.build(key, tex)
+    ob = B.build(key, tex, lod=lod)
     bpy.context.view_layer.update()
-    path = os.path.join(exp, "%s_%s.gltf" % (B.NAME, key))
+    stem = "%s_%s" % (B.NAME, key)
+    path = os.path.join(exp, IL.L.lod_file_name(stem, lod) if lod else stem + ".gltf")
     export(path, ob)
     with open(path) as f:
         j = json.load(f)
@@ -112,9 +116,11 @@ def main(argv):
     os.makedirs(exp, exist_ok=True)
     tex = BT.paths(tex_dir)
 
-    variants, ob = {}, None
+    variants, ob, lod1 = {}, None, {}
     for key in BT.VARIANTS:
+        lod1[key], _ = export_variant(exp, tex, tex_dir, key, lod=1)
         variants[key], ob = export_variant(exp, tex, tex_dir, key)
+        variants[key]["lod_tris"] = IL.level_tris(exp, "ball", "%s_%s" % (B.NAME, key))
     pts = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
     lo = [round(min(p[i] for p in pts), 5) for i in range(3)]
     hi = [round(max(p[i] for p in pts), 5) for i in range(3)]
@@ -139,8 +145,12 @@ def main(argv):
             k, v["hex"], v["file"], v["uris_ok"], v["textured_ok"], v["single_sided_ok"]))
     if viewer:
         export_viewer(viewer, tex)
+    levels = IL.set_problems("ball", exp)
+    for p in levels:
+        print("  " + p)
     ok = all(stats[k] for k in ("budget_ok", "size_ok", "pivot_ok")) and all(
-        v[k] for v in variants.values() for k in ("uris_ok", "textured_ok", "single_sided_ok"))
+        v[k] for v in list(variants.values()) + list(lod1.values())
+        for k in ("uris_ok", "textured_ok", "single_sided_ok")) and not levels
     print("ALL OK" if ok else "FAILED")
     return 0 if ok else 1
 

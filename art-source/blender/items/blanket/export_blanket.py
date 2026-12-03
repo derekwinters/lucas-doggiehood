@@ -32,6 +32,9 @@ import blanket_spec as S  # noqa: E402
 import dh_blanket_tex as BT  # noqa: E402
 import bpy  # noqa: E402
 import dh_blanket as B  # noqa: E402
+sys.path.insert(0, os.path.dirname(HERE))   # art-source/blender/items
+import dh_item_lod as DL  # noqa: E402  (the LOD1 collapse, #1032)
+import item_lods as IL  # noqa: E402  (the level checks, #1032)
 
 FLAT_MAX_H = 0.10           # lies flat: nothing taller than this
 GROUND_TOL = 0.001
@@ -40,12 +43,18 @@ FOOTPRINT_TOL = 1e-4        # float32 positions in the .glb
 TRI_BACKSTOP = 6000         # provisional per-mesh backstop (#799)
 
 
-def export(root, tex, colourway):
+def export(root, tex, colourway, lod=0):
+    """Export one colourway's LOD0, or (lod=1, #1032) its LOD1 beside it: the same blanket and
+    materials with the mesh collapsed, as blanket_<colourway>_lod1.glb. The blanket may be
+    hidden when far away, so it has no LOD2."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     ob = B.build(tex, colourway)
+    if lod:
+        DL.collapse(ob)
     exp = os.path.join(root, "exports")
     os.makedirs(exp, exist_ok=True)
-    path = os.path.join(exp, "%s_%s.glb" % (B.NAME, colourway))
+    stem = "%s_%s" % (B.NAME, colourway)
+    path = os.path.join(exp, IL.L.lod_file_name(stem, lod, IL.L.GLB) if lod else stem + ".glb")
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True,
@@ -113,6 +122,9 @@ def main():
     for key, label in S.COLOURWAYS:
         path, tris_blend = export(root, tex, key)
         per[key] = dict(read_back(path, key), label=label)
+        lod1_path, _ = export(root, tex, key, lod=1)
+        per[key]["lod1_checks"] = read_back(lod1_path, key)["checks"]
+        per[key]["lod_tris"] = IL.level_tris(os.path.dirname(path), "blanket", "%s_%s" % (B.NAME, key))
         print("%s: %d tris (Blender %d), size %s m" % (per[key]["file"], per[key]["tris"], tris_blend,
                                                        per[key]["size_xyz_m"]))
     same = len({(v["tris"], tuple(v["size_xyz_m"])) for v in per.values()}) == 1
@@ -130,6 +142,11 @@ def main():
         json.dump(stats, fh, indent=1, sort_keys=True)
         fh.write("\n")
     bad = ["%s:%s" % (k, c) for k, v in per.items() for c, ok in v["checks"].items() if not ok]
+    bad += ["%s LOD1:%s" % (k, c) for k, v in per.items() for c, ok in v["lod1_checks"].items() if not ok]
+    levels = IL.set_problems("blanket", os.path.join(root, "exports"))
+    for p in levels:
+        print("  " + p)
+    bad += ["levels"] if levels else []
     if not same:
         bad.append("same_mesh_every_colourway")
     for c in per[S.DEFAULT]["checks"]:

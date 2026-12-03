@@ -32,6 +32,19 @@
     "blanket_weave_normal"
    ],
    "label": "Green & cream",
+   "lod1_checks": {
+    "centred": true,
+    "embedded": true,
+    "flat": true,
+    "footprint": true,
+    "materials": true,
+    "on_ground": true,
+    "tri_budget": true
+   },
+   "lod_tris": {
+    "lod0": 2080,
+    "lod1": 748
+   },
    "materials": {
     "DH_Item_blanket_back": {
      "alphaMode": "OPAQUE",
@@ -81,6 +94,19 @@
     "blanket_weave_normal"
    ],
    "label": "Navy & blue",
+   "lod1_checks": {
+    "centred": true,
+    "embedded": true,
+    "flat": true,
+    "footprint": true,
+    "materials": true,
+    "on_ground": true,
+    "tri_budget": true
+   },
+   "lod_tris": {
+    "lod0": 2080,
+    "lod1": 748
+   },
    "materials": {
     "DH_Item_blanket_back": {
      "alphaMode": "OPAQUE",
@@ -130,6 +156,19 @@
     "blanket_weave_normal"
    ],
    "label": "Grey & purple",
+   "lod1_checks": {
+    "centred": true,
+    "embedded": true,
+    "flat": true,
+    "footprint": true,
+    "materials": true,
+    "on_ground": true,
+    "tri_budget": true
+   },
+   "lod_tris": {
+    "lod0": 2080,
+    "lod1": 748
+   },
    "materials": {
     "DH_Item_blanket_back": {
      "alphaMode": "OPAQUE",
@@ -179,6 +218,19 @@
     "blanket_weave_normal"
    ],
    "label": "Red & green tartan",
+   "lod1_checks": {
+    "centred": true,
+    "embedded": true,
+    "flat": true,
+    "footprint": true,
+    "materials": true,
+    "on_ground": true,
+    "tri_budget": true
+   },
+   "lod_tris": {
+    "lod0": 2080,
+    "lod1": 748
+   },
    "materials": {
     "DH_Item_blanket_back": {
      "alphaMode": "OPAQUE",

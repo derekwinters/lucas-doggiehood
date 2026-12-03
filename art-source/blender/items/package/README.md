@@ -26,6 +26,10 @@ sees it. The label has grey address bars and a barcode, and no words, logo or br
 
 The tape is wider than a real 48 mm roll (85 mm) so it still reads at the game camera.
 
+## Levels of detail (#1032)
+
+**Result: exempt.** At 88 triangles it is at most 300 (the tiny tier's ceiling), so it gets no LOD1 or LOD2 and is drawn as LOD0 at every zoom ([art-style.md](../../../../docs/specs/world/art-style.md), "Level of detail on zoom-out"). It is on the hide list, so in the game it is LOD0 -> hidden (#975). `../item_lods.py` lists it, and `../tests/test_item_lods.py` fails it if it ever ships a level.
+
 ## Files
 
 ```

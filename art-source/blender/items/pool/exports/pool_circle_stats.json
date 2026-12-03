@@ -3,6 +3,11 @@
  "units": "metres, Blender axes (up +Z, pivot on the ground at the centre of the water); the .glb is Y-up",
  "file": "pool_circle.glb",
  "tris": 914,
+ "lod_tris": {
+  "lod0": 914,
+  "lod1": 316,
+  "lod2": 86
+ },
  "tri_budget": 6000,
  "verts": 1740,
  "materials": [

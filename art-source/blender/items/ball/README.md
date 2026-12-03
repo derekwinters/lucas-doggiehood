@@ -84,6 +84,31 @@ Which colour a given ball is in the game (for example per dog, per delivery or a
 decided here; it belongs to #928 and #929. Adding or changing a colour is one entry in
 `dh_ball_tex.VARIANTS` and a re-export.
 
+## Levels of detail (#1032)
+
+**Result: may be hidden when far away, so LOD1 only.** It is on the hide list in [art-style.md](../../../../docs/specs/world/art-style.md), "Level of detail on zoom-out", so it is hidden exactly where a LOD2 would show and ships no LOD2: LOD0 -> LOD1 -> hidden. The LODGroup wiring and the hide flag are #975's.
+
+| Model | Level | File | Triangles | Share of LOD0 | Ceiling |
+|---|---|---|---:|---:|---:|
+| `ball_blue` | LOD0 | `ball_blue.gltf` | 1,520 | 100% | - |
+| `ball_blue` | LOD1 | `ball_blue_lod1.gltf` | 528 | 35% | 608 (40%) |
+| `ball_orange` | LOD0 | `ball_orange.gltf` | 1,520 | 100% | - |
+| `ball_orange` | LOD1 | `ball_orange_lod1.gltf` | 528 | 35% | 608 (40%) |
+| `ball_red` | LOD0 | `ball_red.gltf` | 1,520 | 100% | - |
+| `ball_red` | LOD1 | `ball_red_lod1.gltf` | 528 | 35% | 608 (40%) |
+| `ball_magenta` | LOD0 | `ball_magenta.gltf` | 1,520 | 100% | - |
+| `ball_magenta` | LOD1 | `ball_magenta_lod1.gltf` | 528 | 35% | 608 (40%) |
+| `ball_purple` | LOD0 | `ball_purple.gltf` | 1,520 | 100% | - |
+| `ball_purple` | LOD1 | `ball_purple_lod1.gltf` | 528 | 35% | 608 (40%) |
+| `ball_navy` | LOD0 | `ball_navy.gltf` | 1,520 | 100% | - |
+| `ball_navy` | LOD1 | `ball_navy_lod1.gltf` | 528 | 35% | 608 (40%) |
+
+The six colours share one mesh, so they share one LOD1: the same sphere with 24 x 12 sides instead of 40 x 20 (`dh_ball.LOD_SPHERE`), one `ball_<colour>_lod1.gltf` beside each colour's LOD0, pointing at the same `../textures/`. Both counts keep a vertex at each side's widest point, so the footprint and height are LOD0's exactly.
+
+Every level keeps LOD0's pivot to within **0.001 m** and its plan footprint (min/max x and y) to within **0.02 m**, the same figures as the street props and the delivery truck. They are named in `../item_lods.py` (`PIVOT_TOLERANCE_M`, `FOOTPRINT_TOLERANCE_M`), which runs the shared level check (`art-source/blender/prop_lod_checks.py`) in the export and in `../tests/test_item_lods.py`.
+
+Review renders: the furnished back yard at zoom 54 and the level line-up are in `../review/` (`lod-yard-zoom54-yaw*.png`, `lod-yard-closeup.png`, `lod-items-lineup.png`; `../render_lods_items.py`).
+
 ## Files
 
 ```

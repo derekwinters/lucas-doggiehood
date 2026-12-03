@@ -11,6 +11,14 @@ outward (pool_core.outline), so the wall and rim are the same thickness on both:
   - inside: a liner wall down to a floor, and the water at PoolWaterSurfaceHeight, with a few
     pale ripple arcs just above it so it reads as water from the 45 deg game camera
   - steps: pool_core.STEP_COUNT low treads against the outside wall, on the camera's side
+
+Levels of detail (#1032; the pools are always drawn, so each has LOD1 and LOD2, art-style.md):
+  - LOD1: fewer sides (pool_core.LOD_SIDES), no uprights or lip undersides, the liner only
+    where it shows (water to rim), no floor (under the opaque water), three-sided ripple arcs;
+    the same steps
+  - LOD2: massing only. One outer wall from the ground to the rim, the rim top, one inner wall
+    from the rim down to the water, the water, and the steps as one ramp
+Every level keeps LOD0's pivot, height, rim and steps' footprint, and its materials.
 """
 import math
 import os
@@ -40,6 +48,7 @@ UPRIGHT_CLEAR = 0.15             # an upright keeps this clear of the steps' sid
 RIPPLE_Z = 0.004                 # ripple arcs float this far above the water
 RIPPLE_W = 0.028                 # ripple arc width
 RIPPLE_SEGMENTS = 6              # sides per ripple arc
+LOD1_RIPPLE_SEGMENTS = 3         # LOD1's ripple arcs
 # (centre x, centre y, radius) as fractions of the water's half extents (radius: of the half
 # width), then start deg, sweep deg; the groups never cross and all stay inside the water
 RIPPLES = ((0.35, 0.30, 0.18, 30.0, 120.0), (0.35, 0.30, 0.32, 200.0, 90.0),
@@ -69,8 +78,9 @@ class _Mesh:
     """Quads and n-gons with explicit winding (counter-clockwise seen from the face's front);
     every part keeps its own vertices so the flat-shaded edges stay crisp."""
 
-    def __init__(self, shape):
+    def __init__(self, shape, lod=0):
         self.shape = shape
+        self.lod = lod
         self.bm = bmesh.new()
         self.slots = list(PALETTE)
 
@@ -79,14 +89,14 @@ class _Mesh:
         f.material_index = self.slots.index(slot)
 
     def wall(self, d, z0, z1, slot, inward=False):
-        pts = PC.outline(self.shape, d)
+        pts = PC.outline(self.shape, d, self.lod)
         for i in range(len(pts)):
             a, b = pts[i], pts[(i + 1) % len(pts)]
             q = [(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)]
             self.face(q[::-1] if inward else q, slot)
 
     def annulus(self, d0, d1, z, slot, up=True):
-        p0, p1 = PC.outline(self.shape, d0), PC.outline(self.shape, d1)
+        p0, p1 = PC.outline(self.shape, d0, self.lod), PC.outline(self.shape, d1, self.lod)
         for i in range(len(p0)):
             j = (i + 1) % len(p0)
             q = [(p0[i][0], p0[i][1], z), (p1[i][0], p1[i][1], z), (p1[j][0], p1[j][1], z),
@@ -94,12 +104,12 @@ class _Mesh:
             self.face(q if up else q[::-1], slot)
 
     def disc(self, d, z, slot):
-        self.face([(x, y, z) for x, y in PC.outline(self.shape, d)], slot)
+        self.face([(x, y, z) for x, y in PC.outline(self.shape, d, self.lod)], slot)
 
-    def arc(self, cx, cy, r, start, sweep, z, slot):
-        for k in range(RIPPLE_SEGMENTS):
-            t0 = math.radians(start + sweep * k / RIPPLE_SEGMENTS)
-            t1 = math.radians(start + sweep * (k + 1) / RIPPLE_SEGMENTS)
+    def arc(self, cx, cy, r, start, sweep, z, slot, segments=RIPPLE_SEGMENTS):
+        for k in range(segments):
+            t0 = math.radians(start + sweep * k / segments)
+            t1 = math.radians(start + sweep * (k + 1) / segments)
             p = [(cx + rr * math.cos(t), cy + rr * math.sin(t), z)
                  for rr, t in ((r - RIPPLE_W / 2, t0), (r + RIPPLE_W / 2, t0),
                                (r + RIPPLE_W / 2, t1), (r - RIPPLE_W / 2, t1))]
@@ -147,6 +157,14 @@ class _Mesh:
                 continue
             self.post(p, n)
 
+    def inset(self):
+        """How far this level's flat-sided wall sits inside the true circle the steps are
+        measured from (0 on the oval, whose steps stand on a straight side, and on LOD0)."""
+        if self.shape != "circle" or self.lod == 0:
+            return 0.0
+        sides = PC.LOD_SIDES[self.lod]["circle"]
+        return (PC.CIRCLE_WATER_D / 2 + PC.D_WALL) * (1 - math.cos(math.pi / sides))
+
     def steps(self):
         """STEP_COUNT columns side by side, highest at the wall. Each has a tread on top, a riser
         facing out (from the next tread down) and two sides; the wall hides the end against it."""
@@ -158,7 +176,7 @@ class _Mesh:
             return (x, y, z)
 
         for j in range(PC.STEP_COUNT):
-            a0 = -sag - PC.STEP_EMBED if j == 0 else j * PC.STEP_TREAD
+            a0 = -sag - self.inset() - PC.STEP_EMBED if j == 0 else j * PC.STEP_TREAD
             a1 = (j + 1) * PC.STEP_TREAD
             top = (PC.STEP_COUNT - j) * STEP_RISE
             below = top - STEP_RISE
@@ -166,6 +184,22 @@ class _Mesh:
             self.face([S(a1, -hw, below), S(a1, hw, below), S(a1, hw, top), S(a1, -hw, top)], "riser")
             self.face([S(a1, hw, 0.0), S(a0, hw, 0.0), S(a0, hw, top), S(a1, hw, top)], "riser")
             self.face([S(a0, -hw, 0.0), S(a1, -hw, 0.0), S(a1, -hw, top), S(a0, -hw, top)], "riser")
+
+    def ramp(self):
+        """LOD2's steps: one ramp from the top tread at the wall down to the ground where the
+        bottom tread ends, with its two sides, over the steps' own footprint."""
+        _p, _n, sag = PC.steps_anchor(self.shape)
+        hw = PC.STEP_WIDTH / 2
+        a0, a1 = -sag - self.inset() - PC.STEP_EMBED, PC.STEP_COUNT * PC.STEP_TREAD
+        top = PC.STEP_COUNT * STEP_RISE
+
+        def S(along, across, z):
+            x, y = PC.steps_point(self.shape, along, across)
+            return (x, y, z)
+
+        self.face([S(a0, -hw, top), S(a1, -hw, 0.0), S(a1, hw, 0.0), S(a0, hw, top)], "step")
+        self.face([S(a1, hw, 0.0), S(a0, hw, 0.0), S(a0, hw, top)], "riser")
+        self.face([S(a0, -hw, 0.0), S(a1, -hw, 0.0), S(a0, -hw, top)], "riser")
 
     def build(self, name):
         bmesh.ops.triangulate(self.bm, faces=self.bm.faces)
@@ -182,9 +216,14 @@ class _Mesh:
         return ob
 
 
-def build(shape):
+def build(shape, lod=0):
+    """The pool of `shape` at level `lod` (0, 1 or 2; see the module notes)."""
     if shape not in PC.SHAPES:
         raise ValueError("unknown pool shape %r; one of %s" % (shape, ", ".join(PC.SHAPES)))
+    if lod == 1:
+        return _build_lod1(shape)
+    if lod == 2:
+        return _build_lod2(shape)
     m = _Mesh(shape)
     m.wall(PC.D_WALL, 0.0, WALL_TOP, "shell")
     m.uprights()
@@ -202,6 +241,31 @@ def build(shape):
     for cx, cy, r, start, sweep in RIPPLES:
         m.arc(cx * hx, cy * hy, r * hy, start, sweep, WATER_Z + RIPPLE_Z, "ripple")
     m.steps()
+    return m.build(name_for(shape))
+
+
+def _build_lod1(shape):
+    m = _Mesh(shape, 1)
+    m.wall(PC.D_WALL, 0.0, WALL_TOP, "shell")
+    m.wall(PC.D_RIM_OUT, WALL_TOP, HEIGHT, "coping")
+    m.annulus(PC.D_RIM_IN, PC.D_RIM_OUT, HEIGHT, "coping")
+    m.wall(PC.D_RIM_IN, WALL_TOP, HEIGHT, "coping", inward=True)
+    m.wall(PC.D_LINER, WATER_Z, WALL_TOP, "liner", inward=True)
+    m.disc(PC.D_LINER, WATER_Z, "water")
+    hx, hy = PC.water_half_extents(shape)
+    for cx, cy, r, start, sweep in RIPPLES:
+        m.arc(cx * hx, cy * hy, r * hy, start, sweep, WATER_Z + RIPPLE_Z, "ripple", LOD1_RIPPLE_SEGMENTS)
+    m.steps()
+    return m.build(name_for(shape))
+
+
+def _build_lod2(shape):
+    m = _Mesh(shape, 2)
+    m.wall(PC.D_RIM_OUT, 0.0, HEIGHT, "shell")
+    m.annulus(PC.D_LINER, PC.D_RIM_OUT, HEIGHT, "coping")
+    m.wall(PC.D_LINER, WATER_Z, HEIGHT, "liner", inward=True)
+    m.disc(PC.D_LINER, WATER_Z, "water")
+    m.ramp()
     return m.build(name_for(shape))
 
 

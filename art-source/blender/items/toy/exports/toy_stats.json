@@ -45,7 +45,20 @@
    "outward_faces": true
   },
   "gltf_bytes": 1666,
-  "bin_bytes": 35232
+  "bin_bytes": 35232,
+  "lod_tris": {
+   "lod0": 1440,
+   "lod1": 518
+  },
+  "lod1_checks": {
+   "one_node_and_mesh": true,
+   "material_names": true,
+   "uris": true,
+   "plush_textured": true,
+   "single_sided": true,
+   "triangle_budget": true,
+   "outward_faces": true
+  }
  },
  "toy_chew_cone": {
   "design": "chew_cone",
@@ -93,7 +106,20 @@
    "outward_faces": true
   },
   "gltf_bytes": 1684,
-  "bin_bytes": 63968
+  "bin_bytes": 63968,
+  "lod_tris": {
+   "lod0": 2752,
+   "lod1": 990
+  },
+  "lod1_checks": {
+   "one_node_and_mesh": true,
+   "material_names": true,
+   "uris": true,
+   "plush_textured": true,
+   "single_sided": true,
+   "triangle_budget": true,
+   "outward_faces": true
+  }
  },
  "toy_hotdog": {
   "design": "hotdog",
@@ -166,7 +192,20 @@
    "outward_faces": true
   },
   "gltf_bytes": 5381,
-  "bin_bytes": 42984
+  "bin_bytes": 42984,
+  "lod_tris": {
+   "lod0": 1660,
+   "lod1": 596
+  },
+  "lod1_checks": {
+   "one_node_and_mesh": true,
+   "material_names": true,
+   "uris": true,
+   "plush_textured": true,
+   "single_sided": true,
+   "triangle_budget": true,
+   "outward_faces": true
+  }
  },
  "toy_rubber_chicken": {
   "design": "rubber_chicken",
@@ -247,7 +286,20 @@
    "outward_faces": true
   },
   "gltf_bytes": 5449,
-  "bin_bytes": 46760
+  "bin_bytes": 46760,
+  "lod_tris": {
+   "lod0": 1532,
+   "lod1": 550
+  },
+  "lod1_checks": {
+   "one_node_and_mesh": true,
+   "material_names": true,
+   "uris": true,
+   "plush_textured": true,
+   "single_sided": true,
+   "triangle_budget": true,
+   "outward_faces": true
+  }
  },
  "toy_rope_knot": {
   "design": "rope_knot",
@@ -309,6 +361,19 @@
    "outward_faces": true
   },
   "gltf_bytes": 3678,
-  "bin_bytes": 107512
+  "bin_bytes": 107512,
+  "lod_tris": {
+   "lod0": 4456,
+   "lod1": 1604
+  },
+  "lod1_checks": {
+   "one_node_and_mesh": true,
+   "material_names": true,
+   "uris": true,
+   "plush_textured": true,
+   "single_sided": true,
+   "triangle_budget": true,
+   "outward_faces": true
+  }
  }
 }

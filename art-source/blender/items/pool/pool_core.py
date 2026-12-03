@@ -24,6 +24,12 @@ OVAL_WATER_W = 3.0
 OVAL_CORNER_R = 0.45             # water-surface corner radius
 CIRCLE_SEGMENTS = 48             # sides round the circle (low-poly)
 CORNER_SEGMENTS = 6              # sides per rounded corner of the oval
+# Levels of detail (#1032): the sides each level's outline has (circle: round the circle; oval:
+# per rounded corner). Every count keeps a vertex at each side's widest point (the circle's is a
+# multiple of 4, and each oval corner keeps its two ends), so every level has LOD0's footprint.
+LOD_SIDES = {0: {"circle": CIRCLE_SEGMENTS, "oval": CORNER_SEGMENTS},
+             1: {"circle": 24, "oval": 3},
+             2: {"circle": 12, "oval": 1}}
 
 # Rings of the model are the water outline offset outward by these distances.
 WALL_T = 0.08                    # wall thickness
@@ -68,18 +74,20 @@ def water_half_extents(shape):
     return OVAL_WATER_L / 2, OVAL_WATER_W / 2
 
 
-def outline(shape, d):
-    """The water outline offset outward by d, as (x, y) points counter-clockwise from +X. Every
-    offset gives the same count, so rings at different offsets pair up point for point."""
+def outline(shape, d, lod=0):
+    """The water outline offset outward by d, as (x, y) points counter-clockwise from +X, with
+    level `lod`'s sides (LOD_SIDES). Every offset gives the same count, so rings at different
+    offsets pair up point for point."""
+    n = LOD_SIDES[lod][shape]
     if shape == "circle":
         r = CIRCLE_WATER_D / 2 + d
-        return [(r * math.cos(2 * math.pi * i / CIRCLE_SEGMENTS), r * math.sin(2 * math.pi * i / CIRCLE_SEGMENTS))
-                for i in range(CIRCLE_SEGMENTS)]
+        return [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n))
+                for i in range(n)]
     cx, cy, rc = OVAL_WATER_L / 2 - OVAL_CORNER_R, OVAL_WATER_W / 2 - OVAL_CORNER_R, OVAL_CORNER_R + d
     pts = []
     for q, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
-        for k in range(CORNER_SEGMENTS + 1):
-            a = math.pi / 2 * (q + k / CORNER_SEGMENTS)
+        for k in range(n + 1):
+            a = math.pi / 2 * (q + k / n)
             pts.append((sx * cx + rc * math.cos(a), sy * cy + rc * math.sin(a)))
     return pts
 

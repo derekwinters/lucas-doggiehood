@@ -46,6 +46,21 @@ the 2,000-triangle target or the rest area is smaller than 0.95 × 0.50 m.
 yard clearances need the new size. Today a resting dog stays at ground height inside the 0.35 m
 slab. On the bed it should lie on the cushion at `ATTACH_REST`, 0.18 m up.
 
+## Levels of detail (#1032)
+
+**Result: may be hidden when far away, so LOD1 only.** It is on the hide list in [art-style.md](../../../../docs/specs/world/art-style.md), "Level of detail on zoom-out", so it is hidden exactly where a LOD2 would show and ships no LOD2: LOD0 -> LOD1 -> hidden. The LODGroup wiring and the hide flag are #975's.
+
+| Model | Level | File | Triangles | Share of LOD0 | Ceiling |
+|---|---|---|---:|---:|---:|
+| `dog_bed` | LOD0 | `dog_bed.gltf` | 1,792 | 100% | - |
+| `dog_bed` | LOD1 | `dog_bed_lod1.gltf` | 644 | 36% | 716 (40%) |
+
+LOD1 is LOD0 built by the same builder and then collapsed (quadric decimation, `../dh_item_lod.py`, like the dogs' LOD bodies) to about 36% of its triangles. It keeps LOD0's materials, UVs and textures, so it adds no new texture, and two runs give the same bytes. `dog_bed_lod1.gltf` keeps the `ATTACH_REST` node, and tints the same way (`bed_colours.json`).
+
+Every level keeps LOD0's pivot to within **0.001 m** and its plan footprint (min/max x and y) to within **0.02 m**, the same figures as the street props and the delivery truck. They are named in `../item_lods.py` (`PIVOT_TOLERANCE_M`, `FOOTPRINT_TOLERANCE_M`), which runs the shared level check (`art-source/blender/prop_lod_checks.py`) in the export and in `../tests/test_item_lods.py`.
+
+Review renders: the furnished back yard at zoom 54 and the level line-up are in `../review/` (`lod-yard-zoom54-yaw*.png`, `lod-yard-closeup.png`, `lod-items-lineup.png`; `../render_lods_items.py`).
+
 ## Files
 
 | Path | What it is |

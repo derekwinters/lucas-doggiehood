@@ -15,6 +15,7 @@ prop_lod_checks.py is the one shared level check the four families reuse (#1030,
 import json
 import os
 import shutil
+import struct
 import sys
 import tempfile
 import unittest
@@ -225,6 +226,93 @@ class OnDisk(unittest.TestCase):
         problems = self.problems("a", may_hide=True)
         self.assertEqual(len(problems), 1)
         self.assertIn("b.png", problems[0])
+
+
+def glb_bytes(g, binary=b""):
+    """A .glb file of glTF JSON g and binary chunk `binary` (both padded to 4 bytes)."""
+    js = json.dumps(g).encode()
+    js += b" " * (-len(js) % 4)
+    binary += b"\0" * (-len(binary) % 4)
+    body = struct.pack("<I4s", len(js), b"JSON") + js
+    if binary:
+        body += struct.pack("<I4s", len(binary), b"BIN\0") + binary
+    return struct.pack("<4sII", b"glTF", 2, 12 + len(body)) + body
+
+
+def glb_model(tris, half=0.2, pngs=(b"PNG-A",)):
+    """A minimal self-contained model: gltf() with its images embedded in the binary chunk."""
+    g = gltf(tris, half, images=())
+    views, binary = [], b""
+    for png in pngs:
+        views.append({"buffer": 0, "byteOffset": len(binary), "byteLength": len(png)})
+        binary += png
+    g["bufferViews"] = views
+    g["images"] = [{"bufferView": i, "mimeType": "image/png"} for i in range(len(pngs))]
+    return g, binary
+
+
+class OnDiskGlb(unittest.TestCase):
+    """Self-contained .glb sets (the pools, the blanket, #1032): the same checks, and an embedded
+    image of a level must be byte for byte one LOD0 already embeds, so a level adds no new
+    texture."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def write(self, name, model):
+        with open(os.path.join(self.dir, name), "wb") as f:
+            f.write(glb_bytes(*model))
+
+    def problems(self, stem, **kw):
+        return L.export_problems(self.dir, stem, PIVOT_TOL, FOOTPRINT_TOL, ext=L.GLB, **kw)
+
+    def test_the_level_file_names(self):
+        self.assertEqual(L.lod_file_name("pool_circle", 2, L.GLB), "pool_circle_lod2.glb")
+
+    def test_the_levels_on_disk(self):
+        self.write("a.glb", glb_model(400))
+        self.write("a_lod1.glb", glb_model(160))
+        self.assertEqual(L.shipped_levels(self.dir, "a", L.GLB), (1,))
+        self.assertEqual(L.shipped_levels(self.dir, "a"), ())
+
+    def test_an_always_drawn_model_with_good_levels_passes(self):
+        self.write("a.glb", glb_model(400))
+        self.write("a_lod1.glb", glb_model(160))
+        self.write("a_lod2.glb", glb_model(40))
+        self.assertEqual(self.problems("a"), [])
+
+    def test_a_hidden_model_with_a_lod2_on_disk_fails(self):
+        self.write("a.glb", glb_model(400))
+        self.write("a_lod1.glb", glb_model(160))
+        self.write("a_lod2.glb", glb_model(40))
+        problems = self.problems("a", may_hide=True)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("hidden", problems[0])
+
+    def test_a_level_over_its_ceiling_on_disk_fails(self):
+        self.write("a.glb", glb_model(400))
+        self.write("a_lod1.glb", glb_model(161))
+        self.assertEqual(len(self.problems("a", may_hide=True)), 1)
+
+    def test_a_level_with_a_wider_footprint_on_disk_fails(self):
+        self.write("a.glb", glb_model(400))
+        self.write("a_lod1.glb", glb_model(160, half=0.25))
+        self.assertEqual(len(self.problems("a", may_hide=True)), 4)
+
+    def test_a_level_embedding_the_same_image_passes(self):
+        self.write("a.glb", glb_model(400, pngs=(b"PNG-A", b"PNG-B")))
+        self.write("a_lod1.glb", glb_model(160, pngs=(b"PNG-B",)))
+        self.assertEqual(self.problems("a", may_hide=True), [])
+
+    def test_a_level_embedding_a_new_image_fails(self):
+        self.write("a.glb", glb_model(400))
+        self.write("a_lod1.glb", glb_model(160, pngs=(b"PNG-C",)))
+        problems = self.problems("a", may_hide=True)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("image", problems[0])
 
 
 if __name__ == "__main__":

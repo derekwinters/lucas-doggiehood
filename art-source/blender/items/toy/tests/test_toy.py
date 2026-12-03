@@ -67,9 +67,10 @@ class ToyExport(unittest.TestCase):
         self.assertEqual(sorted(self.stats), sorted(NAMES))
 
     def test_no_stray_exports(self):
-        """Only the five designs' files (and the stats) are written: no leftover duck."""
+        """Only the five designs' files, their LOD1 (#1032) and the stats are written: no leftover duck."""
         written = sorted(os.listdir(os.path.join(self.a, "exports")))
-        self.assertEqual(written, sorted([n + e for n in NAMES for e in (".gltf", ".bin")] + ["toy_stats.json"]))
+        self.assertEqual(written, sorted([n + lod + e for n in NAMES for lod in ("", "_lod1")
+                                          for e in (".gltf", ".bin")] + ["toy_stats.json"]))
 
     def test_within_triangle_backstop(self):
         for n in NAMES:

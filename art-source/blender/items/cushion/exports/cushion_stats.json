@@ -6,6 +6,10 @@
   "button": 300,
   "total": 4732
  },
+ "lod_tris": {
+  "lod0": 4732,
+  "lod1": 1702
+ },
  "tri_backstop": 6000,
  "size_xyz_m": [
   1.5963,
