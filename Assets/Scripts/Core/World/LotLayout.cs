@@ -139,7 +139,8 @@ namespace Doggiehood.Core.World
         public LotKind Kind { get; }
         public int BaseId { get; }
 
-        /// <summary>True when the garage, deck and patio are on the lot's -X side (the +X side street case).</summary>
+        /// <summary>True when the garage, deck and patio are on the lot's -X side (the +X side street
+        /// case). Always false on a starter lot (#1034).</summary>
         public bool Mirrored { get; }
         public int Seed { get; }
 
@@ -167,8 +168,10 @@ namespace Doggiehood.Core.World
         public static LotLayout Compute(LotKind kind, int baseId, LotSideStreet sideStreet, int seed)
         {
             var envelope = LotEnvelopes.For(kind);
-            var mirrored = sideStreet == LotSideStreet.PositiveX
-                || (sideStreet == LotSideStreet.None && new Random(Mix(seed, GarageSideSalt)).Next(2) == 1);
+            // A starter house is never mirrored, whichever side its side street is on (#1034).
+            var mirrored = kind != LotKind.Starter
+                && (sideStreet == LotSideStreet.PositiveX
+                    || (sideStreet == LotSideStreet.None && new Random(Mix(seed, GarageSideSalt)).Next(2) == 1));
             var placement = HouseLotPlacement.Compute(baseId, mirrored, kind);
 
             var reservations = new List<LotReservation>();
