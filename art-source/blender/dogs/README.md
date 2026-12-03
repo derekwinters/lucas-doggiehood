@@ -10,7 +10,7 @@ It follows `docs/engineering/blender-pipeline.md`.
 | Folder | What it is |
 |---|---|
 | `kit/` | The shared pipeline: shape library, field meshing, skin, rig, textures, exports and checks, motion clips, review renders (see the table below) |
-| `kit/tests/` | `test_breed_generality.py`: builds a deliberately different throwaway breed and checks it passes everything; `test_rebuild_determinism.py`: rebuilds the Golden in fresh processes and requires the committed bytes; `test_tail_wag.py`: the TailWag invariant below; `test_fur_strand.py`: the optional `FUR_STRAND` field; `test_fur_patches.py`: the optional `FUR_PATCHES` field; `test_erect_ears.py`: the optional `EARS["side"]` / `EARS["swing"]` keys; `test_sit_down_tail.py`: the optional `SIT_DOWN["tail_lift"]` / `SIT_DOWN["tail_lag"]` keys; `test_curled_tail.py`: the optional `TAIL_SWING` and `SIT_POSE["tail_on_ground"]`; `test_collar_ray.py`: the optional `COLLAR["ray"]`; `test_swim_shake.py`: the Swim and Shake clips, the Swim water-line check and the optional `SWIM`; `test_lie_clips.py`: the `LIE` pose, the LieDown and LieIdle clips and the lying-contact check |
+| `kit/tests/` | `test_breed_generality.py`: builds a deliberately different throwaway breed and checks it passes everything; `test_rebuild_determinism.py`: rebuilds the Golden in fresh processes and requires the committed bytes; `test_tail_wag.py`: the TailWag invariant below; `test_fur_strand.py`: the optional `FUR_STRAND` field; `test_fur_patches.py`: the optional `FUR_PATCHES` field; `test_fur_spots.py`: the optional `FUR_SPOTS` field; `test_erect_ears.py`: the optional `EARS["side"]` / `EARS["swing"]` keys; `test_sit_down_tail.py`: the optional `SIT_DOWN["tail_lift"]` / `SIT_DOWN["tail_lag"]` keys; `test_curled_tail.py`: the optional `TAIL_SWING` and `SIT_POSE["tail_on_ground"]`; `test_collar_ray.py`: the optional `COLLAR["ray"]`; `test_swim_shake.py`: the Swim and Shake clips, the Swim water-line check and the optional `SWIM`; `test_lie_clips.py`: the `LIE` pose, the LieDown and LieIdle clips and the lying-contact check |
 | `golden-retriever/` | The approved Golden Retriever (#855): `breed.py`, its outputs, and its round-comparison extras |
 | `labrador/` | The approved Labrador Retriever (#898): `breed.py`, its outputs (yellow, black and chocolate coats), and `render_compare.py` (the Lab beside the Golden) |
 | `german-shepherd/` | The approved German Shepherd (#903): `breed.py`, its outputs (black-and-tan default and solid black coats), and `render_compare.py` (beside the Lab and the Golden) |
@@ -19,6 +19,7 @@ It follows `docs/engineering/blender-pipeline.md`.
 | `puggle/` | The approved Puggle (#909): `breed.py`, its outputs (fawn default, black and apricot light coats), `render_compare.py` (beside the Beagle and the Lab) and `check_tail.py` (the curled tail stays clear of the back in every clip) |
 | `chihuahua/` | The approved Chihuahua (#914): `breed.py`, its outputs (fawn default and black-and-tan coats), and `render_compare.py` (beside the Beagle and the Lab) |
 | `frenchton/` | The approved Frenchton, French Bulldog x Boston Terrier (#918): `breed.py`, its outputs (black-and-white default, brindle-and-white dark and fawn-and-white light coats), and `render_compare.py` (beside the Beagle and the Puggle) |
+| `dalmatian/` | The Dalmatian, round 1 (#1029): `breed.py`, its outputs (one coat: white with black spots and black ears, a fixed layout of 124 spots), `make_spots.py` (proposes the spot layout), `render_compare.py` (beside the Lab and the Golden) and `render_spots.py` (the spots close up) |
 
 > **Invariants**
 > - **A breed definition holds data only:** numbers, strings, booleans, `None`, and tuples, lists
@@ -118,6 +119,14 @@ argument (`python3 kit/export_dog.py golden-retriever`).
      Shepherd's black-and-tan saddle and mask, the Beagle's tricolour (saddle, blaze, white
      muzzle, legs and tail tip) and the Frenchton's tuxedo and brindle are the examples
      (`kit/tests/test_fur_patches.py`).
+   - **Optional — `FUR_SPOTS`** (small round spots, #1029). `{"spots": [(x, y, z, r), ...]}` plus
+     optional `regions` (default all), `soft` (the edge's half width, default 6 mm), `strength`
+     (default 1) and `wobble` (how far the coat's low-frequency noise moves the edge, default 0).
+     Each spot is a ball in authored coordinates (a centre on the surface paints a disc of radius
+     `r`) that raises the coat's dark channel, painted after `FUR_PATCHES`. The list is the breed's
+     one fixed layout: every build, and the LOD's own atlas, paint the same spots. Leave it out and
+     the masks are exactly as before. The Dalmatian is the example; its `make_spots.py` proposes a
+     layout to paste (`kit/tests/test_fur_spots.py`).
    - **Optional keys for erect ears and low tails:** `EARS["side"]` turns the ear's width to run
      across the head (default: front-to-back, a hanging ear); `EARS["swing"]` scales the clips' ear
      rotations per world axis, so an erect ear lays back where a hanging ear swings back;
@@ -144,7 +153,7 @@ argument (`python3 kit/export_dog.py golden-retriever`).
      the half stroke at 0.2 of the front leg's height (shoulder joint to paw joint). Set it when a
      breed should ride higher or lower in the water or paddle bigger or smaller; the Swim
      water-line check then holds the head and nose above the new line. None of the 8 approved
-     breeds sets it yet. Every other clip is the same with or without it
+     breeds (nor the Dalmatian) sets it yet. Every other clip is the same with or without it
      (`kit/tests/test_swim_shake.py`).
 3. **Solve the sit and the lie:** run `build_breed.py <breed> solve-sit` and paste the printed
    `SIT` into `breed.py`, then `build_breed.py <breed> solve-lie` and paste the printed `LIE`
@@ -268,8 +277,15 @@ ground fails the sit check. `kit/tests/test_collar_ray.py` (a few seconds, needs
 collar around a stand-in neck with a ball in the way of the old rays: without `COLLAR["ray"]` the
 strap reaches out to the ball as before; with it set nearer, the strap stays on the neck.
 
+`kit/tests/test_fur_spots.py` (a few seconds, no Blender) checks the optional `FUR_SPOTS` field:
+a breed without it, or with an empty list, gets the old masks; a spot raises the dark channel to
+its strength inside its radius and changes nothing outside it nor the feathering channel; it keeps
+to its regions; `wobble` moves the edge but not the middle; and the same spots paint the same masks
+in fresh processes.
+
 ```
 python3 art-source/blender/dogs/kit/tests/test_fur_patches.py
+python3 art-source/blender/dogs/kit/tests/test_fur_spots.py
 python3 art-source/blender/dogs/kit/tests/test_erect_ears.py
 python3 art-source/blender/dogs/kit/tests/test_sit_down_tail.py
 python3 art-source/blender/dogs/kit/tests/test_curled_tail.py
