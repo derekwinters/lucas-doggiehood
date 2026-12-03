@@ -19,18 +19,22 @@ Until the upgrade lands, the sections below describe what the game ships today. 
 
 The game has to run smoothly on Android phones, so models are bounded by a **per-scene budget measured on the target device** ([#796](https://github.com/derekwinters/lucas-doggiehood/issues/796), option B):
 
-- **What is capped:** what is on screen at the default camera — **triangles**, **draw calls** and **texture memory** — on a real phone.
+- **What is capped:** what is on screen — **triangles**, **draw calls** and **texture memory** — on a real phone, **at every zoom**: at the default camera and at the maximum zoom-out of the fully grown map. Far zoom stays within budget through [level of detail](#level-of-detail-on-zoom-out), not by exempting it.
 - **Backstop:** a **per-mesh sanity cap**, so one runaway model is caught without measuring a whole scene. It is **provisionally 6,000 triangles** (`ArtBudget.ProvisionalMaxTrianglesPerMesh`, [#799](https://github.com/derekwinters/lucas-doggiehood/issues/799)): 6,000 passes, 6,001 fails. The largest model going in is base 10's framing at 4,820 triangles; the largest tree is 4,740.
 - **Size tiers ([#943](https://github.com/derekwinters/lucas-doggiehood/issues/943)):** each **new** model also has a triangle target set by its real size and how close the camera gets — tiny props (under ~0.5 m) 100–300, small props (~0.5–1.5 m) 150–800, medium (~1.5–5 m) 800–3,000, dogs 4,000 full / 1,500 LOD1, houses up to ~3,000. The tier's ceiling is a hard limit: the Blender kit's tier check fails the export of a model over it. Models approved before #943 are not re-tiered. The tier table, how to pick a tier and the rules of thumb are in the [Blender pipeline](../../engineering/blender-pipeline.md#triangle-budget). The backstop and per-scene budget still apply on top.
 - **Shaders:** every material under `Assets/Art` must use an allowlisted shader (`ArtBudget.AllowedShaderPrefixes`: `Standard`, `Unlit/`, `Mobile/`, `UI/`, `Sprites/` and glTFast's `glTF/PbrMetallicRoughness`).
 - **How it is checked:** an EditMode test for the static limits, and a frame-time check on a real phone.
-- **How it is measured on a phone ([#910](https://github.com/derekwinters/lucas-doggiehood/issues/910)):** the Settings Debug pane's **Perf** sub-tab ([debug performance readout](../ui/debug-performance-readout.md)) turns on a small bottom-right overlay showing **frames per second** (with the worst frame in the last few seconds), **triangles**, **draw calls** and **texture memory**, and a **Fill lots with level-4 houses** action that renders a "full neighborhood" without playing to it or touching the save. Take the readings at the **default camera** on a **development build**: the engine reports triangles and draw calls only there, and a release player shows `n/a` for those two. The readout's own few UI elements are counted in what it reports and are left in as a constant baseline.
+- **How it is measured on a phone ([#910](https://github.com/derekwinters/lucas-doggiehood/issues/910)):** the Settings Debug pane's **Perf** sub-tab ([debug performance readout](../ui/debug-performance-readout.md)) turns on a small bottom-right overlay showing **frames per second** (with the worst frame in the last few seconds), **triangles**, **draw calls** and **texture memory**, and a **Fill lots with level-4 houses** action that renders a "full neighborhood" without playing to it or touching the save. Take the readings at the **default camera** and at the **maximum zoom-out of a full neighborhood** on a **development build**: the engine reports triangles and draw calls only there, and a release player shows `n/a` for those two. The readout's own few UI elements are counted in what it reports and are left in as a constant baseline.
 
 The **per-scene numbers are not set yet**: they come from the phone-measurement follow-ups (debug overlay [#910](https://github.com/derekwinters/lucas-doggiehood/issues/910), on-device measurement [#911](https://github.com/derekwinters/lucas-doggiehood/issues/911), per-scene limits [#912](https://github.com/derekwinters/lucas-doggiehood/issues/912)). The EditMode sweep (`LowPolyBudgetTests`) enforces the backstop over everything under `Assets/Art`, including `Assets/Art/Houses/Doggiehood/` and the world art folders.
 
 **Invariant — Every model ships within the art budget; a model over budget is changed, not exempted.**
 
 **Invariant — A model's triangle count fits the tier for its real size; a model over its tier is simplified, not re-tiered.**
+
+**Invariant — The art budget holds at every zoom, including maximum zoom-out of the fully grown map.**
+
+> **How the spec is changing ([#970](https://github.com/derekwinters/lucas-doggiehood/issues/970)).** The per-scene budget used to be measured only at the default camera → it now has to hold at every zoom, including the maximum zoom-out of the fully grown map, with level of detail as the way far zoom gets there → because zoomed all the way out on a fully built neighborhood the approved art would cost roughly 6–7 million triangles while each dog is about 2 pixels tall, and a budget checked only at the default camera would never notice.
 
 > **How the spec is changing ([#943](https://github.com/derekwinters/lucas-doggiehood/issues/943)).** The art budget used to be only the per-scene budget and the 6,000-triangle per-mesh backstop → it now also gives each new model a triangle tier by its real size (tiny, small, medium, hero), whose ceiling fails the Blender export when exceeded, on top of the backstop and scene budget → because the backstop is sized for houses and let a 29 cm chew bone through at 1,598 triangles when 300 looked the same at the game camera.
 
@@ -39,6 +43,43 @@ The **per-scene numbers are not set yet**: they come from the phone-measurement 
 > **How the spec is changing ([#799](https://github.com/derekwinters/lucas-doggiehood/issues/799)).** The per-mesh backstop used to be the old 2,000-triangle low-poly cap, which several approved Blender models exceed → it is now a **provisional 6,000-triangle backstop**, with the per-scene limits still to come → because the real budget needs phone measurements, and Derek agreed in v0.17 triage (2026-11-26) to unblock the new models in the meantime.
 
 > **How the spec is changing ([#776](https://github.com/derekwinters/lucas-doggiehood/issues/776)).** The material shader allowlist was only in a test and covered `Standard`, `Unlit/`, `Mobile/`, `UI/` and `Sprites/` → it is now written here and in `ArtBudget`, and adds `glTF/PbrMetallicRoughness` → because glTFast assigns that shader to every imported glTF material, which would otherwise fail all 50 house models.
+
+## Level of detail on zoom-out
+
+*Issue: [#970](https://github.com/derekwinters/lucas-doggiehood/issues/970); decisions by Derek, 2026-11-28.*
+
+Zoomed all the way out on a fully grown neighborhood (84 tiles, 280 house lots, every lot built and occupied), the approved art would cost roughly 6–7 million triangles — trees about 4.4M, dogs about 1.1M, houses 0.6–1.2M — while each dog is about 2 px tall and each house 15–25 px. So **every world model has three levels of detail**, and the game draws the simplest one that still looks the same at the current zoom.
+
+**Levels.** Every world model — dogs, houses and their upgrade pieces, trees and shrubs, street props, vehicles and yard items — has:
+
+| Level | What it is | Triangle target |
+|---|---|---|
+| **LOD0** | The approved model, unchanged | Its [size tier](#art-budget) |
+| **LOD1** | A simplified mesh keeping the silhouette; small trim moves into the texture | About **35–40% of LOD0** (dogs: 1,500, as today) |
+| **LOD2** | A very simple mesh: massing only, with the detail carried by the texture | About **10% of LOD0** (dogs ~300–400, houses ~300–500, trees ~150–300) |
+
+These targets are the starting points; the Blender kits' level checks ([#971](https://github.com/derekwinters/lucas-doggiehood/issues/971)–[#974](https://github.com/derekwinters/lucas-doggiehood/issues/974)) enforce them per model family. Every level keeps LOD0's pivot and footprint, so placement, walkways, yard clearances and the tap collider never depend on the level. A skinned model (a dog) keeps the same skeleton at every level, so every animation plays on every level unchanged.
+
+**How the level is chosen.** By the model's **height on screen**, not by distance: the camera is orthographic, so only the zoom changes how big a model looks. On-screen height is the model's world height times the pixels per metre, which at the **1,200-px reference screen height** is `600 / zoom` px per metre (`zoom` is the orthographic half-height). The switch points are:
+
+| Switch | On-screen height (at 1,200 px) | Fraction of screen height |
+|---|---|---|
+| LOD0 → LOD1 | below **35 px** | 35 / 1,200 (≈3%) |
+| LOD1 → LOD2 | below **12 px** | 12 / 1,200 (1%) |
+
+The switch points live as **named constants in Core**, and the engine's per-model switch heights are derived from them ([#975](https://github.com/derekwinters/lucas-doggiehood/issues/975)); they are never tuned per prefab. For scale: at the default zoom (18) a dog is 28–44 px tall and stays at LOD0 or just crosses to LOD1 — an in-browser test at the real game camera found full and LOD1 near-indistinguishable there, even magnified 4×; at zoom 54 a dog is 9–15 px; at the full-map zoom-out (~400) it is about 2 px.
+
+**Transition.** A short dithered cross-fade between levels where the model's shader supports it; otherwise an instant switch is acceptable (it was hard to see in the test).
+
+**Tiny decorative props may be hidden at the farthest zoom.** Balls, toys, signs, mailboxes, hydrants and similar props are 1–3 px tall at maximum zoom-out, so each may be culled below its LOD2 switch point. Dogs, houses and trees are never hidden.
+
+**Trees use a mesh LOD2, not an impostor.** A ~200-triangle tree keeps lighting, shadows and rotation consistent and needs no bake step, custom shader or angle-picking code. At maximum zoom-out about 1,700 trees then cost ~340k triangles, which with far dogs (~100k) and far houses (~110k) lands around 0.55M. Impostors are revisited only if the phone measurements ([#911](https://github.com/derekwinters/lucas-doggiehood/issues/911) / [#912](https://github.com/derekwinters/lucas-doggiehood/issues/912)) show this isn't enough.
+
+**Invariant — Level of detail changes only how a thing is drawn.** No dog, house or tree is ever hidden by LOD at any zoom, and what a tap hits never changes between levels. The only exception is a tiny decorative prop, which may be hidden below its LOD2 switch point.
+
+**Invariant — Every level is a real 3D mesh.** The camera rotates freely, so no level of any model is a flat card, a camera-facing billboard or a baked multi-angle impostor; each level is a simplified mesh lit and shadowed like the rest of the world, so it reads correctly at every camera yaw.
+
+The third invariant — **the art budget holds at every zoom, including maximum zoom-out of the fully grown map** — is in the [Art budget](#art-budget) section.
 
 ## Color palette
 
@@ -195,7 +236,14 @@ Lilita One, Nunito and Baloo 2 are bundled under `Assets/UI/Fonts/Resources/` (a
 - [ ] Currency chip, speech bubble icon, dialogue box, and choice buttons all follow the active theme *(currency chip done — [#296](https://github.com/derekwinters/lucas-doggiehood/issues/296); dialogue box and choice buttons done — [#408](https://github.com/derekwinters/lucas-doggiehood/issues/408); the house/dog profiles done — [#465](https://github.com/derekwinters/lucas-doggiehood/issues/465); speech bubble icon remains)*
 - [x] Menus/settings screens follow the same UI chrome for consistency *(the Settings panel landed the themed chrome — thick Ink outlines, flat hard drop-shadows, rounded panel + pill tabs/close/action and the shared palette — in [#298](https://github.com/derekwinters/lucas-doggiehood/issues/298), via the UGUI `CandyChromeUgui` helper)*
 - [x] Provisional 6,000-triangle per-mesh backstop, enforced by the EditMode sweep ([#799](https://github.com/derekwinters/lucas-doggiehood/issues/799))
-- [ ] Per-scene limits (triangles, draw calls and texture memory on screen at the default camera) set from on-device measurement and enforced by an EditMode test and a phone frame-time check ([#912](https://github.com/derekwinters/lucas-doggiehood/issues/912))
+- [ ] Per-scene limits (triangles, draw calls and texture memory on screen at every zoom, from the default camera to the maximum zoom-out of the fully grown map) set from on-device measurement and enforced by an EditMode test and a phone frame-time check ([#912](https://github.com/derekwinters/lucas-doggiehood/issues/912))
+- [x] Level of detail on zoom-out specified: three levels per world model, the 35 px and 12 px switch points, per-level targets, the transition rule and the three invariants ([#970](https://github.com/derekwinters/lucas-doggiehood/issues/970))
+- [ ] Every dog breed has a LOD2 from the Blender dog kit ([#971](https://github.com/derekwinters/lucas-doggiehood/issues/971))
+- [ ] Every house has LOD1 and LOD2 from the Blender house kit ([#972](https://github.com/derekwinters/lucas-doggiehood/issues/972))
+- [ ] Every tree has LOD1 and LOD2 meshes, LOD2 a low-poly mesh of ~150–300 triangles ([#973](https://github.com/derekwinters/lucas-doggiehood/issues/973))
+- [ ] Street props, vehicles and yard items have LOD1 and LOD2, with tiny decorative props allowed to cull below their LOD2 switch point ([#974](https://github.com/derekwinters/lucas-doggiehood/issues/974))
+- [ ] Core chooses the level from on-screen height using the named switch-point constants, the world prefabs carry LODGroups wired to them, and EditMode tests guard the invariants (no dog, house or tree culled; tap colliders identical across levels; every level a mesh) ([#975](https://github.com/derekwinters/lucas-doggiehood/issues/975))
+- [ ] The fully grown map at maximum zoom-out is checked against the art budget ([#976](https://github.com/derekwinters/lucas-doggiehood/issues/976), with [#912](https://github.com/derekwinters/lucas-doggiehood/issues/912)'s numbers)
 - [x] Two switchable UI themes, Collar & Tag (default) and Jelly Toybox, with a Settings Theme tab, a saved `theme=` choice, live repaint, the three invariants enforced by tests, and the bundled fonts ([#966](https://github.com/derekwinters/lucas-doggiehood/issues/966))
 - [x] The shared chrome (buttons, chip, name tag, panel shell, content cards, scrim) is drawn from each theme's approved vector kit sprites, switching live with the theme and falling back to the procedural paint when a sprite is missing ([#957](https://github.com/derekwinters/lucas-doggiehood/issues/957))
 - [x] The HUD (currency chip, next-quest pill, Settings gear, coin token) and the toast card are drawn from each theme's approved HUD art, with the procedural paint as the fallback and every rect unchanged ([#958](https://github.com/derekwinters/lucas-doggiehood/issues/958))
