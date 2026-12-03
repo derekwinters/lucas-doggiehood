@@ -41,19 +41,24 @@ def build(palette, d=DIMS, name="piece_deck"):
         m.box((x - 0.1, DD - 0.3, 0), (x + 0.1, DD - 0.1, z_frame + 0.02), "deck_dark")
     for x in (x0 + 0.1, x1 - 0.1):
         m.box((x - 0.1, DD / 2 - 0.1, 0), (x + 0.1, DD / 2 + 0.1, z_frame + 0.02), "deck_dark")
-    # rim boards (fascia) round the three open sides + ledger at the house
-    m.box((x0, DD - 0.06, z_frame), (x1, DD, z_boards), "deck_dark")
-    m.box((x0, 0.0, z_frame), (x0 + 0.06, DD, z_boards), "deck_dark")
-    m.box((x1 - 0.06, 0.0, z_frame), (x1, DD, z_boards), "deck_dark")
-    m.box((x0, 0.0, z_frame), (x1, 0.06, z_boards), "deck_dark")
+    if K.LOD > 0:
+        # a simpler level (#972): one deck block, rim to boards; boards, joists and the rim's
+        # fascia line are in the detail map
+        m.box((x0 - 0.03, 0.0, z_frame), (x1 + 0.03, DD + 0.03, top), "deck")
+    else:
+        # rim boards (fascia) round the three open sides + ledger at the house
+        m.box((x0, DD - 0.06, z_frame), (x1, DD, z_boards), "deck_dark")
+        m.box((x0, 0.0, z_frame), (x0 + 0.06, DD, z_boards), "deck_dark")
+        m.box((x1 - 0.06, 0.0, z_frame), (x1, DD, z_boards), "deck_dark")
+        m.box((x0, 0.0, z_frame), (x1, 0.06, z_boards), "deck_dark")
     # joists, visible from below the rim
-    x = x0 + 0.6
+    x = x0 + 0.6 if K.LOD == 0 else x1
     while x < x1 - 0.3:
         m.box((x - 0.05, 0.06, z_frame), (x + 0.05, DD - 0.06, z_boards), "deck_dark")
         x += 0.6
     # boards, parallel to the house, small gaps
     bw, gap = 0.30, 0.04
-    y = 0.02
+    y = 0.02 if K.LOD == 0 else DD
     while y < DD - 0.01:
         m.box((x0 - 0.03, y, z_boards), (x1 + 0.03, min(y + bw, DD + 0.03), top), "deck")
         y += bw + gap
@@ -75,7 +80,7 @@ def build(palette, d=DIMS, name="piece_deck"):
         for z, h, wd in ((zr1 - 0.04, 0.09, 0.16), (zr0 + 0.12, 0.06, 0.08)):
             m.beam(a + K.Vector((0, 0, z)), b + K.Vector((0, 0, z)), wd, h, (0, 0, 1), "trim")
         # balusters
-        nb = int(L / 0.28)
+        nb = int(L / 0.28) if K.LOD == 0 else 0     # simpler levels: rails and posts only
         for i in range(1, nb):
             p = a + dirv * (L * i / nb)
             m.box((p.x - 0.03, p.y - 0.03, zr0 + 0.12), (p.x + 0.03, p.y + 0.03, zr1 - 0.04), "trim")

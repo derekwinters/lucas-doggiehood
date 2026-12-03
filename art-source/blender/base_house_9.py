@@ -93,6 +93,8 @@ def _parapet(m, w, z0, peak):
     tc = L / 2
     prof = [(0.0, 0.3), (0.55, 0.3), (0.75, 0.55), (1.05, 0.7), (1.35, 0.75), (1.55, 0.95),
             (1.65, 1.15), (tc - 0.55, peak - 0.1), (tc - 0.3, peak), (tc, peak)]
+    if K.LOD > 1:
+        prof = [prof[0], prof[1], prof[-1]]     # LOD2 (#972): shoulders and the raised centre
     pts = [(t, z0 + h) for t, h in prof] + [(L - t, z0 + h) for t, h in reversed(prof[:-1])]
     poly = [(L, z0), (0.0, z0)] + pts
     m.prism([w.p(t, 0, z) for t, z in poly], -w.n * ARCADE_DEPTH, "siding", "trim")
@@ -151,7 +153,7 @@ def build(mode, d=DIMS, palette=PALETTE, name=None):
         K.hip_roof(m, x0, x1, y0, y1, zt, d["pitch"], "framing", eave=d["eave"])
         # loggia: posts at the piers, headers, flat-roof joists; parapet studs
         ow = (lf.L - 4 * PIER) / 3
-        for i in range(4):
+        for i in K.thinned(list(range(4))):
             x = -hw + PIER / 2 + i * (PIER + ow)
             m.box((x - 0.08, yf + 0.1, K.FLOOR_Z - 0.2), (x + 0.08, yf + 0.26, za - 0.25), "framing")
         for y in (y0 - 0.25,):
@@ -160,15 +162,19 @@ def build(mode, d=DIMS, palette=PALETTE, name=None):
         m.box((-hw, yf + 0.06, za - 0.49), (hw, yf + 0.3, za - 0.25), "framing_dark")
         for x in (-hw + 0.1, hw - 0.26):
             m.box((x, yf, za - 0.49), (x + 0.16, y0, za - 0.25), "framing_dark")
-        x = -hw + 0.5
+        xs, x = [], -hw + 0.5
         while x < hw - 0.3:
-            m.box((x - 0.06, yf + 0.3, za - 0.25), (x + 0.06, y0, za - 0.05), "framing")
+            xs.append(x)
             x += K.JOIST_SPACING
-        t = 0.3
+        for x in K.thinned(xs):
+            m.box((x - 0.06, yf + 0.3, za - 0.25), (x + 0.06, y0, za - 0.05), "framing")
+        ts, t = [], 0.3
         while t < lf.L - 0.2:
+            ts.append(t)
+            t += K.STUD_SPACING
+        for t in K.thinned(ts):
             h = d["parapet_peak"] * max(0.0, 1 - abs(t - lf.L / 2) / (lf.L / 2)) * 0.9 + 0.25
             lf.wbox(m, t - 0.06, t + 0.06, 0.1, 0.26, za - 0.25, za + h, "framing")
-            t += K.STUD_SPACING
         K.brace(m, front, 0.3, 1.0)
         K.brace(m, left, 6.8, 4.0)
         K.brace(m, right, 2.6, 5.6)

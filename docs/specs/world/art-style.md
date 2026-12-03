@@ -239,7 +239,7 @@ Lilita One, Nunito and Baloo 2 are bundled under `Assets/UI/Fonts/Resources/` (a
 - [ ] Per-scene limits (triangles, draw calls and texture memory on screen at every zoom, from the default camera to the maximum zoom-out of the fully grown map) set from on-device measurement and enforced by an EditMode test and a phone frame-time check ([#912](https://github.com/derekwinters/lucas-doggiehood/issues/912))
 - [x] Level of detail on zoom-out specified: three levels per world model, the 35 px and 12 px switch points, per-level targets, the transition rule and the three invariants ([#970](https://github.com/derekwinters/lucas-doggiehood/issues/970))
 - [ ] Every dog breed has a LOD2 from the Blender dog kit ([#971](https://github.com/derekwinters/lucas-doggiehood/issues/971))
-- [ ] Every house has LOD1 and LOD2 from the Blender house kit ([#972](https://github.com/derekwinters/lucas-doggiehood/issues/972))
+- [x] Every house has LOD1 and LOD2 from the Blender house kit ([#972](https://github.com/derekwinters/lucas-doggiehood/issues/972))
 - [ ] Every tree has LOD1 and LOD2 meshes, LOD2 a low-poly mesh of ~150–300 triangles ([#973](https://github.com/derekwinters/lucas-doggiehood/issues/973))
 - [ ] Street props, vehicles and yard items have LOD1 and LOD2, with tiny decorative props allowed to cull below their LOD2 switch point ([#974](https://github.com/derekwinters/lucas-doggiehood/issues/974))
 - [ ] Core chooses the level from on-screen height using the named switch-point constants, the world prefabs carry LODGroups wired to them, and EditMode tests guard the invariants (no dog, house or tree culled; tap colliders identical across levels; every level a mesh) ([#975](https://github.com/derekwinters/lucas-doggiehood/issues/975))

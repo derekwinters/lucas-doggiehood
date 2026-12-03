@@ -75,8 +75,10 @@ class CommittedExports(unittest.TestCase):
             self.assertEqual(R.material_problems(names, SCHEMES), [], f)
 
     def test_a_textured_roof_embeds_the_neutral_mask_tinted_by_its_base_colour(self):
+        """LOD0 only: a LOD1/LOD2 file textures every material with its detail map instead
+        (#972, tests/test_lod_checks.py)."""
         textured = 0
-        for f in house_and_piece_exports():
+        for f in (f for f in house_and_piece_exports() if not R.LOD_FILE.match(f)):
             gltf, binary = glb_json(os.path.join(REPO_ROOT, R.EXPORTS_DIR, f))
             for m in gltf.get("materials", []):
                 pbr = m.get("pbrMetallicRoughness", {})

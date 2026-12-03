@@ -13,12 +13,15 @@ Conventions (concept stage, see art-source/blender/README.md):
     seen from above, so the outward normal of a wall a->b is (dy, -dx).
 """
 
+import contextlib
 import math
 import os
 
 import bmesh
 import bpy
 from mathutils import Vector
+
+import lod_rules
 
 # ---------------------------------------------------------------------------
 # Shared dimensions (metres, in-game size)
@@ -60,6 +63,42 @@ SEAM_H = 0.06
 TRIM_W = 0.12
 TRIM_OUT = 0.06          # how far trim stands proud of the wall
 SKIRT_H = 0.30           # water-table band at the bottom of the siding
+
+# ---------------------------------------------------------------------------
+# Level of detail (#972): every builder below reads the level being built. LOD0 is the
+# approved model, unchanged. At LOD1/LOD2 a MeshBuilder leaves out what lod_rules.keeps()
+# rejects, walls lose their openings (window and door detail goes to the detail map),
+# and framing keeps fewer studs, joists and rafters. Pivot and footprint never change.
+# ---------------------------------------------------------------------------
+
+LOD = 0
+# Framing at a simpler level: every Nth stud, joist and rafter (LOD2 keeps the ends only).
+FRAMING_EVERY = {0: 1, 1: 3}
+
+
+@contextlib.contextmanager
+def level_of_detail(lod):
+    """Build everything inside the block at level `lod` (0, 1 or 2)."""
+    global LOD
+    previous, LOD = LOD, lod
+    try:
+        yield
+    finally:
+        LOD = previous
+
+
+def thinned(positions):
+    """The framing members a level keeps from `positions`: all at LOD0, every Nth at LOD1
+    (always both ends), the two ends at LOD2."""
+    if LOD == 0 or len(positions) <= 2:
+        return list(positions)
+    if LOD not in FRAMING_EVERY:
+        return [positions[0], positions[-1]]
+    step = FRAMING_EVERY[LOD]
+    kept = positions[::step]
+    if kept[-1] != positions[-1]:
+        kept.append(positions[-1])
+    return kept
 
 # ---------------------------------------------------------------------------
 # Palette: bright & saturated (docs/specs/world/art-style.md)
@@ -361,21 +400,30 @@ def material(name, hex_color, roughness=0.85, texture=None):
     col = hex_rgba(hex_color)
     bsdf.inputs["Base Color"].default_value = col
     if texture:
-        tn = nodes.new("ShaderNodeTexImage")
-        tn.image = bpy.data.images.load(texture, check_existing=True)
-        tn.interpolation = "Linear"
-        tint = nodes.new("ShaderNodeMix")
-        tint.data_type = "RGBA"
-        tint.blend_type = "MULTIPLY"
-        tint.inputs["Factor"].default_value = 1.0
-        tint.inputs[7].default_value = col          # B (colour) of the RGBA mix
-        mat.node_tree.links.new(tn.outputs["Color"], tint.inputs[6])
-        mat.node_tree.links.new(tint.outputs[2], bsdf.inputs["Base Color"])
+        tint_by_texture(mat, texture)
     bsdf.inputs["Roughness"].default_value = roughness
     if "Specular IOR Level" in bsdf.inputs:
         bsdf.inputs["Specular IOR Level"].default_value = 0.2
     mat.diffuse_color = col
     return mat
+
+
+def tint_by_texture(mat, texture):
+    """Multiply a material's colour by a greyscale texture, which glTF exports as
+    baseColorTexture x baseColorFactor (#906's roof mask; #972's LOD detail maps)."""
+    nodes = mat.node_tree.nodes
+    bsdf = nodes.get("Principled BSDF")
+    col = tuple(bsdf.inputs["Base Color"].default_value)
+    tn = nodes.new("ShaderNodeTexImage")
+    tn.image = bpy.data.images.load(texture, check_existing=True)
+    tn.interpolation = "Linear"
+    tint = nodes.new("ShaderNodeMix")
+    tint.data_type = "RGBA"
+    tint.blend_type = "MULTIPLY"
+    tint.inputs["Factor"].default_value = 1.0
+    tint.inputs[7].default_value = col          # B (colour) of the RGBA mix
+    mat.node_tree.links.new(tn.outputs["Color"], tint.inputs[6])
+    mat.node_tree.links.new(tint.outputs[2], bsdf.inputs["Base Color"])
 
 
 # ---------------------------------------------------------------------------
@@ -388,6 +436,15 @@ class MeshBuilder:
         self.palette = palette
         self.bm = bmesh.new()
         self.mat_names = []
+        self.lod = LOD
+
+    def _keeps(self, mat, pts):
+        """Whether this level builds a primitive of `mat` spanning the points `pts`."""
+        if self.lod == 0:
+            return True
+        pts = [Vector(p) for p in pts]
+        extents = [max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3)]
+        return lod_rules.keeps(self.lod, mat, extents)
 
     def _mi(self, key):
         if key not in self.mat_names:
@@ -407,6 +464,8 @@ class MeshBuilder:
     def hexahedron(self, c, mat, skip=()):
         """c = 8 corners: bottom quad (0-3) then top quad (4-7), same order.
         skip: face indices to leave out (hidden faces), 4 = the c[2]/c[3] side."""
+        if not self._keeps(mat, c):
+            return
         faces = [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
         self._faces(c, [f for i, f in enumerate(faces) if i not in skip], mat)
 
@@ -437,6 +496,8 @@ class MeshBuilder:
     def prism(self, pts, offset, mat, side_mat=None):
         pts = [Vector(p) for p in pts]
         off = Vector(offset)
+        if not self._keeps(mat, pts + [p + off for p in pts]):
+            return
         n = len(pts)
         verts = pts + [p + off for p in pts]
         faces = [tuple(reversed(range(n))), tuple(range(n, 2 * n))]
@@ -454,8 +515,12 @@ class MeshBuilder:
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         bmesh.ops.triangulate(bm, faces=bm.faces)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        hidden = [f for f in bm.faces if lod_rules.drops_face(self.lod, f.normal.z)]
+        if hidden:
+            bmesh.ops.delete(bm, geom=hidden, context="FACES")
         style = self.palette.get("_roof_style", "courses")
-        textured = style in ROOF_TEX_METRES and "roof" in self.mat_names
+        # a simpler level's surfaces all take its detail map instead (dh_lod.py)
+        textured = style in ROOF_TEX_METRES and "roof" in self.mat_names and self.lod == 0
         if textured:
             _roof_uvs(bm, self.mat_names.index("roof"), ROOF_TEX_METRES[style])
         me = bpy.data.meshes.new(self.name)
@@ -569,6 +634,7 @@ def split_stories(w, z_split=None, platform=PLATFORM_T):
     hi = [o for o in w.openings if FLOOR_Z + o.sill >= z_split]
     a, b = (w.a.x, w.a.y), (w.b.x, w.b.y)
     w1 = Wall(a, b, z_split, lo, w.end_trim, w.start_trim)
+    w1.lower_storey = True      # LOD2 leaves its top plate to the platform above (#972)
     w2 = Wall(a, b, w.z_top, hi, w.end_trim, w.start_trim, z_base=z_split + platform)
     return w1, w2
 
@@ -577,6 +643,10 @@ def wall_finished(m, w, siding):
     """Solid wall with trimmed doors/windows, shutters and flower boxes.
     A wall may carry z_bottom (dormer faces); default is the slab top."""
     z0, z1 = getattr(w, "z_bottom", SLAB_TOP), w.z_top
+    if LOD > 0:
+        # a simpler level: one solid wall; its openings and trim are in the detail map
+        w.wbox(m, w.t_start, w.t_end, 0, WALL_T, z0, z1, siding)
+        return
     ops = sorted(w.openings, key=lambda o: o.t)
     cursor = w.t_start
     # openings stacked over each other (two-storey walls) share a column:
@@ -668,6 +738,14 @@ def arcade(m, w, t0, t1, z_bottom, z_spring, z_top, n, pier, depth, mat="siding"
     ow = (t1 - t0 - (n + 1) * pier) / n
     r = ow / 2
     inward = -w.n * depth
+    if LOD > 1:
+        # LOD2 (#972): piers under one solid band; the round heads are too small to read
+        t = t0
+        for i in range(n + 1):
+            w.wbox(m, t, t + pier, 0, depth, z_bottom, z_spring, mat)
+            t += pier + ow
+        w.wbox(m, t0, t1, 0, depth, z_spring, z_top, mat)
+        return ow
     t = t0
     for i in range(n + 1):
         w.wbox(m, t, t + pier, 0, depth, z_bottom, z_spring, mat)
@@ -758,16 +836,18 @@ def wall_framing(m, w):
     z_stud1 = w.z_top - 2 * PLATE_H
     ts, te = w.t_start, w.t_end
     doors = [o.span() for o in w.openings if o.kind in ("door", "garage")]
-    # bottom plate, cut at doors
-    cursor = ts
-    for d0, d1 in sorted(doors):
-        w.wbox(m, cursor, d0 - STUD_W, k0, k1, zb_plate, z_stud0, "framing_dark")
-        cursor = d1 + STUD_W
-    w.wbox(m, cursor, te, k0, k1, zb_plate, z_stud0, "framing_dark")
-    # double top plate (upper one runs to the corner to tie the walls)
-    w.wbox(m, ts, te, k0, k1, z_stud1, z_stud1 + PLATE_H, "framing_dark")
-    w.wbox(m, ts - (0 if w.start_trim else 0), te + w.end_trim - k0, k0, k1,
-           z_stud1 + PLATE_H, w.z_top, "framing_dark")
+    if LOD < 2:
+        # bottom plate, cut at doors (LOD2 keeps only the top plate and the end studs)
+        cursor = ts
+        for d0, d1 in sorted(doors):
+            w.wbox(m, cursor, d0 - STUD_W, k0, k1, zb_plate, z_stud0, "framing_dark")
+            cursor = d1 + STUD_W
+        w.wbox(m, cursor, te, k0, k1, zb_plate, z_stud0, "framing_dark")
+        # double top plate (upper one runs to the corner to tie the walls)
+        w.wbox(m, ts, te, k0, k1, z_stud1, z_stud1 + PLATE_H, "framing_dark")
+    if LOD < 2 or not getattr(w, "lower_storey", False):
+        w.wbox(m, ts - (0 if w.start_trim else 0), te + w.end_trim - k0, k0, k1,
+               z_stud1 + PLATE_H, w.z_top, "framing_dark")
 
     def stud(tc, za, zb):
         w.wbox(m, tc - STUD_W / 2, tc + STUD_W / 2, k0, k1, za, zb, "framing")
@@ -778,8 +858,11 @@ def wall_framing(m, w):
         positions.append(t)
         t += STUD_SPACING
     positions.append(te - STUD_W / 2)
+    # LOD2 keeps one stud per corner: the wall's first (the next wall's first is its end)
+    positions = thinned(positions) if LOD < 2 else positions[:1]
 
-    spans = [(o, *o.span()) for o in w.openings]
+    # a simpler level frames no openings: no cripples, king studs, headers or sills
+    spans = [(o, *o.span()) for o in w.openings] if LOD == 0 else []
     for tc in positions:
         blocked = None
         for o, o0, o1 in spans:
@@ -825,16 +908,21 @@ def gable_finished(m, w, roof_bottom_z, siding, samples=None):
 def gable_framing(m, w, roof_bottom_z):
     k0 = (WALL_T - STUD_D) / 2
     k1 = k0 + STUD_D
+    ts = []
     t = w.t_start + STUD_SPACING
     while t < w.t_end - STUD_W:
+        ts.append(t)
+        t += STUD_SPACING
+    for t in (thinned(ts) if LOD < 2 else []):      # LOD2: the rafters draw the gable
         z1 = roof_bottom_z(t) - 0.02
         if z1 - w.z_top > 0.15:
             w.wbox(m, t - STUD_W / 2, t + STUD_W / 2, k0, k1, w.z_top, z1, "framing")
-        t += STUD_SPACING
 
 
 def gable_window(m, w, t, z, size, mat="glass"):
     """Small square attic window on a gable face."""
+    if LOD > 0:
+        return
     h = size / 2
     w.wbox(m, t - h - TRIM_W, t + h + TRIM_W, -TRIM_OUT, 0.02, z - h - TRIM_W, z + h + TRIM_W, "trim")
     w.wbox(m, t - h, t + h, -TRIM_OUT - 0.02, 0.0, z - h, z + h, mat)
@@ -845,6 +933,8 @@ def gable_window(m, w, t, z, size, mat="glass"):
 
 def gable_vent(m, w, t, z, width, height, backing="roof", slats=4):
     """Louvred attic vent: trim frame, dark backing, horizontal slats."""
+    if LOD > 0:
+        return
     hw, hh = width / 2, height / 2
     w.wbox(m, t - hw - TRIM_W, t + hw + TRIM_W, -TRIM_OUT, 0.02, z - hh - TRIM_W, z + hh + TRIM_W, "trim")
     w.wbox(m, t - hw, t + hw, -TRIM_OUT - 0.02, 0.0, z - hh, z + hh, backing)
@@ -884,17 +974,24 @@ class RoofPlane:
 
     def slab(self, m, poly_uv, mat, edge_mat):
         pts = [self.pt(u, v) for u, v in poly_uv]
-        m.prism(pts, self.n * ROOF_T, mat, edge_mat)
+        # LOD2 has no ridge caps (lod_rules), so its slab edges take the roof's own colour
+        # rather than showing the trim-coloured edges the caps cover at the ridges and hips
+        m.prism(pts, self.n * ROOF_T, mat, edge_mat if LOD < 2 else mat)
 
     def rafters(self, m, poly_uv, spacing=RAFTER_SPACING, mat="framing"):
         us = [p[0] for p in poly_uv]
         u0, u1 = min(us) + RAFTER_W / 2, max(us) - RAFTER_W / 2
         n = max(1, int(math.ceil((u1 - u0) / spacing)))
+        spans = []
         for i in range(n + 1):
             u = u0 + (u1 - u0) * i / n
             vr = _poly_v_range(poly_uv, u)
             if vr is None or vr[1] - vr[0] < 0.1:
                 continue
+            if LOD > 0 and vr[1] - vr[0] < lod_rules.MIN_EXTENT_M[LOD]:
+                continue        # a jack too short for this level: thin from the long ones
+            spans.append((u, vr))
+        for u, vr in thinned(spans):
             a = self.pt(u, vr[0]) - self.n * RAFTER_H / 2
             b = self.pt(u, vr[1]) - self.n * RAFTER_H / 2
             m.beam(a, b, RAFTER_W, RAFTER_H, self.n, mat)
@@ -1093,7 +1190,9 @@ def door_canopy(m, x_center, y_wall, z_door_top, hw=1.05, proj=0.9, drop=0.28):
 
 
 def brace(m, w, t0, t1):
-    """Temporary diagonal brace on a framed wall ("being built" cue)."""
+    """Temporary diagonal brace on a framed wall ("being built" cue). Not at LOD2."""
+    if LOD > 1:
+        return
     a = w.p(t0, -0.03, w.z_base + PLATE_H + 0.05)
     b = w.p(t1, -0.03, w.z_top - 2 * PLATE_H - 0.05)
     m.beam(a, b, 0.12, 0.05, -w.n, "framing_dark")
@@ -1119,10 +1218,18 @@ def floor_framing(m, x0, x1, y0, y1, skip_sheet=None, z_bottom=SLAB_TOP, z_top=F
     zj0, zj1 = z_bottom, z_top - SUBFLOOR_T
     FLOOR_TOP = z_top
     i = WALL_T - STUD_D  # tuck the rim just inside the outer wall line
+    if LOD > 1:
+        # LOD2: the floor is one block, rim to subfloor
+        m.box((x0 + i, y0 + i, zj0), (x1 - i, y1 - i, FLOOR_TOP), "subfloor")
+        return
     m.box((x0 + i, y0 + i, zj0), (x1 - i, y0 + i + JOIST_W, zj1), "framing_dark")
     m.box((x0 + i, y1 - i - JOIST_W, zj0), (x1 - i, y1 - i, zj1), "framing_dark")
     m.box((x0 + i, y0 + i, zj0), (x0 + i + JOIST_W, y1 - i, zj1), "framing_dark")
     m.box((x1 - i - JOIST_W, y0 + i, zj0), (x1 - i, y1 - i, zj1), "framing_dark")
+    if LOD > 0:
+        # a simpler level: one subfloor deck over the rim; the joists are under it
+        m.box((x0 + i, y0 + i, zj1), (x1 - i, y1 - i, FLOOR_TOP), "subfloor")
+        return
     x = x0 + i + JOIST_SPACING
     while x < x1 - i - JOIST_W:
         m.box((x - JOIST_W / 2, y0 + i + JOIST_W, zj0), (x + JOIST_W / 2, y1 - i - JOIST_W, zj1),

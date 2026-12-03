@@ -111,16 +111,24 @@ def _turret(m, d, mode):
     else:
         for f in faces:
             f.z_base = K.FLOOR_Z
-            for zb, za in ((K.FLOOR_Z, K.FLOOR_Z + K.STORY_H), (K.FLOOR_Z + UP, zt)):
-                f.wbox(m, 0.0, f.L, 0.03, 0.19, za - 0.1, za, "framing_dark")
-                f.wbox(m, 0.0, f.L, 0.03, 0.19, zb, zb + 0.1, "framing_dark")
-                for t in (0.06, f.L / 2):
-                    f.wbox(m, t - 0.06, t + 0.06, 0.03, 0.19, zb + 0.1, za - 0.1, "framing")
+            # simpler levels (#972): one post per face; LOD2 only the top storey's top plate
+            stories = ((K.FLOOR_Z, K.FLOOR_Z + K.STORY_H), (K.FLOOR_Z + UP, zt))
+            for zb, za in stories:
+                if K.LOD < 2 or za == zt:
+                    f.wbox(m, 0.0, f.L, 0.03, 0.19, za - 0.1, za, "framing_dark")
+                if K.LOD < 2:
+                    f.wbox(m, 0.0, f.L, 0.03, 0.19, zb, zb + 0.1, "framing_dark")
+                for t in ((0.06, f.L / 2) if K.LOD == 0 else (0.06,)):
+                    if K.LOD < 2:
+                        f.wbox(m, t - 0.06, t + 0.06, 0.03, 0.19, zb + 0.1, za - 0.1, "framing")
+        for f in faces[::2] if K.LOD == 2 else ():      # LOD2: a post on every other face
+            f.wbox(m, 0.0, 0.12, 0.03, 0.19, K.FLOOR_Z, zt - 0.1, "framing")
         m.prism([(x, y, K.FLOOR_Z + K.STORY_H) for x, y in _octagon(cx, cy, r - 0.1)], (0, 0, K.PLATFORM_T),
                 "subfloor")
         apex = (cx, cy, zt + d["turret_roof"] - 0.2)
-        for x, y in _octagon(cx, cy, r + 0.2):
-            m.beam((x, y, zt + 0.05), apex, 0.1, 0.16, (0, 0, 1), "framing")
+        for i, (x, y) in enumerate(_octagon(cx, cy, r + 0.2)):
+            if K.LOD < 2 or i % 2 == 0:          # LOD2 (#972): every other conical rafter
+                m.beam((x, y, zt + 0.05), apex, 0.1, 0.16, (0, 0, 1), "framing")
 
 
 def build(mode, d=DIMS, palette=PALETTE, name=None):
@@ -187,7 +195,7 @@ def build(mode, d=DIMS, palette=PALETTE, name=None):
         roof = K.gable_roof(m, x0, x1, y0, y1, zt, d["pitch"], "framing", ridge_axis="y")
         K.gable_framing(m, front, lambda t: roof["bottom_z"](x0 + t))
         K.gable_framing(m, back, lambda t: roof["bottom_z"](x1 - t))
-        for x in posts:
+        for x in (posts if K.LOD < 2 else posts[::len(posts) - 1]):     # LOD2: the end posts
             m.box((x - 0.07, yp + 0.15, pf), (x + 0.07, yp + 0.29, z_beam), "framing")
         m.box((xp0, yp + 0.12, z_beam), (x1, yp + 0.32, z_beam + 0.24), "framing_dark")
         K.shed_roof(m, xp0, x1, yp + 0.22, y0, z_beam + 0.45, z_beam + 0.95, "framing")

@@ -162,6 +162,8 @@ The 12 schemes are Colonial White, Cream & Forest, Adobe Tile, Greige Modern, Do
 
 A shingle or tile roof embeds the neutral greyscale mask for its style, and the roof colour multiplies it, so one export serves every roof colour. Unity reads the schemes from a copy of `colour-schemes.json` in the house `Resources/` folder, which the one-command export writes and a test keeps identical to the source.
 
+**Simpler levels repaint the same way ([#972](https://github.com/derekwinters/lucas-doggiehood/issues/972)).** A house's LOD1 and LOD2 ([art style](art-style.md#level-of-detail-on-zoom-out)) keep these same slot materials. The facade detail they drop (windows, doors, shutters, trim) is baked into one **colour-neutral greyscale detail texture** per base, version and level, and every material of that level multiplies its scheme colour by it, the way the roof mask is tinted. So every level repaints with the house's scheme like LOD0, and the detail shows as darker siding rather than in its own colour. Driveways have no simpler levels.
+
 **Invariant — a house and its pieces are always painted from the one scheme Core resolved for that house.** The view never chooses a colour on its own: Core maps each material name to its colour, and the view only applies it.
 
 ## Which base and scheme a house gets
@@ -318,4 +320,5 @@ Besides those marked above:
 - [x] Placement, attach points and lot validation handle a mirrored house ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778))
 - [ ] Zone houses roll and save their mirror at tile unlock, starters never mirror ([#980](https://github.com/derekwinters/lucas-doggiehood/issues/980)); mirrored houses draw correctly with fences, walkway and driveway following them ([#981](https://github.com/derekwinters/lucas-doggiehood/issues/981))
 - [x] Exports carry one material per scheme slot, roofs use the neutral mask, and Unity repaints a house and its pieces from the scheme Core resolved ([#906](https://github.com/derekwinters/lucas-doggiehood/issues/906))
+- [x] Every base (framing and levels 1–4) and piece has a LOD1 and a LOD2 in the house kit, within their ceilings, keeping LOD0's pivot and footprint, and tinted by the scheme through a neutral detail texture ([#972](https://github.com/derekwinters/lucas-doggiehood/issues/972))
 - [ ] Every invariant on this page has a test that enforces it

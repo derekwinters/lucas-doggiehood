@@ -132,6 +132,8 @@ def _door_hood(m, y0, zt):
 
 
 def _brace(m, w, t0, t1):
+    if K.LOD > 1:      # too thin to read at LOD2 (#972)
+        return
     a = w.p(t0, -0.03, K.FLOOR_Z + K.PLATE_H + 0.05)
     b = w.p(t1, -0.03, w.z_top - 2 * K.PLATE_H - 0.05)
     m.beam(a, b, 0.12, 0.05, -w.n, "framing_dark")
