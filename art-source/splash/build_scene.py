@@ -10,7 +10,7 @@ running it twice produces byte-identical files (self-checked).
     python3 art-source/splash/build_scene.py --env traced # the previous traced environment
     python3 art-source/splash/build_scene.py --env hand   # the first hand-built environment
 
-All coordinates are in the pixel space of Assets/Art/Splash/cover-art.png (2816x1536),
+All coordinates are in the pixel space of original/cover-art.png (2816x1536),
 so every layer shares one full-frame canvas and the layers stack back together. Layer
 PNGs are rendered at 2x (5632x3072), transparent outside each layer's content.
 

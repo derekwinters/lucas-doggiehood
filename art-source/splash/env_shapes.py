@@ -1,6 +1,6 @@
 """The splash environment's objects, authored as geometric primitives (used by build_env.py).
 
-All coordinates are in the pixel space of Assets/Art/Splash/cover-art.png (2816x1536),
+All coordinates are in the pixel space of original/cover-art.png (2816x1536),
 measured on the original. Each object lists its faces back to front; colours are measured
 from the original by build_env.py unless a face says otherwise (see build_env.P).
 OBJECTS is in draw order within each layer.
