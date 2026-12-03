@@ -1894,6 +1894,7 @@
 <p>All three specs below are implemented as data in the project. The name-selection and easter-egg mechanics are now wired into a live consumer — the <a href="../../expansion/#move-in-system">move-in system</a> (<code>Doggiehood.Core.Expansion.MoveInSystem</code>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/54">#54</a>).</p>
 <h2 id="starting-roster-the-4-houses">Starting roster (the 4 houses)<a class="headerlink" href="#starting-roster-the-4-houses" title="Permanent link">&para;</a></h2>
 <p>Breed pool used for the starting cast: German Shepherd, Golden Retriever, Labrador, Beagle, Chihuahua, French Bulldog, Puggle, Frenchton. Personality types: see <a href="../behavior/">Dog Behavior</a>.</p>
+<p>The game has a ninth breed, the <strong>Dalmatian</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/936">#936</a>). It is not in the starting cast or the easter-egg table, so Dalmatians arrive only through move-ins.</p>
 <table>
 <thead>
 <tr>
@@ -2017,6 +2018,7 @@
 <li>[x] General name pool (68 names) exists as data, excluding <code>Hank</code> and <code>Stella</code></li>
 <li>[x] Name-selection logic picks a random unused name from the pool when a new dog is needed, with no duplicates among currently-active dogs</li>
 <li>[x] Easter-egg name table exists and always resolves to its fixed breed/coat when that name comes up, bypassing random breed assignment</li>
+<li>[x] The Dalmatian is a ninth breed (the last <code>Breed</code> value) that is in neither the starting cast nor the easter-egg table, so it arrives only through move-ins (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/936">#936</a>)</li>
 </ul>
 
 
