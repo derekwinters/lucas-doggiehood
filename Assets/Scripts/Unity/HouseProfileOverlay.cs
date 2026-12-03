@@ -11,7 +11,7 @@ namespace Doggiehood.Unity
     /// <summary>
     /// The house profile view (#208, docs/specs/ui/house-profile.md): a
     /// centered card over a dim scrim — the mirror of the dog profile (#165) —
-    /// showing a house's <b>level</b> (`Lv N` + N-of-4 pips), its <b>resident
+    /// showing a house's <b>level</b> (`Level N` + N-of-4 pips), its <b>resident
     /// dog(s)</b> as tappable link rows that open each dog's own profile, and a
     /// footer <b>Upgrade</b> button that is the entry point to the house-upgrade
     /// action (#59). A vacant house shows an empty-state line and offers no
@@ -58,8 +58,10 @@ namespace Doggiehood.Unity
         // --- Graybox geometry read off the mockup CSS (#161: no inline literals) ---
         private const float ThumbnailTitleGapPx = 36f;         // .phead gap
         private const float TitleRowGapPx = 14f;               // .htitle gap
-        private const float LevelBadgeGapPx = 18f;             // .levelbadge gap
-        private const float LevelBadgeWidthPx = 150f;          // graybox width of the `Lv N` pill
+        public const float LevelBadgeGapPx = 18f;              // .levelbadge gap
+        // #1024/#966: one width shared by both themes; fits the widest label,
+        // `Level 4`, inside its padding in both Lilita One and Baloo 2.
+        public const float LevelBadgeWidthPx = 150f;           // graybox width of the `Level N` pill
         private const float LevelBadgeHeightPx = 56f;          // .lv height
         private const float LevelBadgePaddingXPx = 24f;        // .lv padding-x
         private const float ResidentsHeaderTopMarginPx = 40f;  // .reshead margin-top
@@ -186,7 +188,7 @@ namespace Doggiehood.Unity
         public RectTransform UpgradeButtonRect => upgradeButtonRect;
         public Text LevelLabel => levelLabel;
 
-        /// <summary>#465: the `Lv N` badge <see cref="Image"/> (Gold fill + Ink
+        /// <summary>#465: the `Level N` badge <see cref="Image"/> (Gold fill + Ink
         /// outline), exposed so chrome tests can assert its outline.</summary>
         public Image LevelBadge => levelBadgeImage;
         public Text EmptyStateLabel => emptyStateLabel;
@@ -423,7 +425,7 @@ namespace Doggiehood.Unity
             levelBadgeImage = CreateImage("LevelBadge", parent, Color.white);
             var badge = levelBadgeImage.rectTransform;
             PlaceTopLeft(badge, x, yFromTop, LevelBadgeWidthPx, LevelBadgeHeightPx);
-            // #465/#966: the `Lv N` badge is an inline theme chip.
+            // #465/#966: the `Level N` badge is an inline theme chip.
             var badgeThemed = ThemedElement.ApplyShaped(levelBadgeImage, UiElement.Chip, LevelBadgeHeightPx);
             levelLabel = CreateLabel("LevelLabel", badge, string.Empty, LevelBadgeFontPx, TextAnchor.MiddleLeft, UiTextRole.NameTag, badgeThemed);
             InsetX(levelLabel.rectTransform, LevelBadgePaddingXPx);

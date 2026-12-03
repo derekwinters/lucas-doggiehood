@@ -18,7 +18,7 @@ namespace Doggiehood.Core.Tests.Ui
     public class RoundedRectContourTests
     {
         // Representative chrome shapes (docs/specs/ui/shared-components.md):
-        // a level pip (circle), the `Lv N` pill (stadium), a panel corner.
+        // a level pip (circle), the `Level N` pill (stadium), a panel corner.
         private const double PipRadius = 12.0;
 
         private const double PillHalfWidth = 120.0;
