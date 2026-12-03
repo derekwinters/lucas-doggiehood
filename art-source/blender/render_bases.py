@@ -84,6 +84,14 @@ for n, B in BASES.items():
     r["pieces"] = {"garage": a, "deck": d, "patio": p}
     r["attach"] = {k: list(v) for k, v in B.attach_locations().items()}
     STATS[n] = r
+# triangles per level of detail are written by export_houses.py (#972): keep them
+with open(os.path.join(HERE, "bases_stats.json")) as f:
+    _old = json.load(f)
+for n in STATS:
+    if "lod_tris" in _old.get(str(n), {}):
+        STATS[n]["lod_tris"] = _old[str(n)]["lod_tris"]
+if "pieces_lod_tris" in _old:
+    STATS["pieces_lod_tris"] = _old["pieces_lod_tris"]
 with open(os.path.join(HERE, "bases_stats.json"), "w") as f:
     json.dump(STATS, f, indent=1, default=str)
 print("STATS written")

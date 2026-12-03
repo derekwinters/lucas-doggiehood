@@ -18,6 +18,8 @@ The ten bases are the side-gabled cottage (1), a ranch (2), a two-storey colonia
 | `export_houses.py` | Writes every `.glb` in `exports/` (see below) |
 | `export_all.py`, `export_rules.py` | The one command (every set, its renders, the house copy into `Assets/`) and its pure rules, tested in `tests/` without Blender |
 | `export_colour_schemes.py` | Writes `colour-schemes.json` from `COLOR_SCHEMES` |
+| `lod_rules.py`, `lod_checks.py`, `dh_lod.py` | The levels of detail (#972, see below): what LOD1 and LOD2 keep and what their detail maps bake (`lod_rules`, no Blender), the ceilings and the pivot, footprint and material checks (`lod_checks`, no Blender), and the detail-map bake (`dh_lod`) |
+| `render_lods.py` | Renders the level-of-detail review streets (`review/lod-street-*.png`) from the committed exports |
 | `colour-schemes.json` | The 12 approved schemes, their slot colours and the derived shades with their factors, as plain JSON. Generated; do not edit by hand. `export_all.py` copies it unchanged into `Assets/Art/Houses/Doggiehood/Resources/`, where Unity repaints the houses from it (#906) |
 | `render_base_1.py` | Builds, exports and renders base 1, the pieces and the colour-scheme grid, and writes `base_1_stats.json` |
 | `render_bases.py` | Renders bases 2–10, the line-ups and the neighbourhood street, and writes `bases_stats.json` (dims, tris, attach points, piece parameters, placement with the garage on either side) for all ten bases |
@@ -29,6 +31,7 @@ The ten bases are the side-gabled cottage (1), a ranch (2), a two-storey colonia
 | `exports/driveway-base-NN.glb` | The decorative one-car driveway for each base on its own, in base-local coordinates (same pivot as the house). It is not baked into the level GLBs |
 | `exports/piece-garage.glb`, `piece-deck.glb`, `piece-patio.glb` | The upgrade pieces on their own, with their default `DIMS`, in Sage Cottage. Each piece's origin is its attach point. The garage carries the `ATTACH_PATIO` empty |
 | `exports/piece-addition.glb` | The superseded concept addition on its own, kept for comparison |
+| `exports/<name>-lod1.glb`, `exports/<name>-lod2.glb` | LOD1 and LOD2 of every export above except the driveways (#972), each with its greyscale detail map embedded |
 | `review/color-schemes.png` | **Round 2 (approved):** all 12 colour schemes on the finished level-4 cottage at the game camera angle (orthographic, 45° pitch, from the front-left), labelled with siding and roof swatches |
 | `review/color-neighborhood.png` | Two parallel streets, five houses each: all ten bases, ten different schemes, levels 1–4. Front street: mission/Adobe Tile L2, cottage/Coastal Blue L1, Queen Anne/Dove Gray L4, craftsman/Cedar Lodge L3, farmhouse/Colonial White L1. Back street: colonial/Navy Saltbox L4, Tudor/Cream & Forest L2, ranch/Greige Modern L1, split-level/Red Farmhouse L3, gambrel/Buttercream L2 |
 | `review/lineup-all-finished.png` | All ten at level 1 in two rows (1–5 in front, 6–10 behind), each in its render scheme, dog for scale |
@@ -38,6 +41,7 @@ The ten bases are the side-gabled cottage (1), a ranch (2), a two-storey colonia
 | `review/base-NN-back.png` | Level 4 from behind: the patio behind the garage, with the deck stairs landing on it |
 | `review/base-NN-closeup.png` | Level 2: the garage and its driveway |
 | `review/contact-street.png`, `contact-back.png`, `contact-closeup.png` | Each garage view for all ten bases on one sheet |
+| `review/lod-street-<scheme>-zoom54.png`, `-zoom400.png`, `-zoom400-x4.png` | **Levels of detail (#972):** every base at level 4 as three streets, LOD0 at the back, LOD1 in the middle and LOD2 in front, repainted in Red Farmhouse and in Coastal Blue the way the game repaints them, at the real pixel size of zoom 54 and of the full-map zoom-out (400; `-x4` is a 4× nearest-neighbour enlargement to look at) |
 
 The line-up and neighbourhood renders above predate the garage, so their level-2 to level-4 houses still show the addition. The garage review images are stored at 1000 px wide (the contact sheets at full size) to keep the folder small.
 
@@ -47,9 +51,9 @@ Render schemes per base: 1 Sage Cottage, 2 Dove Gray, 3 Colonial White, 4 Charco
 
 All commands run from the repository root with headless Blender installed as a Python module (`pip install bpy==5.3.0`; the scripts also use Pillow).
 
-- **Exports:** `python3 art-source/blender/export_houses.py art-source/blender/exports` rewrites all 94 `.glb` files in a few seconds (the 30 fitted `piece-<type>-base-NN.glb` files, #775, are new). `python3 art-source/blender/export_all.py` runs this export, the other sets and the review renders, and copies the 50 approved house models into `Assets/Art/Houses/Doggiehood/Resources/`. Two runs on the same machine produce byte-identical files.
+- **Exports:** `python3 art-source/blender/export_houses.py art-source/blender/exports` rewrites all 262 `.glb` files in about half a minute: the 94 LOD0 files (the 30 fitted `piece-<type>-base-NN.glb` files are #775's) and the LOD1 and LOD2 of each of the 84 that have levels (#972). Writing into `exports/` also records the triangles per level in `bases_stats.json`. `python3 art-source/blender/export_all.py` runs this export, the other sets and the review renders, and copies the 50 approved house models into `Assets/Art/Houses/Doggiehood/Resources/`. Two runs on the same machine produce byte-identical files.
 - **Colour schemes:** `python3 art-source/blender/export_colour_schemes.py` rewrites `colour-schemes.json`.
-- **Renders:** `python3 art-source/blender/render_base_1.py [out_dir]` for base 1, the pieces and the scheme grid (about 10 minutes on CPU), and `python3 art-source/blender/render_bases.py [out_dir] [--bases 6,7,8,9,10] [--only finished,framing,level4close,level4back,glb,lineup,lineupframing,lineup4,lineup2,lineup2framing,lineup24,lineupall,neighborhood]` for bases 2–10, the line-ups and the street (about 25 minutes per set of five). Both take `--only` for a subset and default to `art-source/blender/out/` (git-ignored). EEVEE needs Mesa's software EGL (`libegl1`, `libgl1-mesa-dri`) in a headless container. The renders write the stats JSON files next to the scripts. `python3 art-source/blender/render_garage.py OUT_DIR [--bases 1,2] [--views street,back,closeup]` renders the garage views. Only the review renders listed above are committed.
+- **Renders:** `python3 art-source/blender/render_base_1.py [out_dir]` for base 1, the pieces and the scheme grid (about 10 minutes on CPU), and `python3 art-source/blender/render_bases.py [out_dir] [--bases 6,7,8,9,10] [--only finished,framing,level4close,level4back,glb,lineup,lineupframing,lineup4,lineup2,lineup2framing,lineup24,lineupall,neighborhood]` for bases 2–10, the line-ups and the street (about 25 minutes per set of five). Both take `--only` for a subset and default to `art-source/blender/out/` (git-ignored). EEVEE needs Mesa's software EGL (`libegl1`, `libgl1-mesa-dri`) in a headless container. The renders write the stats JSON files next to the scripts. `python3 art-source/blender/render_garage.py OUT_DIR [--bases 1,2] [--views street,back,closeup]` renders the garage views. `python3 art-source/blender/render_lods.py OUT_DIR [--schemes "Red Farmhouse,Coastal Blue"]` renders the level-of-detail streets (about 2 minutes). Only the review renders listed above are committed.
 
 **Material names (#906).** Every material in a house or piece export is `DH_<name>`: a colour-scheme slot (`DH_siding`, `DH_chimney`, `DH_patio_a`, …), a derived shade listed in `colour-schemes.json` (`DH_roof_cap`, `DH_door_panel`, `DH_deck_dark`, `DH_roof_seam`), or a scheme-independent material (`DH_glass`, `DH_concrete`, `DH_metal`, `DH_leaf`, `DH_stone`, `DH_stone_c`, the framing materials). Unity repaints the first two kinds from the house's scheme, so any export can be shown in any of the 12 schemes. `export_glb()` renames each material from its palette key (`export_material_name()`; `brick`, `stone_a` and `stone_b` export as `chimney`, `patio_a` and `patio_b`) only for the export, so a render scene holding several schemes keeps its own colours. `export_rules.material_problems()` and `tests/test_material_slots.py` check every committed export.
 
@@ -219,6 +223,49 @@ Pieces (shingle / metal): garage 626 / 794 at its default `DIMS` (554–866 acro
 **Budget for bases 6–10** (Derek's target: level 4 at or under the colonial, about 4.7k, with shingle/tile roofs). **All five are under it** with the garage: split-level 4,032, farmhouse 4,338, Tudor 4,088, mission 4,396, Queen Anne 4,618. With **metal** roofs every one of them goes over (4,636–5,218), as do the colonial and craftsman: seams are geometry, and the steep or big roofs carry many. Arched openings were cut from 6 to 4 segments per half-circle to bring the mission (which has ten arches) under the line, from 4,848 to 4,520 with the addition.
 
 **Budget, first set.** Bases 1, 2 and 5 stay within about ±15% of base 1 at level 4. The **colonial is about 30% over** (4,642 vs 3,544 with the garage), because it has two storeys of shuttered windows (14 windows on the street side and gables). I already dropped one upstairs back window and the back mullions; going further would mean losing shutters on the side walls. The craftsman's metal-roof number is high because its long, deep roof carries many seams. See concern 10.
+
+## Levels of detail (#972)
+
+Every house and piece export has a **LOD1** and a **LOD2** beside it (`<name>-lod1.glb`, `<name>-lod2.glb`), following the spec in `docs/specs/world/art-style.md` ("Level of detail on zoom-out", #970). The **driveways have none**: they are flat ground, and stay at LOD0 at every zoom (Derek, 2026-12-01, on #974). Each level is built by the same scripts as LOD0, inside `K.level_of_detail(lod)`, so it comes from the same `DIMS`.
+
+**What each level keeps.**
+
+| | LOD1 (the game shows it below 35 px tall) | LOD2 (below 12 px) |
+|---|---|---|
+| Walls | Solid, no openings: windows, doors, trim, skirt and corner boards go to the detail map | Same |
+| Roofs | Every roof plane and the ridge caps; no metal seams | Roof planes only; their edges take the roof colour (no trim edge where the caps were) |
+| Porches, chimney, steps | Kept (posts, rails, canopies) | The chimney and steps; posts and rails go |
+| Small things | Anything under 0.5 m long, or a stick under 0.1 m across (battens, balusters), goes | Under 1.0 m long, or a stick under 0.25 m across |
+| Deck, patio | One deck block with its rails and posts; one paved slab | The deck block and its stairs; the slab |
+| Framing | Every third stud, joist and rafter (ends always kept), one subfloor sheet per floor, braces | One stud per corner, the top plates, the end rafters, one floor block; no braces |
+| Mission (base 9) | Its arches | Arcade as piers under a solid band; a three-step parapet |
+
+The numbers are in `lod_rules.py` (`DROP_MATERIALS`, `MIN_EXTENT_M`, `MIN_STICK_M`) and `dh_house_kit.FRAMING_EVERY`. Faces that point straight down are left out at both levels: the game camera always looks down, so they are never seen.
+
+**Ceilings, checked on every export.** `export_houses.py` checks every level it writes (`lod_checks.export_problems`) and fails the export on any problem; `tests/test_lod_checks.py` runs the same checks on the committed files.
+- **Triangles:** LOD1 at most **40% of that model's LOD0**, LOD2 at most **500** (#970's targets, as hard ceilings).
+- **Pivot:** every object and `ATTACH_*` empty of LOD0 is in the same place in each level, within `PIVOT_TOLERANCE_M` = **0.001 m**.
+- **Footprint:** each level's plan bounds (min/max x and y) match LOD0's, edge by edge, within `FOOTPRINT_TOLERANCE_M` = **0.10 m**: under one pixel where LOD1 takes over (a 6 m house 35 px tall is about 0.17 m per pixel).
+- **Materials:** every material is a scheme-slot name (#906's rule) and is textured with the level's one greyscale detail map.
+
+**The detail map (Derek, 2026-12-01).** Each level keeps #906's slot materials, so Unity repaints it with no new paint code, and every material of the level multiplies its slot colour by **one greyscale detail map** per base, version and level (256 px at LOD1, 128 px at LOD2), exactly as #906's roof mask is tinted. `dh_lod.bake()` unwraps the level and casts a ray from each texel back onto LOD0 (from 0.5 m outside the surface to 0.3 m behind it). A texel takes how much darker the LOD0 surface it hits is than its own surface, averaged over the 12 schemes and never above 1 (`lod_rules.detail_shade`); a roof texel takes the mean of its roof mask. So the map carries no scheme colour. **The trade-off:** a multiplied map can only darken, so windows, doors and shutters show as darker siding, and white trim on a dark house shows as siding. In the review streets this is plain on Red Farmhouse (white trim on dark red): its LOD0 row reads lighter than its LOD1 and LOD2 rows.
+
+**Triangles per level** (LOD0 / LOD1 / LOD2; also in `bases_stats.json` under `lod_tris`, and `pieces_lod_tris` for the default-size pieces):
+
+| Base | Framing | Level 1 | Level 2 | Level 3 | Level 4 | Garage | Deck | Patio |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 2,160 / 688 / 198 | 1,574 / 228 / 194 | 2,200 / 336 / 292 | 3,268 / 540 / 346 | 3,544 / 550 / 356 | 626 / 108 / 98 | 1,068 / 204 / 54 | 276 / 10 / 10 |
+| 2 | 2,880 / 806 / 284 | 1,742 / 198 / 140 | 2,296 / 306 / 238 | 3,364 / 510 / 292 | 3,640 / 520 / 302 | 554 / 108 / 98 | 1,068 / 204 / 54 | 276 / 10 / 10 |
+| 3 | 4,020 / 1,140 / 332 | 2,672 / 264 / 204 | 3,298 / 372 / 302 | 4,366 / 576 / 356 | 4,642 / 586 / 366 | 626 / 108 / 98 | 1,068 / 204 / 54 | 276 / 10 / 10 |
+| 4 | 2,904 / 924 / 326 | 2,288 / 682 / 256 | 2,842 / 790 / 354 | 3,910 / 994 / 408 | 4,186 / 1,004 / 418 | 554 / 108 / 98 | 1,068 / 204 / 54 | 276 / 10 / 10 |
+| 5 | 3,468 / 1,038 / 340 | 2,134 / 298 / 268 | 2,760 / 406 / 366 | 3,828 / 610 / 420 | 4,104 / 620 / 430 | 626 / 108 / 98 | 1,068 / 204 / 54 | 276 / 10 / 10 |
+| 6 | 3,932 / 1,376 / 376 | 2,062 / 250 / 230 | 2,688 / 358 / 328 | 3,756 / 562 / 382 | 4,032 / 572 / 392 | 626 / 108 / 98 | 1,068 / 204 / 54 | 276 / 10 / 10 |
+| 7 | 3,840 / 1,366 / 406 | 2,824 / 296 / 196 | 3,690 / 404 / 294 | 4,758 / 608 / 348 | 5,034 / 618 / 358 | 866 / 108 / 98 | 1,068 / 204 / 54 | 276 / 10 / 10 |
+| 8 | 3,084 / 1,030 / 316 | 2,118 / 358 / 274 | 2,744 / 466 / 372 | 3,812 / 670 / 426 | 4,088 / 680 / 436 | 626 / 108 / 98 | 1,068 / 204 / 54 | 276 / 10 / 10 |
+| 9 | 3,008 / 970 / 404 | 2,498 / 646 / 322 | 3,052 / 754 / 420 | 4,120 / 958 / 474 | 4,396 / 968 / 484 | 554 / 108 / 98 | 1,068 / 204 / 54 | 276 / 10 / 10 |
+| 10 | 4,820 / 1,824 / 484 | 3,080 / 552 / 256 | 3,874 / 660 / 354 | 4,942 / 864 / 408 | 5,218 / 874 / 418 | 794 / 108 / 98 | 1,068 / 204 / 54 | 276 / 10 / 10 |
+
+Default-size pieces: garage 626 / 108 / 98, addition 606 / 88 / 78, deck 1,068 / 194 / 54, patio 348 / 10 / 10. The closest to a ceiling are the Queen Anne's framing (LOD1 38%, LOD2 484) and the mission at level 4 (LOD2 484). Most LOD1s are far under 40%: walls without openings cost little. The levels are not copied into `Assets/` yet; wiring them into LODGroups is #975.
 
 ## Base house 1: the side-gabled cottage
 

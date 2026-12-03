@@ -28,6 +28,10 @@ def build(palette, d=DIMS, name="piece_patio", seed=7):
     PW, PD, h = d["width"], d["depth"], d["height"]
     x0, x1 = -PW / 2, PW / 2
     m = K.MeshBuilder(name, palette)
+    if K.LOD > 0:
+        # a simpler level (#972): one paved slab; pavers, grout and border are in the detail map
+        m.box((x0, 0, 0), (x1, PD, h), "stone_a")
+        return m.build()
     b = d["border"]
     # border curb + grout bed
     m.box((x0, 0, 0), (x1, PD, h * 0.6), "stone_c")

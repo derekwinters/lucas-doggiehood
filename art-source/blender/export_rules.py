@@ -104,7 +104,16 @@ def _base_number_ok(text):
     return 1 <= int(text) <= BASE_COUNT
 
 
+LOD_FILE = re.compile(r"^(?P<lod0>.+)-lod(?P<lod>[12])\.glb$")
+
+
 def valid_file_name(name):
+    """A house export name; a LOD1/LOD2 file (#972) is its LOD0 name plus -lod1/-lod2, and
+    driveways have no levels."""
+    m = LOD_FILE.match(name)
+    if m:
+        lod0 = m.group("lod0") + ".glb"
+        return not (DRIVEWAY_FILE.match(lod0) or LOD_FILE.match(lod0)) and valid_file_name(lod0)
     for pattern, group in ((BASE_FILE, 1), (DRIVEWAY_FILE, 1), (FITTED_FILE, 2)):
         m = pattern.match(name)
         if m:

@@ -133,6 +133,48 @@
     3.5,
     0
    ]
+  },
+  "lod_tris": {
+   "framing": {
+    "lod0": 2160,
+    "lod1": 688,
+    "lod2": 198
+   },
+   "level1": {
+    "lod0": 1574,
+    "lod1": 228,
+    "lod2": 194
+   },
+   "level2": {
+    "lod0": 2200,
+    "lod1": 336,
+    "lod2": 292
+   },
+   "level3": {
+    "lod0": 3268,
+    "lod1": 540,
+    "lod2": 346
+   },
+   "level4": {
+    "lod0": 3544,
+    "lod1": 550,
+    "lod2": 356
+   },
+   "piece-garage": {
+    "lod0": 626,
+    "lod1": 108,
+    "lod2": 98
+   },
+   "piece-deck": {
+    "lod0": 1068,
+    "lod1": 204,
+    "lod2": 54
+   },
+   "piece-patio": {
+    "lod0": 276,
+    "lod1": 10,
+    "lod2": 10
+   }
   }
  },
  "2": {
@@ -268,6 +310,48 @@
     3.6,
     0
    ]
+  },
+  "lod_tris": {
+   "framing": {
+    "lod0": 2880,
+    "lod1": 806,
+    "lod2": 284
+   },
+   "level1": {
+    "lod0": 1742,
+    "lod1": 198,
+    "lod2": 140
+   },
+   "level2": {
+    "lod0": 2296,
+    "lod1": 306,
+    "lod2": 238
+   },
+   "level3": {
+    "lod0": 3364,
+    "lod1": 510,
+    "lod2": 292
+   },
+   "level4": {
+    "lod0": 3640,
+    "lod1": 520,
+    "lod2": 302
+   },
+   "piece-garage": {
+    "lod0": 554,
+    "lod1": 108,
+    "lod2": 98
+   },
+   "piece-deck": {
+    "lod0": 1068,
+    "lod1": 204,
+    "lod2": 54
+   },
+   "piece-patio": {
+    "lod0": 276,
+    "lod1": 10,
+    "lod2": 10
+   }
   }
  },
  "3": {
@@ -404,6 +488,48 @@
     3.5,
     0
    ]
+  },
+  "lod_tris": {
+   "framing": {
+    "lod0": 4020,
+    "lod1": 1140,
+    "lod2": 332
+   },
+   "level1": {
+    "lod0": 2672,
+    "lod1": 264,
+    "lod2": 204
+   },
+   "level2": {
+    "lod0": 3298,
+    "lod1": 372,
+    "lod2": 302
+   },
+   "level3": {
+    "lod0": 4366,
+    "lod1": 576,
+    "lod2": 356
+   },
+   "level4": {
+    "lod0": 4642,
+    "lod1": 586,
+    "lod2": 366
+   },
+   "piece-garage": {
+    "lod0": 626,
+    "lod1": 108,
+    "lod2": 98
+   },
+   "piece-deck": {
+    "lod0": 1068,
+    "lod1": 204,
+    "lod2": 54
+   },
+   "piece-patio": {
+    "lod0": 276,
+    "lod1": 10,
+    "lod2": 10
+   }
   }
  },
  "4": {
@@ -546,6 +672,48 @@
     5.0,
     0
    ]
+  },
+  "lod_tris": {
+   "framing": {
+    "lod0": 2904,
+    "lod1": 924,
+    "lod2": 326
+   },
+   "level1": {
+    "lod0": 2288,
+    "lod1": 682,
+    "lod2": 256
+   },
+   "level2": {
+    "lod0": 2842,
+    "lod1": 790,
+    "lod2": 354
+   },
+   "level3": {
+    "lod0": 3910,
+    "lod1": 994,
+    "lod2": 408
+   },
+   "level4": {
+    "lod0": 4186,
+    "lod1": 1004,
+    "lod2": 418
+   },
+   "piece-garage": {
+    "lod0": 554,
+    "lod1": 108,
+    "lod2": 98
+   },
+   "piece-deck": {
+    "lod0": 1068,
+    "lod1": 204,
+    "lod2": 54
+   },
+   "piece-patio": {
+    "lod0": 276,
+    "lod1": 10,
+    "lod2": 10
+   }
   }
  },
  "5": {
@@ -687,6 +855,48 @@
     4.0,
     0
    ]
+  },
+  "lod_tris": {
+   "framing": {
+    "lod0": 3468,
+    "lod1": 1038,
+    "lod2": 340
+   },
+   "level1": {
+    "lod0": 2134,
+    "lod1": 298,
+    "lod2": 268
+   },
+   "level2": {
+    "lod0": 2760,
+    "lod1": 406,
+    "lod2": 366
+   },
+   "level3": {
+    "lod0": 3828,
+    "lod1": 610,
+    "lod2": 420
+   },
+   "level4": {
+    "lod0": 4104,
+    "lod1": 620,
+    "lod2": 430
+   },
+   "piece-garage": {
+    "lod0": 626,
+    "lod1": 108,
+    "lod2": 98
+   },
+   "piece-deck": {
+    "lod0": 1068,
+    "lod1": 204,
+    "lod2": 54
+   },
+   "piece-patio": {
+    "lod0": 276,
+    "lod1": 10,
+    "lod2": 10
+   }
   }
  },
  "6": {
@@ -826,6 +1036,48 @@
     3.9,
     0
    ]
+  },
+  "lod_tris": {
+   "framing": {
+    "lod0": 3932,
+    "lod1": 1376,
+    "lod2": 376
+   },
+   "level1": {
+    "lod0": 2062,
+    "lod1": 250,
+    "lod2": 230
+   },
+   "level2": {
+    "lod0": 2688,
+    "lod1": 358,
+    "lod2": 328
+   },
+   "level3": {
+    "lod0": 3756,
+    "lod1": 562,
+    "lod2": 382
+   },
+   "level4": {
+    "lod0": 4032,
+    "lod1": 572,
+    "lod2": 392
+   },
+   "piece-garage": {
+    "lod0": 626,
+    "lod1": 108,
+    "lod2": 98
+   },
+   "piece-deck": {
+    "lod0": 1068,
+    "lod1": 204,
+    "lod2": 54
+   },
+   "piece-patio": {
+    "lod0": 276,
+    "lod1": 10,
+    "lod2": 10
+   }
   }
  },
  "7": {
@@ -968,6 +1220,48 @@
     4.5,
     0
    ]
+  },
+  "lod_tris": {
+   "framing": {
+    "lod0": 3840,
+    "lod1": 1366,
+    "lod2": 406
+   },
+   "level1": {
+    "lod0": 2824,
+    "lod1": 296,
+    "lod2": 196
+   },
+   "level2": {
+    "lod0": 3690,
+    "lod1": 404,
+    "lod2": 294
+   },
+   "level3": {
+    "lod0": 4758,
+    "lod1": 608,
+    "lod2": 348
+   },
+   "level4": {
+    "lod0": 5034,
+    "lod1": 618,
+    "lod2": 358
+   },
+   "piece-garage": {
+    "lod0": 866,
+    "lod1": 108,
+    "lod2": 98
+   },
+   "piece-deck": {
+    "lod0": 1068,
+    "lod1": 204,
+    "lod2": 54
+   },
+   "piece-patio": {
+    "lod0": 276,
+    "lod1": 10,
+    "lod2": 10
+   }
   }
  },
  "8": {
@@ -1105,6 +1399,48 @@
     3.8,
     0
    ]
+  },
+  "lod_tris": {
+   "framing": {
+    "lod0": 3084,
+    "lod1": 1030,
+    "lod2": 316
+   },
+   "level1": {
+    "lod0": 2118,
+    "lod1": 358,
+    "lod2": 274
+   },
+   "level2": {
+    "lod0": 2744,
+    "lod1": 466,
+    "lod2": 372
+   },
+   "level3": {
+    "lod0": 3812,
+    "lod1": 670,
+    "lod2": 426
+   },
+   "level4": {
+    "lod0": 4088,
+    "lod1": 680,
+    "lod2": 436
+   },
+   "piece-garage": {
+    "lod0": 626,
+    "lod1": 108,
+    "lod2": 98
+   },
+   "piece-deck": {
+    "lod0": 1068,
+    "lod1": 204,
+    "lod2": 54
+   },
+   "piece-patio": {
+    "lod0": 276,
+    "lod1": 10,
+    "lod2": 10
+   }
   }
  },
  "9": {
@@ -1246,6 +1582,48 @@
     3.7,
     0
    ]
+  },
+  "lod_tris": {
+   "framing": {
+    "lod0": 3008,
+    "lod1": 970,
+    "lod2": 404
+   },
+   "level1": {
+    "lod0": 2498,
+    "lod1": 646,
+    "lod2": 322
+   },
+   "level2": {
+    "lod0": 3052,
+    "lod1": 754,
+    "lod2": 420
+   },
+   "level3": {
+    "lod0": 4120,
+    "lod1": 958,
+    "lod2": 474
+   },
+   "level4": {
+    "lod0": 4396,
+    "lod1": 968,
+    "lod2": 484
+   },
+   "piece-garage": {
+    "lod0": 554,
+    "lod1": 108,
+    "lod2": 98
+   },
+   "piece-deck": {
+    "lod0": 1068,
+    "lod1": 204,
+    "lod2": 54
+   },
+   "piece-patio": {
+    "lod0": 276,
+    "lod1": 10,
+    "lod2": 10
+   }
   }
  },
  "10": {
@@ -1391,6 +1769,70 @@
     4.3,
     0
    ]
+  },
+  "lod_tris": {
+   "framing": {
+    "lod0": 4820,
+    "lod1": 1824,
+    "lod2": 484
+   },
+   "level1": {
+    "lod0": 3080,
+    "lod1": 552,
+    "lod2": 256
+   },
+   "level2": {
+    "lod0": 3874,
+    "lod1": 660,
+    "lod2": 354
+   },
+   "level3": {
+    "lod0": 4942,
+    "lod1": 864,
+    "lod2": 408
+   },
+   "level4": {
+    "lod0": 5218,
+    "lod1": 874,
+    "lod2": 418
+   },
+   "piece-garage": {
+    "lod0": 794,
+    "lod1": 108,
+    "lod2": 98
+   },
+   "piece-deck": {
+    "lod0": 1068,
+    "lod1": 204,
+    "lod2": 54
+   },
+   "piece-patio": {
+    "lod0": 276,
+    "lod1": 10,
+    "lod2": 10
+   }
+  }
+ },
+ "pieces_lod_tris": {
+  "piece-garage": {
+   "lod0": 626,
+   "lod1": 108,
+   "lod2": 98
+  },
+  "piece-addition": {
+   "lod0": 606,
+   "lod1": 88,
+   "lod2": 78
+  },
+  "piece-deck": {
+   "lod0": 1068,
+   "lod1": 194,
+   "lod2": 54
+  },
+  "piece-patio": {
+   "lod0": 348,
+   "lod1": 10,
+   "lod2": 10
   }
  }
 }

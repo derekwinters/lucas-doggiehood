@@ -23,7 +23,8 @@ bed, cushion and blanket into Assets/Art/Items/<item>/Resources/ (export_rules.i
 Every step runs even if an earlier one fails, so one pass reports everything; the command then
 exits non-zero naming each failed step and copies nothing. The house export checks each part
 (unapplied transforms, missing ATTACH_* empties, naming) and records triangle counts without
-enforcing them (the budget check belongs to #799).
+enforcing them (the budget check belongs to #799), except that every LOD1/LOD2 must be within
+its level's ceiling (#972, lod_checks.py).
 
 Needs headless Blender as a Python module (`pip install bpy==5.3.0`), Pillow and numpy.
 Renders need EEVEE to start headless (Mesa software EGL on a machine without a GPU).
