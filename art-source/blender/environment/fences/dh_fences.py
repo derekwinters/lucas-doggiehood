@@ -1,11 +1,13 @@
-"""Backyard fence pieces (#806, CONCEPT round): three style options for
-Derek to choose from, each as the same set of modular pieces.
+"""Backyard fence pieces: four approved styles (#806/#830, D added by #986),
+each as the same set of modular pieces.
 
 Styles (STYLES):
   privacy    A. cedar privacy fence: vertical dog-eared boards, 1.83 m (6 ft)
   picket     B. white picket fence: pointed pickets, 1.07 m (3.5 ft)
   splitrail  C. three-rail split-cedar fence with black welded-wire mesh on the
              yard side, 1.35 m posts (today's fence height)
+  chainlink  D. black vinyl-coated chain link on round black posts with a
+             plain top rail, 1.22 m (4 ft) (#986)
 
 Pieces per style (PIECE_KINDS):
   panel        one bay between two post centres, NOMINAL_LEN long. It is the
@@ -26,7 +28,7 @@ runs along local +X, the finished ("good neighbour") face is -Y and faces out
 of the yard, pivot on the ground at the panel's centre / the post base.
 Materials are DH_Fence_<slot>; every surface carries a generated colour +
 normal map from dh_fence_tex (the wire mesh is an alpha-masked, double-sided
-colour + normal map). Board colour variation comes from UVs picking one of
+colour + normal map, as is the chain-link fabric). Board colour variation comes from UVs picking one of
 the eight boards in the cedar texture, seeded per piece name, so every run
 gives the same model.
 """
@@ -62,6 +64,8 @@ PAINT_TILE = 0.6
 RAIL_TILE = (0.5, 1.0)              # (around, along) metres per rail-texture repeat
 METAL_TILE = 0.3
 WIRE_TILE = FT.WIRE_TILE
+CHAIN_TILE = FT.CHAIN_TILE
+TUBE_SIDES = 8                      # round tube / post facets (chain link)
 
 STYLES = {
     "privacy": {
@@ -90,9 +94,24 @@ STYLES = {
         "rails_z": (0.36, 0.78, 1.20), "rail_r": (0.065, 0.045),
         "wire_z": (0.03, 1.12), "wire_off": 0.006,
     },
+    "chainlink": {
+        "label": "D. Black chain link",
+        "height": 1.22,           # top of the top rail (4 ft); Derek 2026-11-28 (#986)
+        # residential chain link, black vinyl-coated steel tube (outside diameters):
+        "post_r": 0.024,          # line post, 1 7/8 in
+        "corner_r": 0.030,        # terminal (corner / end) post, 2 3/8 in
+        "rail_r": 0.021,          # plain top rail, 1 5/8 in
+        "gate_r": 0.019,          # gate frame, 1 3/8 in
+        "fabric_z0": 0.04,        # fabric bottom above the ground
+        "fabric_off": 0.004,      # fabric gap outside the terminal posts' face
+        "loop_cap": (0.008, 0.012),   # line-post loop cap: (wall around the rail, height over it)
+        "dome_cap": (0.005, 0.03),    # terminal-post dome cap: (overhang, rise)
+        "gate_bottom": 0.06,      # gate frame's lowest point
+    },
 }
 PIECE_KINDS = ("panel", "line_post", "corner_post", "end_post", "gate")
 HARDWARE_HEX = "#24262A"
+VINYL_HEX = "#1B1C1D"               # black vinyl coat on chain-link posts, rails and gate frame
 
 # material key -> (texture, tint or None, roughness, metallic); names DH_Fence_<key>
 MATERIALS = {
@@ -100,22 +119,30 @@ MATERIALS = {
     "white_paint": ("paintwood", STYLES["picket"]["paint"], 0.55, 0.0),
     "split_rail": ("rail", None, 0.92, 0.0),
     "hardware": ("metal", HARDWARE_HEX, 0.45, 0.3),
+    "black_vinyl": ("metal", VINYL_HEX, 0.6, 0.0),
 }
+
+
+def _masked(name, paths):
+    """Alpha-masked, double-sided colour + normal material (wire meshes)."""
+    w = TT.leaf_material(name, paths[0])
+    nt = w.node_tree
+    if not any(n.type == "NORMAL_MAP" for n in nt.nodes):
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.image = bpy.data.images.load(paths[1], check_existing=True)
+        tn.image.colorspace_settings.name = "Non-Color"
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])
+    nt.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.5
+    return w
 
 
 def materials():
     tx = FT.paths()
     m = {k: P._tiled("DH_Fence_" + k, tx[t], tint, r, mt) for k, (t, tint, r, mt) in MATERIALS.items()}
-    w = TT.leaf_material("DH_Fence_wire", tx["wire"][0])
-    nt = w.node_tree
-    tn = nt.nodes.new("ShaderNodeTexImage")
-    tn.image = bpy.data.images.load(tx["wire"][1], check_existing=True)
-    tn.image.colorspace_settings.name = "Non-Color"
-    nm = nt.nodes.new("ShaderNodeNormalMap")
-    nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
-    nt.links.new(nm.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])
-    nt.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.5
-    m["wire"] = w
+    m["wire"] = _masked("DH_Fence_wire", tx["wire"])
+    m["chainlink"] = _masked("DH_Fence_chainlink", tx["chainlink"])
     return m
 
 
@@ -391,6 +418,78 @@ def _split_gate(b):
 
 
 # ---------------------------------------------------------------------------
+# style D: black chain link (#986). Round black posts, a plain top rail on the
+# post centre line, and the fabric as one alpha-masked quad on the -Y (out of
+# the yard) face, tied to the rail at the top: no triangle per wire.
+# ---------------------------------------------------------------------------
+def _chain_rail_z():
+    st = STYLES["chainlink"]
+    return st["height"] - st["rail_r"]
+
+
+def _chain_fabric_y():
+    st = STYLES["chainlink"]
+    return -(st["corner_r"] + st["fabric_off"])
+
+
+def _fabric(b, x_lo, x_hi, y, z0, z1):
+    vs = [(x_lo, y, z0), (x_hi, y, z0), (x_hi, y, z1), (x_lo, y, z1)]
+    b.oface(vs, [(v[0] / CHAIN_TILE, v[2] / CHAIN_TILE) for v in vs], "chainlink", (0, -1, 0))
+
+
+def _chain_panel(b, x_lo, x_hi):
+    st = STYLES["chainlink"]
+    zr = _chain_rail_z()
+    b.tube([(x_lo, 0, zr), (x_hi, 0, zr)], st["rail_r"], "black_vinyl", n=TUBE_SIDES, cap=False, tile=METAL_TILE)
+    _fabric(b, x_lo, x_hi, _chain_fabric_y(), st["fabric_z0"], zr)
+
+
+def _chain_post(b, kind):
+    st = STYLES["chainlink"]
+    terminal = kind != "line_post"
+    r = st["corner_r"] if terminal else st["post_r"]
+    cx = r if kind == "end_post" else 0.0
+    zr = _chain_rail_z()
+    if terminal:
+        # tube to the fence height, dome cap on top
+        top = st["height"]
+        b.lathe([(r, 0.0), (r, top)], "black_vinyl", n=TUBE_SIDES, c=(cx, 0), tile=METAL_TILE)
+        o, rise = st["dome_cap"]
+        b.lathe([(r + o, top - rise), (r + o, top), ((r + o) * 0.6, top + rise * 0.8), (0.0, top + rise)],
+                "hardware", n=TUBE_SIDES, c=(cx, 0), tile=METAL_TILE)
+    else:
+        # tube up to the rail; the loop cap closes the tube and wraps the rail
+        b.lathe([(r, 0.0), (r, zr)], "black_vinyl", n=TUBE_SIDES, c=(cx, 0), tile=METAL_TILE)
+        wall, over = st["loop_cap"]
+        rl = st["rail_r"] + wall
+        b.lathe([(r + wall / 2, zr - rl), (r + wall / 2, zr), (rl, zr + rl * 0.7), (0.0, zr + rl + over)],
+                "hardware", n=TUBE_SIDES, c=(cx, 0), tile=METAL_TILE)
+    if kind == "end_post":
+        for z in (0.35, st["height"] - 0.3):
+            _bracket(b, 0.0, z, r)
+
+
+def _chain_gate(b):
+    st = STYLES["chainlink"]
+    L = GATE_LEN
+    r = st["gate_r"]
+    x_lo, x_hi = -L / 2 + 0.012 + r, L / 2 - 0.012 - r      # frame tube centres, swing clearance at each side
+    z0, z1 = st["gate_bottom"] + r, st["height"] - r
+    for z in (z0, z1):
+        b.tube([(x_lo - r, 0, z), (x_hi + r, 0, z)], r, "black_vinyl", n=TUBE_SIDES, cap=True, cap0=True,
+               tile=METAL_TILE)
+    for x in (x_lo, x_hi):
+        b.tube([(x, 0, z0 + r), (x, 0, z1 - r)], r, "black_vinyl", n=TUBE_SIDES, cap=False, tile=METAL_TILE)
+    _fabric(b, x_lo, x_hi, -r - st["fabric_off"], z0, z1)
+    for z in (z0 + 0.12, z1 - 0.12):                          # hinge collars at -X
+        b.box((x_lo - r - 0.03, -r - 0.006, z - 0.025), (x_lo + r, r + 0.006, z + 0.025), "hardware",
+              tile=METAL_TILE)
+    zl = (z0 + z1) / 2 + 0.2                                  # fork latch at +X
+    b.box((x_hi - r - 0.006, -r - 0.006, zl - 0.03), (x_hi + r + 0.05, r + 0.006, zl + 0.03), "hardware",
+          tile=METAL_TILE)
+
+
+# ---------------------------------------------------------------------------
 # public builders
 # ---------------------------------------------------------------------------
 def piece_name(style, kind):
@@ -409,6 +508,13 @@ def build_piece(style, kind, name=None):
             _board_gate(style, b)
         else:
             _board_post(style, b, kind)
+    elif style == "chainlink":
+        if kind == "panel":
+            _chain_panel(b, -L / 2, L / 2)
+        elif kind == "gate":
+            _chain_gate(b)
+        else:
+            _chain_post(b, kind)
     else:
         if kind == "panel":
             _split_panel(b, -L / 2, L / 2)

@@ -2,9 +2,11 @@
 pointing at this set's one shared textures/ folder by relative URI (same
 layout as ../street-props and ../trees). Reads each .gltf back and checks:
 image URIs relative and inside textures/; every opaque material has a colour
-and a normal texture and is single-sided; the wire mesh is alphaMode MASK and
-double-sided. Writes exports/fences_stats.json (triangles, sizes, materials)
-and exits non-zero if a check fails. outroot defaults to this folder.
+and a normal texture and is single-sided; the wire meshes (welded wire, chain
+link) are alphaMode MASK and double-sided; style D (chain link, #986)
+exports every piece with its expected materials and stands 1.22 m (posts:
++ cap). Writes exports/fences_stats.json (triangles, sizes, top height,
+materials) and exits non-zero if a check fails. outroot defaults to this folder.
 Usage: python3 export_fences.py [outroot]"""
 import json
 import os
@@ -41,10 +43,48 @@ def uris_ok(path, j):
     return True
 
 
+MASKED = ("DH_Fence_wire", "DH_Fence_chainlink")     # alpha-masked, double-sided mesh materials
+
+# Style D, black chain link (#986): every piece, the materials it must carry,
+# and its height (Derek, 2026-11-28: 1.22 m, plain top rail). Posts may rise
+# above 1.22 m by their cap, at most CHAIN_CAP_MAX.
+CHAIN = "chainlink"
+CHAIN_HEIGHT = 1.22
+CHAIN_HEIGHT_TOL = 0.005
+CHAIN_CAP_MAX = 0.06
+_FRAME = "DH_Fence_black_vinyl"
+CHAIN_MATS = {
+    "panel": {_FRAME, "DH_Fence_chainlink"},
+    "line_post": {_FRAME, "DH_Fence_hardware"},
+    "corner_post": {_FRAME, "DH_Fence_hardware"},
+    "end_post": {_FRAME, "DH_Fence_hardware"},
+    "gate": {_FRAME, "DH_Fence_chainlink", "DH_Fence_hardware"},
+}
+
+
 def mat_ok(name, v):
-    if name == "DH_Fence_wire":
+    if name in MASKED:
         return v["alphaMode"] == "MASK" and v["doubleSided"] and v["baseColorTexture"] and v["normalTexture"]
     return v["alphaMode"] == "OPAQUE" and not v["doubleSided"] and v["baseColorTexture"] and v["normalTexture"]
+
+
+def chain_problems(stats):
+    """What is wrong with style D's exports (empty when everything is right)."""
+    out = []
+    for kind, want in CHAIN_MATS.items():
+        s = stats.get(F.piece_name(CHAIN, kind)) if CHAIN in F.STYLES else None
+        if s is None:
+            out.append("%s %s: not exported" % (CHAIN, kind))
+            continue
+        if set(s["materials"]) != want:
+            out.append("%s %s: materials %s, want %s" % (CHAIN, kind, sorted(s["materials"]), sorted(want)))
+        h = s["top_z_m"]
+        if kind == "panel" and abs(h - CHAIN_HEIGHT) > CHAIN_HEIGHT_TOL:
+            out.append("%s panel: height %.3f, want %.2f" % (CHAIN, h, CHAIN_HEIGHT))
+        if kind.endswith("_post") and not (CHAIN_HEIGHT - CHAIN_HEIGHT_TOL <= h <= CHAIN_HEIGHT + CHAIN_CAP_MAX):
+            out.append("%s %s: height %.3f, want %.2f + cap (<= %.2f)" % (
+                CHAIN, kind, h, CHAIN_HEIGHT, CHAIN_HEIGHT + CHAIN_CAP_MAX))
+    return out
 
 
 stats = {}
@@ -65,7 +105,8 @@ for style in F.STYLES:
             mats[m["name"]] = {"alphaMode": m.get("alphaMode", "OPAQUE"), "doubleSided": m.get("doubleSided", False),
                                "baseColorTexture": "baseColorTexture" in pbr, "normalTexture": "normalTexture" in m,
                                "baseColorFactor": [round(v, 3) for v in pbr.get("baseColorFactor", [1, 1, 1, 1])]}
-        stats[key] = {"style": style, "kind": kind, "tris": K.tri_count(ob), "size_xyz_m": size,
+        top = round(max(p[2] for p in pts), 3)
+        stats[key] = {"style": style, "kind": kind, "tris": K.tri_count(ob), "size_xyz_m": size, "top_z_m": top,
                       "materials": mats, "images": sorted(im.get("uri") for im in j.get("images", [])),
                       "uris_ok": uris_ok(path, j), "materials_ok": all(mat_ok(n, v) for n, v in mats.items()),
                       "gltf_bytes": os.path.getsize(path),
@@ -74,7 +115,7 @@ for style in F.STYLES:
         print("%-28s %4d tris  %s  uris %s mats %s" % (key, s["tris"], size, s["uris_ok"], s["materials_ok"]))
 with open(os.path.join(EXP, "fences_stats.json"), "w") as f:
     json.dump(stats, f, indent=1)
-bad = [k for k, s in stats.items() if not (s["uris_ok"] and s["materials_ok"])]
+bad = [k for k, s in stats.items() if not (s["uris_ok"] and s["materials_ok"])] + chain_problems(stats)
 print("ALL OK" if not bad else "FAILED: %s" % bad)
 if bad:
     sys.exit(1)

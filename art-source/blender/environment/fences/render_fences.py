@@ -1,6 +1,6 @@
-"""Review renders and viewer GLBs for the three fence options (#806 concept).
+"""Review renders and viewer GLBs for the four fence styles (#806, #830; D #986).
 
-Per style (privacy, picket, splitrail):
+Per style (privacy, picket, splitrail, chainlink):
   fence-<style>-lineup.png     every piece in a row: the panel at full length
                                and compressed as FenceTiling would (x0.85, and
                                x0.59 as on the ranch's road-side connector),
@@ -13,7 +13,7 @@ Per style (privacy, picket, splitrail):
                                ranch's side wall (end post + wall brackets)
   fence-<style>-garage.png     close-up: the other connector meeting the garage
 Plus:
-  fence-compare.png            the three lot renders side by side, labelled
+  fence-compare.png            the lot renders side by side (all four styles), labelled
   glb/fence-<style>-lineup.glb, glb/fence-<style>-ranch-lot.glb
                                self-contained (textures embedded) for a web viewer
 
@@ -22,7 +22,7 @@ Connectors are drawn stopping at the first thing they meet at 0.45 m
 only: the spec-literal connector runs on to the base's side wall, through
 the garage, and what a fence should do there is Open (#783).
 
-Usage: python3 render_fences.py [OUT_DIR] [--styles privacy,picket,splitrail]
+Usage: python3 render_fences.py [OUT_DIR] [--styles privacy,picket,splitrail,chainlink]
        [--views lineup,lot,connector,garage,compare,glb] [--base 2] [--samples 32]
 OUT_DIR defaults to this folder's out/ (git-ignored).
 """
