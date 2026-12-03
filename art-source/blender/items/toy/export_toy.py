@@ -25,6 +25,9 @@ from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 import dh_toy as T  # noqa: E402
 import dh_toy_tex as TX  # noqa: E402
+sys.path.insert(0, os.path.dirname(HERE))   # art-source/blender/items
+import dh_item_lod as DL  # noqa: E402  (the LOD1 collapse, #1032)
+import item_lods as IL  # noqa: E402  (the level checks, #1032)
 
 FLAGS = {"--designs"}
 args = [a for i, a in enumerate(sys.argv[1:], 1) if a not in FLAGS and sys.argv[i - 1] not in FLAGS]
@@ -74,15 +77,19 @@ def covers_centre(ob):
     return hit[0] is not None
 
 
-def export_design(design, tex):
+def export_design(design, tex, lod=0):
+    """Export one design's LOD0 (lod=0) or its LOD1 (LOD0 collapsed, #1032) beside it."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     ob = T.build(tex, design)
+    if lod:
+        DL.collapse(ob)
     name = ob.name
+    stem = IL.L.lod_file_name(name, lod)[:-len(".gltf")] if lod else name
     bpy.context.view_layer.update()
     pts = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
     lo = [round(min(p[i] for p in pts), DECIMALS) for i in range(3)]
     hi = [round(max(p[i] for p in pts), DECIMALS) for i in range(3)]
-    path = os.path.join(EXP, name + ".gltf")
+    path = os.path.join(EXP, stem + ".gltf")
     export_gltf(path, ob)
     j = json.load(open(path))
     mats = {}
@@ -103,12 +110,16 @@ def export_design(design, tex):
         "pivot": abs(lo[2]) <= PIVOT_TOL and abs(lo[0] + hi[0]) <= PIVOT_TOL and abs(lo[1] + hi[1]) <= PIVOT_TOL,
         "outward_faces": signed_volume(ob) > 0,
     }
+    if lod:
+        # a level keeps LOD0's pivot and footprint to the set's tolerances instead (item_lods.py):
+        # the collapse can pull one end in by a few millimetres, so it is not re-centred
+        del checks["pivot"]
     return name, {"design": design, "label": T.DESIGNS[design]["label"], "tris": tris, "tri_budget": T.TRI_BUDGET,
                   "size_xyz_m": [round(hi[i] - lo[i], DECIMALS) for i in range(3)],
                   "bounds_min_m": lo, "bounds_max_m": hi, "covers_centre": covers_centre(ob), "materials": mats,
                   "images": sorted(im.get("uri") for im in j.get("images", [])),
                   "checks": checks, "gltf_bytes": os.path.getsize(path),
-                  "bin_bytes": os.path.getsize(os.path.join(EXP, name + ".bin"))}
+                  "bin_bytes": os.path.getsize(os.path.join(EXP, stem + ".bin"))}
 
 
 def main():
@@ -117,13 +128,22 @@ def main():
     stats = {}
     for d in DESIGNS:
         name, s = export_design(d, tex)
+        _, s1 = export_design(d, tex, lod=1)
+        s["lod_tris"] = {"lod0": s["tris"], "lod1": s1["tris"]}
+        s["lod1_checks"] = s1["checks"]
         stats[name] = s
-        bad = [k for k, ok in s["checks"].items() if not ok]
-        print("%-20s %5d tris  size %s m  %s" % (name, s["tris"], s["size_xyz_m"], "ok" if not bad else bad))
+        bad = [k for k, ok in list(s["checks"].items()) + list(s1["checks"].items()) if not ok]
+        print("%-20s %5d tris  LOD1 %4d  size %s m  %s" % (name, s["tris"], s1["tris"], s["size_xyz_m"],
+                                                          "ok" if not bad else bad))
     with open(os.path.join(EXP, "toy_stats.json"), "w") as f:
         json.dump(stats, f, indent=1)
         f.write("\n")
-    bad = [n for n, s in stats.items() if not all(s["checks"].values())]
+    bad = [n for n, s in stats.items() if not all(s["checks"].values()) or not all(s["lod1_checks"].values())]
+    if DESIGNS == list(T.DESIGNS):
+        levels = IL.set_problems("toy", EXP)
+        for p in levels:
+            print("  " + p)
+        bad += ["levels"] if levels else []
     print("ALL OK" if not bad else "FAILED: %s" % bad)
     return 1 if bad else 0
 

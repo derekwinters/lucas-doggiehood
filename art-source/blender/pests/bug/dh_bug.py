@@ -11,6 +11,12 @@ Objects (each a glTF node):
     pest_bug_body       head, eyes, thorax, striped abdomen, legs, antennae (one mesh); bobs
       pest_bug_wing_L   left wing (+X, the bug faces -Y), hinged on the thorax; flaps
       pest_bug_wing_R   right wing (-X)
+
+Levels of detail (#1032; the bug is always drawn, so it has LOD1 and LOD2, art-style.md): the
+same four nodes at the same pivots, so the WingFlap clip plays on every level unchanged, built
+with fewer sides (LEVELS). LOD2 is massing only: thorax, head, striped abdomen, eyes and pupils,
+and the two wings; no legs, antennae or catch-lights. Every ellipsoid keeps its poles on its
+long axis and every wing its tip, so the plan footprint stays LOD0's.
 """
 import math
 import os
@@ -76,6 +82,21 @@ WING_THICK = 0.012                # a closed, thin solid, so it needs no double-
 WING_OUTLINE_STEPS = 10
 WING_SWEEP_DEG = 38.0             # back from straight out sideways
 WING_WIDE_AT = 0.62               # widest point along the wing (0 hinge .. 1 tip)
+
+# --- Levels of detail (#1032): (segments, rings) per ellipsoid part, sides per leg and antenna
+# tube (None: not drawn) and wing outline steps. LOD0 is the approved bug (1,508 triangles);
+# LOD1 is 572 (38%), LOD2 140 (9%), under the 40% and 10% ceilings. ---
+LEVELS = {
+    0: {"thorax": (SPHERE_SEGMENTS, SPHERE_RINGS), "head": (SPHERE_SEGMENTS, SPHERE_RINGS),
+        "abdomen": (SPHERE_SEGMENTS, SPHERE_RINGS), "eye": (SPHERE_SEGMENTS, SPHERE_RINGS),
+        "pupil": (SMALL_SEGMENTS, SMALL_RINGS), "shine": (TINY_SEGMENTS, TINY_RINGS),
+        "antenna_ball": (SMALL_SEGMENTS, SMALL_RINGS), "tube_sides": LEG_SIDES,
+        "wing_steps": WING_OUTLINE_STEPS},
+    1: {"thorax": (8, 5), "head": (8, 5), "abdomen": (8, 5), "eye": (8, 4), "pupil": (6, 3),
+        "shine": (4, 2), "antenna_ball": (4, 3), "tube_sides": 3, "wing_steps": 6},
+    2: {"thorax": (6, 3), "head": (6, 3), "abdomen": (6, 4), "eye": (4, 2), "pupil": (4, 2),
+        "shine": None, "antenna_ball": None, "tube_sides": None, "wing_steps": 2},
+}
 
 # --- The WingFlap clip: 24 frames at 30 fps (0.8 s), frame 24 == frame 0. ---
 CLIP_FRAMES = 24
@@ -162,37 +183,42 @@ def mirror(p):
     return (-p[0], p[1], p[2])
 
 
-def body_mesh():
+def body_mesh(lod=0):
+    lv = LEVELS[lod]
     m = Mesh()
-    m.add(*ellipsoid(*THORAX, "body"))
-    m.add(*ellipsoid(*HEAD, "body"))
+    m.add(*ellipsoid(*THORAX, "body", *lv["thorax"]))
+    m.add(*ellipsoid(*HEAD, "body", *lv["head"]))
     bands = ["band_light" if i % 2 == 0 else "band_dark" for i in range(ABDOMEN_BANDS)]
-    m.add(*ellipsoid(*ABDOMEN, None, band_mats=bands))
+    m.add(*ellipsoid(*ABDOMEN, None, *lv["abdomen"], band_mats=bands))
     for sx in (1, -1):
         eye = Vector((sx * EYE_X, EYE_Y, EYE_Z))
-        m.add(*ellipsoid(tuple(eye), (EYE_R,) * 3, 0.0, "eye_white"))
+        m.add(*ellipsoid(tuple(eye), (EYE_R,) * 3, 0.0, "eye_white", *lv["eye"]))
         look = Vector((-sx * PUPIL_IN, -1.0, 0.0)).normalized()
         pupil = eye + look * PUPIL_FORWARD
-        m.add(*ellipsoid(tuple(pupil), (PUPIL_R,) * 3, 0.0, "pupil", SMALL_SEGMENTS, SMALL_RINGS))
-        shine = pupil + Vector((sx * SHINE_OFFSET[0], SHINE_OFFSET[1], SHINE_OFFSET[2]))
-        m.add(*ellipsoid(tuple(shine), (SHINE_R,) * 3, 0.0, "shine", TINY_SEGMENTS, TINY_RINGS))
-        for hip_y, knee, foot in LEGS:
-            hip = (HIP_X, hip_y, HIP_Z)
-            pts = [hip, knee, foot]
+        m.add(*ellipsoid(tuple(pupil), (PUPIL_R,) * 3, 0.0, "pupil", *lv["pupil"]))
+        if lv["shine"]:
+            shine = pupil + Vector((sx * SHINE_OFFSET[0], SHINE_OFFSET[1], SHINE_OFFSET[2]))
+            m.add(*ellipsoid(tuple(shine), (SHINE_R,) * 3, 0.0, "shine", *lv["shine"]))
+        if lv["tube_sides"]:
+            for hip_y, knee, foot in LEGS:
+                hip = (HIP_X, hip_y, HIP_Z)
+                pts = [hip, knee, foot]
+                if sx < 0:
+                    pts = [mirror(p) for p in pts]
+                m.add(*tube(pts, LEG_R, "leg", lv["tube_sides"]))
+            base, tip = ANTENNA_BASE, ANTENNA_TIP
             if sx < 0:
-                pts = [mirror(p) for p in pts]
-            m.add(*tube(pts, LEG_R, "leg"))
-        base, tip = ANTENNA_BASE, ANTENNA_TIP
-        if sx < 0:
-            base, tip = mirror(base), mirror(tip)
-        m.add(*tube([base, tip], ANTENNA_R, "leg"))
-        m.add(*ellipsoid(tip, (ANTENNA_BALL_R,) * 3, 0.0, "leg", SMALL_SEGMENTS, SMALL_RINGS))
+                base, tip = mirror(base), mirror(tip)
+            m.add(*tube([base, tip], ANTENNA_R, "leg", lv["tube_sides"]))
+        if lv["antenna_ball"]:
+            tip = ANTENNA_TIP if sx > 0 else mirror(ANTENNA_TIP)
+            m.add(*ellipsoid(tip, (ANTENNA_BALL_R,) * 3, 0.0, "leg", *lv["antenna_ball"]))
     return m
 
 
-def wing_mesh(side):
+def wing_mesh(side, lod=0):
     """The wing in its object's space: hinge at the origin, reaching out (+X for side 1) and back."""
-    n = WING_OUTLINE_STEPS
+    n = LEVELS[lod]["wing_steps"]
     sweep = math.radians(WING_SWEEP_DEG)
     span, across = [], []
     for i in range(n + 1):
@@ -276,15 +302,16 @@ def to_object(name, mesh, mats, parent=None, location=(0, 0, 0)):
     return ob
 
 
-def build(name=NAME):
-    """Build the bug at rest (frame 0 of the clip) and return {"root", "body", "wing_L", "wing_R"}."""
+def build(name=NAME, lod=0):
+    """Build the bug at rest (frame 0 of the clip) at level `lod` (LEVELS) and return {"root",
+    "body", "wing_L", "wing_R"}: the same nodes and pivots at every level."""
     mats = materials()
     root = bpy.data.objects.new(name, None)
     root.empty_display_type = "PLAIN_AXES"
     bpy.context.scene.collection.objects.link(root)
-    body = to_object(name + "_body", body_mesh(), mats, parent=root)
-    wl = to_object(name + "_wing_L", wing_mesh(1), mats, parent=body, location=WING_HINGE)
-    wr = to_object(name + "_wing_R", wing_mesh(-1), mats, parent=body, location=mirror(WING_HINGE))
+    body = to_object(name + "_body", body_mesh(lod), mats, parent=root)
+    wl = to_object(name + "_wing_L", wing_mesh(1, lod), mats, parent=body, location=WING_HINGE)
+    wr = to_object(name + "_wing_R", wing_mesh(-1, lod), mats, parent=body, location=mirror(WING_HINGE))
     for o in (body, wl, wr):
         o.rotation_mode = "XYZ"
     parts = {"root": root, "body": body, "wing_L": wl, "wing_R": wr}

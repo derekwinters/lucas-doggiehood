@@ -34,7 +34,8 @@ import dh_ball_tex as BT  # noqa: E402
 # Derek's picks (2026-11-27): no optic yellow, no teal.
 PICKED = {"blue": "#2F7FD8", "orange": "#F2711C", "red": "#D8302A", "magenta": "#E0358F",
           "purple": "#7A4FC9", "navy": "#24409A"}
-EXPORTS = sorted(["ball_%s.%s" % (k, e) for k in PICKED for e in ("gltf", "bin")] + ["ball_stats.json"])
+EXPORTS = sorted(["ball_%s%s.%s" % (k, lod, e) for k in PICKED for lod in ("", "_lod1") for e in ("gltf", "bin")]
+                 + ["ball_stats.json"])   # LOD0 and its LOD1 (#1032) per variant
 TEXTURES = sorted(["ball_felt_%s_color.png" % k for k in PICKED] + ["ball_felt_normal.png"])
 COMMITTED = ["exports/" + f for f in EXPORTS] + ["textures/" + f for f in TEXTURES]
 

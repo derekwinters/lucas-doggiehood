@@ -24,6 +24,10 @@ bone is a real large chew bone for a big dog (17 cm long, 5.8 cm across the ends
 it is about a fifth of the adult Golden's 1.49 m nose-to-rump length, as a real one would be. A
 test keeps the bone between 15% and 25% of the Golden's in-game nose-to-rump.
 
+## Levels of detail (#1032)
+
+**Result: exempt.** At 300 triangles it is at most 300 (the tiny tier's ceiling), so it gets no LOD1 or LOD2 and is drawn as LOD0 at every zoom ([art-style.md](../../../../docs/specs/world/art-style.md), "Level of detail on zoom-out"). It is on the hide list, so in the game it is LOD0 -> hidden (#975). `../item_lods.py` lists it, and `../tests/test_item_lods.py` fails it if it ever ships a level.
+
 ## Files
 
 ```

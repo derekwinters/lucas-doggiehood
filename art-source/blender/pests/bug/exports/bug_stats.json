@@ -6,6 +6,11 @@
   "wing_R": 76,
   "total": 1508
  },
+ "lod_tris": {
+  "lod0": 1508,
+  "lod1": 572,
+  "lod2": 140
+ },
  "tri_backstop": 6000,
  "size_xyz_m": [
   0.451,

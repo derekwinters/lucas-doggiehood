@@ -24,6 +24,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dh_bug as B  # noqa: E402
 import bpy  # noqa: E402
+sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "items")))
+import item_lods as IL  # noqa: E402  (the level checks, #1032)
 from mathutils import Vector  # noqa: E402
 
 K = B.K
@@ -54,14 +56,14 @@ def quat_deg(p, q):
     return math.degrees(2 * math.acos(min(1.0, abs(sum(a * b for a, b in zip(p, q))))))
 
 
-def export(parts):
+def export(parts, path=GLTF, animations=True):
     bpy.ops.object.select_all(action="DESELECT")
     for o in parts.values():
         o.select_set(True)
     bpy.context.scene.frame_set(0)
     bpy.ops.export_scene.gltf(
-        filepath=GLTF, export_format="GLTF_SEPARATE", use_selection=True, export_apply=True, export_yup=True,
-        export_animations=True, export_animation_mode="ACTIONS", export_force_sampling=True,
+        filepath=path, export_format="GLTF_SEPARATE", use_selection=True, export_apply=True, export_yup=True,
+        export_animations=animations, export_animation_mode="ACTIONS", export_force_sampling=True,
         export_frame_step=1, export_optimize_animation_size=False, export_materials="EXPORT",
         export_cameras=False, export_lights=False, export_extras=False)
 
@@ -106,8 +108,30 @@ def check(j, binb, frames):
     return errs, ranges
 
 
+def export_level(lod):
+    """Export LOD1 or LOD2 (#1032) beside LOD0 as pest_bug_lod<N>.gltf + .bin: the same four
+    nodes at the same rest pose (frame 0) and pivots, so LOD0's WingFlap clip plays on it; the
+    clip itself is LOD0's only. Returns (its triangles, the read-back errors)."""
+    K.reset_scene()
+    parts = B.build(lod=lod)
+    bpy.context.view_layer.update()
+    path = os.path.join(EXP, IL.L.lod_file_name(B.NAME, lod))
+    export(parts, path, animations=False)
+    j = json.load(open(path))
+    errs = []
+    if sorted(n.get("name") for n in j["nodes"]) != sorted(NODES):
+        errs.append("LOD%d nodes %s" % (lod, [n.get("name") for n in j["nodes"]]))
+    for key in ("animations", "cameras", "skins", "images", "textures", "extensionsUsed"):
+        if key in j:
+            errs.append("LOD%d: unexpected %s" % (lod, key))
+    if any(m.get("doubleSided") for m in j.get("materials", [])):
+        errs.append("LOD%d: double-sided material" % lod)
+    return sum(K.tri_count(o) for o in parts.values() if o.type == "MESH"), errs
+
+
 def main():
     os.makedirs(EXP, exist_ok=True)
+    levels = {lod: export_level(lod) for lod in (1, 2)}
     K.reset_scene()
     parts = B.build()
     meta = B.make_clip(parts)
@@ -125,6 +149,9 @@ def main():
         errs.append("glTF has %d triangles, Blender %d" % (gl_tris, tris["total"]))
     if tris["total"] > MAX_TRIS:
         errs.append("%d triangles over the %d backstop" % (tris["total"], MAX_TRIS))
+    for lod, (_lod_tris, lod_errs) in sorted(levels.items()):
+        errs += lod_errs
+    errs += IL.set_problems("bug", EXP)
     extras = {k: meta[k] for k in ("loop", "frames", "fps", "duration_s")}
     j["animations"][0]["extras"] = extras
     j.setdefault("asset", {})["extras"] = {
@@ -133,7 +160,8 @@ def main():
     with open(GLTF, "w") as fh:
         json.dump(j, fh, indent=1)
     mats = sorted(m["name"] for m in j["materials"])
-    stats = {"name": B.NAME, "tris": tris, "tri_backstop": MAX_TRIS,
+    stats = {"name": B.NAME, "tris": tris, "lod_tris": IL.level_tris(EXP, "bug", B.NAME),
+             "tri_backstop": MAX_TRIS,
              "size_xyz_m": size, "units": "metres; Blender axes front -Y up +Z (glTF: front +Z, up +Y)",
              "pivot": "centre of the thorax", "materials": mats, "clip": dict(meta, measured=ranges),
              "gltf_bytes": os.path.getsize(GLTF), "bin_bytes": os.path.getsize(BIN),

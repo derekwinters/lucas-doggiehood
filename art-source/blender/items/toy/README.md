@@ -62,6 +62,29 @@ These are the same as the street props:
   (`textures/toy_fleece_{color,normal}.png`, 256²), tinted by each material's `baseColorFactor`.
 - The disc, cone and chicken are plain-colour plastic or rubber with no textures.
 
+## Levels of detail (#1032)
+
+**Result: may be hidden when far away, so LOD1 only.** It is on the hide list in [art-style.md](../../../../docs/specs/world/art-style.md), "Level of detail on zoom-out", so it is hidden exactly where a LOD2 would show and ships no LOD2: LOD0 -> LOD1 -> hidden. The LODGroup wiring and the hide flag are #975's.
+
+| Model | Level | File | Triangles | Share of LOD0 | Ceiling |
+|---|---|---|---:|---:|---:|
+| `toy_disc` | LOD0 | `toy_disc.gltf` | 1,440 | 100% | - |
+| `toy_disc` | LOD1 | `toy_disc_lod1.gltf` | 518 | 36% | 576 (40%) |
+| `toy_chew_cone` | LOD0 | `toy_chew_cone.gltf` | 2,752 | 100% | - |
+| `toy_chew_cone` | LOD1 | `toy_chew_cone_lod1.gltf` | 990 | 36% | 1100 (40%) |
+| `toy_hotdog` | LOD0 | `toy_hotdog.gltf` | 1,660 | 100% | - |
+| `toy_hotdog` | LOD1 | `toy_hotdog_lod1.gltf` | 596 | 36% | 664 (40%) |
+| `toy_rubber_chicken` | LOD0 | `toy_rubber_chicken.gltf` | 1,532 | 100% | - |
+| `toy_rubber_chicken` | LOD1 | `toy_rubber_chicken_lod1.gltf` | 550 | 36% | 612 (40%) |
+| `toy_rope_knot` | LOD0 | `toy_rope_knot.gltf` | 4,456 | 100% | - |
+| `toy_rope_knot` | LOD1 | `toy_rope_knot_lod1.gltf` | 1,604 | 36% | 1782 (40%) |
+
+LOD1 is LOD0 built by the same builder and then collapsed (quadric decimation, `../dh_item_lod.py`, like the dogs' LOD bodies) to about 36% of its triangles. It keeps LOD0's materials, UVs and textures, so it adds no new texture, and two runs give the same bytes. Each `toy_<design>_lod1.gltf` sits beside its LOD0 and points at the same `../textures/`.
+
+Every level keeps LOD0's pivot to within **0.001 m** and its plan footprint (min/max x and y) to within **0.02 m**, the same figures as the street props and the delivery truck. They are named in `../item_lods.py` (`PIVOT_TOLERANCE_M`, `FOOTPRINT_TOLERANCE_M`), which runs the shared level check (`art-source/blender/prop_lod_checks.py`) in the export and in `../tests/test_item_lods.py`.
+
+Review renders: the furnished back yard at zoom 54 and the level line-up are in `../review/` (`lod-yard-zoom54-yaw*.png`, `lod-yard-closeup.png`, `lod-items-lineup.png`; `../render_lods_items.py`).
+
 ## Files
 
 ```

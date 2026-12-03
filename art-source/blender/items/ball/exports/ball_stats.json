@@ -39,7 +39,11 @@
    "single_sided_ok": true,
    "roughness": 0.92,
    "gltf_bytes": 1974,
-   "bin_bytes": 36608
+   "bin_bytes": 36608,
+   "lod_tris": {
+    "lod0": 1520,
+    "lod1": 528
+   }
   },
   "orange": {
    "hex": "#F2711C",
@@ -57,7 +61,11 @@
    "single_sided_ok": true,
    "roughness": 0.92,
    "gltf_bytes": 1982,
-   "bin_bytes": 36608
+   "bin_bytes": 36608,
+   "lod_tris": {
+    "lod0": 1520,
+    "lod1": 528
+   }
   },
   "red": {
    "hex": "#D8302A",
@@ -75,7 +83,11 @@
    "single_sided_ok": true,
    "roughness": 0.92,
    "gltf_bytes": 1970,
-   "bin_bytes": 36608
+   "bin_bytes": 36608,
+   "lod_tris": {
+    "lod0": 1520,
+    "lod1": 528
+   }
   },
   "magenta": {
    "hex": "#E0358F",
@@ -93,7 +105,11 @@
    "single_sided_ok": true,
    "roughness": 0.92,
    "gltf_bytes": 1986,
-   "bin_bytes": 36608
+   "bin_bytes": 36608,
+   "lod_tris": {
+    "lod0": 1520,
+    "lod1": 528
+   }
   },
   "purple": {
    "hex": "#7A4FC9",
@@ -111,7 +127,11 @@
    "single_sided_ok": true,
    "roughness": 0.92,
    "gltf_bytes": 1982,
-   "bin_bytes": 36608
+   "bin_bytes": 36608,
+   "lod_tris": {
+    "lod0": 1520,
+    "lod1": 528
+   }
   },
   "navy": {
    "hex": "#24409A",
@@ -129,7 +149,11 @@
    "single_sided_ok": true,
    "roughness": 0.92,
    "gltf_bytes": 1974,
-   "bin_bytes": 36608
+   "bin_bytes": 36608,
+   "lod_tris": {
+    "lod0": 1520,
+    "lod1": 528
+   }
   }
  }
 }

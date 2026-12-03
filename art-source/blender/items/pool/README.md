@@ -89,6 +89,30 @@ One mesh per pool, nine materials: `DH_Item_pool_shell`, `DH_Item_pool_coping`, 
 `DH_Item_pool_ripple` (the items convention, `DH_Item_<item>_<slot>`). The water is opaque.
 Whether Unity makes it see-through, or animates it, is for #926 and #921.
 
+## Levels of detail (#1032)
+
+**Result: always drawn, so LOD1 and LOD2** ([art-style.md](../../../../docs/specs/world/art-style.md), "Level of detail on zoom-out").
+
+| Model | Level | File | Triangles | Share of LOD0 | Ceiling |
+|---|---|---|---:|---:|---:|
+| `pool_circle` | LOD0 | `pool_circle.glb` | 914 | 100% | - |
+| `pool_circle` | LOD1 | `pool_circle_lod1.glb` | 316 | 35% | 365 (40%) |
+| `pool_circle` | LOD2 | `pool_circle_lod2.glb` | 86 | 9% | 91 (10%) |
+| `pool_oval` | LOD0 | `pool_oval.glb` | 600 | 100% | - |
+| `pool_oval` | LOD1 | `pool_oval_lod1.glb` | 228 | 38% | 240 (40%) |
+| `pool_oval` | LOD2 | `pool_oval_lod2.glb` | 58 | 10% | 60 (10%) |
+
+The levels come from the same generator (`dh_pool.build(shape, lod)`), with fewer sides (`pool_core.LOD_SIDES`: circle 48 / 24 / 12, oval corners 6 / 3 / 1):
+
+- **LOD1:** no uprights or lip undersides, the liner only between the water and the rim, no floor (it is under the opaque water), three-sided ripple arcs, the same three steps.
+- **LOD2:** massing only. One outer wall from the ground to the rim, the rim top, one inner wall down to the water, the water, and the steps as one ramp over their own footprint.
+
+Every count keeps a vertex at each side's widest point, so every level has LOD0's footprint, height and steps' corners exactly, and the same nine materials. The levels are self-contained `.glb` files beside LOD0 (`pool_<shape>_lod1.glb`, `_lod2.glb`), and each stats file has `lod_tris`.
+
+Every level keeps LOD0's pivot to within **0.001 m** and its plan footprint (min/max x and y) to within **0.02 m**, the same figures as the street props and the delivery truck. They are named in `../item_lods.py` (`PIVOT_TOLERANCE_M`, `FOOTPRINT_TOLERANCE_M`), which runs the shared level check (`art-source/blender/prop_lod_checks.py`) in the export and in `../tests/test_item_lods.py`.
+
+Review renders: the furnished back yard at zoom 54 and the level line-up are in `../review/` (`lod-yard-zoom54-yaw*.png`, `lod-yard-closeup.png`, `lod-items-lineup.png`; `../render_lods_items.py`).
+
 ## Files
 
 ```

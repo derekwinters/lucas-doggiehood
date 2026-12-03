@@ -23,12 +23,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dh_cushion as C  # noqa: E402
 import bpy  # noqa: E402
+sys.path.insert(0, os.path.dirname(HERE))   # art-source/blender/items
+import dh_item_lod as DL  # noqa: E402  (the LOD1 collapse, #1032)
+import item_lods as IL  # noqa: E402  (the level checks, #1032)
 
 K = C.K
 ROOT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else HERE
 EXP = os.path.join(ROOT, "exports")
 GLTF = os.path.join(EXP, C.NAME + ".gltf")
 BIN = os.path.join(EXP, C.NAME + ".bin")
+GLTF_LOD1 = os.path.join(EXP, IL.L.lod_file_name(C.NAME, 1))
+BIN_LOD1 = GLTF_LOD1[:-len(".gltf")] + ".bin"
 STATS = os.path.join(EXP, "cushion_stats.json")
 COLOURS_JSON = os.path.join(ROOT, "cushion_colours.json")
 MAX_TRIS = 6000                    # provisional per-mesh backstop (#799)
@@ -53,11 +58,11 @@ def accessor(j, binb, i):
     return [struct.unpack_from("<%d%s" % (n, fmt), binb, off + k * stride) for k in range(a["count"])]
 
 
-def export(ob):
+def export(ob, path=GLTF):
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True)
     bpy.ops.export_scene.gltf(
-        filepath=GLTF, export_format="GLTF_SEPARATE", use_selection=True, export_apply=True, export_yup=True,
+        filepath=path, export_format="GLTF_SEPARATE", use_selection=True, export_apply=True, export_yup=True,
         export_animations=False, export_materials="EXPORT", export_cameras=False, export_lights=False,
         export_extras=False)
 
@@ -124,9 +129,20 @@ def write_colours():
     return doc
 
 
+def export_lod1():
+    """LOD1 (#1032): the same cushion and materials, its mesh collapsed, exported beside LOD0 as
+    item_cushion_lod1.gltf and read back with the same checks. The cushion may be hidden when
+    far away, so it has no LOD2. Returns the errors."""
+    K.reset_scene()
+    export(DL.collapse(C.build()), GLTF_LOD1)
+    errs, _tris, _size = check(json.load(open(GLTF_LOD1)), open(BIN_LOD1, "rb").read())
+    return ["LOD1: " + e for e in errs]
+
+
 def main():
     os.makedirs(EXP, exist_ok=True)
     pal = write_colours()
+    lod1_errs = export_lod1()
     K.reset_scene()
     ob = C.build()
     bpy.context.view_layer.update()
@@ -145,7 +161,9 @@ def main():
                    "the ground; long side along X; a dog rests on the top at about %.2f m" % C.rest_top()}
     with open(GLTF, "w") as fh:
         json.dump(j, fh, indent=1)
-    stats = {"name": C.NAME, "tris": tris, "tri_backstop": MAX_TRIS,
+    errs += lod1_errs + IL.set_problems("cushion", EXP)
+    stats = {"name": C.NAME, "tris": tris, "lod_tris": IL.level_tris(EXP, "cushion", C.NAME),
+             "tri_backstop": MAX_TRIS,
              "size_xyz_m": [round(size[0], ROUND), round(size[2], ROUND), round(size[1], ROUND)],
              "size_note": "length (X) x depth (Blender Y / glTF Z) x height",
              "footprint_m": [FOOTPRINT_X, FOOTPRINT_Z],

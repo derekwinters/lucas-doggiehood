@@ -20,6 +20,9 @@ import check_bed as C  # noqa: E402
 import dh_bed as BD  # noqa: E402
 import dh_bed_tex as BT  # noqa: E402
 import dh_house_kit as K  # noqa: E402
+sys.path.insert(0, os.path.dirname(HERE))   # art-source/blender/items
+import dh_item_lod as DL  # noqa: E402  (the LOD1 collapse, #1032)
+import item_lods as IL  # noqa: E402  (the level checks, #1032)
 
 ROOT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else HERE
 EXP = os.path.join(ROOT, "exports")
@@ -64,6 +67,18 @@ def palette_doc():
     }
 
 
+def export_lod1():
+    """LOD1 (#1032): the same bed, rest point and materials, its mesh collapsed, exported beside
+    LOD0 as dog_bed_lod1.gltf. The bed may be hidden when far away, so it has no LOD2. Returns
+    the read-back errors."""
+    K.reset_scene()
+    ob = DL.collapse(BD.build(tex_dir=TEX))
+    path = os.path.join(EXP, IL.L.lod_file_name(BD.NAME, 1))
+    export_gltf(path, ob)
+    with open(path) as fh:
+        return C.gltf_errors(json.load(fh), path, TEX)
+
+
 def main():
     os.makedirs(EXP, exist_ok=True)
     pal = palette_doc()
@@ -77,7 +92,7 @@ def main():
     lo = [min(p[i] for p in pts) for i in range(3)]
     hi = [max(p[i] for p in pts) for i in range(3)]
     size = [hi[i] - lo[i] for i in range(3)]
-    rest = [c for c in ob.children if c.name == BD.REST_NAME][0].matrix_world.translation
+    rest = [c for c in ob.children if c.name == BD.REST_NAME][0].matrix_world.translation.copy()
     tris = K.tri_count(ob)
     path = os.path.join(EXP, BD.NAME + ".gltf")
     export_gltf(path, ob)
@@ -90,6 +105,8 @@ def main():
         "flat_top": C.flat_top_errors(rest_samples(rest), BD.DIMS["rest_z"]),
         "gltf": C.gltf_errors(j, path, TEX),
         "palette": C.palette_errors(pal),
+        "lod1_gltf": export_lod1(),
+        "levels": IL.set_problems("bed", EXP),
     }
     mats = {}
     for m in j["materials"]:
@@ -102,6 +119,7 @@ def main():
         "units": "metres, Blender axes (front -Y, up +Z); the glTF file is Y-up (front +Z)",
         "object": BD.NAME,
         "tris": tris,
+        "lod_tris": IL.level_tris(EXP, "bed", BD.NAME),
         "budget_tris": C.BUDGET_TRIS,
         "target_tris": C.TARGET_TRIS,
         "size_xyz_m": [round(v, 4) for v in size],

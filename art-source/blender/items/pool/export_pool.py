@@ -20,6 +20,8 @@ import dh_pool as P  # noqa: E402  (puts the house kit on the path)
 import bpy  # noqa: E402
 import dh_house_kit as K  # noqa: E402
 import pool_core as PC  # noqa: E402
+sys.path.insert(0, os.path.dirname(HERE))   # art-source/blender/items
+import item_lods as IL  # noqa: E402  (the level checks, #1032)
 
 ROOT, SHAPES = HERE, list(PC.SHAPES)
 argv = sys.argv[1:]
@@ -37,6 +39,12 @@ os.makedirs(EXP, exist_ok=True)
 
 bad = []
 for shape in SHAPES:
+    # the levels of detail first (#1032): pool_<shape>_lod1.glb and _lod2.glb beside LOD0
+    for lod in (1, 2):
+        K.reset_scene()
+        level = P.build(shape, lod)
+        bpy.context.view_layer.update()
+        K.export_glb(os.path.join(EXP, IL.L.lod_file_name(P.name_for(shape), lod, IL.L.GLB)), [level])
     K.reset_scene()
     ob = P.build(shape)
     bpy.context.view_layer.update()
@@ -50,6 +58,7 @@ for shape in SHAPES:
                  "the .glb is Y-up",
         "file": glb,
         "tris": tris,
+        "lod_tris": IL.level_tris(EXP, "pool", P.name_for(shape)),
         "tri_budget": PC.TRI_BUDGET,
         "verts": len(ob.data.vertices),
         "materials": [m.name for m in ob.data.materials],
@@ -61,9 +70,11 @@ for shape in SHAPES:
         f.write("\n")
     print("%s  %d tris  footprint %.2f x %.2f m  height %.4f m" % (
         glb, tris, stats["footprint_size_m"][0], stats["footprint_size_m"][1], stats["height_m"]))
+    print("  levels %s" % stats["lod_tris"])
     if tris > PC.TRI_BUDGET:
-        bad.append(shape)
+        bad.append("%s over the %d-triangle budget" % (shape, PC.TRI_BUDGET))
+    bad += IL.model_problems(EXP, "pool", P.name_for(shape))
 if bad:
-    print("FAILED: over the %d-triangle budget: %s" % (PC.TRI_BUDGET, ", ".join(bad)))
+    print("FAILED: %s" % "; ".join(bad))
     sys.exit(1)
 print("ALL OK")

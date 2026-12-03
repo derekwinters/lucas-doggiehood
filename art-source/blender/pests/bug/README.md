@@ -12,6 +12,22 @@ Nothing in this folder is imported by Unity (it is outside `Assets/`): `export_a
 `docs/engineering/blender-pipeline.md`. **Status: merged on #334 (#940) and in the game since
 #927.** The species and colours are a taste call made on the renders (see *Alternatives*).
 
+## Levels of detail (#1032)
+
+**Result: always drawn, so LOD1 and LOD2** ([art-style.md](../../../../docs/specs/world/art-style.md), "Level of detail on zoom-out").
+
+| Model | Level | File | Triangles | Share of LOD0 | Ceiling |
+|---|---|---|---:|---:|---:|
+| `pest_bug` | LOD0 | `pest_bug.gltf` | 1,508 | 100% | - |
+| `pest_bug` | LOD1 | `pest_bug_lod1.gltf` | 572 | 38% | 603 (40%) |
+| `pest_bug` | LOD2 | `pest_bug_lod2.gltf` | 140 | 9% | 150 (10%) |
+
+The levels come from the same builder (`dh_bug.build(lod=...)`, `dh_bug.LEVELS`) with fewer sides. Every level has the same four nodes (`pest_bug`, `pest_bug_body`, `pest_bug_wing_L`, `pest_bug_wing_R`) at LOD0's pivots and rest pose, so the WingFlap clip in `pest_bug.gltf` flaps the wings on every level; the level files carry no clip of their own. LOD1 keeps every part. LOD2 is massing only: thorax, head, striped abdomen, eyes, pupils and the two wings, without legs, antennae or catch-lights. Every ellipsoid keeps its poles and every wing its tip, so the footprint stays LOD0's. `../../items/item_lods.py` also fails a level that loses a wing node or moves its hinge.
+
+Every level keeps LOD0's pivot to within **0.001 m** and its plan footprint (min/max x and y) to within **0.02 m**, the same figures as the street props and the delivery truck. They are named in `../../items/item_lods.py` (`PIVOT_TOLERANCE_M`, `FOOTPRINT_TOLERANCE_M`), which runs the shared level check (`art-source/blender/prop_lod_checks.py`) in the export and in `../../items/tests/test_item_lods.py`.
+
+Review renders: two bugs in flight in the furnished back yard at zoom 54, and the level line-up, in `../../items/review/` (`../../items/render_lods_items.py`).
+
 ## Files
 
 ```
