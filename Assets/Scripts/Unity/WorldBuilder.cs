@@ -97,6 +97,10 @@ namespace Doggiehood.Unity
         /// <summary>Height of the graybox fallback house's "Walls" box.</summary>
         private const float HouseFallbackWallsHeight = 2.5f;
 
+        /// <summary>Name of the graybox fallback house's single box, so a
+        /// move-in redraw (#609) can find and replace it.</summary>
+        private const string HouseFallbackWallsName = "Walls";
+
         /// <summary>Resources key for the front-walkway paver piece (#128)
         /// — the clean square-paver look from the same City Kit Suburban
         /// kit as the houses, staged alongside them.</summary>
@@ -190,10 +194,6 @@ namespace Doggiehood.Unity
 
         private static readonly Vector3 MirroredHouseModelScale =
             new Vector3(MirroredHouseModelScaleX, BlenderHouseModelScale, BlenderHouseModelScale);
-
-        /// <summary>The built-in shader a material falls back to when a renderer
-        /// slot has none to copy.</summary>
-        private const string FallbackShaderName = "Standard";
 
         /// <summary>
         /// EditMode test seam: forces the graybox primitive path even when
@@ -1351,9 +1351,10 @@ namespace Doggiehood.Unity
 
         /// <summary>
         /// #1111: builds a house at its <paramref name="site"/>: its stored base's
-        /// finished Blender model (<c>base-NN-level1</c>) at the site's position,
-        /// 1 : 1 scale and Blender yaw, drawn mirrored when its layout is, painted
-        /// in its scheme, with the vacancy grey while vacant. Where the house
+        /// Blender model — the framing (<c>base-NN-framing</c>) while vacant, the
+        /// finished model (<c>base-NN-level1</c>) once occupied (#609) — at the
+        /// site's position, 1 : 1 scale and Blender yaw, drawn mirrored when its
+        /// layout is, painted in its scheme. Where the house
         /// stands and which way it faces are Core's (<see cref="HouseSite"/>); an
         /// upgrade moves nothing.
         /// </summary>
@@ -1380,32 +1381,79 @@ namespace Doggiehood.Unity
             anchor.localRotation = Quaternion.LookRotation(facing, Vector3.up);
             view.WindowAnchor = anchor;
 
-            // #1111: every house draws its stored base's finished Blender model at
-            // every level (the pieces wait for #783); #789 deleted the Kenney
-            // house meshes. #464: the name comes from the shared
-            // Core.Art resolver, so the world and the house-profile snapshot
-            // can never drift.
+            DrawHouseModel(houseRoot, house, site);
+            return houseRoot;
+        }
+
+        /// <summary>
+        /// #609: swaps an already-built house's drawn model for the one Core now
+        /// resolves for it, in place on the same <see cref="HouseView"/> — used
+        /// the moment a household moves in, so the framing becomes the finished
+        /// house with no world rebuild. The old model (or graybox) and its fitted
+        /// tap collider are removed and redrawn; the view, its window anchor and
+        /// its tap wiring stay as they are. Framing and finished share one
+        /// footprint and pivot, so nothing around the house moves.
+        /// </summary>
+        public static void RedrawHouseModel(HouseView view, House house, HouseSite site)
+        {
+            var houseRoot = view.gameObject;
+            foreach (var child in houseRoot.transform.Cast<Transform>().ToList())
+            {
+                if (child.name == HouseModelChildName || child.name == HouseFallbackWallsName)
+                {
+                    // Detach first so a play-mode Destroy (end of frame) never
+                    // leaves the old model findable beside the new one.
+                    child.SetParent(null);
+                    DestroyObject(child.gameObject);
+                }
+            }
+
+            // The fitted tap collider is refitted to the new model below.
+            foreach (var collider in houseRoot.GetComponents<BoxCollider>())
+            {
+                collider.enabled = false;
+                if (Application.isPlaying)
+                {
+                    Object.Destroy(collider);
+                }
+                else
+                {
+                    Object.DestroyImmediate(collider);
+                }
+            }
+
+            DrawHouseModel(houseRoot, house, site);
+        }
+
+        /// <summary>
+        /// Draws the model Core resolves for <paramref name="house"/> under its
+        /// root: its stored base's framing while vacant (#609), its finished
+        /// Blender model once occupied (#1111), at every level (the pieces wait
+        /// for #783). #464: the name comes from the shared Core.Art resolver, so
+        /// the world and the house-profile snapshot can never drift.
+        /// </summary>
+        private static void DrawHouseModel(GameObject houseRoot, House house, HouseSite site)
+        {
             var modelName = HouseModelResolver.ResolveModelName(house);
             var model = ForcePrimitiveFallback ? null : Resources.Load<GameObject>(modelName);
             if (model != null)
             {
                 BuildHouseModel(houseRoot, model, site, house);
-                return houseRoot;
+                return;
             }
 
             // Graybox fallback (only reached when the house model itself
-            // can't load): a single plain box. Real per-house visual
-            // identity comes from the Blender base + its colour scheme,
-            // which this fallback never reaches.
-            // #58: a vacant house gets the flat vacancy tint instead of the
-            // fallback's normal wall color.
+            // can't load): a single plain box, so a house — vacant or not —
+            // always renders something. Real per-house visual identity comes
+            // from the Blender base + its colour scheme, which this fallback
+            // never reaches. A vacant house's box keeps the flat vacancy tint
+            // (#58) so it still reads as empty without its framing (#609).
             var walls = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            walls.name = "Walls";
+            walls.name = HouseFallbackWallsName;
             walls.transform.SetParent(houseRoot.transform);
             walls.transform.localScale = new Vector3(HouseFallbackWallsFootprint, HouseFallbackWallsHeight, HouseFallbackWallsFootprint);
             walls.transform.localPosition = new Vector3(0f, HouseFallbackWallsHeight / 2f, 0f);
             Paint(walls, house.IsVacant ? Palette.VacantHouseTintHex : Palette.HouseFallbackHex);
-            return houseRoot;
         }
 
         /// <summary>
@@ -1434,60 +1482,17 @@ namespace Doggiehood.Unity
         }
 
         /// <summary>
-        /// Applies a house's full tint stack to its instantiated Blender model,
-        /// in the fixed order the world render uses: its colour scheme (#906,
-        /// <see cref="HouseSchemePainter"/>), then the vacancy greyscale, which
-        /// still wins while vacant until #609 draws framing instead. Internal so
-        /// the #464 house-profile snapshot (<see cref="PortraitSubjects"/>) tints
-        /// a house's portrait model through the SAME code the world uses.
+        /// Paints a house's instantiated Blender model the way the world render
+        /// does: in its colour scheme (#906, <see cref="HouseSchemePainter"/>).
+        /// #609 retired the vacancy greyscale (#58) that used to follow: a vacant
+        /// house now draws its framing model, which the scheme leaves as exported.
+        /// Internal so the #464 house-profile snapshot
+        /// (<see cref="PortraitSubjects"/>) paints a house's portrait model through
+        /// the SAME code the world uses.
         /// </summary>
         internal static void ApplyHouseTints(GameObject visual, House house)
         {
             HouseSchemePainter.Paint(visual, house.SchemeId);
-            ApplyVacancyTint(visual, house.IsVacant);
-        }
-
-
-        /// <summary>
-        /// Greyscales a vacant house's model (#58): while House.IsVacant, every
-        /// material on the model gets the flat vacancy grey on each base-colour
-        /// property it carries (<see cref="HouseSchemePainter.ColourProperties"/>:
-        /// glTFast's, URP Lit's and the built-in Standard shader's), over the
-        /// scheme colours it was painted with. #1111: the Blender models carry
-        /// several materials per renderer, so every slot is tinted, not just the
-        /// first. Occupied houses are left exactly as the scheme painted them, so
-        /// the next rebuild after a dog moves in shows the scheme again. Stays
-        /// until #609 draws a vacant house as framing.
-        /// </summary>
-        private static void ApplyVacancyTint(GameObject visual, bool isVacant)
-        {
-            if (!isVacant)
-            {
-                return;
-            }
-
-            var grey = CoreColors.FromHex(Palette.VacantHouseTintHex);
-            foreach (var renderer in visual.GetComponentsInChildren<Renderer>(true))
-            {
-                var materials = renderer.sharedMaterials;
-                for (var i = 0; i < materials.Length; i++)
-                {
-                    var material = materials[i] != null
-                        ? new Material(materials[i])
-                        : new Material(Shader.Find(FallbackShaderName));
-                    foreach (var property in HouseSchemePainter.ColourProperties)
-                    {
-                        if (material.HasProperty(property))
-                        {
-                            material.SetColor(property, grey);
-                        }
-                    }
-
-                    materials[i] = material;
-                }
-
-                renderer.sharedMaterials = materials;
-            }
         }
 
         private static void BuildSun(Transform parent)

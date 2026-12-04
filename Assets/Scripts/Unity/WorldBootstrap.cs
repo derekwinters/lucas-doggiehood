@@ -29,9 +29,9 @@ namespace Doggiehood.Unity
             DogSpawner.SpawnDogs(state, root.transform);
 
             // #407/#436: the upgrade re-renderer is created up front so it can be
-            // handed to the QuestDirector below, which reuses its
-            // destroy-and-rebuild to drop a house's vacancy tint on a live
-            // move-in (#436) — the same path #407 uses on upgrade. Its own
+            // handed to the QuestDirector below, which uses it to swap a
+            // house's framing for its finished model in place on a live
+            // move-in (#436, #609). Its own
             // rebuild callback (tap re-wiring) is configured later, in
             // BuildHouseProfileOverlay, but that runs before any quest can
             // complete, so the reference is fully wired by the time a move-in
@@ -409,9 +409,9 @@ namespace Doggiehood.Unity
             // — the profile-open handler here and QuestDirector's spray handler
             // (#670: mutually exclusive, arbitrated in Core) — since a rebuilt
             // object neither one-time bootstrap loop has seen.
-            // #436: the same rebuild + re-wire runs when a move-in drops a
-            // house's vacancy tint (QuestDirector calls RefreshHouse), so the
-            // rebuilt house's taps keep reaching the profile and spray paths.
+            // #609: a move-in swaps the house's model in place on the same
+            // view (QuestDirector calls RefreshHouseModel), so its existing tap
+            // wiring keeps reaching the profile and spray paths with no re-wire.
             // The director is created earlier in Awake so QuestDirector can hold
             // a reference; its rebuild callback is configured here.
             upgradeDirector.Init(state, worldRoot, rebuilt =>

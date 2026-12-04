@@ -12,8 +12,8 @@ namespace Doggiehood.Unity.EditModeTests
     /// <see cref="HouseVariant"/> — a Kenney ladder mesh with a generated palette
     /// tint — and fell back to graybox without a variant. Since #1110/#1111 a
     /// zone house draws like every other house: its stored base's Blender model
-    /// (base-NN-level1) at every level, painted in its colour scheme, with the
-    /// vacancy grey while vacant. The variant is a migration-only record, so a
+    /// (base-NN-level1) at every level, painted in its colour scheme, and its
+    /// framing (base-NN-framing) while vacant (#609). The variant is a migration-only record, so a
     /// house without one still draws its base.
     /// </summary>
     public class ZoneHouseArtTests
@@ -125,28 +125,39 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void BuildHouse_ForAVacantZoneHouse_TheVacancyGreyStillWins()
+        public void BuildHouse_ForAVacantZoneHouse_DrawsItsFraming_NotATint()
         {
-            var expected = CoreColors.FromHex(Palette.VacantHouseTintHex);
+            // #609: a vacant zone house draws its stored base's framing model at
+            // every level, its materials as exported rather than vacancy grey.
+            var framing = HouseBases.Get(HouseDesignAssignment.For(lot.HouseId).BaseId).FramingModelName;
+            var sourceMeshes = Resources.Load<GameObject>(framing)
+                .GetComponentsInChildren<MeshFilter>().Select(mf => mf.sharedMesh)
+                .Where(m => m != null).ToList();
+            var grey = CoreColors.FromHex(Palette.VacantHouseTintHex);
 
-            var model = Build(ZoneHouse(House.InitialLevel, isVacant: true))
-                .transform.Find(WorldBuilder.HouseModelChildName);
-            Assert.That(model, Is.Not.Null);
-            var tinted = 0;
-            foreach (var material in model.GetComponentsInChildren<Renderer>()
-                         .SelectMany(r => r.sharedMaterials).Where(m => m != null))
+            for (var level = House.InitialLevel;
+                 level <= Doggiehood.Core.Expansion.HouseUpgradeNumbers.MaxLevel;
+                 level++)
             {
-                foreach (var property in HouseSchemePainter.ColourProperties.Where(p => material.HasProperty(p)))
-                {
-                    var color = material.GetColor(property);
-                    Assert.That(color.r, Is.EqualTo(expected.r).Within(ColourTolerance), $"{material.name} R stays vacancy grey");
-                    Assert.That(color.g, Is.EqualTo(expected.g).Within(ColourTolerance), $"{material.name} G stays vacancy grey");
-                    Assert.That(color.b, Is.EqualTo(expected.b).Within(ColourTolerance), $"{material.name} B stays vacancy grey");
-                    tinted++;
-                }
-            }
+                var houseRoot = Build(ZoneHouse(level, isVacant: true));
+                var model = houseRoot.transform.Find(WorldBuilder.HouseModelChildName);
+                Assert.That(model, Is.Not.Null, $"level {level} renders a model");
+                var houseMeshes = model.GetComponentsInChildren<MeshFilter>()
+                    .Select(mf => mf.sharedMesh).Where(m => m != null).ToList();
+                Assert.That(houseMeshes, Is.Not.Empty, $"level {level} renders a mesh");
+                Assert.That(houseMeshes, Is.SubsetOf(sourceMeshes), $"vacant level {level} renders {framing}");
 
-            Assert.That(tinted, Is.GreaterThan(0), "the vacant zone house carries the vacancy grey");
+                var colours = model.GetComponentsInChildren<Renderer>()
+                    .SelectMany(r => r.sharedMaterials).Where(m => m != null)
+                    .SelectMany(m => HouseSchemePainter.ColourProperties.Where(p => m.HasProperty(p)).Select(p => m.GetColor(p)))
+                    .ToList();
+                Assert.That(colours.Any(c => Mathf.Abs(c.r - grey.r) > ColourTolerance
+                        || Mathf.Abs(c.g - grey.g) > ColourTolerance
+                        || Mathf.Abs(c.b - grey.b) > ColourTolerance), Is.True,
+                    $"vacant level {level} is drawn as exported, not under the vacancy grey");
+
+                Object.DestroyImmediate(houseRoot);
+            }
         }
 
         [Test]

@@ -33,16 +33,11 @@ namespace Doggiehood.Core.Art
         public const string HouseFallbackHex = "#D9A066";
 
         /// <summary>
-        /// Flat desaturated tint for a vacant house's mesh (#58): while a
-        /// house has no dog living in it yet (House.IsVacant), WorldBuilder
-        /// paints its model with this grey instead of its normal
-        /// scheme coloring — a material color multiply over the
-        /// existing mesh, no new art asset (docs/specs/expansion.md
-        /// superseded the earlier "for sale sign" plan with this). Rendering
-        /// is a pure function of House.IsVacant at build time (no live
-        /// re-tint of an already-built house) — the next time the world
-        /// (re)builds after #54's move-in system occupies a house, it
-        /// renders that house's normal tint again.
+        /// Flat grey for a vacant house's graybox fallback box (#58): only
+        /// painted when a vacant house's framing model can't load, so the
+        /// stand-in still reads as empty. Since #609 a vacant house's model is
+        /// never tinted — it draws its base's framing version instead
+        /// (docs/specs/world/house-design.md, Build states).
         /// </summary>
         public const string VacantHouseTintHex = "#9A9A9A";
 

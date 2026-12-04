@@ -395,43 +395,59 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void VacantHouse_RendersGreyscaled_AndRestoresNormalTintOnceOccupied()
+        public void VacantHouse_BuildsItsFramingModel_NotTheFinishedModelNorATint_AndTheFinishedModelOnceOccupied()
         {
-            // #58: a vacant house's model renders with a flat desaturated
-            // tint instead of its normal colouring (since #1111 its colour
-            // scheme); once a dog moves in (House.MarkOccupied), rebuilding the
-            // same logical house must render its normal colours again. Model
-            // path — the Blender bases are staged. The Blender materials carry
-            // several slots per renderer and glTFast's colour property, so every
-            // slot's base-colour properties are read.
+            // #609 (replacing #58's greyscale): a vacant house draws its base's
+            // framing model, with no flat vacancy tint over it; once a dog moves
+            // in (House.MarkOccupied), building the same house draws its
+            // finished model. Model path — the Blender bases are staged.
             var lot = NeighborhoodLayout.HouseLots.First();
             var house = new House(lot.HouseId, lot.Quadrant, isVacant: true);
+            var part = HouseBases.Get(house.BaseId);
             var container = new GameObject("VacancyTestContainer");
             var vacantTint = CoreColors.FromHex(Palette.VacantHouseTintHex);
 
             var vacantVisual = WorldBuilder.BuildHouse(container.transform, house);
+            var vacantModel = vacantVisual.transform.Find(WorldBuilder.HouseModelChildName);
+            Assert.That(vacantModel, Is.Not.Null, "a vacant house draws a model, not the graybox");
+            Assert.That(MeshNamesOf(vacantModel.gameObject),
+                Is.EquivalentTo(MeshNamesOf(Resources.Load<GameObject>(part.FramingModelName))),
+                "a vacant house draws its base's framing model");
+            var finishedMeshNames = MeshNamesOf(Resources.Load<GameObject>(part.FinishedModelName));
+            Assert.That(MeshNamesOf(vacantModel.gameObject).Intersect(finishedMeshNames).ToList(), Is.Empty,
+                "a vacant house draws none of the finished model");
             var vacantColors = BaseColours(vacantVisual);
-
             Assert.That(vacantColors, Is.Not.Empty);
-            Assert.That(vacantColors, Has.All.EqualTo(vacantTint),
-                "every material on a vacant house should carry the flat vacancy tint");
+            Assert.That(vacantColors, Has.Some.Not.EqualTo(vacantTint),
+                "the framing is drawn as exported, not under the flat vacancy tint");
 
             Object.DestroyImmediate(vacantVisual);
             house.MarkOccupied();
             var occupiedVisual = WorldBuilder.BuildHouse(container.transform, house);
-            var occupiedColors = BaseColours(occupiedVisual);
-
-            Assert.That(occupiedColors, Has.None.EqualTo(vacantTint),
-                "an occupied house must never keep the vacancy tint");
+            var occupiedModel = occupiedVisual.transform.Find(WorldBuilder.HouseModelChildName);
+            Assert.That(occupiedModel, Is.Not.Null);
+            Assert.That(MeshNamesOf(occupiedModel.gameObject),
+                Is.EquivalentTo(MeshNamesOf(Resources.Load<GameObject>(part.FinishedModelName))),
+                "an occupied house draws its base's finished model");
+            Assert.That(BaseColours(occupiedVisual), Has.None.EqualTo(vacantTint),
+                "an occupied house never carries the vacancy tint");
 
             Object.DestroyImmediate(container);
         }
 
-        [Test]
-        public void VacantHouse_RendersGreyscaled_InThePrimitiveFallbackPathToo()
+        private static List<string> MeshNamesOf(GameObject go)
         {
-            // Same contract as above, but for the graybox fallback (only
-            // reached when a house's kit model itself can't load).
+            Assert.That(go, Is.Not.Null, "the model loads");
+            return go.GetComponentsInChildren<MeshFilter>(true)
+                .Where(f => f.sharedMesh != null).Select(f => f.sharedMesh.name).ToList();
+        }
+
+        [Test]
+        public void VacantHouse_StillRendersAGraybox_WhenItsModelIsMissing()
+        {
+            // #609: a vacant house always renders something. When its framing
+            // model can't load, the graybox fallback stands in, keeping the flat
+            // vacancy tint there so it still reads as empty.
             WorldBuilder.ForcePrimitiveFallback = true;
             var lot = NeighborhoodLayout.HouseLots.First();
             var house = new House(lot.HouseId, lot.Quadrant, isVacant: true);
@@ -441,6 +457,7 @@ namespace Doggiehood.Unity.EditModeTests
             var vacantVisual = WorldBuilder.BuildHouse(container.transform, house);
             var walls = vacantVisual.GetComponentsInChildren<Transform>().Single(t => t.name == "Walls");
 
+            Assert.That(walls.GetComponent<Renderer>().enabled, Is.True, "the vacant graybox renders");
             Assert.That(walls.GetComponent<Renderer>().sharedMaterial.color, Is.EqualTo(vacantTint));
 
             Object.DestroyImmediate(vacantVisual);

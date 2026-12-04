@@ -8,7 +8,8 @@ namespace Doggiehood.Unity
     /// <summary>
     /// Prepares the tinted model a <see cref="PortraitCamera"/> snapshots for a
     /// profile box (#464): a house's ACTUAL model (since #1111 its stored base's
-    /// Blender model in its colour scheme + vacancy tint) or a dog's own breed model in its coat
+    /// Blender model in its colour scheme, its framing while vacant since #609)
+    /// or a dog's own breed model in its coat
     /// (#922). Resolution and tinting reuse the SAME code the world render uses —
     /// the model name comes from the Core.Art <see cref="HouseModelResolver"/>
     /// and the house tint stack from <see cref="WorldBuilder.ApplyHouseTints"/> —
@@ -20,10 +21,11 @@ namespace Doggiehood.Unity
     {
         private const string PortraitDogName = "PortraitDog";
 
-        internal static GameObject ForHouse(House house)
+        public static GameObject ForHouse(House house)
         {
             // #1111: the house's stored base's Blender model, as the world draws it
-            // (unmirrored; a mirrored thumbnail is #981's).
+            // (unmirrored; a mirrored thumbnail is #981's) — its framing while
+            // vacant, its finished model once occupied (#609).
             var modelName = HouseModelResolver.ResolveModelName(house);
             var model = !WorldBuilder.ForcePrimitiveFallback
                 ? Resources.Load<GameObject>(modelName)
@@ -38,7 +40,8 @@ namespace Doggiehood.Unity
             }
 
             // Graybox fallback, mirroring WorldBuilder.BuildHouse: a tinted cube
-            // (vacancy grey while vacant, else the fallback wall color).
+            // (vacancy grey while vacant, else the fallback wall color) — only
+            // reached when the framing or finished model itself can't load.
             var fallback = GameObject.CreatePrimitive(PrimitiveType.Cube);
             fallback.name = "PortraitHouse";
             Paint(fallback, house.IsVacant ? Palette.VacantHouseTintHex : Palette.HouseFallbackHex);

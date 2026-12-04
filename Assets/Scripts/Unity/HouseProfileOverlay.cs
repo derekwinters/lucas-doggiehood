@@ -257,7 +257,7 @@ namespace Doggiehood.Unity
             var profile = HouseProfile.For(currentHouse);
 
             // #464: release the previous snapshots, then capture a fresh render
-            // of the house's CURRENT model (variant + level + vacancy tint) into
+            // of the house's CURRENT model (framing while vacant, #609) into
             // the thumbnail. Residents are re-snapshotted in RebuildResidents.
             ReleaseSnapshots();
             thumbnailImage.texture = Snapshot(PortraitSubjects.ForHouse(currentHouse));

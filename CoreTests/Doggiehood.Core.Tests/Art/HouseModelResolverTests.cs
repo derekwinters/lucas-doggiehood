@@ -38,5 +38,38 @@ namespace Doggiehood.Core.Tests.Art
                 }
             }
         }
+
+        [Test]
+        public void AVacantHouse_ResolvesItsStoredBasesFramingModel_AtEveryLevel()
+        {
+            // #609: a vacant house draws its base's framing version, never the
+            // finished shell; the world and the profile thumbnail both read this.
+            for (var baseId = Doggiehood.Core.World.HouseBases.FirstBaseId;
+                 baseId <= Doggiehood.Core.World.HouseBases.Count; baseId++)
+            {
+                for (var level = Doggiehood.Core.World.House.InitialLevel;
+                     level <= HouseUpgradeNumbers.MaxLevel; level++)
+                {
+                    var house = new Doggiehood.Core.World.House(HouseVariantAssignment.FirstZoneHouseId,
+                        Doggiehood.Core.World.Quadrant.NorthEast, isVacant: true, level: level, baseId: baseId);
+                    Assert.That(HouseModelResolver.ResolveModelName(house), Is.EqualTo($"base-{baseId:00}-framing"),
+                        $"vacant base {baseId} level {level}");
+                }
+            }
+        }
+
+        [Test]
+        public void MovingIn_SwitchesTheResolvedModelFromFramingToFinished()
+        {
+            var house = new Doggiehood.Core.World.House(HouseVariantAssignment.FirstZoneHouseId,
+                Doggiehood.Core.World.Quadrant.NorthEast, isVacant: true, baseId: Doggiehood.Core.World.HouseBases.Count);
+            Assert.That(HouseModelResolver.ResolveModelName(house), Is.EqualTo(
+                Doggiehood.Core.World.HouseBases.Get(house.BaseId).FramingModelName));
+
+            house.MarkOccupied();
+
+            Assert.That(HouseModelResolver.ResolveModelName(house), Is.EqualTo(
+                Doggiehood.Core.World.HouseBases.Get(house.BaseId).FinishedModelName));
+        }
     }
 }

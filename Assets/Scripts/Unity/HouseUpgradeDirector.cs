@@ -24,7 +24,7 @@ namespace Doggiehood.Unity
     /// this layer only re-renders and re-wires. Because <c>BuildHouse</c>
     /// re-derives everything from the same Core <see cref="House"/> +
     /// <see cref="HouseLot"/>, a house's stored base and colour scheme (#1111)
-    /// and a vacant house's greyscale (#58) survive the rebuild unchanged.
+    /// and a vacant house's framing (#609) survive the rebuild unchanged.
     /// </summary>
     public sealed class HouseUpgradeDirector : MonoBehaviour
     {
@@ -79,6 +79,26 @@ namespace Doggiehood.Unity
 
             onHouseRebuilt?.Invoke(rebuilt);
             return rebuilt;
+        }
+
+        /// <summary>#609: swaps an already-built house's model for the one Core
+        /// now resolves — on a move-in, its framing for its finished house — in
+        /// place on the same <see cref="HouseView"/>, with no world rebuild.
+        /// Nothing else is touched: the level is unchanged, so the walkway and
+        /// fences stay, and the view keeps its tap wiring. Returns the view, or
+        /// null when the house has none in the scene.</summary>
+        public HouseView RefreshHouseModel(int houseId)
+        {
+            var view = FindHouseView(houseId);
+            if (view == null)
+            {
+                return null;
+            }
+
+            var house = State.Houses.Single(h => h.Id == houseId);
+            var site = HouseSite.ForHouse(house, State.GetHouseLot(houseId), State);
+            WorldBuilder.RedrawHouseModel(view, house, site);
+            return view;
         }
 
         /// <summary>Re-renders the lot's "Walkway - N" container from the
