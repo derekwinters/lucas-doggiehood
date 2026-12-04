@@ -124,8 +124,10 @@ namespace Doggiehood.Core.World
         private readonly List<LotTree> trees;
 
         private LotLayout(LotKind kind, LotEnvelope envelope, HouseLotPlacement placement, int baseId, bool mirrored,
-            int seed, float backYardMinY, List<LotReservation> reservations, PoolSlot poolSlot, List<LotTree> trees)
+            int seed, float backYardMinY, GridPoint backDoorSpot, List<LotReservation> reservations, PoolSlot poolSlot,
+            List<LotTree> trees)
         {
+            BackDoorSpot = backDoorSpot;
             Kind = kind;
             Envelope = envelope;
             Placement = placement;
@@ -156,6 +158,11 @@ namespace Doggiehood.Core.World
 
         /// <summary>Where the back yard starts: the house's front line. The strip in front of it is the front yard.</summary>
         public float BackYardMinY { get; }
+
+        /// <summary>Where a dog comes out of the house into the back yard (#1111), in lot space
+        /// (X across, Z the depth): on the back door's line, <see cref="YardPath.BackDoorSetback"/>
+        /// behind the deck, so it never moves when a piece is added.</summary>
+        public GridPoint BackDoorSpot { get; }
 
         /// <summary>Every reservation, in the order they were placed.</summary>
         public IReadOnlyList<LotReservation> Reservations => reservations;
@@ -202,6 +209,11 @@ namespace Doggiehood.Core.World
             Reserve(LotReservationKind.Deck, LotShape.Rect(deck));
             Reserve(LotReservationKind.Patio, LotShape.Rect(patio));
 
+            // The back-door spot (#1111): on the back door's line, behind the deck whether or not it is built.
+            var backDoor = new GridPoint(
+                placement.PivotAcross + HousePieces.AttachPoint(baseId, HouseAttachKind.Back, mirrored).X,
+                deck.MaxY + YardPath.BackDoorSetback);
+
             // 2. Driveway and front walkway, reserved whether or not a house is built; the fence line.
             var driveway = new HouseRect(
                 garage.CenterX - DrivewayWidth / 2f, garage.CenterX + DrivewayWidth / 2f,
@@ -245,7 +257,8 @@ namespace Doggiehood.Core.World
 
             // 6. Trees last, only in space no reservation holds.
             var planted = PlantTrees(envelope, yard, frontLineY, reservations, seed, describe);
-            return new LotLayout(kind, envelope, placement, baseId, mirrored, seed, frontLineY, reservations, pool, planted);
+            return new LotLayout(kind, envelope, placement, baseId, mirrored, seed, frontLineY, backDoor,
+                reservations, pool, planted);
         }
 
         private static LotShape ComfortSpot(HouseRect patio, HouseRect baseRect, HouseRect[] clearOf, string describe)

@@ -1,0 +1,174 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Doggiehood.Core.Art;
+
+namespace Doggiehood.Core.World
+{
+    /// <summary>
+    /// One house on its real lot, in the world (#1111): its Blender base drawn at
+    /// its <see cref="HouseLotPlacement"/>, and everything fitted around it from its
+    /// <see cref="LotLayout"/>: the front door the walkway meets, the outline fence
+    /// connectors end at, the yard trees, the pool, the back-door spot and the
+    /// level-4 outline nothing else may stand on
+    /// (docs/specs/world/house-design.md#placement-on-the-lot).
+    ///
+    /// A pure function of the lot, its stored base, its lot kind, its roads and its
+    /// facing; nothing is saved. <see cref="For(HouseLot, GameState)"/> reads those
+    /// from the game; the other factories serve callers with less in hand.
+    /// </summary>
+    public sealed class HouseSite
+    {
+        private const int DeadEndRoadEdgeCount = 1;
+
+        private HouseSite(HouseLot lot, LotFrame frame, LotLayout layout)
+        {
+            Lot = lot;
+            Frame = frame;
+            Layout = layout;
+
+            var placement = layout.Placement;
+            Position = frame.ToWorld(placement.PivotAcross, placement.PivotDepth);
+            YawDegrees = HousePlacement.ModelYawDegrees(frame.Facing, BlenderModelAxes.YawOffsetDegrees);
+
+            var baseLocal = HousePieces.BaseFootprint(layout.BaseId, layout.Mirrored);
+            FrontDoor = frame.ToWorld(
+                placement.PivotAcross + HousePieces.FrontDoorX(layout.BaseId, layout.Mirrored),
+                placement.PivotDepth + baseLocal.MinY);
+
+            Level4Parts = new[]
+            {
+                frame.ToWorld(placement.ToLot(baseLocal)),
+                frame.ToWorld(placement.ToLot(HousePieces.Get(layout.BaseId, HousePieceType.Garage, layout.Mirrored).Footprint)),
+                frame.ToWorld(placement.ToLot(HousePieces.Get(layout.BaseId, HousePieceType.Deck, layout.Mirrored).Footprint)),
+                frame.ToWorld(placement.ToLot(HousePieces.Get(layout.BaseId, HousePieceType.Patio, layout.Mirrored).Footprint)),
+            };
+            DrawnOutline = Level4Parts[0];
+            Level4Bounds = frame.ToWorld(placement.ToLot(HousePieces.Level4Footprint(layout.BaseId, layout.Mirrored)));
+
+            Trees = layout.Trees
+                .Select(t => new YardTreePlacement(frame.ToWorld(t.X, t.Y), t.Kind, t.Scale))
+                .ToList();
+            FrontTrees = Trees.Where((t, i) => layout.Trees[i].IsFront).ToList();
+            BackTrees = Trees.Where((t, i) => !layout.Trees[i].IsFront).ToList();
+            PoolPosition = frame.ToWorld(layout.PoolSlot.CenterX, layout.PoolSlot.CenterY);
+            BackDoorSpot = frame.ToWorld(layout.BackDoorSpot.X, layout.BackDoorSpot.Z);
+
+            var half = frame.Envelope.Width / 2f;
+            BackYard = frame.ToWorld(new HouseRect(
+                -half + LotLayout.FenceLineClearance, half - LotLayout.FenceLineClearance,
+                layout.BackYardMinY, frame.Envelope.RearDepth - LotLayout.FenceLineClearance));
+        }
+
+        public HouseLot Lot { get; }
+        public LotFrame Frame { get; }
+        public LotLayout Layout { get; }
+        public int BaseId => Layout.BaseId;
+
+        /// <summary>Whether the base is drawn mirrored left to right (its pieces on lot −X).</summary>
+        public bool Mirrored => Layout.Mirrored;
+
+        /// <summary>Where the base's pivot stands in the world.</summary>
+        public GridPoint Position { get; }
+
+        /// <summary>The base model's world yaw: facing its street, with the Blender axis
+        /// convention and no Kenney offset.</summary>
+        public float YawDegrees { get; }
+
+        /// <summary>The front walkway's house end: on the door's line, at the base's front-most step.</summary>
+        public GridPoint FrontDoor { get; }
+
+        /// <summary>The outline of what is drawn today: the base's finished bounds (pieces wait for #783).</summary>
+        public LotRect DrawnOutline { get; }
+
+        /// <summary>The base, garage, deck and patio outlines, in that order, built or not.</summary>
+        public IReadOnlyList<LotRect> Level4Parts { get; }
+
+        /// <summary>The level-4 footprint's bounding rectangle.</summary>
+        public LotRect Level4Bounds { get; }
+
+        public IReadOnlyList<YardTreePlacement> Trees { get; }
+        public IReadOnlyList<YardTreePlacement> FrontTrees { get; }
+        public IReadOnlyList<YardTreePlacement> BackTrees { get; }
+
+        /// <summary>The centre of the lot's reserved pool slot.</summary>
+        public GridPoint PoolPosition { get; }
+
+        public GridPoint BackDoorSpot { get; }
+
+        /// <summary>The back yard a dog may walk in: behind the front line, inside the fence line.</summary>
+        public LotRect BackYard { get; }
+
+        /// <summary>The site from a lot's frame and its layout.</summary>
+        public static HouseSite Resolve(HouseLot lot, LotFrame frame, LotLayout layout)
+        {
+            if (lot == null) throw new ArgumentNullException(nameof(lot));
+            if (layout == null) throw new ArgumentNullException(nameof(layout));
+            return new HouseSite(lot, frame, layout);
+        }
+
+        /// <summary>The site of a lot with base <paramref name="baseId"/>, traced against
+        /// <paramref name="roads"/> and facing <paramref name="facing"/>.</summary>
+        public static HouseSite Resolve(HouseLot lot, int baseId, LotKind kind, IReadOnlyList<Road> roads, GridPoint facing)
+        {
+            var frame = LotFrame.For(lot, roads, facing);
+            var layout = LotLayout.Compute(kind, frame.Envelope, baseId, frame.SideStreet, LotLayout.SeedFor(lot.HouseId));
+            return new HouseSite(lot, frame, layout);
+        }
+
+        /// <summary>A starting lot's site, from the starting layout alone: its fixed
+        /// starter base, the origin roads and its walkway's facing.</summary>
+        public static HouseSite For(HouseLot lot)
+        {
+            if (lot == null) throw new ArgumentNullException(nameof(lot));
+            return Resolve(lot, HouseDesignAssignment.For(lot.HouseId).BaseId, KindFor(lot, TileType.FourWay),
+                NeighborhoodLayout.Roads, HousePlacement.FrontFacing(lot));
+        }
+
+        /// <summary>A lot's site from its tile and a map-spanning walk network, with the
+        /// base the lot rolled at unlock (an unbuilt lot's design).</summary>
+        public static HouseSite For(HouseLot lot, TileType tileType, WalkNetwork network)
+        {
+            if (lot == null) throw new ArgumentNullException(nameof(lot));
+            return Resolve(lot, HouseDesignAssignment.For(lot.HouseId).BaseId, KindFor(lot, tileType),
+                LotBounds.RoadsFor(lot, tileType), HousePlacement.PredeterminedFrontFacing(lot, network));
+        }
+
+        /// <summary>A lot's site in <paramref name="state"/>: its stored base, its lot kind,
+        /// its own tile's roads and its street-ward facing in the live walk network.</summary>
+        public static HouseSite For(HouseLot lot, GameState state)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            return For(lot, state, HousePlacement.PredeterminedFrontFacing(lot, state.WalkNetwork));
+        }
+
+        /// <summary><see cref="For(HouseLot, GameState)"/> with the facing given, for the walk
+        /// network's own build, which must not read the network it is building.</summary>
+        public static HouseSite For(HouseLot lot, GameState state, GridPoint facing)
+        {
+            if (lot == null) throw new ArgumentNullException(nameof(lot));
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            var tileType = state.Map.GetTileAt(LotBounds.NearestTileCoordinate(lot.Position));
+            return Resolve(lot, BaseIdFor(lot.HouseId, state), state.LotKindForHouse(lot.HouseId),
+                LotBounds.RoadsFor(lot, tileType), facing);
+        }
+
+        /// <summary>A lot's base in <paramref name="state"/>: its built house's stored base,
+        /// else the design its lot rolled at unlock.</summary>
+        public static int BaseIdFor(int houseId, GameState state)
+        {
+            var house = state.Houses.FirstOrDefault(h => h.Id == houseId);
+            if (house != null) return house.BaseId;
+            return state.AssignedLotDesigns.TryGetValue(houseId, out var design)
+                ? design.BaseId
+                : HouseDesignAssignment.For(houseId).BaseId;
+        }
+
+        /// <summary>The lot kind of <paramref name="lot"/> on a tile of <paramref name="tileType"/>.</summary>
+        public static LotKind KindFor(HouseLot lot, TileType tileType)
+        {
+            if (NeighborhoodLayout.HouseLots.Any(l => l.HouseId == lot.HouseId)) return LotKind.Starter;
+            return TileCatalog.Get(tileType).RoadEdges.Count == DeadEndRoadEdgeCount ? LotKind.CulDeSac : LotKind.Zone;
+        }
+    }
+}
