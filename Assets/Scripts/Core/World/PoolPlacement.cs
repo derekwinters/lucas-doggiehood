@@ -241,19 +241,11 @@ namespace Doggiehood.Core.World
         }
 
         /// <summary>
-        /// <see cref="TryFindPosition"/> for a real lot: resolves the back
-        /// yard region, the house obstacle and the fence line the same way
-        /// <see cref="YardLandscaping"/> does, collects the lot's own back
-        /// trees and yard decorations as obstacles, and derives the seed from
-        /// the lot's own <see cref="HouseLot.HouseId"/> — so a lot's pool
-        /// lands in the same spot on every launch and never jumps between
-        /// sessions (#719).
-        ///
-        /// The house obstacle is the MAX-across-upgrade-ladder footprint
-        /// (<see cref="HousePlacement.MaxHouseFootprint"/>), not the as-built
-        /// level-1 one: a later house upgrade grows the mesh from the same
-        /// fixed centre, and reserving only today's footprint would let an
-        /// upgraded house grow into the pool (#459).
+        /// #1111: where the world draws a lot's pool — the centre of the pool slot
+        /// its layout reserved (<see cref="SlotFor"/>) for the house's stored base on
+        /// its real lot. Not a search: the slot is clear of the level-4 house, the
+        /// fence line and the trees by construction, and it never moves between
+        /// sessions (#719). Always true; the bool stays for the callers' shape.
         /// </summary>
         public static bool TryPositionFor(HouseLot lot, GameState state, out GridPoint position)
         {
@@ -262,13 +254,8 @@ namespace Doggiehood.Core.World
                 throw new ArgumentNullException(nameof(state));
             }
 
-            return TryFindPosition(
-                LotBounds.BackYard(lot),
-                HousePlacement.MaxHouseFootprint(lot),
-                LotFence.GeometryFor(lot),
-                ObstaclesFor(lot, state),
-                SeedFor(lot),
-                out position);
+            position = HouseSite.For(lot, state).PoolPosition;
+            return true;
         }
 
         /// <summary>

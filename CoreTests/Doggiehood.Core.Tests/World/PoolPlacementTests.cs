@@ -183,6 +183,27 @@ namespace Doggiehood.Core.Tests.World
         // -------------------------------------------------------------
 
         [Test]
+        public void PositionFor_IsTheCentreOfTheSitesReservedPoolSlot()
+        {
+            // #1111: the world draws the pool at the slot its lot layout reserved
+            // (#978), for the house's stored base on its real lot.
+            var state = FrontierTestWorld.WithFirstTileUnlocked(Doggiehood.Core.Expansion.HouseBuildNumbers.Cost(0));
+            var zoneLot = state.LotsForUnlockedTile(FrontierTestWorld.FirstTile)[0];
+            Assert.That(state.TryBuildHouse(zoneLot.HouseId), Is.True);
+            var rolled = HouseDesignAssignment.For(zoneLot.HouseId).BaseId;
+            state.RestoreHouseDesign(zoneLot.HouseId, rolled == HouseBases.Count ? HouseBases.FirstBaseId : rolled + 1,
+                HouseBases.FirstSchemeId);
+
+            foreach (var lot in NeighborhoodLayout.HouseLots.Concat(new[] { zoneLot }))
+            {
+                var expected = HouseSite.For(lot, state).PoolPosition;
+                Assert.That(PoolPlacement.TryPositionFor(lot, state, out var position), Is.True, $"lot {lot.HouseId}");
+                Assert.That(position.X, Is.EqualTo(expected.X).Within(Tolerance), $"lot {lot.HouseId} X");
+                Assert.That(position.Z, Is.EqualTo(expected.Z).Within(Tolerance), $"lot {lot.HouseId} Z");
+            }
+        }
+
+        [Test]
         public void PositionFor_IsDeterministicPerLot_AcrossRepeatedCalls()
         {
             // #719 is the failure mode this avoids: a yard object seeded off
@@ -214,7 +235,10 @@ namespace Doggiehood.Core.Tests.World
             {
                 Assert.That(PoolPlacement.TryPositionFor(lot, state, out var position), Is.True);
 
-                var backYard = LotBounds.BackYard(lot);
+                // #1111: the back yard and the house are the site's — the layout's
+                // back yard on the real lot and the drawn base's level-4 outline.
+                var site = HouseSite.For(lot, state);
+                var backYard = site.BackYard;
                 Assert.That(backYard.Contains(position), Is.True,
                     $"lot {lot.HouseId}: the pool sits inside its own back yard");
                 Assert.That(position.X - backYard.MinX,
@@ -227,11 +251,14 @@ namespace Doggiehood.Core.Tests.World
                 Assert.That(backYard.MaxZ - position.Z,
                     Is.GreaterThanOrEqualTo(PoolPlacement.PoolFootprintRadius - Tolerance));
 
-                // #459: the house obstacle is the MAX-across-upgrade-ladder
-                // footprint, so a later upgrade can never grow into the pool.
-                Assert.That(HousePlacement.MaxHouseFootprint(lot).DistanceTo(position),
-                    Is.GreaterThanOrEqualTo(PoolPlacement.PoolFootprintRadius - Tolerance),
-                    $"lot {lot.HouseId}: the pool never overlaps the house at any level");
+                // #459: the house obstacle is the level-4 outline (base, garage,
+                // deck, patio), so a later upgrade can never grow into the pool.
+                foreach (var part in site.Level4Parts)
+                {
+                    Assert.That(part.DistanceTo(position),
+                        Is.GreaterThanOrEqualTo(PoolPlacement.PoolFootprintRadius - Tolerance),
+                        $"lot {lot.HouseId}: the pool never overlaps the house at any level");
+                }
 
                 foreach (var run in LotFence.GeometryFor(lot))
                 {
@@ -251,10 +278,11 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void PositionFor_KeepsClearOfThatHousesOwnYardDecorations()
+        public void PositionFor_StaysInItsSlot_WhateverDecorationsStandInTheYard()
         {
-            // A decoration is a placed yard object too, so the pool has to
-            // check it even though decorations don't check back.
+            // #740 had the sampled pool dodge the house's yard decorations. Since
+            // #1111 the pool is its layout's reserved slot (#978: "delivery samples
+            // nothing and moves nothing else"), so a decoration never moves it.
             var state = GameState.CreateNew();
             var lot = NeighborhoodLayout.HouseLots[0];
 
@@ -263,10 +291,7 @@ namespace Doggiehood.Core.Tests.World
             state.AddDecoration(new Doggiehood.Core.Decorations.Decoration("bed", lot.HouseId, bare));
 
             Assert.That(PoolPlacement.TryPositionFor(lot, state, out var withDecoration), Is.True);
-            Assert.That(Distance(withDecoration, bare),
-                Is.GreaterThanOrEqualTo(
-                    PoolPlacement.PoolFootprintRadius + PoolPlacement.DecorationFootprintRadiusFor("bed") - Tolerance),
-                "a decoration standing on the old spot pushes the pool off it");
+            Assert.That(withDecoration, Is.EqualTo(bare), "the reserved slot does not move");
         }
 
         [Test]
