@@ -64,6 +64,11 @@ namespace Doggiehood.Core.Art
         private const string BallNodeName = "ball";
         private const string BallMaterialPrefix = "DH_Item_Ball_";
 
+        private const string ChewBoneFolder = "chew-bone";
+        private const string ChewBoneKey = "chew_bone";
+        private const string ChewBoneResource = "exports/chew_bone";
+        private const string ChewBoneMaterial = "DH_Item_ChewBone";
+
         // The toy designs (#332): export key, one of its materials. The art
         // kit's order; the pick indexes into it, so never reorder it.
         private static readonly string[,] ToyKit =
@@ -99,6 +104,19 @@ namespace Doggiehood.Core.Art
 
         /// <summary>The ball's colours, in the art kit's order.</summary>
         public static IReadOnlyList<PlayItemVariant> BallColours { get; } = BuildBalls();
+
+        /// <summary>#929: the chew bone's one approved model (#923). Its folder
+        /// is the art kit's "chew-bone", since the catalog name has a space.</summary>
+        public static PlayItemVariant ChewBone { get; } = new PlayItemVariant(
+            ItemCatalog.ChewBoneItemName, ChewBoneKey, ChewBoneKey, ChewBoneMaterial,
+            ChewBoneResource, ItemsRoot + ChewBoneFolder + ResourcesFolder + ChewBoneResource + GltfFile);
+
+        /// <summary>#929: the model a delivered <paramref name="itemName"/>
+        /// shows: the toy design or ball colour of the dog that asked for it
+        /// (<paramref name="ownerDogName"/>), or the chew bone; null for
+        /// anything that is not a toy.</summary>
+        public static PlayItemVariant DeliveredModelFor(string itemName, string ownerDogName) =>
+            itemName == ItemCatalog.ChewBoneItemName ? ChewBone : ModelFor(itemName, ownerDogName);
 
         /// <summary>True for the toy and the ball.</summary>
         public static bool HasModel(string itemName) =>
