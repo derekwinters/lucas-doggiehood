@@ -1078,7 +1078,7 @@ namespace Doggiehood.Unity.EditModeTests
             // #700 (superseding #458's "open-space trees stay at the flat
             // baseline"): open-space trees are now seeded per (tile coordinate,
             // quadrant), so each pick carries its own Scale in [1.0, 1.25] and
-            // renders at UniformScale * placement.Scale — exactly like a yard
+            // renders at its model's size * placement.Scale — exactly like a yard
             // tree. They were pinned at the baseline only because they had no
             // seed context to draw from, and that reason is gone.
             Object.DestroyImmediate(root);

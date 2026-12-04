@@ -5,7 +5,7 @@ namespace Doggiehood.Core.Art
     /// <summary>
     /// Deterministically assigns a <see cref="HouseVariant"/> to a zone-built
     /// house (#299): each house id >= <see cref="FirstZoneHouseId"/> rolls one
-    /// of the five Kenney level-mesh ladders (retired by #789; the roll stays
+    /// of the five original level-mesh ladders (retired by #789; the roll stays
     /// as a migration-only record, see <see cref="HouseVariant"/>) and one of the
     /// <see cref="TintCount"/> curated palette tints. The roll is a pure
     /// function of the house id — a seeded RNG whose seed is a hash of the id,
@@ -25,7 +25,7 @@ namespace Doggiehood.Core.Art
         public const int FirstZoneHouseId = 5;
 
         /// <summary>How many ladders the roll picks from — the four starter
-        /// ladders plus the #299 5th ladder, keyed 1..5 (the retired Kenney
+        /// ladders plus the #299 5th ladder, keyed 1..5 (the retired
         /// level-mesh ladders, #789).</summary>
         public const int LadderCount = 5;
 

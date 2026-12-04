@@ -94,7 +94,7 @@ namespace Doggiehood.Unity
         // (UiChromeKit.GestureArrow, one export for both themes), gold with its
         // ink outline baked in (Decision 1's gold), drawn ArrowLengthPx by
         // ArrowHeadSizePx and rotated to the four directions. It replaces the
-        // Kenney arrowRight sprite #615 tinted gold in code.
+        // third-party sprite #615 tinted gold in code.
 
         // Direction the canonical (points +x / right) arrow is rotated to, in
         // GUI degrees (clockwise, y-down): right, down, left, up.

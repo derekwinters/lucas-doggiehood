@@ -1,10 +1,10 @@
 namespace Doggiehood.Core.World
 {
-    /// <summary>Which imported CC0 kit model a yard landscaping pick renders
-    /// as (#170): the two City Kit Suburban tree pieces staged under
-    /// Assets/Art/Houses/CityKitSuburban/Resources/. (The planter kind was
-    /// removed in #243 — it placed oddly in the yard, so the whole code path
-    /// is gone and only the two trees remain.)</summary>
+    /// <summary>Which size a yard landscaping pick renders at (#170, #811): a
+    /// large tree or a young one, drawn as its species' model
+    /// (<see cref="TreeModels"/>). (The planter kind was removed in #243 — it
+    /// placed oddly in the yard, so the whole code path is gone and only the
+    /// two tree sizes remain.)</summary>
     public enum YardTreeKind
     {
         TreeLarge,

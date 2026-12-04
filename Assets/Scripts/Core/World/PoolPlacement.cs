@@ -36,13 +36,12 @@ namespace Doggiehood.Core.World
     /// The graybox backyard pool a delivered "pool" gift leaves in a dog's
     /// yard (#740): its dimensions and where it goes.
     ///
-    /// Dimensions were derived from the rendered adult dog of the time — the
-    /// shared Cube Pets model at <c>DogView</c>'s adult scale — rather than
-    /// hand-picked meters (Derek's direction: "a cylinder about the height of
-    /// a dog, about the width of two dogs, have a gray outer surface, and blue
-    /// interior that is slightly lower than the rest of the cylinder"). #922
-    /// replaced that model with each breed's own and kept these numbers, so
-    /// yard placement doesn't move: they no longer follow the dog's scale.
+    /// Dimensions come from a reference adult dog rather than hand-picked
+    /// meters (Derek's direction: "a cylinder about the height of a dog, about
+    /// the width of two dogs, have a gray outer surface, and blue interior that
+    /// is slightly lower than the rest of the cylinder"). #922 gave every breed
+    /// its own model and kept the reference dog's figures, so yard placement
+    /// doesn't move: they no longer follow any one breed's scale.
     ///
     /// Placement follows the <see cref="YardLandscaping"/> pattern exactly,
     /// including its two-tier split: <see cref="TryFindPosition"/> is pure
@@ -54,47 +53,19 @@ namespace Doggiehood.Core.World
     public static class PoolPlacement
     {
         // ---------------------------------------------------------------
-        // Sizing — derived from the rendered adult dog, never hand-picked.
+        // Sizing — derived from the reference adult dog, never hand-picked.
         // ---------------------------------------------------------------
 
-        /// <summary>Model-local Y offset of the Cube Pets dog's <c>body</c>
-        /// node (its <c>Lcl Translation</c>, raw units / 100 — the same
-        /// cm-to-m convention <see cref="YardLandscaping.TreeHalfExtentX"/>
-        /// parses the tree kit FBX with). The body sits this far above the
-        /// ground its legs stand on.</summary>
-        public const float DogModelBodyOffsetY = 0.181250f;
+        /// <summary>Standing height of the reference adult dog yard objects are
+        /// sized from, ground to ear tips (#740). Kept unchanged by Derek's #922
+        /// decision when every breed got its own model, so placement doesn't
+        /// move (world.md → Backyard pool).</summary>
+        public const float AdultDogHeight = 1.584437f;
 
-        /// <summary>Model-local top of the Cube Pets dog's body mesh — the
-        /// tip of its ears — parsed from animal-dog.fbx's vertex data the
-        /// same way (raw 140.318668 / 100).</summary>
-        public const float DogModelBodyTopY = 1.403187f;
-
-        /// <summary>Standing height of the assembled Cube Pets dog model at
-        /// unit scale: from the ground its legs stand on to the top of its
-        /// ears.</summary>
-        public const float DogModelHeight = DogModelBodyOffsetY + DogModelBodyTopY;
-
-        /// <summary>Model-local half-extent (X axis) of the Cube Pets dog's
-        /// body mesh — the larger of the two sides (raw 63.5 / 100), the same
-        /// max-abs half-extent convention <see cref="YardLandscaping"/> uses
-        /// for the tree meshes.</summary>
-        public const float DogModelHalfWidthX = 0.635f;
-
-        /// <summary>Side-to-side body width of the Cube Pets dog model at
-        /// unit scale.</summary>
-        public const float DogModelWidth = DogModelHalfWidthX * 2f;
-
-        /// <summary>The scale <c>DogView</c> renders an ADULT dog at
-        /// (<c>dog.IsPuppy ? 0.55f : 1f</c>). Named here so the pool's
-        /// dimensions track the dog the player actually sees rather than the
-        /// raw model.</summary>
-        public const float AdultDogScale = 1f;
-
-        /// <summary>Standing height of a rendered adult dog.</summary>
-        public const float AdultDogHeight = DogModelHeight * AdultDogScale;
-
-        /// <summary>Body width of a rendered adult dog.</summary>
-        public const float AdultDogWidth = DogModelWidth * AdultDogScale;
+        /// <summary>Side-to-side body width of the same reference adult dog
+        /// (#740, kept by #922). Half of it is how far a walking dog keeps
+        /// clear of yard edges (<see cref="YardPath.DogClearance"/>).</summary>
+        public const float AdultDogWidth = 1.27f;
 
         /// <summary>How many adult dogs wide the pool is (Derek: "about the
         /// width of two dogs"). Named rather than a bare 2 (#161).</summary>
@@ -115,8 +86,7 @@ namespace Doggiehood.Core.World
         /// <summary>Shell wall thickness as a fraction of the outer diameter:
         /// thick enough to read as a rim from the fixed 45-degree camera,
         /// thin enough that the blue interior dominates. A first-pass graybox
-        /// figure tuned visually, like the rest of this kit's constants
-        /// (e.g. <see cref="FenceTiling.Scale"/>).</summary>
+        /// figure tuned visually.</summary>
         public const float PoolWallThicknessFraction = 0.08f;
 
         /// <summary>Shell wall thickness in meters.</summary>

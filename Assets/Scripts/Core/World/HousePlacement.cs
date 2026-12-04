@@ -10,9 +10,9 @@ namespace Doggiehood.Core.World
     /// falls back to squarely facing the east-west road.
     ///
     /// Where the house stands is <see cref="HouseSite"/>'s call (#1111, the
-    /// Blender placement). #789 retired the Kenney kit placement that used to
-    /// live here (the ×7 kit scale, the front-setback position and the kit
-    /// footprints) together with the Kenney house models.
+    /// Blender placement). #789 retired the kit placement that used to live
+    /// here (the ×7 kit scale, the front-setback position and the kit
+    /// footprints) together with the kit house models.
     ///
     /// The pure helpers (<see cref="FacingToward"/>, <see cref="ModelYawDegrees"/>)
     /// take explicit inputs and never read

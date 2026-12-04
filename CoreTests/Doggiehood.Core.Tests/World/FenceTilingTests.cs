@@ -27,11 +27,20 @@ namespace Doggiehood.Core.Tests.World
         private const float Tolerance = 0.001f;
 
         [Test]
-        public void TheNominalPanel_IsTheKenneyPieceAtItsScale_SoThePieceCountPerRunIsUnchanged()
+        public void TheNominalPanel_IsTheApprovedBay_SoThePieceCountPerRunIsUnchanged()
         {
+            // #813 kept the 2.375 m bay; the Blender panel is that long
+            // (FenceStylesTests measures the export against it).
             Assert.That(FenceTiling.NominalPanelLength, Is.EqualTo(2.375f).Within(0.0001f));
-            Assert.That(FenceTiling.NominalPanelLength,
-                Is.EqualTo(FenceTiling.PieceModelLength * FenceTiling.Scale).Within(0.0001f));
+        }
+
+        [TestCase("PieceModelLength")]
+        [TestCase("Scale")]
+        public void TheRetiredKitPieceMeasurements_AreGone(string retiredField)
+        {
+            // #1027: the bay used to be worked out from the retired third-party
+            // fence piece's length and scale; nothing is measured from it any more.
+            Assert.That(typeof(FenceTiling).GetField(retiredField), Is.Null, retiredField);
         }
 
         [Test]

@@ -35,14 +35,9 @@ namespace Doggiehood.Core.World
         /// original #106 1.5m verge) the dogs' walk line sat at 4m —
         /// "a little too close to the road"; at 1.5m it sat at 5.5m. The
         /// midpoint puts the sidewalk centerline at
-        /// RoadWidth/2 + 0.75 + SidewalkWidth/2 = 4.75m — still within the
-        /// City Kit road tiles' modeled raised curb+sidewalk band (3-5m
-        /// from the centerline at tile scale 10), near its outer edge
-        /// (#121/#122). Note this is now a LOGICAL setback for dog
-        /// placement: the kit tiles cover 3-5m with pavement, so no visual
-        /// grass strip appears in the kit path — Derek's "no grass verge"
-        /// decision was about visuals and stands. Only WorldBuilder's
-        /// primitive fallback renders it as an actual grass strip.
+        /// RoadWidth/2 + 0.75 + SidewalkWidth/2 = 4.75m (#121/#122): a
+        /// LOGICAL setback for dog placement. In the art path the verge is
+        /// part of the one lawn (#808, world-art.md → Lawn).
         /// </summary>
         public const float GrassVergeWidth = 0.75f;
 
@@ -61,18 +56,14 @@ namespace Doggiehood.Core.World
         /// concentrically about this radius instead of cutting a straight chord
         /// through the tile centre.
         ///
-        /// Measured directly from the shared road-bend tile mesh
-        /// (Assets/Art/Roads/CityKitRoads/Resources/road-bend.fbx) the same way
-        /// the Kenney-era sidewalk height (0.2m, retired by #839) was measured
-        /// from road-straight.fbx. The bend's asphalt is bounded by two concentric
-        /// quarter-circle arcs about the tile-mesh corner — an inner edge at raw
-        /// radius 20 and an outer edge at raw radius 80 (the same 60-raw road
-        /// width the straight tile has) — so the road centerline traces the
-        /// midline arc at raw radius 50. The same raw-to-world chain that turns
-        /// the mesh's 2-raw curb into 0.2m — Unity's default cm-to-m FBX import
-        /// (/100) then WorldBuilder.RoadTileScale (x10), i.e. raw x 0.1 — gives
-        /// 50 raw -> 5.0m. The arc is tangent to each straight arm's centerline
-        /// 5m out from the junction centre.
+        /// The Blender road kit (#809) draws each bend's asphalt between two
+        /// concentric quarter-circle arcs about the tile corner, at 2m and 8m
+        /// (this radius less and plus half the 6m <see cref="RoadWidth"/>), so
+        /// the road centerline is the 5m midline arc; the kit reads this figure
+        /// when it is built, and its geometry check verifies the drawn radii
+        /// (art-source/blender/environment/roads README → Verified numerically).
+        /// The arc is tangent to each straight arm's centerline 5m out from the
+        /// junction centre.
         /// </summary>
         public const float RoadBendCornerRadius = 5f;
 
@@ -96,7 +87,7 @@ namespace Doggiehood.Core.World
         /// (art-source/blender/environment/paving README → Heights). It is
         /// that constant, not a copy of it, so the walking height cannot go
         /// stale when the paving changes; the 0.2 m it used to be was the
-        /// retired Kenney road tile's raised curb. Invariant: a dog's walking
+        /// retired road tiles' raised curb. Invariant: a dog's walking
         /// height on a paved surface equals the top of the model drawn there.
         /// </summary>
         public const float SidewalkSurfaceHeight = PavingNumbers.SurfaceHeight;

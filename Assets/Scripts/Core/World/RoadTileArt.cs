@@ -23,8 +23,8 @@ namespace Doggiehood.Core.World
 
     /// <summary>
     /// Resolves a road <see cref="TileType"/> to its whole-tile model from the
-    /// approved Blender road kit (look A, "Fresh blacktop", #802), replacing the
-    /// Kenney City Kit Roads pieces (#809). The kit has one model per road tile
+    /// approved Blender road kit (look A, "Fresh blacktop", #802; in the game
+    /// since #809). The kit has one model per road tile
     /// type, staged as <c>Assets/Art/World/roads/Resources/exports/road_a_&lt;Type&gt;.gltf</c>
     /// by the one-command export, so no piece is shared or composed.
     ///

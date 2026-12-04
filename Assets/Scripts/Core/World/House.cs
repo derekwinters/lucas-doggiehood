@@ -42,7 +42,7 @@ namespace Doggiehood.Core.World
         /// build (<see cref="GameState.TryBuildHouse"/>) from
         /// <see cref="HouseVariantAssignment"/> and never re-rolled — leveling
         /// swaps the mesh within the same ladder. Null for the four starting
-        /// houses (ids 1-4). #789: the Kenney ladders are retired, so this is a
+        /// houses (ids 1-4). #789: those ladders are retired, so this is a
         /// migration-only record (#779 maps ladder N to base N).
         /// </summary>
         public HouseVariant? Variant { get; }

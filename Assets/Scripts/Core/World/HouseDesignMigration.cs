@@ -3,7 +3,7 @@ using Doggiehood.Core.Art;
 namespace Doggiehood.Core.World
 {
     /// <summary>The named migration for a save that predates saved base and scheme
-    /// lines (#779): such a save knows only a house level and a Kenney kit ladder,
+    /// lines (#779): such a save knows only a house level and a mesh ladder,
     /// so the ladder becomes the base and the scheme is picked from the house id.
     /// Both are pure functions, so a migrated house is the same on every load.</summary>
     public static class HouseDesignMigration
@@ -15,7 +15,7 @@ namespace Doggiehood.Core.World
         public const string FenceItemName = "fence";
 
         /// <summary>Ladder N (1-5) maps to base N. Zone houses carry their rolled
-        /// ladder; a starter house's ladder was its own id (the retired Kenney
+        /// ladder; a starter house's ladder was its own id (the retired
         /// ladders, #789).</summary>
         public static int BaseForLadder(int ladderId)
         {

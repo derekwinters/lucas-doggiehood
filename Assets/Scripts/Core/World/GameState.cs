@@ -1147,7 +1147,7 @@ namespace Doggiehood.Core.World
         }
 
         /// <summary>#779: the level-only migration for a house whose save has no
-        /// design line: base = its Kenney ladder, scheme from its id, and a fenced
+        /// design line: base = its mesh ladder, scheme from its id, and a fenced
         /// level-1 house raised to level 2 for free so it has the garage a fence now
         /// needs (#907). Never charges the wallet.</summary>
         public void MigrateLevelOnlyHouse(int houseId)

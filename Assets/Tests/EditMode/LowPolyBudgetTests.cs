@@ -24,7 +24,7 @@ namespace Doggiehood.Unity.EditModeTests
         private static readonly string[] RequiredCoveredFolders =
         {
             "Assets/Art/Houses/Doggiehood",
-            "Assets/Art/Houses/CityKitSuburban",
+            "Assets/Art/World",
             "Assets/Art/Vehicles",
             "Assets/Art/Roads",
         };

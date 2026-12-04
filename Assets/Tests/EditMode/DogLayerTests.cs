@@ -430,7 +430,7 @@ namespace Doggiehood.Unity.EditModeTests
         [Test]
         public void TapRaycast_OnADogsBody_OpensItsProfile()
         {
-            // #148 regression: the imported Cube Pets FBX carries no
+            // #148 regression: an imported dog model carries no
             // collider (unlike the primitive fallback rig, whose capsule and
             // sphere brought their own), so TapRouter's Physics.Raycast
             // sailed straight through every dog and taps were dead in the

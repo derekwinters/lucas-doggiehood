@@ -52,7 +52,7 @@ namespace Doggiehood.Core.Art
 
         /// <summary>
         /// Graybox-fallback yard landscaping color (#170) — used only when
-        /// neither the tree-large nor tree-small kit model can load
+        /// a tree's model can't load
         /// (WorldBuilder.BuildYardLandscaping falls back to a simple
         /// primitive per pick, same pattern as HouseFallbackHex). A darker,
         /// more saturated green than the base GrassHex ground so a

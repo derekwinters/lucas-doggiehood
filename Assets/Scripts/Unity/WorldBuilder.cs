@@ -151,8 +151,7 @@ namespace Doggiehood.Unity
             + "Every lot is meant to carry yard trees in every session (#702).";
 
         /// <summary>Graybox-fallback yard prop height (#170) — only ever
-        /// built when neither the tree-large nor tree-small kit piece can
-        /// load. Sized off Core's own collision radius (four
+        /// built when a tree's model can't load. Sized off Core's own collision radius (four
         /// radii tall) so it reads as a small rounded tree/bush rather
         /// than a flat disc, without inventing an unrelated tuning
         /// number.</summary>
@@ -220,7 +219,7 @@ namespace Doggiehood.Unity
 
         /// <summary>
         /// EditMode test seam: forces the graybox primitive path even when
-        /// the Kenney kit assets are importable, by routing through the
+        /// the art assets are importable, by routing through the
         /// same branch a null Resources.Load takes. A project that has the
         /// assets staged can't otherwise exercise the fallback. Never set
         /// in production code.
@@ -974,9 +973,9 @@ namespace Doggiehood.Unity
         /// Procedural yard landscaping (#170): one "Yard - N" container per
         /// lot, holding its selected front and back yard trees — Core's
         /// YardLandscaping.FrontTreesFor/BackTreesFor decides which
-        /// positions and kit models, seeded deterministically per lot;
-        /// nothing here decides where a tree goes. In the kit path each
-        /// pick instantiates its matching tree-large/tree-small model; when
+        /// positions and tree models, seeded deterministically per lot;
+        /// nothing here decides where a tree goes. In the art path each
+        /// pick instantiates its species' model at its size (#811); when
         /// a piece can't be loaded it falls back to one simple primitive
         /// marker per pick (same pattern as the walkways/fences).
         ///

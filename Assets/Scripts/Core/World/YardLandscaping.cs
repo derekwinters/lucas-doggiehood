@@ -19,7 +19,7 @@ namespace Doggiehood.Core.World
     }
 
     /// <summary>One SELECTED yard landscaping pick (#170): a candidate
-    /// position, the kit model it renders as, and a per-tree size multiplier
+    /// position, the tree size it renders as, and a per-tree size multiplier
     /// (#458).</summary>
     public readonly struct YardTreePlacement
     {
@@ -33,8 +33,8 @@ namespace Doggiehood.Core.World
         public GridPoint Position { get; }
         public YardTreeKind Kind { get; }
 
-        /// <summary>Per-tree size multiplier applied on top of
-        /// <see cref="YardLandscaping.UniformScale"/> (#458): always in
+        /// <summary>Per-tree size multiplier applied on top of the tree
+        /// model's own size (#458): always in
         /// [<see cref="BaselineScale"/>, <see cref="YardLandscaping.MaxTreeScaleVariance"/>],
         /// so trees only ever get bigger, never smaller. Defaults to
         /// <see cref="BaselineScale"/> for pieces constructed with no per-lot
@@ -125,37 +125,12 @@ namespace Doggiehood.Core.World
         /// <summary>Chance a front yard shows its occasional second tree
         /// rather than the common single tree. Decision (#170): a plain
         /// minority-of-the-time reading of "1 most of the time, 2
-        /// occasionally" — tuned visually like the rest of this kit's
-        /// first-pass constants (e.g. FenceTiling.Scale).</summary>
+        /// occasionally" — a first-pass figure, tuned visually.</summary>
         public const float TwoFrontTreesProbability = 0.25f;
-
-        /// <summary>Model-local half-extent (X axis) of tree-large.fbx /
-        /// tree-small.fbx, parsed from the kit FBX geometry (raw units /
-        /// 100 — the same cm-to-m convention FenceTiling's piece sizes use;
-        /// cross-checked against FenceTiling.PieceModelLength, which the
-        /// same conversion reproduces exactly).</summary>
-        public const float TreeHalfExtentX = 0.1052f;
-
-        /// <summary>Model-local half-extent (Z axis) of tree-large.fbx /
-        /// tree-small.fbx — both trees share the same canopy footprint,
-        /// only their height differs. This is the larger of the two tree
-        /// half-extents (Z 0.1215 > X 0.1052), so it drives
-        /// <see cref="TreeFootprintRadius"/>.</summary>
-        public const float TreeHalfExtentZ = 0.1215f;
-
-        /// <summary>
-        /// Uniform scale applied to every yard landscaping kit piece.
-        /// Decision (#170): reuses <see cref="FenceTiling.Scale"/> (×5) —
-        /// the fence pieces the trees stand alongside in the same
-        /// backyard space are already tuned to that scale, so matching it
-        /// keeps yard props visually consistent; Derek tunes it further
-        /// in the Editor check, same as the fence scale itself.
-        /// </summary>
-        public const float UniformScale = FenceTiling.Scale;
 
         /// <summary>
         /// Maximum per-tree size multiplier (#458): a yard tree may render up to
-        /// 25% larger than <see cref="UniformScale"/>, never smaller than it
+        /// 25% larger than its model's own size, never smaller than it
         /// (Derek, v0.8 playtesting — "allow the tree models to scale up to 25%
         /// larger… never smaller"). Each yard pick draws its
         /// <see cref="YardTreePlacement.Scale"/> from
@@ -166,20 +141,14 @@ namespace Doggiehood.Core.World
         public const float MaxTreeScaleVariance = 1.25f;
 
         /// <summary>
-        /// The single collision radius used for every candidate and pick,
-        /// regardless of which of the two tree models ends up there: the
-        /// largest model-local half-extent among tree-large.fbx/
-        /// tree-small.fbx (their shared canopy's Z half-extent,
-        /// <see cref="TreeHalfExtentZ"/>) at <see cref="UniformScale"/>, widened
-        /// to the WORST-CASE per-tree size (× <see cref="MaxTreeScaleVariance"/>,
-        /// #458) so that even two trees both drawn at the +25% cap can never
-        /// visually overlap. Conservative by construction — a spacing derived
-        /// from the widest piece at its largest possible scale can never let a
-        /// narrower or smaller one overlap either. (#243 removed the planter
-        /// kind, which used to be the widest piece; the spacing is now
-        /// re-derived from the trees that actually remain.)
+        /// A tree trunk's clearance from every reserved slot (#811, Derek
+        /// 2026-12-01: "today's 0.76 m", world.md → Yard landscaping). Each
+        /// tree's crown is fitted separately from its own Blender model
+        /// (<see cref="TreeModels.CrownWidth"/>); this radius is the trunk's
+        /// keep-clear distance only, and still spaces the legacy samplers'
+        /// candidates (<see cref="MinSpacing"/>).
         /// </summary>
-        public const float TreeFootprintRadius = TreeHalfExtentZ * UniformScale * MaxTreeScaleVariance;
+        public const float TreeFootprintRadius = 0.759375f;
 
         /// <summary>Minimum center-to-center distance between two placed
         /// yard props: two footprint radii.</summary>
@@ -454,7 +423,7 @@ namespace Doggiehood.Core.World
         // #1111: every lot's trees are its layout's trees (LotLayout places them last,
         // clear of every reservation), read through the house's site so they land on
         // the real lot around the drawn Blender house. The candidate generators above
-        // stay for the legacy sampler until #789 retires the Kenney placement.
+        // stay as the pure legacy samplers (world.md → Yard landscaping).
 
         /// <summary>The lot's front trees: its site's layout front trees.</summary>
         public static IReadOnlyList<YardTreePlacement> FrontTreesFor(HouseLot lot)

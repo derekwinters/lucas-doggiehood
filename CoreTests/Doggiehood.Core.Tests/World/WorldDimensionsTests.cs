@@ -41,19 +41,16 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void RoadBendCornerRadius_IsMeasuredFromTheRoadBendKitMesh()
+        public void RoadBendCornerRadius_IsTheRoadKitBendsCentrelineArc()
         {
-            // #581: the plain Turn*/road-bend corner radius, measured directly
-            // from the shared Kenney road-bend FBX the same way
-            // the Kenney-era sidewalk height (0.2m, retired by #839) was
-            // measured from road-straight.fbx.
-            // The bend's road centerline traces a quarter-circle whose raw FBX
-            // radius is 50 units (midline of the inner 20-raw and outer 80-raw
-            // asphalt-edge arcs, all concentric about the tile-mesh corner). The
-            // same raw->world chain that turns the 2-raw curb into 0.2m — cm->m
-            // FBX import (/100) then WorldBuilder.RoadTileScale (x10), i.e.
-            // raw x 0.1 — gives 50 raw -> 5.0m.
+            // #581/#809: the plain Turn* corner radius. The Blender road kit
+            // draws a bend's asphalt between the 2m and 8m arcs about the tile
+            // corner, so its road centerline is the 5m midline arc.
             Assert.That(WorldDimensions.RoadBendCornerRadius, Is.EqualTo(5f));
+            Assert.That(WorldDimensions.RoadBendCornerRadius - WorldDimensions.RoadWidth / 2f,
+                Is.EqualTo(2f), "the bend's inner asphalt edge");
+            Assert.That(WorldDimensions.RoadBendCornerRadius + WorldDimensions.RoadWidth / 2f,
+                Is.EqualTo(8f), "the bend's outer asphalt edge");
         }
     }
 }
