@@ -78,6 +78,12 @@ namespace Doggiehood.Core.Economy
         /// literal (#161), exactly as <see cref="FenceItemName"/> does.</summary>
         public const string PoolItemName = "pool";
 
+        /// <summary>#928: the catalog names of the toy and the ball, shared so
+        /// the play-item model lookup (<see cref="Doggiehood.Core.Art.PlayItemModels"/>)
+        /// keys off the same strings as these entries (#161).</summary>
+        public const string ToyItemName = "toy";
+        public const string BallItemName = "ball";
+
         /// <summary>#318: fence cost — a Premium-tier purchase (100 coins),
         /// above the starter 30-50 gift band. Named rather than a bare literal
         /// (#161).</summary>
@@ -85,8 +91,8 @@ namespace Doggiehood.Core.Economy
 
         public static IReadOnlyList<CatalogItem> Items { get; } = new[]
         {
-            new CatalogItem("toy", ItemEligibility.Lost | ItemEligibility.Gift, 30, ItemCategory.Toy),
-            new CatalogItem("ball", ItemEligibility.Lost | ItemEligibility.Gift, 30, ItemCategory.Toy),
+            new CatalogItem(ToyItemName, ItemEligibility.Lost | ItemEligibility.Gift, 30, ItemCategory.Toy),
+            new CatalogItem(BallItemName, ItemEligibility.Lost | ItemEligibility.Gift, 30, ItemCategory.Toy),
             new CatalogItem("chew bone", ItemEligibility.Gift, 35, ItemCategory.Toy),
             new CatalogItem(PoolItemName, ItemEligibility.Gift, 50, ItemCategory.Pool),
             new CatalogItem("bed", ItemEligibility.Decoration, 40, ItemCategory.Comfort),
