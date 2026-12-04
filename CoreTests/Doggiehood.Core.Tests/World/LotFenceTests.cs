@@ -255,8 +255,10 @@ namespace Doggiehood.Core.Tests.World
             // the lot-free gallery standard quadrant), the offset is a plain
             // BoundaryOffset uniform on every edge, in EVERY orientation. The
             // two Z-facing cardinals are exercised through the pure builder
-            // with a synthetic square quadrant and a real model.
-            var model = HouseModelCatalog.ForHouse(1);
+            // with a synthetic square quadrant and a synthetic house outline
+            // (#789: the Kenney model this used is retired).
+            const float houseHalfWidth = 4f;
+            const float houseHalfDepth = 3f;
             var quadrant = new LotRect(0f, 30f, 0f, 30f);
 
             var cardinals = new[]
@@ -277,8 +279,12 @@ namespace Doggiehood.Core.Tests.World
                     facing.X * alongHouse + perp.X * crossCentre,
                     facing.Z * alongHouse + perp.Z * crossCentre);
 
-                var runs = LotFence.BackyardRuns(
-                    quadrant, model, house, facing, HousePlacement.KitScale, Array.Empty<Road>());
+                var outline = facing.X != 0f
+                    ? new LotRect(house.X - houseHalfDepth, house.X + houseHalfDepth,
+                        house.Z - houseHalfWidth, house.Z + houseHalfWidth)
+                    : new LotRect(house.X - houseHalfWidth, house.X + houseHalfWidth,
+                        house.Z - houseHalfDepth, house.Z + houseHalfDepth);
+                var runs = LotFence.BackyardRuns(quadrant, outline, facing, Array.Empty<Road>());
                 AssertOffsetBoundary(runs, quadrant, facing, Array.Empty<Road>(),
                     $"facing ({facing.X},{facing.Z})");
             }
@@ -513,22 +519,17 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void EnclosedWidth_IsMeaningfullyWiderThanTheHouseFootprint_EvenForTheNarrowModel()
+        public void EnclosedWidth_IsMeaningfullyWiderThanTheDrawnHouse()
         {
             // #342: the point of the widening. The enclosed span (the rear
             // run's length, tracing the offset boundary) must be much wider
-            // than the house's scaled FootprintX — asserted most sharply on
-            // the narrowest starting model, building-type-k (house 3, a
-            // 6.45m footprint at ×7).
-            var narrowLot = NeighborhoodLayout.HouseLots.Single(l => l.HouseId == 3);
-            Assert.That(HouseModelCatalog.ForHouse(narrowLot.HouseId).ModelName,
-                Is.EqualTo("building-type-k"), "house 3 is expected to be the narrow building-type-k");
-
+            // than the drawn house across the lot. #789: measured against the
+            // drawn Blender base (#1111) now that the Kenney models are retired.
             foreach (var lot in NeighborhoodLayout.HouseLots)
             {
                 var runs = LotFence.RunsFor(FencedCloneOf(lot));
-                var model = HouseModelCatalog.ForHouse(lot.HouseId);
-                var scaledFootprintX = HousePlacement.KitScale * model.FootprintX;
+                var site = HouseSite.For(lot);
+                var houseWidth = PerpExtent(site.DrawnOutline, site.Frame.Facing);
 
                 // The rear run spans the cross extent of the road-aware inset
                 // rectangle: for a corner lot one side is a road edge (pulled
@@ -543,74 +544,19 @@ namespace Doggiehood.Core.Tests.World
                 Assert.That(rear.Length, Is.EqualTo(expectedEnclosed).Within(Epsilon),
                     $"lot {lot.HouseId}: rear run must span the road-aware inset width");
 
-                // Meaningfully wider than the house footprint (at least twice
-                // as wide — for building-type-k, 20.25m vs 6.45m).
-                Assert.That(rear.Length, Is.GreaterThan(2f * scaledFootprintX),
+                // Meaningfully wider than the drawn house (at least twice as wide).
+                Assert.That(rear.Length, Is.GreaterThan(2f * houseWidth),
                     $"lot {lot.HouseId}: the enclosed width ({rear.Length:F2}m) must be much wider than "
-                    + $"the house footprint ({scaledFootprintX:F2}m)");
-            }
-
-            // Spelled out on the narrow model specifically.
-            var narrowRear = RearRunOf(LotFence.RunsFor(FencedCloneOf(narrowLot)));
-            var narrowFootprintX = HousePlacement.KitScale
-                * HouseModelCatalog.ForHouse(narrowLot.HouseId).FootprintX;
-            Assert.That(narrowFootprintX, Is.EqualTo(6.447f).Within(0.01f),
-                "building-type-k footprint width at ×7");
-            Assert.That(narrowRear.Length, Is.GreaterThan(narrowFootprintX + 10f),
-                "building-type-k's enclosed back yard must be far wider than its own footprint");
-        }
-
-        [Test]
-        public void BackyardRuns_RejectsNonPositiveScale()
-        {
-            var model = HouseModelCatalog.ForHouse(1);
-            Assert.That(() => LotFence.BackyardRuns(model, new GridPoint(0f, 0f),
-                new GridPoint(0f, -1f), 0f),
-                Throws.ArgumentException);
-        }
-
-        [Test]
-        public void BackyardRuns_LotFreeGalleryForm_UsesTheSameOffsetAgainstTheStandardQuadrant()
-        {
-            // #126 gallery / lot-free path: no lot means no real quadrant, so
-            // the offset is applied against the STANDARD quadrant
-            // (TileSize/2 per side, identical for every lot). The gallery
-            // therefore shows the real offset outline: five runs, the rear
-            // run tracing the offset boundary, and the two open ends at the
-            // scaled side-wall midpoints.
-            var model = HouseModelCatalog.ForHouse(1);
-            var facing = new GridPoint(0f, -1f);
-            var position = new GridPoint(0f, 0f);
-            var halfWidth = HousePlacement.KitScale * model.FootprintX / 2f;
-
-            var runs = LotFence.BackyardRuns(model, position, facing, HousePlacement.KitScale);
-            Assert.That(runs.Count, Is.EqualTo(5), "the gallery outline is the same five-run shape");
-
-            // The rear run spans the standard offset boundary width.
-            var expectedEnclosed = WorldDimensions.TileSize / 2f - 2f * WorldDimensions.SidewalkWidth;
-            Assert.That(RearRunOf(runs).Length, Is.EqualTo(expectedEnclosed).Within(Epsilon),
-                "the gallery rear run spans the standard offset boundary");
-
-            // The two open ends sit at the scaled side-wall midpoints.
-            var openEnds = OpenEndsOf(runs);
-            Assert.That(openEnds.Count, Is.EqualTo(2), "one open polyline");
-            foreach (var end in openEnds)
-            {
-                Assert.That(Math.Abs(end.X) - halfWidth, Is.EqualTo(0f).Within(Epsilon),
-                    "an open end sits at a scaled side-wall midpoint (X)");
-                Assert.That(end.Z, Is.EqualTo(position.Z).Within(Epsilon),
-                    "an open end sits at the house depth midpoint (Z)");
+                    + $"the drawn house ({houseWidth:F2}m)");
             }
         }
 
         [Test]
         public void ZoneLot_FenceGeometryResolution_DoesNotThrow()
         {
-            // #414: LotFence.GeometryFor resolves the house model via
-            // HouseModelCatalog.ForHouse(lot.HouseId). For a zone lot (id >= 5)
-            // that used to throw through HouseStyleTable (no starter style);
-            // the chokepoint fix routes it through the #299 rolled ladder, so
-            // both the raw geometry and the HasFence-gated RunsFor resolve.
+            // #414: for a zone lot (id >= 5) the fence geometry used to throw
+            // resolving the house model (no starter style). Both the raw
+            // geometry and the HasFence-gated RunsFor must resolve.
             var zoneLot = new HouseLot(
                 Doggiehood.Core.Art.HouseVariantAssignment.FirstZoneHouseId, Quadrant.NorthEast,
                 new GridPoint(NeighborhoodLayout.LotDistanceFromCenter,
@@ -1037,14 +983,10 @@ namespace Doggiehood.Core.Tests.World
             // GeometryFrom produced, given ONLY the origin roads. It proves the
             // setup genuinely triggers the bug (non-vacuous) — a side run sits in
             // the tile's own paved road.
-            var facing = HousePlacement.PredeterminedFrontFacing(lot, state.WalkNetwork);
-            var position = HousePlacement.PredeterminedPosition(
-                lot, HousePlacement.KitScale, state.WalkNetwork,
-                Doggiehood.Core.Art.HouseLevelModelTable.MinLevel);
-            var model = HouseModelCatalog.ForHouse(lot.HouseId, state.GetHouseLevel(lot.HouseId));
+            var site = HouseSite.For(lot, state);
             var quadrant = LotBounds.QuadrantBounds(lot);
             var preFixRuns = LotFence.BackyardRuns(
-                quadrant, model, position, facing, HousePlacement.KitScale, NeighborhoodLayout.Roads);
+                quadrant, site.DrawnOutline, site.Frame.Facing, NeighborhoodLayout.Roads);
             Assert.That(
                 preFixRuns.SelectMany(RunEndpoints).Any(p => roads.Any(r => InsidePavedRoad(p, r))),
                 Is.True,

@@ -103,9 +103,9 @@ namespace Doggiehood.Core.World
     /// overlap, satisfying the "no spill into the neighbouring quadrant"
     /// requirement by construction.
     ///
-    /// <see cref="FrontYard"/>/<see cref="BackYard"/> split those bounds
-    /// relative to <see cref="HousePlacement.FrontFacing"/>, excluding the
-    /// house footprint — the regions #170 scatters trees into.
+    /// Where trees, the pool and the rest of the yard go inside those bounds
+    /// is <see cref="HouseSite"/>'s and <see cref="LotLayout"/>'s call (#1111);
+    /// #789 retired the Kenney front/back yard split that used to live here.
     /// </summary>
     public static class LotBounds
     {
@@ -113,14 +113,13 @@ namespace Doggiehood.Core.World
         /// How far the paved street corridor reaches from a road's
         /// centerline into the front yard that faces it: the road
         /// half-width plus the grass verge plus the full sidewalk width —
-        /// i.e. the sidewalk's OUTER edge, the same 5.75m boundary
-        /// <see cref="HousePlacement"/> sets front facades back from.
+        /// i.e. the sidewalk's OUTER edge.
         /// Derived from <see cref="WorldDimensions"/> alone (#244), no
         /// hand-tuned magic number.
         ///
         /// A lot's quadrant bounds tile the whole 60m tile with no gap, so
         /// the front yard's street-side edge sits ON the tile centerline
-        /// where the road runs — <see cref="FrontYard"/> pulls that edge
+        /// where the road runs — <see cref="ClearRoadCorridors"/> pulls that edge
         /// inward by this distance so the region ends at the yard/pavement
         /// line instead of reaching into the road and sidewalk (#244:
         /// procedurally placed trees were landing in the road because the
@@ -144,8 +143,8 @@ namespace Doggiehood.Core.World
         /// origin): a starting lot rounds to the origin tile and is unchanged,
         /// but a zone lot (#405) sits on its own tile (e.g. the first zone's
         /// cul-de-sac at world Z ~= 60), so its bounds surround its house
-        /// position there — otherwise <see cref="YardSplit"/> would slice around
-        /// a house that lies outside origin-centred bounds and produce an
+        /// position there — otherwise the yard would be sliced around
+        /// a house that lies outside origin-centred bounds, producing an
         /// inverted rect. The hand-picked lot distance within a tile still does
         /// not affect the bounds (two lots in the same tile-quadrant share
         /// them); only which tile the lot is on shifts them.</summary>
@@ -182,72 +181,6 @@ namespace Doggiehood.Core.World
             var col = (int)Math.Round(position.X / size, MidpointRounding.AwayFromZero);
             var row = (int)Math.Round(position.Z / size, MidpointRounding.AwayFromZero);
             return new TileCoordinate(col, row);
-        }
-
-        /// <summary>The portion of <see cref="QuadrantBounds"/> on the
-        /// street side of the house (the direction
-        /// <see cref="HousePlacement.FrontFacing"/> points), excluding the
-        /// house footprint AND the paved street corridor: the street-side
-        /// edge is pulled in by <see cref="StreetCorridorInset"/> so the
-        /// region ends at the yard/pavement line rather than reaching into
-        /// the road and sidewalk it faces (#244).</summary>
-        public static LotRect FrontYard(HouseLot lot)
-        {
-            return YardSplit(lot, NeighborhoodLayout.Roads).Front;
-        }
-
-        /// <summary>
-        /// <see cref="FrontYard(HouseLot)"/> clipped against the lot's OWN
-        /// tile's road as well as the origin's fixed streets (#455). A zone
-        /// tile's road is built as a <see cref="TileRoadSegment"/> and never
-        /// turned into a <see cref="Road"/>, so the single-arg overload — which
-        /// only knows <see cref="NeighborhoodLayout.Roads"/> — never trimmed the
-        /// road a cul-de-sac kept-quadrant lot borders, and trees landed in its
-        /// paved strip. This threads that tile's road geometry in via
-        /// <see cref="RoadsFor"/>; the 4 starting FourWay lots are unaffected
-        /// (their tile arms are coincident with the origin streets).
-        /// </summary>
-        public static LotRect FrontYard(HouseLot lot, TileType tileType)
-        {
-            return YardSplit(lot, RoadsFor(lot, tileType)).Front;
-        }
-
-        /// <summary>
-        /// #461: <see cref="FrontYard(HouseLot, TileType)"/> resolving the house's
-        /// facing/position from an explicit map-spanning <paramref name="network"/>
-        /// (via <see cref="HousePlacement.PredeterminedFrontFacing"/>/
-        /// <see cref="HousePlacement.PredeterminedPosition"/>) rather than the
-        /// starting-tile singleton — so a zone lot's front yard is split on the
-        /// house's REAL street-ward facing even before it is built (its trees are
-        /// pre-baked at unlock, #434/#450). The road clip is still tile-aware
-        /// (#455).
-        /// </summary>
-        public static LotRect FrontYard(HouseLot lot, TileType tileType, WalkNetwork network)
-        {
-            return YardSplit(lot, RoadsFor(lot, tileType), network).Front;
-        }
-
-        /// <summary>The portion of <see cref="QuadrantBounds"/> behind the
-        /// house (away from the faced street), excluding the house
-        /// footprint.</summary>
-        public static LotRect BackYard(HouseLot lot)
-        {
-            return YardSplit(lot, NeighborhoodLayout.Roads).Back;
-        }
-
-        /// <summary><see cref="BackYard(HouseLot)"/> clipped against the lot's
-        /// own tile's road as well as the origin's fixed streets — see
-        /// <see cref="FrontYard(HouseLot, TileType)"/> (#455).</summary>
-        public static LotRect BackYard(HouseLot lot, TileType tileType)
-        {
-            return YardSplit(lot, RoadsFor(lot, tileType)).Back;
-        }
-
-        /// <summary><see cref="FrontYard(HouseLot, TileType, WalkNetwork)"/>'s
-        /// back-yard companion (#461) — split on the network-resolved facing.</summary>
-        public static LotRect BackYard(HouseLot lot, TileType tileType, WalkNetwork network)
-        {
-            return YardSplit(lot, RoadsFor(lot, tileType), network).Back;
         }
 
         /// <summary>
@@ -367,85 +300,6 @@ namespace Doggiehood.Core.World
             return new LotRect(minX, maxX, minZ, maxZ);
         }
 
-        private static (LotRect Front, LotRect Back) YardSplit(HouseLot lot, IReadOnlyList<Road> roads)
-        {
-            var facing = HousePlacement.FrontFacing(lot);
-            var house = HousePlacement.Position(lot, HousePlacement.KitScale);
-            return YardSplit(lot, roads, facing, house);
-        }
-
-        /// <summary>#461: <see cref="YardSplit(HouseLot, IReadOnlyList{Road})"/>
-        /// with the facing/position resolved from an explicit map-spanning
-        /// <paramref name="network"/> (Predetermined*), so an unbuilt zone lot's
-        /// yards split on the house's real street-ward facing.</summary>
-        private static (LotRect Front, LotRect Back) YardSplit(
-            HouseLot lot, IReadOnlyList<Road> roads, WalkNetwork network)
-        {
-            var facing = HousePlacement.PredeterminedFrontFacing(lot, network);
-            var house = HousePlacement.PredeterminedPosition(
-                lot, HousePlacement.KitScale, network, Doggiehood.Core.Art.HouseLevelModelTable.MinLevel);
-            return YardSplit(lot, roads, facing, house);
-        }
-
-        private static (LotRect Front, LotRect Back) YardSplit(
-            HouseLot lot, IReadOnlyList<Road> roads, GridPoint facing, GridPoint house)
-        {
-            var bounds = QuadrantBounds(lot);
-            var halfDepth = HalfDepthOf(lot);
-
-            if (facing.X > 0f)
-            {
-                var facadeX = house.X + halfDepth;
-                var rearX = house.X - halfDepth;
-                var streetEdgeX = Math.Max(bounds.MaxX - StreetCorridorInset, facadeX);
-                return ClearRoadCorridors(
-                    new LotRect(facadeX, streetEdgeX, bounds.MinZ, bounds.MaxZ),
-                    new LotRect(bounds.MinX, rearX, bounds.MinZ, bounds.MaxZ),
-                    roads);
-            }
-
-            if (facing.X < 0f)
-            {
-                var facadeX = house.X - halfDepth;
-                var rearX = house.X + halfDepth;
-                var streetEdgeX = Math.Min(bounds.MinX + StreetCorridorInset, facadeX);
-                return ClearRoadCorridors(
-                    new LotRect(streetEdgeX, facadeX, bounds.MinZ, bounds.MaxZ),
-                    new LotRect(rearX, bounds.MaxX, bounds.MinZ, bounds.MaxZ),
-                    roads);
-            }
-
-            if (facing.Z > 0f)
-            {
-                var facadeZ = house.Z + halfDepth;
-                var rearZ = house.Z - halfDepth;
-                var streetEdgeZ = Math.Max(bounds.MaxZ - StreetCorridorInset, facadeZ);
-                return ClearRoadCorridors(
-                    new LotRect(bounds.MinX, bounds.MaxX, facadeZ, streetEdgeZ),
-                    new LotRect(bounds.MinX, bounds.MaxX, bounds.MinZ, rearZ),
-                    roads);
-            }
-
-            if (facing.Z < 0f)
-            {
-                var facadeZ = house.Z - halfDepth;
-                var rearZ = house.Z + halfDepth;
-                var streetEdgeZ = Math.Min(bounds.MinZ + StreetCorridorInset, facadeZ);
-                return ClearRoadCorridors(
-                    new LotRect(bounds.MinX, bounds.MaxX, streetEdgeZ, facadeZ),
-                    new LotRect(bounds.MinX, bounds.MaxX, rearZ, bounds.MaxZ),
-                    roads);
-            }
-
-            throw new ArgumentException("Lot facing must be a nonzero cardinal direction.", nameof(lot));
-        }
-
-        private static (LotRect Front, LotRect Back) ClearRoadCorridors(
-            LotRect front, LotRect back, IReadOnlyList<Road> roads)
-        {
-            return (ClearRoadCorridors(front, roads), ClearRoadCorridors(back, roads));
-        }
-
         private static bool OnCenterline(float edge, float centerline)
         {
             return Math.Abs(edge - centerline) <= RoadCenterlineTolerance;
@@ -454,12 +308,6 @@ namespace Doggiehood.Core.World
         private static bool SpansOverlap(float aMin, float aMax, float bMin, float bMax)
         {
             return aMin < bMax && aMax > bMin;
-        }
-
-        private static float HalfDepthOf(HouseLot lot)
-        {
-            var model = HouseModelCatalog.ForHouse(lot.HouseId);
-            return HousePlacement.KitScale * model.FootprintZ / 2f;
         }
 
         private static (float SignX, float SignZ) SignsFor(Quadrant quadrant)

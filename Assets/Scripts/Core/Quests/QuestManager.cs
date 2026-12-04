@@ -984,7 +984,7 @@ namespace Doggiehood.Core.Quests
         /// dog's own home-tile quadrant bounds
         /// (<see cref="LotBounds.QuadrantBounds"/>), rejection-sampled so it
         /// keeps at least <see cref="HouseClearanceBuffer"/> from that lot's
-        /// house footprint (<see cref="HousePlacement.HouseFootprint"/>) — so
+        /// house (its drawn level-4 outline, see #1111 below) — so
         /// the lost toy always sits in open, tappable ground on the quest
         /// dog's tile rather than behind its house. Only the lot's own
         /// footprint needs checking: a lot's quadrant bounds tile the map with

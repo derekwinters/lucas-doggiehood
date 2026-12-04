@@ -5,7 +5,8 @@ namespace Doggiehood.Core.Art
     /// <summary>
     /// Deterministically assigns a <see cref="HouseVariant"/> to a zone-built
     /// house (#299): each house id >= <see cref="FirstZoneHouseId"/> rolls one
-    /// of the five <see cref="HouseLevelModelTable"/> ladders and one of the
+    /// of the five Kenney level-mesh ladders (retired by #789; the roll stays
+    /// as a migration-only record, see <see cref="HouseVariant"/>) and one of the
     /// <see cref="TintCount"/> curated palette tints. The roll is a pure
     /// function of the house id — a seeded RNG whose seed is a hash of the id,
     /// so the same id always yields the same variant regardless of when or in
@@ -13,21 +14,19 @@ namespace Doggiehood.Core.Art
     /// involved. The result is assigned once at build (GameState.TryBuildHouse)
     /// and persisted (SaveCodec) so it survives relaunch and L1->L4 upgrades.
     ///
-    /// The four starting houses (ids 1-4) are exempt: they keep their fixed
-    /// <see cref="HouseStyleTable"/> ladder/tint, so <see cref="ForHouse"/>
-    /// only accepts zone-house ids.
+    /// The four starting houses (ids 1-4) are exempt: they never rolled a
+    /// variant, so <see cref="ForHouse"/> only accepts zone-house ids.
     /// </summary>
     public static class HouseVariantAssignment
     {
         /// <summary>The lowest house id that is a zone-built house rather than
         /// one of the four fixed starters (matches ZoneCatalog's first zone
-        /// lot id). Ids below this keep their <see cref="HouseStyleTable"/>
-        /// assignment and are not rolled.</summary>
+        /// lot id). Ids below this are not rolled.</summary>
         public const int FirstZoneHouseId = 5;
 
         /// <summary>How many ladders the roll picks from — the four starter
-        /// ladders plus the #299 5th ladder, all keyed 1..5 in
-        /// <see cref="HouseLevelModelTable"/>.</summary>
+        /// ladders plus the #299 5th ladder, keyed 1..5 (the retired Kenney
+        /// level-mesh ladders, #789).</summary>
         public const int LadderCount = 5;
 
         /// <summary>How many palette tints the roll picks from — the size of

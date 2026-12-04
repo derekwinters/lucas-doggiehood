@@ -340,7 +340,7 @@ Besides those marked above:
 - [x] Bases and schemes save and load, and installed pieces are derived from the level ([#779](https://github.com/derekwinters/lucas-doggiehood/issues/779))
 - [x] Starters on bases 1–4 in their approved schemes; zone houses roll a base from all 10 and a scheme from all 12 at tile unlock and keep them; migrated saves keep their base ([#1110](https://github.com/derekwinters/lucas-doggiehood/issues/1110))
 - [x] Every house draws its Blender base at its Blender placement on its real lot, with the door, walkway, fence connectors, trees, pool, back-door spot and quest hiding spots fitted around it ([#1111](https://github.com/derekwinters/lucas-doggiehood/issues/1111))
-- [ ] The Kenney house meshes and `HouseLevelModelTable` are retired ([#789](https://github.com/derekwinters/lucas-doggiehood/issues/789))
+- [x] The Kenney house meshes and `HouseLevelModelTable` are retired ([#789](https://github.com/derekwinters/lucas-doggiehood/issues/789))
 - [x] Placement, attach points and lot validation handle a mirrored house ([#778](https://github.com/derekwinters/lucas-doggiehood/issues/778))
 - [x] A starter house is never mirrored in its lot layout, whichever side its side street is on ([#1034](https://github.com/derekwinters/lucas-doggiehood/issues/1034))
 - [ ] Zone houses roll and save their mirror at tile unlock, starters never mirror ([#980](https://github.com/derekwinters/lucas-doggiehood/issues/980)); mirrored houses draw correctly with fences, walkway and driveway following them ([#981](https://github.com/derekwinters/lucas-doggiehood/issues/981))

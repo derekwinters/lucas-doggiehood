@@ -79,21 +79,6 @@ namespace Doggiehood.Core.World
         private const float Epsilon = 0.001f;
 
         /// <summary>
-        /// The lot-free / #126-gallery standard quadrant's front edge sits
-        /// this far in front of the house facade, in meters: the same
-        /// street corridor + front setback a real lot's quadrant front edge
-        /// (on the faced-road centerline) sits ahead of the facade. Derived
-        /// from <see cref="LotBounds.StreetCorridorInset"/> +
-        /// <see cref="HousePlacement.FrontSetback"/> (#127/#244), identical
-        /// for every model, so the gallery reproduces a real lot's fence
-        /// outline without a real quadrant.
-        /// </summary>
-        public static float StandardQuadrantFrontEdgeAheadOfFacade
-        {
-            get { return LotBounds.StreetCorridorInset + HousePlacement.FrontSetback; }
-        }
-
-        /// <summary>
         /// The fence lines <paramref name="lot"/> contributes to the built
         /// world: empty while the lot's fence is hidden
         /// (<see cref="HouseLot.HasFence"/> off — every starting lot's
@@ -207,22 +192,11 @@ namespace Doggiehood.Core.World
         }
 
         /// <summary>
-        /// #460: the lot's backyard fence geometry sized to the house's CURRENT
-        /// upgrade level, so the two connectors reach the actual (upgraded) mesh's
-        /// side-wall midpoints instead of staying pinned to the level-1 half-width
-        /// (which lands inside a wider upgraded house — a collision — or falls
-        /// short — a gap). It mirrors the level-blind <see cref="GeometryFor(HouseLot)"/>
-        /// exactly but resolves the connector footprint through the level-aware
-        /// <see cref="HouseModelCatalog.ForHouse(int, int)"/> (#454) at
-        /// <see cref="GameState.GetHouseLevel"/>. ONLY the connector
-        /// <c>halfWidth</c> changes: <see cref="HousePlacement.Position"/> /
-        /// <see cref="HousePlacement.FrontFacing"/> stay on their existing
-        /// (level-blind) resolution — house placement itself is #454/#462's
-        /// territory — and the lot-based offset boundary rectangle is unaffected.
-        /// A lot with a manual <see cref="HouseLot.FenceOverride"/> (#223) still
-        /// returns the override verbatim. At
-        /// <see cref="Doggiehood.Core.Art.HouseLevelModelTable.MinLevel"/>
-        /// it is byte-identical to <see cref="GeometryFor(HouseLot)"/>.
+        /// #460/#1111: the lot's backyard fence geometry as the live
+        /// <paramref name="state"/> lays the lot out: the connectors end at the
+        /// drawn outline of the house's stored base, on its real facing. A lot
+        /// with a manual <see cref="HouseLot.FenceOverride"/> (#223) still
+        /// returns the override verbatim.
         /// </summary>
         public static IReadOnlyList<FenceRun> GeometryFor(HouseLot lot, GameState state)
         {
@@ -254,8 +228,7 @@ namespace Doggiehood.Core.World
         /// <summary>
         /// #461: the lot's backyard fence geometry oriented to the facing/position
         /// resolved from an explicit map-spanning <paramref name="network"/> (via
-        /// <see cref="HousePlacement.PredeterminedFrontFacing"/>/
-        /// <see cref="HousePlacement.PredeterminedPosition"/>) rather than the
+        /// <see cref="HousePlacement.PredeterminedFrontFacing"/>) rather than the
         /// starting-tile singleton. Used by the yard-tree pre-bake (#434/#450),
         /// which rejection-samples back candidates against the fence line before
         /// the house is built: the network still knows the lot's tile sidewalks,
@@ -294,72 +267,6 @@ namespace Doggiehood.Core.World
         {
             return BackyardRuns(LotBounds.QuadrantBounds(lot), site.DrawnOutline, site.Frame.Facing,
                 LotBounds.RoadsFor(lot, tileType));
-        }
-
-        /// <summary>
-        /// Lot-free form (no quadrant — the #126 gallery reuses it with its
-        /// own placement): the backyard fence for a house model at
-        /// <paramref name="housePosition"/> facing the unit cardinal
-        /// <paramref name="facing"/> at <paramref name="uniformScale"/>. Per
-        /// #147's approved resolution, the <see cref="BoundaryOffset"/> is
-        /// applied against a STANDARD quadrant (<see cref="WorldDimensions.TileSize"/>/2
-        /// per side, identical for every lot) synthesised around the house
-        /// so the gallery shows the real offset outline without a per-model
-        /// boundary.
-        /// </summary>
-        public static IReadOnlyList<FenceRun> BackyardRuns(HouseModel model, GridPoint housePosition,
-            GridPoint facing, float uniformScale)
-        {
-            if (uniformScale <= 0f)
-            {
-                throw new ArgumentException("Uniform scale must be positive.", nameof(uniformScale));
-            }
-
-            var quadrant = StandardQuadrantAround(model, housePosition, facing, uniformScale);
-            // The standard gallery quadrant has no adjacent road network, so
-            // the offset is a plain BoundaryOffset on every edge.
-            return BackyardRuns(quadrant, model, housePosition, facing, uniformScale,
-                Array.Empty<Road>());
-        }
-
-        /// <summary>
-        /// Pure builder: the five backyard fence runs tracing the road-aware
-        /// inset of <paramref name="quadrantBounds"/> (edges on a road
-        /// centerline in <paramref name="roads"/> pulled off the sidewalk's
-        /// outer edge via <see cref="LotBounds.ClearRoadCorridors"/>, then
-        /// every edge inset by <see cref="BoundaryOffset"/>), for a house of
-        /// <paramref name="model"/> at <paramref name="housePosition"/>
-        /// facing the unit cardinal <paramref name="facing"/> at
-        /// <paramref name="uniformScale"/>. Pass an empty
-        /// <paramref name="roads"/> list for a lot with no adjacent road (the
-        /// gallery standard quadrant) to get a plain uniform offset. Runs chain
-        /// sideWallMidpoint → (connector) → side-run front end →
-        /// (side run) → rear corner → (rear run) → rear corner →
-        /// (side run) → side-run front end → (connector) → sideWallMidpoint,
-        /// continuous with the front left open.
-        /// </summary>
-        public static IReadOnlyList<FenceRun> BackyardRuns(LotRect quadrantBounds, HouseModel model,
-            GridPoint housePosition, GridPoint facing, float uniformScale, IReadOnlyList<Road> roads)
-        {
-            if (uniformScale <= 0f)
-            {
-                throw new ArgumentException("Uniform scale must be positive.", nameof(uniformScale));
-            }
-
-            if (roads == null)
-            {
-                throw new ArgumentNullException(nameof(roads));
-            }
-
-            // The Kenney model's footprint rect, oriented to the facing.
-            var halfWidth = uniformScale * model.FootprintX / 2f;
-            var halfDepth = uniformScale * model.FootprintZ / 2f;
-            var outline = facing.X != 0f
-                ? new LotRect(housePosition.X - halfDepth, housePosition.X + halfDepth,
-                    housePosition.Z - halfWidth, housePosition.Z + halfWidth)
-                : new LotRect(housePosition.X - halfWidth, housePosition.X + halfWidth,
-                    housePosition.Z - halfDepth, housePosition.Z + halfDepth);
-            return BackyardRuns(quadrantBounds, outline, facing, roads);
         }
 
         /// <summary>
@@ -465,35 +372,9 @@ namespace Doggiehood.Core.World
         }
 
         /// <summary>
-        /// The standard quadrant (<see cref="WorldDimensions.TileSize"/>/2
-        /// per side) synthesised around a lot-free placement, matching how a
-        /// real lot's quadrant sits relative to its house: cross-centred on
-        /// the house, with the front edge
-        /// <see cref="StandardQuadrantFrontEdgeAheadOfFacade"/> in front of
-        /// the scaled facade.
-        /// </summary>
-        private static LotRect StandardQuadrantAround(HouseModel model, GridPoint housePosition,
-            GridPoint facing, float uniformScale)
-        {
-            var half = WorldDimensions.TileSize / 4f;
-            var halfDepth = uniformScale * model.FootprintZ / 2f;
-            var frontEdgeAheadOfCenter = halfDepth + StandardQuadrantFrontEdgeAheadOfFacade;
-
-            // Quadrant centre: back from the front edge by half a quadrant,
-            // along the facing axis only (so it stays cross-centred on the
-            // house).
-            var centreAlongOffset = frontEdgeAheadOfCenter - half;
-            var centre = new GridPoint(
-                housePosition.X + facing.X * centreAlongOffset,
-                housePosition.Z + facing.Z * centreAlongOffset);
-
-            return new LotRect(centre.X - half, centre.X + half, centre.Z - half, centre.Z + half);
-        }
-
-        /// <summary>
         /// #223: guards a manual per-lot fence override
         /// (<see cref="HouseLot.FenceOverride"/>) before it replaces the
-        /// auto-derived geometry. Mirroring <see cref="BackyardRuns(LotRect, HouseModel, GridPoint, GridPoint, float, IReadOnlyList{Road})"/>'s
+        /// auto-derived geometry. Mirroring <see cref="BackyardRuns(LotRect, LotRect, GridPoint, IReadOnlyList{Road})"/>'s
         /// argument guards, the override must be a continuous open polyline —
         /// a non-empty chain of runs where each run connects to the next with
         /// no gap — so an override preserves the same continuous-runs

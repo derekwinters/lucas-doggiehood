@@ -158,11 +158,13 @@ namespace Doggiehood.Core.Tests.Quests
             // Containing the footprint through a hollow band roughly doubles the
             // ring's diameter, which makes a new failure mode possible that the
             // old undersized ring hid: the ring spilling off the house's lot onto
-            // a neighbour or the sidewalk. Checked against the largest mesh each
-            // house can reach across its whole upgrade ladder.
+            // a neighbour or the sidewalk. Checked against the house each lot
+            // draws at every level: its Blender base's outline (#1111; the
+            // upgrade pieces wait for #783, and #789 retired the Kenney ladder
+            // footprints this used to read).
             foreach (var lot in NeighborhoodLayout.HouseLots)
             {
-                var footprint = HousePlacement.MaxHouseFootprint(lot);
+                var footprint = HouseSite.For(lot).DrawnOutline;
                 var outerRadius = 0.5f * TargetRingGeometry.OuterDiameter(footprint.Width, footprint.Depth);
                 var center = footprint.Center;
                 var ring = new LotRect(

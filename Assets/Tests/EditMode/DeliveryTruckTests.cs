@@ -638,7 +638,7 @@ namespace Doggiehood.Unity.EditModeTests
         public void SpawnedModel_IsUniformlyScaledForTheNeighborhood()
         {
             // #547: the truck reads at a believable size next to the houses — a
-            // single uniform kit scale, mirroring HouseKitScale's discipline.
+            // single uniform kit scale for the whole model.
             var root = new GameObject("truck-test-root");
             try
             {

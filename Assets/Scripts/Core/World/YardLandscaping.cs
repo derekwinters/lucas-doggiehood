@@ -56,8 +56,7 @@ namespace Doggiehood.Core.World
 
     /// <summary>
     /// Procedural yard landscaping (#170): per property, candidate points
-    /// are generated inside the front/back yard regions (#222's
-    /// <see cref="LotBounds.FrontYard"/>/<see cref="LotBounds.BackYard"/>),
+    /// are generated inside the front/back yard regions,
     /// collision-aware against the house footprint, the front walkway
     /// (#128) or backyard fence line (#146, <see cref="LotFence"/>), and
     /// each other — then a subset is selected, seeded deterministically
@@ -121,8 +120,8 @@ namespace Doggiehood.Core.World
 
         /// <summary>Model-local half-extent (X axis) of tree-large.fbx /
         /// tree-small.fbx, parsed from the kit FBX geometry (raw units /
-        /// 100 — the same cm-to-m convention HouseModelCatalog's
-        /// footprints and FenceTiling/WalkwayTiling's piece sizes use;
+        /// 100 — the same cm-to-m convention FenceTiling/WalkwayTiling's
+        /// piece sizes use;
         /// cross-checked against FenceTiling.PieceModelLength, which the
         /// same conversion reproduces exactly).</summary>
         public const float TreeHalfExtentX = 0.1052f;
@@ -181,11 +180,6 @@ namespace Doggiehood.Core.World
         /// candidates spaced by <see cref="MinSpacing"/> inside a typical
         /// back yard region, small enough to keep generation instant.</summary>
         private const int MaxGenerationAttempts = 1000;
-
-        private const int FrontCandidateSeedSalt = 0;
-        private const int BackCandidateSeedSalt = 1;
-        private const int FrontSelectionSeedSalt = 2;
-        private const int BackSelectionSeedSalt = 3;
 
         private const float Epsilon = 0.0001f;
 
@@ -348,118 +342,6 @@ namespace Doggiehood.Core.World
             var rng = new Random(seed);
             var desired = OpenSpaceSelectMin + rng.Next(OpenSpaceSelectMax - OpenSpaceSelectMin + 1);
             return Select(candidates, Math.Min(desired, candidates.Count), rng);
-        }
-
-        /// <summary>
-        /// <see cref="GenerateFrontCandidates(LotRect, LotRect, WalkEdge?, int)"/>
-        /// for a real lot: resolves the front yard region, house
-        /// footprint, and front walkway from <see cref="NeighborhoodLayout"/>,
-        /// and derives the seed from the lot's own
-        /// <see cref="HouseLot.HouseId"/> — deterministic and stable
-        /// across sessions and builds.
-        /// </summary>
-        public static IReadOnlyList<YardTreeCandidate> FrontCandidatesFor(HouseLot lot)
-        {
-            return FrontCandidatesFor(lot, LotBounds.FrontYard(lot));
-        }
-
-        /// <summary>
-        /// <see cref="FrontCandidatesFor(HouseLot)"/> clipped against the lot's
-        /// own tile's road (#455): resolves the front yard via
-        /// <see cref="LotBounds.FrontYard(HouseLot, TileType)"/> so a cul-de-sac
-        /// kept-quadrant lot's candidates never land in that tile's paved road
-        /// strip. Everything else (footprint, walkway, seed) is resolved
-        /// identically to the single-arg overload.
-        /// </summary>
-        public static IReadOnlyList<YardTreeCandidate> FrontCandidatesFor(HouseLot lot, TileType tileType)
-        {
-            return FrontCandidatesFor(lot, LotBounds.FrontYard(lot, tileType));
-        }
-
-        private static IReadOnlyList<YardTreeCandidate> FrontCandidatesFor(HouseLot lot, LotRect frontYard)
-        {
-            var footprint = HouseFootprintOf(lot);
-            var walkway = NeighborhoodLayout.WalkNetwork.TryGetFrontWalkway(lot.HouseId, out var edge)
-                ? edge
-                : (WalkEdge?)null;
-
-            return GenerateFrontCandidates(frontYard, footprint, walkway, SeedFor(lot, FrontCandidateSeedSalt));
-        }
-
-        /// <summary>
-        /// #461: <see cref="FrontCandidatesFor(HouseLot, TileType)"/> resolving the
-        /// lot's facing/footprint/walkway from an explicit map-spanning
-        /// <paramref name="network"/> rather than the starting-tile singleton — so
-        /// a zone lot's front trees, pre-baked at unlock (#434/#450), orient to the
-        /// house's REAL street-ward facing instead of the Z-sign fallback. The
-        /// front yard region, the max-across-ladder footprint, and the walkway
-        /// obstacle all come from the passed network; the seed is unchanged, so a
-        /// FourWay lot routed through the live network keeps its picks.
-        /// </summary>
-        public static IReadOnlyList<YardTreeCandidate> FrontCandidatesFor(
-            HouseLot lot, TileType tileType, WalkNetwork network)
-        {
-            return FrontCandidatesFor(lot, LotBounds.FrontYard(lot, tileType, network), network);
-        }
-
-        private static IReadOnlyList<YardTreeCandidate> FrontCandidatesFor(
-            HouseLot lot, LotRect frontYard, WalkNetwork network)
-        {
-            var footprint = HouseFootprintOf(lot, network);
-            var walkway = network != null && network.TryGetFrontWalkway(lot.HouseId, out var edge)
-                ? edge
-                : (WalkEdge?)null;
-
-            return GenerateFrontCandidates(frontYard, footprint, walkway, SeedFor(lot, FrontCandidateSeedSalt));
-        }
-
-        /// <summary>
-        /// <see cref="GenerateBackCandidates(LotRect, LotRect, IReadOnlyList{FenceRun}, int)"/>
-        /// for a real lot: resolves the back yard region, house
-        /// footprint, and fence line from <see cref="NeighborhoodLayout"/>/
-        /// <see cref="LotFence"/>, and derives the seed from the lot's own
-        /// <see cref="HouseLot.HouseId"/>.
-        /// </summary>
-        public static IReadOnlyList<YardTreeCandidate> BackCandidatesFor(HouseLot lot)
-        {
-            return BackCandidatesFor(lot, LotBounds.BackYard(lot));
-        }
-
-        /// <summary>
-        /// <see cref="BackCandidatesFor(HouseLot)"/> clipped against the lot's
-        /// own tile's road (#455) — the back-yard companion of
-        /// <see cref="FrontCandidatesFor(HouseLot, TileType)"/>, resolving the
-        /// region via <see cref="LotBounds.BackYard(HouseLot, TileType)"/>.
-        /// </summary>
-        public static IReadOnlyList<YardTreeCandidate> BackCandidatesFor(HouseLot lot, TileType tileType)
-        {
-            return BackCandidatesFor(lot, LotBounds.BackYard(lot, tileType));
-        }
-
-        private static IReadOnlyList<YardTreeCandidate> BackCandidatesFor(HouseLot lot, LotRect backYard)
-        {
-            var footprint = HouseFootprintOf(lot);
-            var fenceRuns = LotFence.GeometryFor(lot);
-
-            return GenerateBackCandidates(backYard, footprint, fenceRuns, SeedFor(lot, BackCandidateSeedSalt));
-        }
-
-        /// <summary>#461: <see cref="FrontCandidatesFor(HouseLot, TileType, WalkNetwork)"/>'s
-        /// back-yard companion — the footprint and the backyard fence line are both
-        /// oriented to the network-resolved facing (<see cref="LotFence.GeometryFor(HouseLot, WalkNetwork)"/>).</summary>
-        public static IReadOnlyList<YardTreeCandidate> BackCandidatesFor(
-            HouseLot lot, TileType tileType, WalkNetwork network)
-        {
-            return BackCandidatesFor(lot, LotBounds.BackYard(lot, tileType, network), tileType, network);
-        }
-
-        private static IReadOnlyList<YardTreeCandidate> BackCandidatesFor(
-            HouseLot lot, LotRect backYard, TileType tileType, WalkNetwork network)
-        {
-            var footprint = HouseFootprintOf(lot, network);
-            var fenceRuns = LotFence.GeometryFor(lot, network, tileType);
-
-            return GenerateBackCandidates(backYard, footprint, fenceRuns, SeedFor(lot, BackCandidateSeedSalt));
         }
 
         /// <summary>
@@ -649,31 +531,6 @@ namespace Doggiehood.Core.World
             return picks;
         }
 
-        /// <summary>The obstacle rect yard trees reject against: the house's
-        /// MAX-across-upgrade-ladder footprint (#459,
-        /// <see cref="HousePlacement.MaxHouseFootprint"/>), NOT its level-1
-        /// footprint. A tree is seeded once at world-build time while the house
-        /// is level 1, but the rendered mesh grows across the upgrade ladder from
-        /// the same fixed center; rejecting against the level-1 footprint let a
-        /// tree legal when small end up inside the larger upgraded house (Derek,
-        /// v0.8 playtesting). Reserving the largest footprint the house can reach
-        /// keeps trees clear of every level. This is deliberately separate from
-        /// <see cref="HousePlacement.HouseFootprint"/>, which stays level-1 for
-        /// quest hidden-item placement (#290) and the empty-lot slab (#434).</summary>
-        private static LotRect HouseFootprintOf(HouseLot lot)
-        {
-            return HousePlacement.MaxHouseFootprint(lot);
-        }
-
-        /// <summary>#461: <see cref="HouseFootprintOf(HouseLot)"/> oriented to the
-        /// facing/position resolved from an explicit map-spanning network — the
-        /// max-across-ladder reservation for a zone lot whose real street-ward
-        /// facing the singleton doesn't know.</summary>
-        private static LotRect HouseFootprintOf(HouseLot lot, WalkNetwork network)
-        {
-            return HousePlacement.MaxHouseFootprint(lot, network);
-        }
-
         /// <summary>Draws one per-tree size multiplier (#458) from the SAME
         /// already-seeded per-lot <paramref name="rng"/> the picks are drawn
         /// from, so it stays deterministic per lot: uniformly in
@@ -683,11 +540,6 @@ namespace Doggiehood.Core.World
         {
             return YardTreePlacement.BaselineScale
                 + (float)rng.NextDouble() * (MaxTreeScaleVariance - YardTreePlacement.BaselineScale);
-        }
-
-        private static int SeedFor(HouseLot lot, int salt)
-        {
-            return unchecked(lot.HouseId * 397 + salt);
         }
 
         private static float Lerp(float min, float max, float t)

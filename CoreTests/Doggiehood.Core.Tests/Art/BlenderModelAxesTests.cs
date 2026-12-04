@@ -50,13 +50,6 @@ namespace Doggiehood.Core.Tests.Art
         }
 
         [Test]
-        public void KenneyFrontFacesTheStreetAtItsYaw()
-        {
-            foreach (var facing in Facings)
-                AssertSame(facing, Rotate(new GridPoint(0f, -1f), HousePlacement.ModelYawDegrees(facing)));
-        }
-
-        [Test]
         public void EveryBaseFrontFacesTheStreetAtItsYaw()
         {
             foreach (var part in HouseBases.All)

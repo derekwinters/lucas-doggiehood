@@ -227,7 +227,7 @@ namespace Doggiehood.Unity.EditModeTests
 
             var zoneHouseId = worldRoot.GetComponentsInChildren<EmptyLotView>().First().HouseId;
             var design = HouseDesignAssignment.For(zoneHouseId);
-            state.RestoreBuiltHouse(zoneHouseId, HouseLevelModelTable.MinLevel, isVacant: false,
+            state.RestoreBuiltHouse(zoneHouseId, House.InitialLevel, isVacant: false,
                 HouseVariantAssignment.ForHouse(zoneHouseId));
             state.RestoreHouseDesign(zoneHouseId, design.BaseId, design.SchemeId);
             var house = state.Houses.Single(h => h.Id == zoneHouseId);
@@ -284,7 +284,7 @@ namespace Doggiehood.Unity.EditModeTests
 
             var zoneHouseId = worldRoot.GetComponentsInChildren<EmptyLotView>().First().HouseId;
             var variant = HouseVariantAssignment.ForHouse(zoneHouseId);
-            state.RestoreBuiltHouse(zoneHouseId, HouseLevelModelTable.MinLevel, isVacant: true, variant);
+            state.RestoreBuiltHouse(zoneHouseId, House.InitialLevel, isVacant: true, variant);
             var house = state.Houses.Single(h => h.Id == zoneHouseId);
             WorldBuilder.BuildHouse(worldRoot.transform, house, state.GetHouseLot(zoneHouseId), state);
 

@@ -251,7 +251,7 @@ namespace Doggiehood.Core.Tests.Dogs
             var neighbour = state.GetHouseLot(2);
 
             Assert.That(BackYardTrip.TryPlan(state, dog, SidewalkAttach(state, dog.HouseId),
-                LotBounds.BackYard(neighbour).Center, out var trip, Dwell), Is.True);
+                HouseSite.For(neighbour, state).BackYard.Center, out var trip, Dwell), Is.True);
             Assert.That(trip.HasYardPath, Is.False, "a neighbour's yard is never a yard target");
 
             var phases = Run(trip).Select(p => p.Phase).ToList();

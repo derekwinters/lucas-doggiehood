@@ -254,7 +254,7 @@ namespace Doggiehood.Core.Tests.World
                         continue;
                     }
 
-                    foreach (var target in TargetsAcross(LotBounds.BackYard(other)))
+                    foreach (var target in TargetsAcross(HouseSite.For(other, state).BackYard))
                     {
                         Assert.That(YardPath.TryPlan(region, region.BackDoor, target, out _), Is.False,
                             $"lot {lot.HouseId}: a dog never paths into lot {other.HouseId}'s back yard");
