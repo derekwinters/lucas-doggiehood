@@ -188,8 +188,8 @@ namespace Doggiehood.Core.World
             // #783: the connectors end at the house's outline; with no state in hand
             // the house is at its initial level, so at its base's side walls.
             var site = HouseSite.For(lot);
-            return BackyardRuns(LotBounds.QuadrantBounds(lot), site.FenceOutline(House.InitialLevel), site.Frame.Facing,
-                NeighborhoodLayout.Roads);
+            var (low, high) = site.FenceConnectorEnds(House.InitialLevel);
+            return BackyardRuns(LotBounds.QuadrantBounds(lot), low, high, site.Frame.Facing, NeighborhoodLayout.Roads);
         }
 
         /// <summary>
@@ -267,22 +267,46 @@ namespace Doggiehood.Core.World
         /// </summary>
         private static IReadOnlyList<FenceRun> GeometryFrom(HouseLot lot, HouseSite site, TileType tileType, int level)
         {
-            return BackyardRuns(LotBounds.QuadrantBounds(lot), site.FenceOutline(level), site.Frame.Facing,
+            var (low, high) = site.FenceConnectorEnds(level);
+            return BackyardRuns(LotBounds.QuadrantBounds(lot), low, high, site.Frame.Facing,
                 LotBounds.RoadsFor(lot, tileType));
         }
 
         /// <summary>
-        /// #1111/#783: the five-run backyard fence around a house whose fence outline is
-        /// <paramref name="houseOutline"/> (<see cref="HouseSite.FenceOutline"/>) (an axis-aligned world rectangle), facing
+        /// #1111/#783: the five-run backyard fence around a house outline
+        /// <paramref name="houseOutline"/> (an axis-aligned world rectangle), facing
         /// the unit cardinal <paramref name="facing"/>. The side and rear runs trace
         /// the road-aware offset boundary of <paramref name="quadrantBounds"/>; the
         /// two connectors run from each side run's front end, at the outline's depth
-        /// midpoint, inward to the outline's two sides — so they end exactly at the
-        /// house's current outline: the garage's outer wall and the far side wall or
-        /// porch edge (#783).
+        /// midpoint, inward to the outline's two sides. The game's fences use the
+        /// connector-end overload with <see cref="HouseSite.FenceConnectorEnds"/>.
         /// </summary>
         public static IReadOnlyList<FenceRun> BackyardRuns(LotRect quadrantBounds, LotRect houseOutline,
             GridPoint facing, IReadOnlyList<Road> roads)
+        {
+            // The outline's two sides, at its depth midpoint.
+            var f = facing;
+            var p = new GridPoint(-f.Z, f.X);
+            var housePosition = houseOutline.Center;
+            var halfWidth = Math.Abs(p.X) > 0f ? houseOutline.Width / 2f : houseOutline.Depth / 2f;
+            var alongHouse = Dot(housePosition, f);
+            var houseCross = Dot(housePosition, p);
+            return BackyardRuns(quadrantBounds,
+                Reconstruct(f, alongHouse, p, houseCross - halfWidth),
+                Reconstruct(f, alongHouse, p, houseCross + halfWidth),
+                facing, roads);
+        }
+
+        /// <summary>
+        /// #979: the five-run backyard fence whose two connectors end at
+        /// <paramref name="connectorEndA"/> and <paramref name="connectorEndB"/> on the
+        /// house (<see cref="HouseSite.FenceConnectorEnds"/>), in either order. Each
+        /// connector runs straight across from its side run, at its own end's depth, so
+        /// the two may sit at different depths (behind a side porch, #979); each side run
+        /// runs from the rear run to its own connector.
+        /// </summary>
+        public static IReadOnlyList<FenceRun> BackyardRuns(LotRect quadrantBounds, GridPoint connectorEndA,
+            GridPoint connectorEndB, GridPoint facing, IReadOnlyList<Road> roads)
         {
             if (roads == null)
             {
@@ -292,8 +316,9 @@ namespace Doggiehood.Core.World
             // Facing basis: f along the facing (front toward +f), p across it.
             var f = facing;
             var p = new GridPoint(-f.Z, f.X);
-            var housePosition = houseOutline.Center;
-            var halfWidth = Math.Abs(p.X) > 0f ? houseOutline.Width / 2f : houseOutline.Depth / 2f;
+            var (endLow, endHigh) = Dot(connectorEndA, p) <= Dot(connectorEndB, p)
+                ? (connectorEndA, connectorEndB)
+                : (connectorEndB, connectorEndA);
 
             // Road-aware offset boundary rectangle (#147 offset fix). A
             // quadrant edge that lies ON a road centerline sits inside the
@@ -346,21 +371,21 @@ namespace Doggiehood.Core.World
                 }
             }
 
-            // The side runs are truncated at the house's depth midpoint; the
-            // connectors reach inward from there to the side-wall midpoints.
-            var alongHouse = Dot(housePosition, f);
-            var houseCross = Dot(housePosition, p);
+            // Each side run is truncated at its own connector's depth; the
+            // connector reaches inward from there to its end on the house.
+            var alongLow = Dot(endLow, f);
+            var alongHigh = Dot(endHigh, f);
 
-            if (alongHouse - alongRear <= Epsilon)
+            if (Math.Min(alongLow, alongHigh) - alongRear <= Epsilon)
             {
                 throw new ArgumentException(
-                    "The house must sit in front of the offset rear boundary.", nameof(housePosition));
+                    "The house must sit in front of the offset rear boundary.", nameof(connectorEndA));
             }
 
-            var midLow = Reconstruct(f, alongHouse, p, houseCross - halfWidth);
-            var midHigh = Reconstruct(f, alongHouse, p, houseCross + halfWidth);
-            var sideFrontLow = Reconstruct(f, alongHouse, p, crossLo);
-            var sideFrontHigh = Reconstruct(f, alongHouse, p, crossHi);
+            var midLow = endLow;
+            var midHigh = endHigh;
+            var sideFrontLow = Reconstruct(f, alongLow, p, crossLo);
+            var sideFrontHigh = Reconstruct(f, alongHigh, p, crossHi);
             var rearLow = Reconstruct(f, alongRear, p, crossLo);
             var rearHigh = Reconstruct(f, alongRear, p, crossHi);
 

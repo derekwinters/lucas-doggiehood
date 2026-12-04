@@ -43,18 +43,27 @@ namespace Doggiehood.Core.World
             public readonly HouseRect Finished;
             public readonly float FrontDoorX;
             public readonly float WrapPorchDepth;
+            public readonly float WrapBackGap;
 
-            public BaseData(float minX, float maxX, float minY, float maxY, float frontDoorX, float wrapPorchDepth = 0f)
+            public BaseData(float minX, float maxX, float minY, float maxY, float frontDoorX,
+                float wrapPorchDepth = 0f, float wrapBackGap = 0f)
             {
                 Finished = new HouseRect(minX, maxX, minY, maxY);
                 FrontDoorX = frontDoorX;
                 WrapPorchDepth = wrapPorchDepth;
+                WrapBackGap = wrapBackGap;
             }
+
+            public bool HasSidePorch => WrapPorchDepth > 0f;
         }
 
         /// <summary>How far the farmhouse's wrap porch stands out from its non-piece
         /// side wall (base 7's porch_depth; its side leg covers the fence's depth line).</summary>
         public const float FarmhouseWrapPorchDepth = 2.0f;
+
+        /// <summary>#979: how far in front of the back wall the farmhouse's side porch
+        /// stops (base 7's wrap_back_gap): the side porch's rear end.</summary>
+        public const float FarmhouseWrapBackGap = 3.5f;
 
         // bounds_finished from bases_stats.json; door x from DOOR_X in the base scripts (0 = centred).
         private static readonly BaseData[] Data =
@@ -65,7 +74,7 @@ namespace Doggiehood.Core.World
             new BaseData(-5.30f, 5.12f, -5.64f, 5.64f, 0f),
             new BaseData(-5.20f, 4.54f, -5.40f, 4.60f, 0f),
             new BaseData(-6.00f, 5.89f, -4.29f, 4.50f, 4.0f),
-            new BaseData(-5.94f, 4.05f, -7.14f, 5.10f, 0f, FarmhouseWrapPorchDepth),
+            new BaseData(-5.94f, 4.05f, -7.14f, 5.10f, 0f, FarmhouseWrapPorchDepth, FarmhouseWrapBackGap),
             new BaseData(-5.80f, 5.19f, -6.50f, 4.40f, -3.45f),
             new BaseData(-5.77f, 5.77f, -6.10f, 4.30f, 0f),
             new BaseData(-5.51f, 4.48f, -6.94f, 4.90f, 0.9f),
@@ -199,21 +208,51 @@ namespace Doggiehood.Core.World
         }
 
         /// <summary>
-        /// The house's current outline as its backyard fence meets it (#783), house-local:
-        /// X spans the two connector ends and Y is the base's finished outline, whose
-        /// middle is the connectors' depth line. The piece-side end is the garage's outer
-        /// wall once the garage is installed (a fenced house always has one, #907), else
-        /// the side wall; the other end is the side wall, or the farmhouse's wrap-porch edge.
+        /// #979: the side leg of a base's wrap porch, house-local, on its non-piece side
+        /// (flipped when mirrored): from the side wall out by the porch's depth, and from
+        /// the front wall back to the porch's rear end. Null when the base has no side
+        /// porch (only the farmhouse, base 7, has one).
         /// </summary>
-        public static HouseRect FenceOutline(int baseId, int level, bool mirrored = false)
+        public static HouseRect? SidePorch(int baseId, bool mirrored = false)
+        {
+            var data = DataFor(baseId);
+            if (!data.HasSidePorch)
+            {
+                return null;
+            }
+
+            var part = HouseBases.Get(baseId);
+            var halfWidth = part.FootprintWidth / 2f;
+            var halfDepth = part.FootprintDepth / 2f;
+            var r = new HouseRect(-halfWidth - data.WrapPorchDepth, -halfWidth, -halfDepth, halfDepth - data.WrapBackGap);
+            return mirrored ? r.MirroredX() : r;
+        }
+
+        /// <summary>
+        /// Where the backyard fence's two connectors end on the house as it stands at
+        /// <paramref name="level"/> (#783), house-local: the end on the house's −X side,
+        /// then the one on its +X side. Both sit on the depth line through the middle of
+        /// the base's finished outline. The piece-side end is the garage's outer wall once
+        /// the garage is installed (a fenced house always has one, #907), else the side
+        /// wall; the other end is the side wall, moved back to the side porch's rear end
+        /// where the base has one (#979), so a connector never ends partway along a porch.
+        /// </summary>
+        public static (HouseAttachPoint Low, HouseAttachPoint High) FenceConnectorEnds(int baseId, int level,
+            bool mirrored = false)
         {
             var data = DataFor(baseId);
             var halfWidth = HouseBases.Get(baseId).FootprintWidth / 2f;
-            var pieceSide = level >= LevelAddingPiece(HousePieceType.Garage)
+            var depthLine = (data.Finished.MinY + data.Finished.MaxY) / 2f;
+            var pieceSideX = level >= LevelAddingPiece(HousePieceType.Garage)
                 ? AttachPoint(baseId, HouseAttachKind.Side).X + GarageWidth
                 : halfWidth;
-            var r = new HouseRect(-halfWidth - data.WrapPorchDepth, pieceSide, data.Finished.MinY, data.Finished.MaxY);
-            return mirrored ? r.MirroredX() : r;
+            var porch = SidePorch(baseId);
+            var otherY = porch.HasValue ? porch.Value.MaxY : depthLine;
+            var low = new HouseAttachPoint(-halfWidth, otherY);
+            var high = new HouseAttachPoint(pieceSideX, depthLine);
+            return mirrored
+                ? (new HouseAttachPoint(-high.X, high.Y), new HouseAttachPoint(-low.X, low.Y))
+                : (low, high);
         }
 
         /// <summary>The base plus every piece on the path: what placement uses.</summary>

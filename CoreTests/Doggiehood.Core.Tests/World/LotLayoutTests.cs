@@ -125,7 +125,7 @@ namespace Doggiehood.Core.Tests.World
                     // The three fence strips meet at the back corners, and the connectors (#1116) meet
                     // the side strips; they are one fence line.
                     if (IsFence(a.Kind) && IsFence(b.Kind)) continue;
-                    // A connector ends at a wall or porch edge (#783), so it runs under the roof
+                    // A connector ends at a wall (#783, #979), so it runs under the roof
                     // overhang that the house part outlines include, never over a yard slot.
                     if (a.Kind == LotReservationKind.FenceConnector || b.Kind == LotReservationKind.FenceConnector)
                     {
@@ -328,21 +328,28 @@ namespace Doggiehood.Core.Tests.World
                 Assert.AreEqual(2, connectors.Count, Describe(lot));
 
                 // #783: a fenced house always has its garage, so the connectors run from the side
-                // fences to its level-4 fence outline: the garage's outer wall and the far side
-                // wall or porch edge.
-                var outline = layout.Placement.ToLot(
-                    HousePieces.FenceOutline(layout.BaseId, HousePieces.LastPieceLevel, layout.Mirrored));
+                // fences to its level-4 connector ends: the garage's outer wall and the far side
+                // wall, on the base's middle depth, or just behind a side porch (#979).
+                var (lowEnd, highEnd) = HousePieces.FenceConnectorEnds(layout.BaseId, HousePieces.LastPieceLevel,
+                    layout.Mirrored);
+                var placement = layout.Placement;
                 var low = connectors[0].Bounds;
                 var high = connectors[1].Bounds;
                 Assert.AreEqual(-half, low.MinX, 0.0001f, Describe(lot));
-                Assert.AreEqual(outline.MinX, low.MaxX, 0.0001f, Describe(lot));
-                Assert.AreEqual(outline.MaxX, high.MinX, 0.0001f, Describe(lot));
+                Assert.AreEqual(placement.PivotAcross + lowEnd.X, low.MaxX, 0.0001f, Describe(lot));
+                Assert.AreEqual(placement.PivotAcross + highEnd.X, high.MinX, 0.0001f, Describe(lot));
                 Assert.AreEqual(half, high.MaxX, 0.0001f, Describe(lot));
-                foreach (var c in new[] { low, high })
+                foreach (var (c, endDepth) in new[] { (low, lowEnd.Y), (high, highEnd.Y) })
                 {
-                    var midDepth = (baseRect.MinY + baseRect.MaxY) / 2f;
-                    Assert.AreEqual(midDepth - LotLayout.FenceLineClearance, c.MinY, 0.0001f, Describe(lot));
-                    Assert.AreEqual(midDepth + LotLayout.FenceLineClearance, c.MaxY, 0.0001f, Describe(lot));
+                    var depth = placement.PivotDepth + endDepth;
+                    Assert.AreEqual(depth - LotLayout.FenceLineClearance, c.MinY, 0.0001f, Describe(lot));
+                    Assert.AreEqual(depth + LotLayout.FenceLineClearance, c.MaxY, 0.0001f, Describe(lot));
+                }
+
+                var midDepth = (baseRect.MinY + baseRect.MaxY) / 2f;
+                if (!HousePieces.SidePorch(layout.BaseId).HasValue)
+                {
+                    Assert.AreEqual(midDepth, placement.PivotDepth + lowEnd.Y, 0.0001f, Describe(lot) + ": unchanged by #979");
                 }
 
                 foreach (var connector in connectors)

@@ -98,14 +98,19 @@ namespace Doggiehood.Core.World
         public GridPoint FrontDoor { get; }
 
         /// <summary>The base's finished outline (bounds_finished); the installed pieces draw
-        /// beside it (#783), and the fence meets <see cref="FenceOutline"/>.</summary>
+        /// beside it (#783), and the fence meets the house at <see cref="FenceConnectorEnds"/>.</summary>
         public LotRect DrawnOutline { get; }
 
-        /// <summary>#783: the house's outline as its backyard fence meets it at
-        /// <paramref name="level"/> (<see cref="HousePieces.FenceOutline"/>), in the world:
-        /// its two sides are where the connectors end, its depth middle their line.</summary>
-        public LotRect FenceOutline(int level) =>
-            Frame.ToWorld(Layout.Placement.ToLot(HousePieces.FenceOutline(BaseId, level, Mirrored)));
+        /// <summary>#783/#979: where the backyard fence's two connectors end on the house at
+        /// <paramref name="level"/> (<see cref="HousePieces.FenceConnectorEnds"/>), in the
+        /// world: the house-local −X end, then the +X end.</summary>
+        public (GridPoint Low, GridPoint High) FenceConnectorEnds(int level)
+        {
+            var (low, high) = HousePieces.FenceConnectorEnds(BaseId, level, Mirrored);
+            var placement = Layout.Placement;
+            return (Frame.ToWorld(placement.PivotAcross + low.X, placement.PivotDepth + low.Y),
+                Frame.ToWorld(placement.PivotAcross + high.X, placement.PivotDepth + high.Y));
+        }
 
         /// <summary>The base, garage, deck and patio outlines, in that order, built or not.</summary>
         public IReadOnlyList<LotRect> Level4Parts { get; }

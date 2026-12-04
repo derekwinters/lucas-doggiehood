@@ -35,25 +35,38 @@ namespace Doggiehood.Core.Tests.World
         private const float MinEnclosedToHouseWidthRatio = 1.5f;
 
         /// <summary>#783 invariant: a connector ends exactly on the house's current outline
-        /// (<see cref="HouseSite.FenceOutline"/> at <paramref name="level"/>), on its depth
-        /// line, from its side fence — never inside it and never short of it.</summary>
+        /// (<see cref="HouseSite.FenceConnectorEnds"/> at <paramref name="level"/>), from its
+        /// side fence — never inside it and never short of it, and (#979) never partway
+        /// along a porch.</summary>
         private static void AssertConnectorsEndAtTheFenceOutline(IReadOnlyList<FenceRun> runs, HouseSite site, int level, string what)
         {
-            var outline = site.FenceOutline(level);
-            var facing = site.Frame.Facing;
-            var alongMid = facing.X != 0f ? outline.Center.X : outline.Center.Z;
-            foreach (var end in new[] { runs[0].A, runs[4].B })
-            {
-                var along = facing.X != 0f ? end.X : end.Z;
-                var across = facing.X != 0f ? end.Z : end.X;
-                var acrossMin = facing.X != 0f ? outline.MinZ : outline.MinX;
-                var acrossMax = facing.X != 0f ? outline.MaxZ : outline.MaxX;
-                Assert.That(along, Is.EqualTo(alongMid).Within(Epsilon), $"{what}: at the outline's depth midpoint");
-                Assert.That(Math.Min(Math.Abs(across - acrossMin), Math.Abs(across - acrossMax)), Is.LessThan(Epsilon),
-                    $"{what}: on the house outline's side, never inside it nor short of it");
-            }
+            var (low, high) = site.FenceConnectorEnds(level);
+            var ends = new[] { runs[0].A, runs[4].B };
+            Assert.That(ends.Count(e => PointsNearlyEqual(e, low)), Is.EqualTo(1), $"{what}: one connector ends on the house's -X end");
+            Assert.That(ends.Count(e => PointsNearlyEqual(e, high)), Is.EqualTo(1), $"{what}: one connector ends on the house's +X end");
+            Assert.That(PointsNearlyEqual(runs[0].A, runs[0].B), Is.False, $"{what}: the connector runs out to its side fence");
+        }
 
-            Assert.That(outline.DistanceTo(runs[0].B), Is.GreaterThan(Epsilon), $"{what}: the connector runs out to its side fence");
+        [Test]
+        public void Connectors_EndBehindTheSidePorch_OfABuiltFarmhouse_MirroredOrNot()
+        {
+            // #979: on the farmhouse the porch-side connector moves back to the side wall
+            // just behind its side porch, in the live world fence as in the layout.
+            const int farmhouse = 7;
+            foreach (var mirrored in new[] { false, true })
+            {
+                var state = FrontierTestWorld.WithFirstTileUnlocked(Doggiehood.Core.Expansion.HouseBuildNumbers.Cost(0));
+                var lot = state.LotsForUnlockedTile(FrontierTestWorld.FirstTile)[0];
+                Assert.That(state.TryBuildHouse(lot.HouseId), Is.True);
+                state.RestoreHouseDesign(lot.HouseId, farmhouse, HouseBases.FirstSchemeId);
+                state.RestoreHouseMirror(lot.HouseId, mirrored);
+                var site = HouseSite.For(lot, state);
+                Assume.That(site.BaseId, Is.EqualTo(farmhouse));
+                Assume.That(site.Mirrored, Is.EqualTo(mirrored));
+
+                AssertConnectorsEndAtTheFenceOutline(LotFence.GeometryFor(lot, state), site, House.InitialLevel,
+                    $"farmhouse, mirrored {mirrored}");
+            }
         }
 
         [Test]
@@ -436,22 +449,16 @@ namespace Doggiehood.Core.Tests.World
                     $"lot {lot.HouseId}: two side runs + one rear run + two connectors");
 
                 // #783: the level-blind fence meets the house's level-1 outline: the
-                // base's side walls, on the depth line of its finished outline.
+                // base's side walls, on the depth line of its finished outline (#979:
+                // or just behind a side porch).
                 var site = HouseSite.For(lot);
                 var facing = site.Frame.Facing;
-                var outline = site.FenceOutline(House.InitialLevel);
-                var house = outline.Center;
-                var halfWidth = facing.X != 0f ? outline.Depth / 2f : outline.Width / 2f;
+                var house = site.DrawnOutline.Center;
 
-                // The two open ends of the polyline are the outline's sides (the
-                // connectors reach perpendicular-inward to them), sitting at the
-                // outline's centre depth-wise.
-                var perp = new GridPoint(-facing.Z, facing.X);
-                var expectedAnchors = new[]
-                {
-                    new GridPoint(house.X + perp.X * halfWidth, house.Z + perp.Z * halfWidth),
-                    new GridPoint(house.X - perp.X * halfWidth, house.Z - perp.Z * halfWidth),
-                };
+                // The two open ends of the polyline are the connector ends (the
+                // connectors reach perpendicular-inward to them).
+                var (lowEnd, highEnd) = site.FenceConnectorEnds(House.InitialLevel);
+                var expectedAnchors = new[] { lowEnd, highEnd };
 
                 var openEnds = OpenEndsOf(runs);
                 Assert.That(openEnds.Count, Is.EqualTo(2),
@@ -622,17 +629,11 @@ namespace Doggiehood.Core.Tests.World
                 // the level-blind GeometryFor resolves.
                 var site = HouseSite.For(lot);
                 var facing = site.Frame.Facing;
-                var outline = site.FenceOutline(House.InitialLevel);
-                var house = outline.Center;
-                var halfWidth = facing.X != 0f ? outline.Depth / 2f : outline.Width / 2f;
+                var house = site.DrawnOutline.Center;
 
-                // The two open ends are on the outline's sides.
-                var perp = new GridPoint(-facing.Z, facing.X);
-                var expectedAnchors = new[]
-                {
-                    new GridPoint(house.X + perp.X * halfWidth, house.Z + perp.Z * halfWidth),
-                    new GridPoint(house.X - perp.X * halfWidth, house.Z - perp.Z * halfWidth),
-                };
+                // The two open ends are the connector ends.
+                var (lowEnd, highEnd) = site.FenceConnectorEnds(House.InitialLevel);
+                var expectedAnchors = new[] { lowEnd, highEnd };
 
                 var openEnds = OpenEndsOf(runs);
                 Assert.That(openEnds.Count, Is.EqualTo(2),
@@ -928,15 +929,9 @@ namespace Doggiehood.Core.Tests.World
             var runs = LotFence.GeometryFor(FencedCloneOf(lot), state);
             Assert.That(runs.Count, Is.EqualTo(5), "the five-run backyard shape");
 
-            var outline = site.FenceOutline(House.InitialLevel);
-            var house = outline.Center;
-            var halfWidth = realFacing.X != 0f ? outline.Depth / 2f : outline.Width / 2f;
-            var realPerp = new GridPoint(-realFacing.Z, realFacing.X);
-            var realAnchors = new[]
-            {
-                new GridPoint(house.X + realPerp.X * halfWidth, house.Z + realPerp.Z * halfWidth),
-                new GridPoint(house.X - realPerp.X * halfWidth, house.Z - realPerp.Z * halfWidth),
-            };
+            var (lowEnd, highEnd) = site.FenceConnectorEnds(House.InitialLevel);
+            var realAnchors = new[] { lowEnd, highEnd };
+            var halfWidth = new FenceRun(lowEnd, highEnd).Length / 2f;
 
             var openEnds = OpenEndsOf(runs);
             Assert.That(openEnds.Count, Is.EqualTo(2), "one open polyline with two ends");
