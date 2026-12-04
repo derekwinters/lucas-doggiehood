@@ -2046,7 +2046,7 @@
 <ul>
 <li><strong>Review renders</strong> go to <code>DIR</code> (default <code>art-source/blender/out/review/</code>, git-ignored): <code>houses/</code>, <code>trees/</code> and <code>street-props/</code>. Copy the ones Derek approves into the set's committed <code>review/</code> folder, as before. <code>--no-renders</code> exports only.</li>
 <li><strong>Dogs, the pest bug, the delivery truck, the package, the yard items and the pools</strong> are rebuilt with their own commands (the <em>Rebuilt by</em> column below); the one command does not re-export them, it copies their committed exports.</li>
-<li><strong>Trees</strong> are exported and rendered, but nothing copies them into <code>Assets/</code> yet.</li>
+<li><strong>Every level of detail ships.</strong> Each model's LOD1 and LOD2 (only the levels its family has) are on its set's copy list beside its LOD0, so Unity can build each model's LODGroup (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/975">#975</a>).</li>
 </ul>
 <p><strong>What the one command copies into <code>Assets/Art/</code>.</strong> Each copy is an exact list in <code>export_rules.py</code> (one <code>*_copy_list()</code> per set, asserted by <code>tests/test_export_rules.py</code>). A set whose <code>.gltf</code> files reference textures keeps its own <code>exports/</code> and <code>textures/</code> layout under <code>Resources/</code>, so every <code>../textures/</code> URI still resolves; self-contained <code>.glb</code> sets are copied flat. Each copy removes stale files that are no longer on its list, and never a Unity <code>.meta</code> file. Review renders, stats and every model not listed stay in <code>art-source/</code>. After a copy, run <code>write_unity_meta.py</code> (see <em>From an approved model to Unity</em>).</p>
 <table>
@@ -2061,8 +2061,14 @@
 <tbody>
 <tr>
 <td><code>Houses/Doggiehood/Resources/</code></td>
-<td>50 house models (LOD0 only, listed under <em>Where houses go</em>) and <code>colour-schemes.json</code>, which Unity repaints the houses from</td>
-<td><a href="https://github.com/derekwinters/lucas-doggiehood/issues/775">#775</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/906">#906</a></td>
+<td>50 house models (listed under <em>Where houses go</em>), each with its <code>-lod1.glb</code> and <code>-lod2.glb</code> (150 files), and <code>colour-schemes.json</code>, which Unity repaints the houses from</td>
+<td><a href="https://github.com/derekwinters/lucas-doggiehood/issues/775">#775</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/906">#906</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/975">#975</a></td>
+<td>the one command</td>
+</tr>
+<tr>
+<td><code>World/trees/Resources/</code></td>
+<td>The 8 in-use trees (maple, cherry, spruce and columnar, large and small), each with its <code>_lod1</code> and <code>_lod2</code>, in the kit's <code>exports/</code> and <code>textures/</code> layout</td>
+<td><a href="https://github.com/derekwinters/lucas-doggiehood/issues/811">#811</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/975">#975</a></td>
 <td>the one command</td>
 </tr>
 <tr>
@@ -2097,20 +2103,20 @@
 </tr>
 <tr>
 <td><code>Dogs/&lt;breed&gt;/Resources/&lt;breed&gt;/</code></td>
-<td>For each of the nine breeds: each coat's model with its full and LOD1 fur colour textures, the LOD1 model, the motion clips (<code>&lt;stem&gt;_anim.gltf</code>), and the shared normal and trim textures, in the kit's <code>exports/</code>, <code>motion/exports/</code> and <code>textures/</code> layout. The extra <code>&lt;breed&gt;</code> level keeps Resources paths unique, since every breed's textures share file names. LOD2 stays in <code>art-source/</code></td>
-<td><a href="https://github.com/derekwinters/lucas-doggiehood/issues/922">#922</a></td>
+<td>For each of the nine breeds: each coat's model with its full, LOD1 and LOD2 fur colour textures, the LOD1 and LOD2 models with their fur normal maps, the motion clips (<code>&lt;stem&gt;_anim.gltf</code>), and the shared normal and trim textures, in the kit's <code>exports/</code>, <code>motion/exports/</code> and <code>textures/</code> layout. The extra <code>&lt;breed&gt;</code> level keeps Resources paths unique, since every breed's textures share file names</td>
+<td><a href="https://github.com/derekwinters/lucas-doggiehood/issues/922">#922</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/975">#975</a></td>
 <td><code>dogs/kit/build_breed.py &lt;breed&gt;</code></td>
 </tr>
 <tr>
 <td><code>Pests/bug/Resources/</code></td>
-<td><code>pest_bug.gltf</code> + <code>.bin</code>: the bug's mesh and its <code>WingFlap</code> clip in one file</td>
-<td><a href="https://github.com/derekwinters/lucas-doggiehood/issues/927">#927</a></td>
+<td><code>pest_bug.gltf</code> + <code>.bin</code>: the bug's mesh and its <code>WingFlap</code> clip in one file, and its <code>_lod1</code> and <code>_lod2</code>, which keep the wing nodes so LOD0's clip plays on them</td>
+<td><a href="https://github.com/derekwinters/lucas-doggiehood/issues/927">#927</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/975">#975</a></td>
 <td><code>pests/bug/export_bug.py</code></td>
 </tr>
 <tr>
 <td><code>Vehicles/delivery-truck/Resources/</code></td>
-<td><code>delivery_truck.glb</code>, self-contained</td>
-<td><a href="https://github.com/derekwinters/lucas-doggiehood/issues/930">#930</a></td>
+<td><code>delivery_truck.glb</code> and its <code>_lod1.glb</code> and <code>_lod2.glb</code>, self-contained</td>
+<td><a href="https://github.com/derekwinters/lucas-doggiehood/issues/930">#930</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/975">#975</a></td>
 <td><code>vehicles/delivery-truck/export_truck.py</code></td>
 </tr>
 <tr>
@@ -2121,14 +2127,14 @@
 </tr>
 <tr>
 <td><code>Items/bed/</code>, <code>Items/cushion/</code>, <code>Items/blanket/</code> (each <code>…/Resources/</code>)</td>
-<td>The dog bed with its cover and fleece textures, the cushion, and the four blanket colourways</td>
-<td><a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a></td>
+<td>The dog bed with its cover and fleece textures, the cushion, and the four blanket colourways, each with its <code>_lod1</code></td>
+<td><a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/975">#975</a></td>
 <td><code>items/&lt;item&gt;/export_&lt;item&gt;.py</code></td>
 </tr>
 <tr>
 <td><code>Items/toy/Resources/</code>, <code>Items/ball/Resources/</code></td>
-<td>The five toy designs and the six ball colours, LOD0 only, with their textures</td>
-<td><a href="https://github.com/derekwinters/lucas-doggiehood/issues/928">#928</a></td>
+<td>The five toy designs and the six ball colours, each with its <code>_lod1</code>, with their textures</td>
+<td><a href="https://github.com/derekwinters/lucas-doggiehood/issues/928">#928</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/975">#975</a></td>
 <td><code>items/toy/export_toy.py</code>, <code>items/ball/export_ball.py</code></td>
 </tr>
 <tr>
