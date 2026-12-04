@@ -164,6 +164,12 @@ A dog whose own house owns a delivered toy, ball or chew bone ([World → Delive
 
 **Invariant — a dog only plays with its own house's toys, in its own back yard** (the [#937](https://github.com/derekwinters/lucas-doggiehood/issues/937) rule). It never plays while it has a quest.
 
+### Resting on the patio
+
+A dog whose house has a comfort item rests on it now and then, on the same autonomous roll ([#967](https://github.com/derekwinters/lucas-doggiehood/issues/967)). The item is on the patio, so the dog takes a [back-yard trip](#going-into-the-back-yard) to the comfort approach just off the patio, steps onto the pavers to the item, lies down on its rest spot (**Rest**: LieDown, then LieIdle) for `RestVisit.RestSeconds`, then steps back off and goes home through its house. Who may go is the play rule: a dog free to wander with no quest (`RestBehavior.CanRest`). A dog on a rest visit is not handed a quest until it is back out front, so a quest walk never starts from the back yard. Nothing is saved: a dog loaded mid-rest starts back on the sidewalks. The details are in [Decorations](../decorations.md#v10-category-comfort-items).
+
+> **How the spec is changing (#967).** Resting used to be a walk over the walk network to a spot beside the house, lying there until something else moved the dog → it is now a back-yard trip to the patio with a fixed rest time, then home → because comfort items moved to the patio and Derek decided rest ends on its own like swimming and play.
+
 ## Population
 
 Across the 4 starting houses: most houses have a parent dog + puppy, some houses have just one dog, and some have 2-3 dogs. This variety sets up quests like "lost my puppy" naturally. ([#34](https://github.com/derekwinters/lucas-doggiehood/issues/34)) See [Dog Roster & Names](roster-names.md) for the actual starting cast.

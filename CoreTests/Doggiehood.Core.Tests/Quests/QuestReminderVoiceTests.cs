@@ -182,6 +182,7 @@ namespace Doggiehood.Core.Tests.Quests
         {
             var state = PlayableState();
             var dog = state.Dogs[0];
+            Doggiehood.Core.Tests.Decorations.PatioTestSupport.GivePatio(state, dog.HouseId);
             var quest = state.Quests.GiveQuestTo(dog, QuestType.DecorationRequest, new Random(5));
             var chosen = quest.Options[0];
             Assert.That(state.Quests.AcceptWithChoice(quest, chosen), Is.True,

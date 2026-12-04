@@ -12,7 +12,15 @@ Decorations are cosmetic but also raise a dog's happiness. Happiness affects ani
 
 ## Placement
 
-Decorations are placed automatically in a sensible spot in the yard — no drag-and-drop or arranging UI for v1.0. ([#48](https://github.com/derekwinters/lucas-doggiehood/issues/48))
+Decorations are placed automatically — no drag-and-drop or arranging UI for v1.0. ([#48](https://github.com/derekwinters/lucas-doggiehood/issues/48))
+
+**Comfort items go on the patio ([#967](https://github.com/derekwinters/lucas-doggiehood/issues/967)).** A delivered bed, cushion or blanket goes in the patio corner next to the house, the corner the [lot layout](world/world.md#lot-layout) reserves for it. The item is **turned with its house**: it takes the house's yaw, so its long side runs across the patio (lot X), whichever way the lot faces. Its spot is **sized per item**: the item's own footprint sits flush in that corner, wholly on the pavers. In Core, `LotLayout.ComfortSpotFor(itemName)` gives the lot-space footprint, and `HouseSite.ComfortSpotFor(itemName)` and `HouseSite.YawDegrees` give the world position and yaw the view draws it at. It stands on the paver top, `HousePieces.PatioHeight` (0.08 m) above the grass, so it neither floats nor sinks.
+
+**Invariant — a comfort item is only ever placed on its own house's patio.**
+
+**Invariant — a comfort item never overlaps the house, its pieces, or the deck-stair landing.** The landing is the band the deck's stairs come down in: the stair width (`HousePieces.DeckStairWidth`, 1.6 m) at the base's solved stair position, across the whole patio (`HousePieces.StairLanding`). A Core test checks the bed, the cushion and the blanket on every base, mirror state and lot seed. If a base ever has no such spot, the layout stops and flags it to Derek; nothing is shrunk or moved.
+
+> **How the spec is changing (#967).** Placement used to say a decoration goes "in a sensible spot in the yard", which in practice was a fixed slot 4.5 m out beside the house, drawn square to the world; on starter houses 3 and 4 that slot fell inside the drawn house → it now says a comfort item goes in the patio corner next to the house, sized to its own footprint and turned with the house, never over the house, its pieces or the stair landing → because Derek decided comfort items belong on the patio, and turned square to the world the blanket reached 2 cm into the stair landing on every lot facing east or west.
 
 A decoration is never placed in its lot's reserved pool slot, whether or not a pool has been delivered; a spot that would reach into it moves to the nearest spot clear of it, and an older save's decoration already inside it is moved out the same way on load ([#1115](https://github.com/derekwinters/lucas-doggiehood/issues/1115), see [World → Lot layout](world/world.md#lot-layout)).
 
@@ -25,6 +33,10 @@ A house holds **one comfort item** (a bed, a cushion or a blanket), shared by ev
 **Older saves.** A save that already holds more than one comfort item for a house keeps the **first one delivered** (the earliest in the saved decoration list). Each extra is removed and its catalog cost is added back to the player's coins, silently, with no message. A house with one is unchanged, and loading again refunds nothing more. In Core this is `GameState.TrimExtraComfortItems`, run by `SaveCodec.Load`.
 
 **Invariant — removing an extra comfort item from an older save always refunds its cost.**
+
+**Older saves on the patio ([#967](https://github.com/derekwinters/lucas-doggiehood/issues/967)).** On load, a house that holds a comfort item and is below level 4 is raised to level 4 for free, so it has its patio (its pieces follow from the level), the same way a fenced house gets its garage ([#907](https://github.com/derekwinters/lucas-doggiehood/issues/907)). Every comfort item, including one already at a level-4 house, then moves to its house's patio spot, keeping its item and colour. A request accepted before this rule that delivers to a house below level 4 raises that house the same way. In Core this is `GameState.MoveComfortItemsOntoPatios`, run by `SaveCodec.Load`.
+
+**Invariant — a house with a comfort item is always at least level 4.**
 
 A house's comfort item is permanent here. Wearing out and replacing it is a separate issue ([#977](https://github.com/derekwinters/lucas-doggiehood/issues/977)).
 
@@ -40,11 +52,23 @@ A house that already has a comfort item, or has a decoration request on the way 
 
 > **How the spec is changing (#968).** Acquisition used to say nothing about what a house that already has a comfort item is offered → it now says such a house is not offered another and nothing replaces the request → because a house holds one comfort item.
 
+**Only a house with a patio is asked ([#967](https://github.com/derekwinters/lucas-doggiehood/issues/967)).** A decoration request is offered only to a dog whose house is at **level 4**, the level that installs the patio ([House Design → Patio](world/house-design.md#patio-level-4)). This applies on top of the population gate ([#317](https://github.com/derekwinters/lucas-doggiehood/issues/317)) and the one-per-house rule above. A house below level 4 is declined the same way as a house that already has its comfort item: nothing takes the request's place, and no other quest type is made more likely. So until the first house reaches level 4, nobody asks for a comfort item. Nothing in the UI says that a patio unlocks them.
+
+> **How the spec is changing (#967).** Acquisition used to let any dog, at any house level, get a decoration request → it now offers one only to a dog whose house is at level 4 → because comfort items go on the patio, which arrives at level 4. The approved plan said a house that can't be offered one "gets a different quest type, as #742 already does"; that was out of date, and the request is declined with nothing substituted, as #968 and #949 already do.
+
 ## v1.0 category: comfort items
 
 Starting scope is **comfort items** — dog beds, cushions, blankets. ([#51](https://github.com/derekwinters/lucas-doggiehood/issues/51)) Other categories considered for later: play items (pool, sprinkler), yard dressing (flowers, fence), food/bowls.
 
-Once delivered, the dog periodically decides — on its own, no player tap/trigger, consistent with dogs already behaving autonomously — to walk over to the comfort item and settle onto it. The dog actually paths there over the [walk network](world/sidewalks.md) (sidewalks, crosswalks, its house's front walkway) from wherever it is, then enters the "Rest" pose **on arrival** — it never teleports into the pose. ([#52](https://github.com/derekwinters/lucas-doggiehood/issues/52), [#112](https://github.com/derekwinters/lucas-doggiehood/issues/112)) See the "Rest" pose in [Dog Behavior](dogs/behavior.md#animations).
+Once delivered, the dog periodically decides — on its own, no player tap/trigger, consistent with dogs already behaving autonomously — to go to the comfort item and settle onto it. ([#52](https://github.com/derekwinters/lucas-doggiehood/issues/52), [#112](https://github.com/derekwinters/lucas-doggiehood/issues/112)) Since the item is on the patio ([#967](https://github.com/derekwinters/lucas-doggiehood/issues/967)), the dog gets there the way it reaches its pool or its toys: a [back-yard trip](dogs/behavior.md#going-into-the-back-yard) through its own house to the comfort approach just off the patio (`LotLayout.ComfortApproaches`), then a short step onto the pavers to the item. It enters the "Rest" pose **on arrival** — it never teleports into the pose — and lies on the item's rest spot (see [Comfort item models in the game](#comfort-item-models-in-the-game-932)), on top of the paver height. After `RestVisit.RestSeconds` it gets up, steps back off the patio and goes home through its house, as a swim or play visit does. In Core this is `RestVisit`. See the "Rest" pose in [Dog Behavior](dogs/behavior.md#animations).
+
+A dog on a rest visit is **not handed a quest** until it is back out front, and a dog with a quest (offered or accepted) does not set off to rest, so a quest walk or a delivery never starts from the back yard. Only a dog free to wander may set off: the same rule as play (`RestBehavior.CanRest`).
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `RestVisit.RestSeconds` | `20` | How long a dog lies on its comfort item before it goes home (first-pass value) |
+
+> **How the spec is changing (#967).** Resting used to mean walking the walk network to the item's slot beside the house and lying there until something else moved the dog → it now goes through the house into the back yard, lies on the item on the patio for a fixed time, then goes home through the house, and a resting dog is not handed a quest until it is back out front → because the item moved to the patio, and Derek decided (2026-12-04) that rest ends on its own like swimming and play, so a quest walk never starts from the back yard (#937).
 
 The same autonomous roll also sends a dog with a delivered pool for a swim ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921)): a dog whose house has both a comfort item and a pool picks one of the two on a hit, so it rests or swims, never both at once. See [Dog Behavior → Swimming in the pool](dogs/behavior.md#swimming-in-the-pool).
 
@@ -74,7 +98,7 @@ A delivered bed, cushion or blanket shows its Blender model in the yard, in plac
 
 - **Model lookup.** In Core, `ComfortItemModels` maps each `ItemCatalog` comfort name to its model, its footprint, its rest height and its colours. Every figure is checked against the committed exports and the kit's colour lists by a Core test.
 - **Colour, stored in the save.** On delivery, Core picks one of the item's colours at random with the `QuestManager`'s injectable `Random`: one of the bed's or cushion's ten colours, or one of the blanket's four colourways. The pick is saved as a stable id, a slug of the colour's name (`heather-plum`, `red-green-tartan`), as the 5th field of the decoration's save line: `deco=houseId|itemName|x|z|colourId`. A line with no colour (an older save), or with an id no colour has any more, gets a colour derived from the house id, the same on every load, and is written with it on the next save. Whichever of #932 and [#977](https://github.com/derekwinters/lucas-doggiehood/issues/977) lands second appends its field after the other's.
-- **Footprints.** The bed and cushion reserve 1.60 × 1.15 m and the blanket 2.12 × 1.40 m. The pool keeps clear of a comfort item by half the diagonal of that item's own footprint (`PoolPlacement.DecorationFootprintRadiusFor`): about 0.985 m for the bed and cushion and 1.270 m for the blanket. A decoration with no model reserves the largest of these. Sizing the patio's comfort spot to these footprints is [#967](https://github.com/derekwinters/lucas-doggiehood/issues/967)'s, not #932's.
+- **Footprints.** The bed and cushion reserve 1.60 × 1.15 m and the blanket 2.12 × 1.40 m. The pool keeps clear of a comfort item by half the diagonal of that item's own footprint (`PoolPlacement.DecorationFootprintRadiusFor`): about 0.985 m for the bed and cushion and 1.270 m for the blanket. A decoration with no model reserves the largest of these. The patio's comfort spot is sized to these footprints ([#967](https://github.com/derekwinters/lucas-doggiehood/issues/967), see [Placement](#placement)).
 - **Rest spot.** A dog that walks over to its comfort item lies at the item's position, at the model's rest height above the ground: 0.18 m on the bed (its `ATTACH_REST` point, on the cushion inside the bolster), 0.32 m on the cushion's top, and 0.036 m on the blanket. It never floats above the model or sinks into it.
 
 **Invariant — a delivered comfort item keeps the colour it was delivered with for as long as it exists** ([#932](https://github.com/derekwinters/lucas-doggiehood/issues/932)). The colour is picked once, on delivery, and only ever read back after that. A save-and-load round trip keeps every bed, cushion and blanket colour, and a decoration line with no colour loads with the same derived colour every time. `ComfortItemColourTests` enforces this.
@@ -99,4 +123,9 @@ A delivered bed, cushion or blanket shows its Blender model in the yard, in plac
 - [ ] A house with a comfort item, or one on the way, is never offered a decoration request, and no other quest type is substituted or boosted ([#968](https://github.com/derekwinters/lucas-doggiehood/issues/968))
 - [ ] A house never holds more than one comfort item, at any house level ([#968](https://github.com/derekwinters/lucas-doggiehood/issues/968))
 - [ ] Loading an older save with several comfort items in one house keeps the first and silently refunds the others' catalog cost ([#968](https://github.com/derekwinters/lucas-doggiehood/issues/968))
-- [ ] A dog with a comfort decoration periodically and automatically walks over to it via the walk network and uses the "Rest" pose on it on arrival (no teleport into the pose)
+- [ ] A dog with a comfort decoration periodically and automatically goes to it through its house and back yard, uses the "Rest" pose on it on arrival (no teleport into the pose), and goes home after `RestVisit.RestSeconds` ([#967](https://github.com/derekwinters/lucas-doggiehood/issues/967))
+- [ ] A house below level 4 is never offered a decoration request, past the population gate too; upgrading it to level 4 makes it eligible on the next offer ([#967](https://github.com/derekwinters/lucas-doggiehood/issues/967))
+- [ ] A delivered comfort item is placed at its house's patio spot, turned with the house, and never overlaps the house, its pieces or the stair landing, on every base, mirror state and seed ([#967](https://github.com/derekwinters/lucas-doggiehood/issues/967))
+- [ ] An older save with a comfort item at a level 1–3 house loads that house at level 4 for free, and every comfort item moves to its patio spot ([#967](https://github.com/derekwinters/lucas-doggiehood/issues/967))
+- [ ] A dog on a rest visit is not handed a quest, and a dog with a quest does not set off to rest ([#967](https://github.com/derekwinters/lucas-doggiehood/issues/967))
+- [ ] A comfort item draws at its patio spot on the paver surface, neither floating nor sunk ([#967](https://github.com/derekwinters/lucas-doggiehood/issues/967))

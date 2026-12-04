@@ -119,7 +119,7 @@ namespace Doggiehood.Core.Quests
                 return;
             }
 
-            var freeDogs = state.Dogs.Where(d => !d.HasActiveQuest).ToList();
+            var freeDogs = state.Dogs.Where(IsFreeForAQuest).ToList();
             if (freeDogs.Count == 0)
             {
                 return;
@@ -397,7 +397,7 @@ namespace Doggiehood.Core.Quests
         /// recurring trickle's handoff.</summary>
         private void SeedBatch(int requested, Random rng)
         {
-            var freeDogs = state.Dogs.Where(d => !d.HasActiveQuest).ToList();
+            var freeDogs = state.Dogs.Where(IsFreeForAQuest).ToList();
             var headroom = pacing.TargetActiveCount(state) - ActiveQuests.Count();
             var toAdd = Math.Max(0, Math.Min(requested, Math.Min(headroom, freeDogs.Count)));
 
@@ -449,6 +449,10 @@ namespace Doggiehood.Core.Quests
             var freeType = FreeQuestTypes[rng.Next(FreeQuestTypes.Length)];
             assignments[0] = (assignments[0].Dog, freeType);
         }
+
+        /// <summary>A dog the rotation may hand a quest: it holds none, and (#967) it is
+        /// not away resting on its patio, so a quest walk never starts from the back yard.</summary>
+        private static bool IsFreeForAQuest(Dog dog) => !dog.HasActiveQuest && !dog.IsOnRestVisit;
 
         private static bool IsFreeType(QuestType type)
         {
@@ -739,16 +743,12 @@ namespace Doggiehood.Core.Quests
 
             if (quest.Type == QuestType.DecorationRequest)
             {
-                // Automatic yard placement (#48); decorations raise the
-                // requesting dog's happiness (#47) — flavor only. #932: a
-                // comfort item picks its colour at random now, once, from the
-                // injectable Random, and keeps it from then on. #1115: the spot
-                // stays clear of the house's real lot's reserved pool slot.
-                var slot = state.Decorations.Count(d => d.HouseId == dog.HouseId);
-                var placed = state.TryAddDecoration(new Decorations.Decoration(
-                    quest.ItemName, dog.HouseId,
-                    Decorations.YardPlacement.PositionFor(state, dog.HouseId, slot, quest.ItemName),
-                    Art.ComfortItemModels.PickColourId(quest.ItemName, moveInRng)));
+                // Automatic placement (#48) on the house's patio (#967);
+                // decorations raise the requesting dog's happiness (#47) —
+                // flavor only. #932: a comfort item picks its colour at random
+                // now, once, from the injectable Random, and keeps it from then on.
+                var placed = state.TryPlaceComfortItem(quest.ItemName, dog.HouseId,
+                    Art.ComfortItemModels.PickColourId(quest.ItemName, moveInRng));
                 if (placed)
                 {
                     dog.IncreaseHappiness(1);
@@ -864,13 +864,16 @@ namespace Doggiehood.Core.Quests
         }
 
         /// <summary>#968: whether <paramref name="houseId"/> may be offered a
-        /// decoration request — it has no comfort item placed and none on the way
+        /// decoration request — #967: it has its patio, and it has no comfort item placed and none on the way
         /// (a decoration request on any of its dogs, offered or accepted but not
         /// yet delivered; housemates share one yard).
         /// <b>Invariant — a house never holds more than one comfort item.</b></summary>
         private bool HouseMayBeOfferedComfortItem(int houseId)
         {
-            return !state.HouseHasComfortItem(houseId)
+            // #967: only a house with its patio (level 4) is asked; below that the
+            // request is declined the same way, with nothing substituted.
+            return state.HouseHasPatio(houseId)
+                && !state.HouseHasComfortItem(houseId)
                 && !ActiveQuests.Any(quest => quest.Type == QuestType.DecorationRequest
                     && HouseOf(quest) == houseId);
         }

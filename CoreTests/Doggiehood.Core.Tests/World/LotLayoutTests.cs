@@ -189,6 +189,79 @@ namespace Doggiehood.Core.Tests.World
             }
         }
 
+        /// <summary>#967: <b>Invariant — a comfort item never overlaps the house, its pieces,
+        /// or the deck-stair landing.</b> Each comfort item, at its own size with its long
+        /// side across the patio, lies wholly on the patio, flush in the reserved corner,
+        /// inside the reservation, and clear of the base, garage (back step included), deck,
+        /// stair landing, back-door spot and fence connectors, on every base, mirror state
+        /// and seed. Nothing is shrunk or moved to make this pass.</summary>
+        [Test]
+        public void EveryComfortItem_LiesOnThePatio_ClearOfTheHouseItsPiecesAndTheStairLanding()
+        {
+            var failures = new List<string>();
+            foreach (var lot in EveryLot())
+            {
+                var layout = Layout(lot);
+                var patio = Part(layout, LotReservationKind.Patio);
+                var reserve = Part(layout, LotReservationKind.ComfortSpot);
+                var landing = layout.Placement.ToLot(HousePieces.StairLanding(lot.baseId, layout.Mirrored));
+                var keepOff = layout.Reservations
+                    .Where(r => r.Kind == LotReservationKind.HouseBase || r.Kind == LotReservationKind.Garage
+                        || r.Kind == LotReservationKind.Deck || r.Kind == LotReservationKind.BackDoorSpot
+                        || r.Kind == LotReservationKind.FenceConnector)
+                    .Append(new LotReservation(LotReservationKind.Patio, LotShape.Rect(landing)))
+                    .ToList();
+
+                foreach (var model in Doggiehood.Core.Art.ComfortItemModels.All)
+                {
+                    var spot = layout.ComfortSpotFor(model.ItemName);
+                    var at = $"{Describe(lot)} {model.ItemName}";
+                    Assert.AreEqual(model.FootprintX, spot.MaxX - spot.MinX, 0.0001f, at + ": long side across the patio");
+                    Assert.AreEqual(model.FootprintZ, spot.MaxY - spot.MinY, 0.0001f, at);
+                    if (!patio.Contains(spot)) failures.Add(at + " leaves the patio");
+                    if (!reserve.Contains(spot)) failures.Add(at + " leaves the reserved comfort spot");
+                    foreach (var other in keepOff.Where(o => o.Shape.Overlaps(LotShape.Rect(spot))))
+                    {
+                        failures.Add($"{at} overlaps {(other.Shape.Bounds.Equals(landing) ? "the stair landing" : other.Kind.ToString())}");
+                    }
+                }
+            }
+
+            Assert.IsEmpty(failures, string.Join("; ", failures.Take(10)));
+        }
+
+        /// <summary>#967: the comfort spot is in the patio corner next to the house: every
+        /// item sits flush against the patio's house-side edge and one of its ends, in the
+        /// same corner as the reservation, which is as big as the largest item.</summary>
+        [Test]
+        public void TheComfortSpot_IsFlushInThePatioCornerNextToTheHouse_SizedToTheLargestItem()
+        {
+            Assert.AreEqual(Doggiehood.Core.Art.ComfortItemModels.All.Max(m => m.FootprintX), LotLayout.ComfortReserveWidth, 0.0001f);
+            Assert.AreEqual(Doggiehood.Core.Art.ComfortItemModels.All.Max(m => m.FootprintZ), LotLayout.ComfortReserveDepth, 0.0001f);
+            foreach (var lot in EveryLot())
+            {
+                var layout = Layout(lot);
+                var patio = Part(layout, LotReservationKind.Patio);
+                var baseRect = Part(layout, LotReservationKind.HouseBase);
+                var reserve = Part(layout, LotReservationKind.ComfortSpot);
+                var houseSideX = Math.Abs(patio.MinX - baseRect.CenterX) < Math.Abs(patio.MaxX - baseRect.CenterX)
+                    ? patio.MinX : patio.MaxX;
+                foreach (var spot in Doggiehood.Core.Art.ComfortItemModels.All
+                    .Select(m => layout.ComfortSpotFor(m.ItemName)).Append(reserve))
+                {
+                    var flushX = Math.Abs(spot.MinX - houseSideX) < 0.0001f || Math.Abs(spot.MaxX - houseSideX) < 0.0001f;
+                    Assert.IsTrue(flushX, $"{Describe(lot)}: on the patio's house-side edge");
+                    var flushMinY = Math.Abs(spot.MinY - patio.MinY) < 0.0001f;
+                    var flushMaxY = Math.Abs(spot.MaxY - patio.MaxY) < 0.0001f;
+                    Assert.IsTrue(flushMinY || flushMaxY, $"{Describe(lot)}: against an end of the patio");
+                    Assert.AreEqual(Math.Abs(reserve.MinY - patio.MinY) < 0.0001f, flushMinY, $"{Describe(lot)}: the reserved corner");
+                }
+            }
+        }
+
+        private static HouseRect Part(LotLayout layout, LotReservationKind kind) =>
+            layout.Reservations.First(r => r.Kind == kind).Shape.Bounds;
+
         [Test]
         public void ToySlots_AreSixClearCirclesOneAndAHalfMetresAcross()
         {
@@ -382,10 +455,13 @@ namespace Doggiehood.Core.Tests.World
                 Assert.AreEqual(2, layout.ComfortApproaches.Count, Describe(lot));
                 foreach (var p in layout.ComfortApproaches)
                 {
-                    var dx = p.X - comfort.CenterX;
-                    var dy = p.Z - comfort.CenterY;
-                    Assert.AreEqual(LotLayout.ComfortSpotRadius + YardPath.CellClearance + YardPath.CellHalfDiagonal,
-                        Math.Sqrt(dx * dx + dy * dy), 0.0001f, Describe(lot));
+                    // #967: straight out from the spot's centre line, ComfortApproachGap off the patio.
+                    var offX = Math.Min(Math.Abs(p.X - patio.MinX), Math.Abs(p.X - patio.MaxX));
+                    var offY = Math.Min(Math.Abs(p.Z - patio.MinY), Math.Abs(p.Z - patio.MaxY));
+                    var acrossX = Math.Abs(p.Z - comfort.CenterY) < 0.0001f;
+                    var acrossY = Math.Abs(p.X - comfort.CenterX) < 0.0001f;
+                    Assert.IsTrue(acrossX || acrossY, $"{Describe(lot)}: approach {p} is straight out from the spot");
+                    Assert.AreEqual(LotLayout.ComfortApproachGap, acrossX ? offX : offY, 0.0001f, Describe(lot));
                     var outside = p.X < patio.MinX || p.X > patio.MaxX || p.Z < patio.MinY || p.Z > patio.MaxY;
                     Assert.IsTrue(outside, $"{Describe(lot)}: approach {p} is off the patio");
                 }

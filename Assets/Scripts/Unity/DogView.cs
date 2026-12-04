@@ -117,11 +117,11 @@ namespace Doggiehood.Unity
         // position instead of beelining to the stale pre-quest target.
         private int lastWanderToken;
 
-        // #112: the in-progress walk-over to a comfort decoration, when the
-        // dog has decided to rest. Core owns the route and the per-step
-        // position; this view just mirrors Position onto the transform each
-        // frame and commits the Rest flip on arrival. Null while wandering.
-        private RestApproach restApproach;
+        // #967: the dog's rest visit to its comfort item on the patio: the
+        // back-yard trip, the step onto the item, the rest and the trip home.
+        // Core owns every step and the Rest pose; this view mirrors position,
+        // height and visibility. Null when not on a visit.
+        private RestVisit restVisit;
 
         // #922: the breed model and its clips; null on the primitive fallback.
         private DogModelRig rig;
@@ -547,9 +547,9 @@ namespace Doggiehood.Unity
             {
                 moving = TickBackYardTrip(Time.deltaTime);
             }
-            else if (restApproach != null)
+            else if (restVisit != null)
             {
-                moving = TickRestApproach(Time.deltaTime);
+                moving = TickRestVisit(Time.deltaTime);
             }
             else
             {
@@ -593,7 +593,7 @@ namespace Doggiehood.Unity
         /// dog, or mid-delivery — the QuestDirector owns the transform then).
         /// Returns whether the dog visibly moved this frame (drives the walk
         /// take). Public so EditMode tests can drive a wander step without the
-        /// Play-mode Update loop, like <see cref="TickRestApproach"/>.</summary>
+        /// Play-mode Update loop, like <see cref="TickRestVisit"/>.</summary>
         public bool TickWander(float deltaTime)
         {
             if (!Dog.WantsToWander)
@@ -767,61 +767,82 @@ namespace Doggiehood.Unity
             return new Vector3(next.X, groundY, next.Z);
         }
 
-        /// <summary>True while the dog is walking over to a comfort decoration
-        /// (#112) — QuestDirector checks this so it doesn't start a second
-        /// approach for a dog already en route.</summary>
-        public bool IsApproachingRest => restApproach != null;
+        /// <summary>#967: true while the dog is on its way to, resting on, or back
+        /// from its comfort item — QuestDirector checks this so it doesn't start a
+        /// second visit for a dog already on one.</summary>
+        public bool IsOnRestVisit => restVisit != null;
 
-        /// <summary>#112: hand this dog a Core-computed walk-over to its comfort
-        /// decoration. The dog abandons its current wander target and follows
-        /// the route until it arrives, then settles into the Rest pose.</summary>
-        public void BeginRestApproach(RestApproach approach)
+        /// <summary>#967: true while the dog lies on its comfort item.</summary>
+        public bool IsRestingOnComfortItem => restVisit != null && restVisit.IsResting;
+
+        /// <summary>
+        /// #967: sends the dog to rest on its comfort item on the patio. Core plans
+        /// the whole visit (<see cref="RestVisit.TryPlan"/>): through its house into
+        /// its back yard, onto the item, a fixed rest, and home the same way. False
+        /// when the dog may not rest, is busy, or can't get there.
+        /// </summary>
+        public bool TryBeginRestVisit(GameState state)
         {
-            restApproach = approach;
+            if (IsBusy)
+            {
+                return false;
+            }
+
+            var position = new GridPoint(transform.position.x, transform.position.z);
+            if (!RestVisit.TryPlan(state, Dog, position, out var visit))
+            {
+                return false;
+            }
+
+            restVisit = visit;
+            Dog.BeginRestVisit();
             hasTarget = false;
             AbandonCrossing();
+            return true;
         }
 
-        /// <summary>Advances the active rest approach one frame: Core moves the
-        /// route position, this view mirrors it onto the transform (preserving
-        /// the dog's ground height), faces the direction of travel, and on
-        /// arrival commits the Rest flip and clears the approach. Returns
-        /// whether the dog visibly moved this frame (drives the walk take).
-        /// A no-op returning false when no approach is active. Public so
-        /// EditMode tests can drive the walk-over without the Play-mode Update
-        /// loop, exactly like <see cref="TickAnimation"/>.</summary>
-        public bool TickRestApproach(float deltaTime)
+        /// <summary>
+        /// #967: one step of the rest visit — mirrors Core's position, height and
+        /// visibility onto the dog (Core enters and leaves the Rest pose), and on
+        /// the visit's end hands the dog back to the street at its front door.
+        /// Returns whether the dog walked. Called by Update, and directly by
+        /// EditMode tests.
+        /// </summary>
+        public bool TickRestVisit(float deltaTime)
         {
-            if (restApproach == null)
+            if (restVisit == null)
             {
                 return false;
             }
 
             var before = transform.position;
-            restApproach.Advance(RestApproach.ApproachSpeed * deltaTime);
+            restVisit.Advance(deltaTime, profile.Speed);
 
+            var groundY = restVisit.IsInBackYard ? YardGroundHeight : before.y;
+            var height = restVisit.Height;
             transform.position = new Vector3(
-                restApproach.Position.X, transform.position.y, restApproach.Position.Z);
+                restVisit.Position.X,
+                height.HasValue ? YardGroundHeight + height.Value : groundY,
+                restVisit.Position.Z);
 
             var toward = transform.position - before;
-            var moving = toward.sqrMagnitude > 0.001f;
-            if (moving)
+            toward.y = 0f;
+            var walked = toward.sqrMagnitude > FacingThresholdSqr;
+            if (walked)
             {
                 transform.rotation = Quaternion.LookRotation(toward.normalized, Vector3.up);
             }
 
-            if (restApproach.HasArrived)
+            ApplyVisibility(restVisit.Visibility);
+
+            if (restVisit.IsFinished)
             {
-                // #932: lie on the item's model, at its rest height above the
-                // yard ground: not floating over it, not sunk into it.
-                transform.position = new Vector3(transform.position.x,
-                    DecorationView.GroundHeight + ComfortItemModels.RestHeightFor(restApproach.Target.ItemName),
-                    transform.position.z);
-                Dog.TryRest(comfortDecorationSelected: true);
-                restApproach = null;
+                restVisit = null;
+                ApplyVisibility(FullyVisible);
+                Dog.PlaceOnStreet();
             }
 
-            return moving;
+            return walked;
         }
 
         /// <summary>#937: binds the live game so the dog can plan a back-yard
@@ -905,8 +926,8 @@ namespace Doggiehood.Unity
         }
 
         /// <summary>Already moved by something other than wander: a back-yard
-        /// trip, a pool visit, a toy visit, a walk over to rest, or a delivery.</summary>
-        private bool IsBusy => backYardTrip != null || poolVisit != null || toyVisit != null || restApproach != null
+        /// trip, a pool visit, a toy visit, a rest visit, or a delivery.</summary>
+        private bool IsBusy => backYardTrip != null || poolVisit != null || toyVisit != null || restVisit != null
             || !Dog.WantsToWander;
 
         /// <summary>#929: true while the dog is on its way to, at, or back from a toy.</summary>

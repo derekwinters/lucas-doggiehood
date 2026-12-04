@@ -112,6 +112,27 @@ namespace Doggiehood.Core.Dogs
             IsOnBackYardTrip = true;
         }
 
+        /// <summary>#967: true from the moment the dog sets off to rest on its comfort
+        /// item until it is back out front. Such a dog is not handed a quest.</summary>
+        public bool IsOnRestVisit { get; private set; }
+
+        /// <summary>#967: the dog sets off to rest on its patio: a back-yard trip
+        /// during which it is not handed a quest.</summary>
+        public void BeginRestVisit()
+        {
+            IsOnBackYardTrip = true;
+            IsOnRestVisit = true;
+        }
+
+        /// <summary>#967: the dog gets up from its rest to walk home.</summary>
+        public void StopResting()
+        {
+            if (State == DogState.Rest)
+            {
+                State = DogState.IdleWander;
+            }
+        }
+
         public void PlaceInsideAtWindow()
         {
             Location = DogLocation.InsideAtWindow;
@@ -127,6 +148,7 @@ namespace Doggiehood.Core.Dogs
             // fresh wander target instead of the stale pre-quest one.
             deliveryInProgress = false;
             IsOnBackYardTrip = false;
+            IsOnRestVisit = false;
             WanderResetToken++;
         }
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Doggiehood.Core.Art;
 using Doggiehood.Core.Decorations;
+using Doggiehood.Core.World;
 using UnityEngine;
 
 namespace Doggiehood.Unity
@@ -50,6 +51,18 @@ namespace Doggiehood.Unity
         /// position, at the model's rest height.</summary>
         public Vector3 RestSpot =>
             transform.position + Vector3.up * ComfortItemModels.RestHeightFor(Decoration.ItemName);
+
+        /// <summary>#967: a decoration drawn the way Core resolves it
+        /// (<see cref="ComfortItemPose.For"/>): a comfort item at its patio spot,
+        /// on the paver top, turned with its house.</summary>
+        public static DecorationView Spawn(Decoration decoration, Transform parent, GameState state)
+        {
+            var pose = ComfortItemPose.For(state, decoration);
+            var view = Spawn(decoration, parent);
+            view.transform.position = new Vector3(pose.Position.X, GroundHeight + pose.Height, pose.Position.Z);
+            view.transform.rotation = Quaternion.Euler(0f, pose.YawDegrees, 0f);
+            return view;
+        }
 
         public static DecorationView Spawn(Decoration decoration, Transform parent)
         {

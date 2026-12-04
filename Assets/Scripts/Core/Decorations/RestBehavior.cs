@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using Doggiehood.Core.Dogs;
 using Doggiehood.Core.World;
@@ -8,51 +7,26 @@ namespace Doggiehood.Core.Decorations
     /// <summary>
     /// Autonomous comfort use (#52, #112): a wandering dog whose house has a
     /// comfort decoration periodically decides — on its own, no player
-    /// trigger — to walk over to it and settle down. The decision produces a
-    /// <see cref="RestApproach"/> the dog follows over the walk network; it
-    /// enters the Rest pose only on arrival, never by teleport. Dogs without
-    /// a comfort decoration never approach or rest.
+    /// trigger — to go and settle on it. #967: the item is on the patio, so
+    /// the dog goes through its house into its back yard on a
+    /// <see cref="RestVisit"/>; it enters the Rest pose only on arrival,
+    /// never by teleport. Dogs without a comfort decoration never rest.
     /// </summary>
     public static class RestBehavior
     {
-        /// <summary>Chance per tick that an eligible dog decides to walk over
-        /// to its comfort item (#52). The roll gates when an APPROACH starts,
-        /// not when the dog is instantly placed into the Rest pose (#112).</summary>
+        /// <summary>Chance per tick that an eligible dog decides to do one of
+        /// its autonomous activities (#52, #921): the shared roll of
+        /// <see cref="AutonomousActivities.Choose"/>.</summary>
         public const double RestChancePerTick = 0.05;
 
-        /// <summary>
-        /// #112: on a successful <see cref="RestChancePerTick"/> roll, begins a
-        /// real walk-over from <paramref name="dogPosition"/> to a comfort
-        /// decoration in the dog's yard via the walk network, returning the
-        /// <see cref="RestApproach"/> to advance frame by frame. Returns null
-        /// when the dog isn't eligible (not wandering, or its house has no
-        /// comfort decoration) or the roll fails — no state change, no
-        /// teleport. The dog enters the Rest pose only once the returned
-        /// approach reports <see cref="RestApproach.HasArrived"/>.
-        /// </summary>
-        public static RestApproach TryBeginApproach(
-            Dog dog, GameState state, GridPoint dogPosition, WalkNetwork network, Random rng)
-        {
-            if (!CanRest(dog, state))
-            {
-                return null;
-            }
-
-            if (rng.NextDouble() >= RestChancePerTick)
-            {
-                return null;
-            }
-
-            return RestApproach.Begin(dogPosition, ComfortFor(dog, state), network);
-        }
-
-        /// <summary>Whether <paramref name="dog"/> may set off to rest: it is
-        /// wandering, not away on a back-yard trip (#937), and its house has a
+        /// <summary>Whether <paramref name="dog"/> may set off to rest: #967, the
+        /// play rule — it is free to wander (not walking home for or waiting on a
+        /// delivery, not resting, not away in its back yard) and has no quest,
+        /// so a quest walk never starts from the back yard — and its house has a
         /// comfort decoration.</summary>
         public static bool CanRest(Dog dog, GameState state)
         {
-            // #937: a dog away on a back-yard trip is moved by the trip alone.
-            if (dog.State != DogState.IdleWander || dog.IsOnBackYardTrip)
+            if (!dog.WantsToWander || dog.HasActiveQuest)
             {
                 return false;
             }

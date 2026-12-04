@@ -253,16 +253,18 @@ namespace Doggiehood.Unity.EditModeTests
                 "trucks must keep driving after another quest's delivery failed");
 
             // 3. Rest approaches still tick.
-            var restDog = state.Dogs.First(d => d.HouseId == 2 && !d.HasActiveQuest);
-            state.AddDecoration(new Decoration(
-                ComfortDecorations.ItemNames.First(), restDog.HouseId,
-                YardPlacement.PositionFor(restDog.HouseId, 0)));
+            // #967: the comfort item goes on the patio and the dog sets off from
+            // its front walkway to rest on it.
+            var restDog = state.Dogs.First(d => d.HouseId == 2 && !d.HasActiveQuest && !d.IsPuppy);
+            Assert.That(state.TryPlaceComfortItem(ComfortDecorations.ItemNames.First(), restDog.HouseId, null),
+                Is.True);
+            PlaceAtItsWalkwayAttach(restDog, ViewFor(restDog));
 
             var began = false;
             for (var tick = 0; tick < RestTicks && !began; tick++)
             {
                 director.TickRestApproaches();
-                began = Object.FindObjectsByType<DogView>(FindObjectsSortMode.None).Any(v => v.IsApproachingRest);
+                began = Object.FindObjectsByType<DogView>(FindObjectsSortMode.None).Any(v => v.IsOnRestVisit);
             }
 
             Assert.That(began, Is.True,

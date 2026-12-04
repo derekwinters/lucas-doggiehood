@@ -274,12 +274,9 @@ namespace Doggiehood.Core.Tests.Dogs
             Assert.That(dog.IsOnBackYardTrip, Is.True);
             Assert.That(dog.WantsToWander, Is.False, "the trip, not wander, moves the dog");
 
-            var alwaysRoll = new Random(0);
-            for (var i = 0; i < 200; i++)
-            {
-                Assert.That(RestBehavior.TryBeginApproach(dog, state, new GridPoint(0f, 0f),
-                    state.WalkNetwork, alwaysRoll), Is.Null, "a dog in its yard never sets off to rest");
-            }
+            // #967: a dog in its yard never sets off to rest.
+            Assert.That(RestBehavior.CanRest(dog, state), Is.False, "a dog in its yard never sets off to rest");
+            Assert.That(Doggiehood.Core.Decorations.RestVisit.TryPlan(state, dog, new GridPoint(0f, 0f), out _), Is.False);
 
             dog.PlaceOnStreet();
             Assert.That(dog.IsOnBackYardTrip, Is.False);

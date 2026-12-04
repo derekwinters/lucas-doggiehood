@@ -104,6 +104,8 @@ namespace Doggiehood.Core.Tests.Quests
         {
             foreach (var house in state.Houses)
             {
+                // #967: with its patio, so the comfort-item limit is what refuses.
+                Doggiehood.Core.Tests.Decorations.PatioTestSupport.GivePatio(state, house.Id);
                 state.AddPlacedItem(house.Id, "pool");
                 state.AddPlacedItem(house.Id, "fence");
                 state.AddPlacedItem(house.Id, "toy");

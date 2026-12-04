@@ -43,6 +43,17 @@ namespace Doggiehood.Unity.EditModeTests
             presenter.State = state;
         }
 
+        /// <summary>#967: a decoration request is only offered to a house with
+        /// its patio, so raise the house there first, for free.</summary>
+        private void GivePatio(int houseId)
+        {
+            var house = state.Houses.First(h => h.Id == houseId);
+            while (house.Level < HousePieces.LevelAddingPiece(HousePieceType.Patio))
+            {
+                house.RaiseLevel();
+            }
+        }
+
         [TearDown]
         public void Cleanup()
         {
@@ -229,6 +240,7 @@ namespace Doggiehood.Unity.EditModeTests
         public void OptionLabel_And_OptionIsAffordable_ReflectTheCatalogCostAndWallet()
         {
             var dog = state.Dogs[2];
+            GivePatio(dog.HouseId);
             var quest = state.Quests.GiveQuestTo(dog, QuestType.DecorationRequest, new System.Random(7));
             presenter.TryOpen(dog);
             var option = quest.Options[0];
@@ -275,6 +287,7 @@ namespace Doggiehood.Unity.EditModeTests
         public void AcceptChoice_OnAnUnaffordableDecorationOption_LeavesThePanelOpen_WithAnInsufficientFundsMessage()
         {
             var dog = state.Dogs[2];
+            GivePatio(dog.HouseId);
             var quest = state.Quests.GiveQuestTo(dog, QuestType.DecorationRequest, new System.Random(7));
             presenter.TryOpen(dog);
             var option = quest.Options[0];
@@ -325,6 +338,7 @@ namespace Doggiehood.Unity.EditModeTests
             // able to back out without committing to any option — the decline
             // path is present alongside the options, not replaced by them.
             var dog = state.Dogs[2];
+            GivePatio(dog.HouseId);
             var quest = state.Quests.GiveQuestTo(dog, QuestType.DecorationRequest, new System.Random(7));
             presenter.TryOpen(dog);
             Assume.That(quest.Options.Count, Is.GreaterThan(0), "sanity: a decoration request offers options");

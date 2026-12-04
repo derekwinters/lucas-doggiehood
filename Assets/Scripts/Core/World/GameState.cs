@@ -370,6 +370,15 @@ namespace Doggiehood.Core.World
             return GetHouseLevel(houseId) >= HousePieces.LevelAddingPiece(HousePieceType.Garage);
         }
 
+        /// <summary>#967: whether <paramref name="houseId"/> has its patio — it
+        /// stands at or above the level that installs the patio on the fixed path
+        /// (#778). Only such a house is offered a comfort item.
+        /// <b>Invariant — a house with a comfort item is always at least level 4.</b></summary>
+        public bool HouseHasPatio(int houseId)
+        {
+            return GetHouseLevel(houseId) >= HousePieces.LevelAddingPiece(HousePieceType.Patio);
+        }
+
         /// <summary>#968: whether <paramref name="houseId"/> already holds its
         /// comfort item.</summary>
         public bool HouseHasComfortItem(int houseId)
@@ -443,6 +452,67 @@ namespace Doggiehood.Core.World
 
             decorations.Add(decoration);
             return true;
+        }
+
+        /// <summary>
+        /// #967: places a delivered comfort item on <paramref name="houseId"/>'s patio, at
+        /// its own spot (<see cref="HouseSite.ComfortSpotFor"/>). False with no state
+        /// change when the house is unknown or already holds its comfort item (#968). A
+        /// house below level 4 (a request accepted before the patio rule) is raised to
+        /// level 4 for free first. <b>Invariant — a house with a comfort item is always
+        /// at least level 4</b>, and <b>a comfort item is only ever placed on its own
+        /// house's patio</b>.
+        /// </summary>
+        public bool TryPlaceComfortItem(string itemName, int houseId, string colourId)
+        {
+            if (houses.All(candidate => candidate.Id != houseId) || HouseHasComfortItem(houseId))
+            {
+                return false;
+            }
+
+            RaiseToPatio(houseId);
+            decorations.Add(new Decorations.Decoration(itemName, houseId, PatioSpotFor(houseId, itemName), colourId));
+            return true;
+        }
+
+        /// <summary>
+        /// #967 load migration: a house holding a comfort item below level 4 is raised to
+        /// level 4 for free (its pieces follow from the level, #779), and every comfort
+        /// item, including one at a level-4 house, moves to its house's patio spot, keeping
+        /// its item and colour. A no-op once applied, so loading again changes nothing.
+        /// </summary>
+        public void MoveComfortItemsOntoPatios()
+        {
+            var comfortNames = Doggiehood.Core.Decorations.ComfortDecorations.ItemNames;
+            for (var i = 0; i < decorations.Count; i++)
+            {
+                var decoration = decorations[i];
+                if (!comfortNames.Contains(decoration.ItemName) || houses.All(h => h.Id != decoration.HouseId))
+                {
+                    continue;
+                }
+
+                RaiseToPatio(decoration.HouseId);
+                var spot = PatioSpotFor(decoration.HouseId, decoration.ItemName);
+                if (!spot.Equals(decoration.YardPosition))
+                {
+                    decorations[i] = new Decorations.Decoration(
+                        decoration.ItemName, decoration.HouseId, spot, decoration.ColourId);
+                }
+            }
+        }
+
+        private GridPoint PatioSpotFor(int houseId, string itemName) =>
+            HouseSite.For(GetHouseLot(houseId), this).ComfortSpotFor(itemName);
+
+        /// <summary>#967: raises a house to the patio's level for free; never charges.</summary>
+        private void RaiseToPatio(int houseId)
+        {
+            var house = houses.First(candidate => candidate.Id == houseId);
+            while (house.Level < HousePieces.LevelAddingPiece(HousePieceType.Patio))
+            {
+                house.RaiseLevel();
+            }
         }
 
         /// <summary>

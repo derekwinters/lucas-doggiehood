@@ -52,6 +52,17 @@ namespace Doggiehood.Unity.EditModeTests
             presenter.Init();
         }
 
+        /// <summary>#967: a decoration request is only offered to a house with
+        /// its patio, so raise the house there first, for free.</summary>
+        private void GivePatio(int houseId)
+        {
+            var house = state.Houses.First(h => h.Id == houseId);
+            while (house.Level < HousePieces.LevelAddingPiece(HousePieceType.Patio))
+            {
+                house.RaiseLevel();
+            }
+        }
+
         [TearDown]
         public void Cleanup()
         {
@@ -174,6 +185,7 @@ namespace Doggiehood.Unity.EditModeTests
             // #708: the decoration request is paid at accept too, with the item
             // the player chose — the reminder acknowledges that choice is coming.
             var dog = state.Dogs[2];
+            GivePatio(dog.HouseId);
             var quest = state.Quests.GiveQuestTo(dog, QuestType.DecorationRequest, new System.Random(7));
             var chosen = quest.Options.First();
             state.Wallet.Deposit(ItemCatalog.Get(chosen).Cost.Value);
@@ -208,6 +220,7 @@ namespace Doggiehood.Unity.EditModeTests
         public void DecorationQuest_ShowsOnePillPerOption_WithNameAndCostLabels()
         {
             var dog = state.Dogs[2];
+            GivePatio(dog.HouseId);
             var quest = state.Quests.GiveQuestTo(dog, QuestType.DecorationRequest, new System.Random(7));
             presenter.TryOpen(dog);
 
@@ -275,6 +288,7 @@ namespace Doggiehood.Unity.EditModeTests
         public void TappingAnOptionPill_AcceptsThatChoice()
         {
             var dog = state.Dogs[2];
+            GivePatio(dog.HouseId);
             var quest = state.Quests.GiveQuestTo(dog, QuestType.DecorationRequest, new System.Random(7));
             var option = quest.Options[0];
             var cost = Doggiehood.Core.Economy.ItemCatalog.Get(option).Cost.Value;

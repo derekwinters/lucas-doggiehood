@@ -18,6 +18,7 @@ namespace Doggiehood.Core.Tests.Decorations
             state = GameState.CreateNew();
             state.Wallet.Deposit(100);
             var dog = state.Dogs[0];
+            PatioTestSupport.GivePatio(state, dog.HouseId);
             var manager = new QuestManager(state, new Random(seed));
             var quest = manager.GiveQuestTo(dog, QuestType.DecorationRequest, new Random(1));
             Assert.That(quest.Options, Does.Contain(itemName));
@@ -82,7 +83,8 @@ namespace Doggiehood.Core.Tests.Decorations
 
             Assert.That(first.ColourId, Is.EqualTo(ComfortItemModels.ResolveColourId("blanket", null, 2)));
             Assert.That(second.ColourId, Is.EqualTo(first.ColourId));
-            Assert.That(SaveCodec.Save(SaveCodec.Load(save)), Does.Contain("deco=2|blanket|3.5|-2.25|" + first.ColourId),
+            // #967: the blanket moves onto its patio on load; its colour is written with it.
+            Assert.That(SaveCodec.Save(SaveCodec.Load(save)), Does.Match(@"deco=2\|blanket\|[^|\n]+\|[^|\n]+\|" + first.ColourId),
                 "written properly on the next save");
         }
 

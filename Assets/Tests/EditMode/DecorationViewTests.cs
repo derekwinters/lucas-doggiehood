@@ -35,6 +35,12 @@ namespace Doggiehood.Unity.EditModeTests
             Object.DestroyImmediate(root);
         }
 
+        private static float ModelBottom(DecorationView view)
+        {
+            return view.transform.Find(DecorationView.ModelChildName).GetComponentsInChildren<Renderer>()
+                .Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; }).min.y;
+        }
+
         private static Color BaseColour(Material material)
         {
             var property = HouseSchemePainter.ColourProperties.First(material.HasProperty);
@@ -127,6 +133,41 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(view.transform.position.x, Is.EqualTo(Spot.X).Within(PositionTolerance));
             Assert.That(view.transform.position.z, Is.EqualTo(Spot.Z).Within(PositionTolerance));
         }
+
+        [Test]
+        public void ADeliveredComfortItem_StandsAtItsPatioSpot_OnThePaverTop_TurnedWithItsHouse()
+        {
+            // #967: a comfort item is drawn on its patio, on the paver surface
+            // (neither floating nor sunk), its long side across the patio.
+            foreach (var lot in NeighborhoodLayout.HouseLots)
+            foreach (var model in ComfortItemModels.All)
+            {
+                var state = GameState.CreateNew();
+                Assert.That(state.TryPlaceComfortItem(model.ItemName, lot.HouseId, null), Is.True);
+                var decoration = state.Decorations.Single(d => d.HouseId == lot.HouseId);
+                var site = HouseSite.For(state.GetHouseLot(lot.HouseId), state);
+                var spot = site.ComfortSpotFor(model.ItemName);
+                var at = "house " + lot.HouseId + " " + model.ItemName;
+
+                var view = DecorationView.Spawn(decoration, root.transform, state);
+
+                Assert.That(view.transform.position.x, Is.EqualTo(spot.X).Within(PositionTolerance), at);
+                Assert.That(view.transform.position.z, Is.EqualTo(spot.Z).Within(PositionTolerance), at);
+                Assert.That(view.transform.position.y,
+                    Is.EqualTo(DecorationView.GroundHeight + HousePieces.PatioHeight).Within(PositionTolerance), at);
+                Assert.That(Mathf.DeltaAngle(view.transform.eulerAngles.y, site.ComfortYawDegrees),
+                    Is.EqualTo(0f).Within(PositionTolerance), at + ": turned with its house");
+
+                // The same model standing on the grass sits exactly the paver
+                // height lower: the pose lifts it onto the patio, no more, no less.
+                var onGrass = DecorationView.Spawn(decoration, root.transform);
+                Assert.That(ModelBottom(view) - ModelBottom(onGrass),
+                    Is.EqualTo(HousePieces.PatioHeight).Within(PositionTolerance), at + ": standing on the pavers");
+
+                Object.DestroyImmediate(view.gameObject);
+                Object.DestroyImmediate(onGrass.gameObject);
+            }
+        }
     }
 
     /// <summary>#932: a dog that walks over to its comfort item lies on the
@@ -180,28 +221,32 @@ namespace Doggiehood.Unity.EditModeTests
         [TestCase("blanket")]
         public void ARestingDog_LiesOnTheModelsRestSpot_NotFloatingOrSunk(string itemName)
         {
-            var dog = state.Dogs.First(d => d.HouseId == 3);
-            var yard = YardPlacement.PositionFor(dog.HouseId, 0);
-            var decoration = new Decoration(itemName, dog.HouseId, yard, ComfortItemModels.PickColourId(itemName, new System.Random(1)));
-            state.AddDecoration(decoration);
-            var decorationView = DecorationView.Spawn(decoration, worldRoot.transform);
+            // #967: the item is delivered onto the patio and the dog goes
+            // through its house to lie on it, as Core's RestVisit plans.
+            var dog = state.Dogs.First(d => d.HouseId == 3 && !d.IsPuppy);
+            Assert.That(state.TryPlaceComfortItem(itemName, dog.HouseId,
+                ComfortItemModels.PickColourId(itemName, new System.Random(1))), Is.True);
+            var decoration = state.Decorations.Single(d => d.HouseId == dog.HouseId);
+            var decorationView = DecorationView.Spawn(decoration, worldRoot.transform, state);
 
             var view = worldRoot.GetComponentsInChildren<DogView>().Single(v => v.Dog.Name == dog.Name);
-            var start = new Vector3(NeighborhoodLayout.Intersection.X, 0f, NeighborhoodLayout.Intersection.Z);
-            view.transform.position = start;
-            view.BeginRestApproach(RestApproach.Begin(new GridPoint(start.x, start.z), decoration,
-                NeighborhoodLayout.WalkNetwork));
+            Assert.That(state.WalkNetwork.TryGetFrontWalkway(dog.HouseId, out var walkway), Is.True);
+            view.transform.position = new Vector3(walkway.B.X, 0f, walkway.B.Z);
+            Assert.That(view.TryBeginRestVisit(state), Is.True, "the dog sets off for its comfort item");
+            Assert.That(view.IsOnRestVisit, Is.True);
 
-            for (var step = 0; step < MaxTicks && view.Dog.State != DogState.Rest; step++)
+            for (var step = 0; step < MaxTicks && !view.IsRestingOnComfortItem; step++)
             {
-                view.TickRestApproach(TickSeconds);
+                view.TickRestVisit(TickSeconds);
             }
 
             Assert.That(view.Dog.State, Is.EqualTo(DogState.Rest));
             Assert.That(Vector3.Distance(view.transform.position, decorationView.RestSpot), Is.LessThan(RestTolerance),
                 "the dog lies on the rest spot");
             Assert.That(decorationView.RestSpot.y,
-                Is.EqualTo(DecorationView.GroundHeight + ComfortItemModels.RestHeightFor(itemName)).Within(RestTolerance));
+                Is.EqualTo(DecorationView.GroundHeight + HousePieces.PatioHeight
+                    + ComfortItemModels.RestHeightFor(itemName)).Within(RestTolerance),
+                "on the item, on the patio's paver top");
 
             if (itemName == ComfortItemModels.BedItemName)
             {

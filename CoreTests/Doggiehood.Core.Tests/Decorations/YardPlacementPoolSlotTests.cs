@@ -93,6 +93,7 @@ namespace Doggiehood.Core.Tests.Decorations
             var dog = new Doggiehood.Core.Dogs.Dog("Pebble", Doggiehood.Core.Dogs.Breed.Beagle,
                 Doggiehood.Core.Dogs.Personality.Brave, lotId, isPuppy: false);
             state.AddDog(dog);
+            PatioTestSupport.GivePatio(state, lotId);
             var quest = state.Quests.GiveQuestTo(dog, Doggiehood.Core.Quests.QuestType.DecorationRequest, new Random(1));
             Assert.That(state.Quests.AcceptWithChoice(quest, quest.Options[0]), Is.True, "precondition: accepted");
 
@@ -114,7 +115,10 @@ namespace Doggiehood.Core.Tests.Decorations
             var inside = new GridPoint(pool.MinX + (pool.MaxX - pool.MinX) / 4f, pool.MinZ + (pool.MaxZ - pool.MinZ) / 3f);
             state.AddDecoration(new Decoration("bed", lot.HouseId, inside));
 
-            var loaded = SaveCodec.Load(SaveCodec.Save(state));
+            // #967: on a real load a comfort item first moves onto its patio, so the #1115
+            // step is exercised on its own here.
+            state.MoveDecorationsOutOfPoolSlots();
+            var loaded = state;
 
             var moved = loaded.Decorations.Single(d => d.HouseId == lot.HouseId).YardPosition;
             var radius = PoolPlacement.DecorationFootprintRadiusFor("bed");
@@ -139,7 +143,9 @@ namespace Doggiehood.Core.Tests.Decorations
             var overlapping = new GridPoint(pool.MaxX + radius / 2f, midZ);
             state.AddDecoration(new Decoration("bed", lot.HouseId, overlapping));
 
-            var loaded = SaveCodec.Load(SaveCodec.Save(state));
+            // #967: the #1115 step on its own (a real load first moves comfort items to the patio).
+            state.MoveDecorationsOutOfPoolSlots();
+            var loaded = state;
 
             var moved = loaded.Decorations.Single(d => d.HouseId == lot.HouseId).YardPosition;
             Assert.That(moved.X, Is.EqualTo(pool.MaxX + radius).Within(Tolerance));
@@ -181,7 +187,9 @@ namespace Doggiehood.Core.Tests.Decorations
             var spot = YardPlacement.PositionFor(state, lot.HouseId, 0, "bed");
             state.AddDecoration(new Decoration("bed", lot.HouseId, spot));
 
-            var loaded = SaveCodec.Load(SaveCodec.Save(state));
+            // #967: the #1115 step on its own (a real load first moves comfort items to the patio).
+            state.MoveDecorationsOutOfPoolSlots();
+            var loaded = state;
 
             var kept = loaded.Decorations.Single(d => d.HouseId == lot.HouseId).YardPosition;
             Assert.That(kept.X, Is.EqualTo(spot.X).Within(Tolerance));

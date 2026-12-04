@@ -233,7 +233,8 @@ namespace Doggiehood.Unity
             {
                 if (!existing.Contains(decoration))
                 {
-                    DecorationView.Spawn(decoration, worldRoot);
+                    // #967: on its patio, on the paver top, turned with its house.
+                    DecorationView.Spawn(decoration, worldRoot, State);
                 }
             }
         }
@@ -362,22 +363,20 @@ namespace Doggiehood.Unity
         }
 
         /// <summary>#112: on each rest tick, ask Core whether any wandering dog
-        /// with a comfort decoration should start walking over to it — or,
-        /// #921, with a pool of its own, go for a swim: one shared roll
+        /// with a comfort decoration should go and rest on it — #967, a rest
+        /// visit through its house to the item on its patio — or, #921, with a
+        /// pool of its own, go for a swim, or #929 play: one shared roll
         /// (<see cref="Doggiehood.Core.Dogs.AutonomousActivities.Choose"/>),
-        /// so a dog does one or the other. The route and the whole visit live
-        /// in Core; this layer only hands them to the dog's view. Dogs already
-        /// en route are skipped. #677: the route is planned
-        /// over the LIVE map-spanning network, so a dog on an unlocked tile walks
-        /// over to its comfort item along real sidewalks instead of beelining
-        /// toward the origin tile; and one dog's failure can't stop the others'.
-        /// Called by Update at runtime and directly by EditMode tests.</summary>
+        /// so a dog does one at a time. The whole visit lives in Core and is
+        /// planned over the LIVE game state (#677); this layer only hands it to
+        /// the dog's view. Dogs already on a rest visit are skipped, and one
+        /// dog's failure can't stop the others'. Called by Update at runtime and
+        /// directly by EditMode tests.</summary>
         public void TickRestApproaches()
         {
-            var network = State.WalkNetwork;
             foreach (var view in Object.FindObjectsByType<DogView>(FindObjectsSortMode.None))
             {
-                if (view.IsApproachingRest)
+                if (view.IsOnRestVisit)
                 {
                     continue;
                 }
@@ -389,9 +388,8 @@ namespace Doggiehood.Unity
                         view.Dog, State, restRng, toyArrivals);
                     if (activity == Doggiehood.Core.Dogs.AutonomousActivity.Rest)
                     {
-                        var position = new GridPoint(view.transform.position.x, view.transform.position.z);
-                        view.BeginRestApproach(Doggiehood.Core.Decorations.RestApproach.Begin(
-                            position, Doggiehood.Core.Decorations.RestBehavior.ComfortFor(view.Dog, State), network));
+                        // #967: through the house to the comfort item on the patio.
+                        view.TryBeginRestVisit(State);
                     }
                     else if (activity == Doggiehood.Core.Dogs.AutonomousActivity.Swim)
                     {

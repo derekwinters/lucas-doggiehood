@@ -14,7 +14,17 @@ namespace Doggiehood.Core.Tests.Quests
     /// </summary>
     public class ComfortItemOfferTests
     {
-        private static GameState NewState() => GameState.CreateNew();
+        // #967: only a house with its patio is asked, so every house has one here.
+        private static GameState NewState()
+        {
+            var state = GameState.CreateNew();
+            foreach (var house in state.Houses)
+            {
+                Doggiehood.Core.Tests.Decorations.PatioTestSupport.GivePatio(state, house.Id);
+            }
+
+            return state;
+        }
 
         private static Doggiehood.Core.Dogs.Dog DogOf(GameState state, int houseId, int skip = 0)
         {

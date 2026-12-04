@@ -127,6 +127,7 @@ namespace Doggiehood.Core.Tests.Quests
         public void DecorationRequest_RoundTrips_WithItsSelectableOptions()
         {
             var state = PlayableState();
+            Doggiehood.Core.Tests.Decorations.PatioTestSupport.GivePatio(state, state.Dogs[0].HouseId);
             var quest = state.Quests.GiveQuestTo(state.Dogs[0], QuestType.DecorationRequest, new Random(6));
             Assert.That(quest.Options.Count, Is.GreaterThan(1), "precondition: the request offers a choice");
 
