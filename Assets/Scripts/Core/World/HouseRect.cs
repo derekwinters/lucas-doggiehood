@@ -26,6 +26,12 @@ namespace Doggiehood.Core.World
 
         public float CenterX => (MinX + MaxX) / 2f;
 
+        /// <summary>The size across (X).</summary>
+        public float Width => MaxX - MinX;
+
+        /// <summary>The size front to back (Y).</summary>
+        public float Height => MaxY - MinY;
+
         /// <summary>The same rectangle flipped left to right (X negated).</summary>
         public HouseRect MirroredX() => new HouseRect(-MaxX, -MinX, MinY, MaxY);
 

@@ -180,6 +180,15 @@ namespace Doggiehood.Core.World
             return mirrored ? -x : x;
         }
 
+        /// <summary>#810: the house-local X of the garage's middle, where its door is centred
+        /// and its driveway runs (dh_scene.driveway: the side attach point plus half the
+        /// garage's width; its slab overhang and roof are not part of it).</summary>
+        public static float GarageCenterX(int baseId, bool mirrored = false)
+        {
+            var x = AttachPoint(baseId, HouseAttachKind.Side).X + GarageWidth / 2f;
+            return mirrored ? -x : x;
+        }
+
         public static HouseRect BaseFootprint(int baseId, bool mirrored = false)
         {
             var r = DataFor(baseId).Finished;
