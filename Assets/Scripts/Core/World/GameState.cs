@@ -312,7 +312,8 @@ namespace Doggiehood.Core.World
 
         private static House NewHouse(int houseId, Quadrant quadrant, HouseDesign design,
             bool isVacant = true, HouseVariant? variant = null) =>
-            new House(houseId, quadrant, isVacant, House.InitialLevel, variant, design.BaseId, design.SchemeId);
+            new House(houseId, quadrant, isVacant, House.InitialLevel, variant, design.BaseId, design.SchemeId,
+                design.Mirrored);
 
         /// <summary>Records a permanently placed item (#27); #929: with the
         /// name of the dog that asked for it, when known.</summary>
@@ -1124,7 +1125,25 @@ namespace Doggiehood.Core.World
 
             houses[index] = new House(old.Id, old.Quadrant, old.IsVacant, old.Level, old.Variant,
                 HouseDesignMigration.IsKnownBase(baseId) ? baseId : HouseDesignMigration.BaseForHouse(old),
-                HouseDesignMigration.IsKnownScheme(schemeId) ? schemeId : HouseDesignMigration.SchemeForHouse(old.Id));
+                HouseDesignMigration.IsKnownScheme(schemeId) ? schemeId : HouseDesignMigration.SchemeForHouse(old.Id),
+                old.Mirrored);
+        }
+
+        /// <summary>#980: sets whether a house is mirrored on load (its saved
+        /// <c>housemirror=</c> line), keeping everything else about it. A starter is
+        /// never mirrored, whatever the save says. A no-op when no house has that id.</summary>
+        public void RestoreHouseMirror(int houseId, bool mirrored)
+        {
+            var index = houses.FindIndex(candidate => candidate.Id == houseId);
+            if (index < 0)
+            {
+                return;
+            }
+
+            var old = houses[index];
+            houses[index] = new House(old.Id, old.Quadrant, old.IsVacant, old.Level, old.Variant, old.BaseId, old.SchemeId,
+                mirrored && !HouseDesignAssignment.IsStarter(houseId));
+            InvalidateWalkNetwork();
         }
 
         /// <summary>#779: the level-only migration for a house whose save has no

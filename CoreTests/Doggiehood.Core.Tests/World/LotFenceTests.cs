@@ -556,7 +556,7 @@ namespace Doggiehood.Core.Tests.World
                 // against every base's drawn outline on this lot.
                 for (var baseId = HouseBases.FirstBaseId; baseId <= HouseBases.Count; baseId++)
                 {
-                    var baseSite = HouseSite.Resolve(lot, baseId, HouseSite.KindFor(lot, TileType.FourWay),
+                    var baseSite = HouseSite.Resolve(lot, baseId, false, HouseSite.KindFor(lot, TileType.FourWay),
                         NeighborhoodLayout.Roads, facing);
                     var baseWidth = PerpExtent(baseSite.DrawnOutline, baseSite.Frame.Facing);
                     Assert.That(rear.Length, Is.GreaterThanOrEqualTo(MinEnclosedToHouseWidthRatio * baseWidth),

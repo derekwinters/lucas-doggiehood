@@ -14,39 +14,39 @@ namespace Doggiehood.Core.Tests.World
     {
         private static readonly int[] AllBases = Enumerable.Range(HouseBases.FirstBaseId, HouseBases.Count).ToArray();
         private static readonly LotKind[] AllKinds = { LotKind.Starter, LotKind.Zone, LotKind.CulDeSac };
-        private static readonly LotSideStreet[] AllSides = { LotSideStreet.None, LotSideStreet.NegativeX, LotSideStreet.PositiveX };
+        private static readonly bool[] BothMirrors = { false, true };
         private const int SeedsPerLot = 12;
 
-        private static IEnumerable<(LotKind kind, int baseId, LotSideStreet side, int seed)> EveryLot()
+        // #980: a lot's mirror is its house's rolled, saved flag. A starter is never mirrored.
+        private static IEnumerable<(LotKind kind, int baseId, bool mirrored, int seed)> EveryLot()
         {
             foreach (var kind in AllKinds)
             foreach (var baseId in AllBases)
-            foreach (var side in AllSides)
+            foreach (var mirrored in BothMirrors)
             foreach (var seed in Enumerable.Range(0, SeedsPerLot))
             {
-                if (kind == LotKind.CulDeSac && side != LotSideStreet.None) continue;
-                if (kind != LotKind.CulDeSac && side == LotSideStreet.None && seed != 0) continue;
-                yield return (kind, baseId, side, seed);
+                if (kind == LotKind.Starter && mirrored) continue;
+                yield return (kind, baseId, mirrored, seed);
             }
         }
 
-        private static readonly Dictionary<(LotKind, int, LotSideStreet, int), LotLayout> Cache =
-            new Dictionary<(LotKind, int, LotSideStreet, int), LotLayout>();
+        private static readonly Dictionary<(LotKind, int, bool, int), LotLayout> Cache =
+            new Dictionary<(LotKind, int, bool, int), LotLayout>();
 
         // Layouts are pure, so tests that only read one share it.
-        private static LotLayout Layout((LotKind kind, int baseId, LotSideStreet side, int seed) lot)
+        private static LotLayout Layout((LotKind kind, int baseId, bool mirrored, int seed) lot)
         {
             if (!Cache.TryGetValue(lot, out var layout))
             {
-                layout = LotLayout.Compute(lot.kind, lot.baseId, lot.side, lot.seed);
+                layout = LotLayout.Compute(lot.kind, lot.baseId, lot.mirrored, lot.seed);
                 Cache[lot] = layout;
             }
 
             return layout;
         }
 
-        private static string Describe((LotKind kind, int baseId, LotSideStreet side, int seed) lot) =>
-            $"{lot.kind} base {lot.baseId} side {lot.side} seed {lot.seed}";
+        private static string Describe((LotKind kind, int baseId, bool mirrored, int seed) lot) =>
+            $"{lot.kind} base {lot.baseId} mirrored {lot.mirrored} seed {lot.seed}";
 
         private static string Signature(LotLayout layout)
         {
@@ -73,8 +73,8 @@ namespace Doggiehood.Core.Tests.World
         {
             foreach (var lot in EveryLot())
             {
-                var a = LotLayout.Compute(lot.kind, lot.baseId, lot.side, lot.seed);
-                var b = LotLayout.Compute(lot.kind, lot.baseId, lot.side, lot.seed);
+                var a = LotLayout.Compute(lot.kind, lot.baseId, lot.mirrored, lot.seed);
+                var b = LotLayout.Compute(lot.kind, lot.baseId, lot.mirrored, lot.seed);
                 Assert.AreEqual(Signature(a), Signature(b), Describe(lot));
             }
         }
@@ -544,12 +544,12 @@ namespace Doggiehood.Core.Tests.World
             // The walkway and driveway are reserved whether or not a house exists (#719).
             var state = GameState.CreateNew();
             var house = state.Houses.First();
-            var before = Signature(LotLayout.For(state, house.Id, LotSideStreet.PositiveX));
+            var before = Signature(LotLayout.For(state, house.Id));
 
             house.MarkVacant();
             house.MarkOccupied();
             while (house.Level < 4) house.RaiseLevel();
-            var after = Signature(LotLayout.For(state, house.Id, LotSideStreet.PositiveX));
+            var after = Signature(LotLayout.For(state, house.Id));
 
             Assert.AreEqual(before, after);
         }
@@ -601,12 +601,12 @@ namespace Doggiehood.Core.Tests.World
         public void PoolShape_IsDecidedByTheLayoutSeed_NotAtDelivery()
         {
             var shapes = Enumerable.Range(0, 40)
-                .Select(seed => LotLayout.Compute(LotKind.Starter, 4, LotSideStreet.PositiveX, seed).PoolSlot.Shape)
+                .Select(seed => LotLayout.Compute(LotKind.Starter, 4, false, seed).PoolSlot.Shape)
                 .Distinct().ToList();
             CollectionAssert.AreEquivalent(new[] { PoolShape.Round, PoolShape.Oval }, shapes);
 
-            var a = LotLayout.Compute(LotKind.Starter, 4, LotSideStreet.PositiveX, 3).PoolSlot;
-            var b = LotLayout.Compute(LotKind.Starter, 4, LotSideStreet.PositiveX, 3).PoolSlot;
+            var a = LotLayout.Compute(LotKind.Starter, 4, false, 3).PoolSlot;
+            var b = LotLayout.Compute(LotKind.Starter, 4, false, 3).PoolSlot;
             Assert.AreEqual(a.Shape, b.Shape);
         }
 
@@ -668,11 +668,11 @@ namespace Doggiehood.Core.Tests.World
             // lots leaves room for only 4-5 reachable toy slots; the layout takes the next best.
             var tight = new[]
             {
-                (LotKind.Starter, 7, LotSideStreet.None, 0),
-                (LotKind.Starter, 7, LotSideStreet.NegativeX, 2),
-                (LotKind.Zone, 7, LotSideStreet.PositiveX, 7),
-                (LotKind.Zone, 10, LotSideStreet.PositiveX, 10),
-                (LotKind.Zone, 4, LotSideStreet.PositiveX, 5),
+                (LotKind.Starter, 7, false, 0),
+                (LotKind.Starter, 7, false, 2),
+                (LotKind.Zone, 7, true, 7),
+                (LotKind.Zone, 10, true, 10),
+                (LotKind.Zone, 4, true, 5),
             };
             foreach (var lot in tight)
             {
@@ -710,64 +710,61 @@ namespace Doggiehood.Core.Tests.World
         // ---- garage side -------------------------------------------------
 
         [Test]
-        public void Garage_IsOnTheNeighbourSide_AwayFromTheSideStreet_OnZoneLots()
+        public void Garage_IsOnTheSideTheHousesMirrorPutsIt_OnZoneAndCulDeSacLots()
         {
-            // Starter lots are the exception: they are never mirrored (#1034).
-            foreach (var kind in new[] { LotKind.Zone })
+            // #980: the house's rolled, saved mirror decides the garage side, never the side
+            // street. Unmirrored, the pieces are on +X as modelled; mirrored, on -X.
+            foreach (var kind in new[] { LotKind.Zone, LotKind.CulDeSac })
             foreach (var baseId in AllBases)
+            foreach (var mirrored in BothMirrors)
             {
-                var sideStreetNegative = LotLayout.Compute(kind, baseId, LotSideStreet.NegativeX, 0);
-                var garage = sideStreetNegative.Reservations.First(r => r.Kind == LotReservationKind.Garage).Shape.Bounds;
-                var baseRect = sideStreetNegative.Reservations.First(r => r.Kind == LotReservationKind.HouseBase).Shape.Bounds;
-                Assert.IsFalse(sideStreetNegative.Mirrored, $"base {baseId}: garage on +X, away from a -X side street");
-                Assert.Greater(garage.CenterX, baseRect.CenterX);
-
-                var sideStreetPositive = LotLayout.Compute(kind, baseId, LotSideStreet.PositiveX, 0);
-                var garage2 = sideStreetPositive.Reservations.First(r => r.Kind == LotReservationKind.Garage).Shape.Bounds;
-                var base2 = sideStreetPositive.Reservations.First(r => r.Kind == LotReservationKind.HouseBase).Shape.Bounds;
-                Assert.IsTrue(sideStreetPositive.Mirrored, $"base {baseId}: garage on -X, away from a +X side street");
-                Assert.Less(garage2.CenterX, base2.CenterX);
+                var layout = LotLayout.Compute(kind, baseId, mirrored, 0);
+                var garage = layout.Reservations.First(r => r.Kind == LotReservationKind.Garage).Shape.Bounds;
+                var baseRect = layout.Reservations.First(r => r.Kind == LotReservationKind.HouseBase).Shape.Bounds;
+                var at = $"{kind} base {baseId} mirrored {mirrored}";
+                Assert.AreEqual(mirrored, layout.Mirrored, at);
+                Assert.AreEqual(mirrored ? -1 : 1, Math.Sign(garage.CenterX - baseRect.CenterX), at);
             }
         }
 
-        // The four starter lots: lot n holds base n. Lots 1 (north-east) and 4 (south-west)
-        // have their side street on the +X side, lots 2 and 3 on the -X side (#1034).
-        private static readonly (int baseId, LotSideStreet side)[] StarterLots =
-        {
-            (1, LotSideStreet.PositiveX),
-            (2, LotSideStreet.NegativeX),
-            (3, LotSideStreet.NegativeX),
-            (4, LotSideStreet.PositiveX),
-        };
-
         [Test]
-        public void AStarterHouse_IsNeverMirrored_WhicheverSideItsSideStreetIsOn()
+        public void TheSeed_NeverDecidesTheMirror()
         {
-            // Invariant (#1034): a starter house is never mirrored.
-            foreach (var (baseId, side) in StarterLots)
-            {
-                Assert.IsFalse(LotLayout.Compute(LotKind.Starter, baseId, side, 0).Mirrored,
-                    $"starter lot {baseId}, side street {side}");
-            }
-
-            foreach (var baseId in AllBases)
-            foreach (var side in AllSides)
+            // #980: the old seeded tie-break for a lot with no side street is gone.
+            foreach (var kind in new[] { LotKind.Zone, LotKind.CulDeSac })
+            foreach (var mirrored in BothMirrors)
             foreach (var seed in Enumerable.Range(0, SeedsPerLot))
             {
-                Assert.IsFalse(LotLayout.Compute(LotKind.Starter, baseId, side, seed).Mirrored,
-                    $"starter base {baseId}, side street {side}, seed {seed}");
+                Assert.AreEqual(mirrored, LotLayout.Compute(kind, 1, mirrored, seed).Mirrored,
+                    $"{kind} mirrored {mirrored} seed {seed}");
+            }
+        }
+
+        // The four starter lots: lot n holds base n (#1034).
+        private static readonly int[] StarterLots = { 1, 2, 3, 4 };
+
+        [Test]
+        public void AStarterLayout_IsNeverMirrored_EvenWhenHandedAMirror()
+        {
+            // Invariant (#1034): a starter house is never mirrored.
+            foreach (var baseId in AllBases)
+            foreach (var mirrored in BothMirrors)
+            foreach (var seed in Enumerable.Range(0, SeedsPerLot))
+            {
+                Assert.IsFalse(LotLayout.Compute(LotKind.Starter, baseId, mirrored, seed).Mirrored,
+                    $"starter base {baseId}, handed mirrored {mirrored}, seed {seed}");
             }
         }
 
         [Test]
         public void TheFourStarterLayouts_FitWithTheirPiecesOnTheModelledSide_AndThePoolOnTheOther()
         {
-            foreach (var (baseId, side) in StarterLots)
+            foreach (var baseId in StarterLots)
             foreach (var seed in Enumerable.Range(0, SeedsPerLot))
             {
-                var at = $"starter lot {baseId}, side street {side}, seed {seed}";
+                var at = $"starter lot {baseId}, seed {seed}";
                 LotLayout layout = null;
-                Assert.DoesNotThrow(() => layout = LotLayout.Compute(LotKind.Starter, baseId, side, seed), at);
+                Assert.DoesNotThrow(() => layout = LotLayout.Compute(LotKind.Starter, baseId, false, seed), at);
 
                 var kinds = layout.Reservations.Select(r => r.Kind).ToList();
                 foreach (LotReservationKind kind in Enum.GetValues(typeof(LotReservationKind)))
@@ -787,36 +784,6 @@ namespace Doggiehood.Core.Tests.World
                 Assert.Greater(driveway.CenterX, baseRect.CenterX, at);
                 Assert.Less(layout.PoolSlot.CenterX, garage.CenterX, at);
             }
-        }
-
-        [Test]
-        public void ZoneAndCulDeSacMirrors_AreUnchangedByTheStarterRule()
-        {
-            // #1034 changes starter lots only. Zone lots still take the side street's side
-            // (seeded with none), cul-de-sac lots the seeded tie-break; #980 owns the zone roll.
-            foreach (var kind in new[] { LotKind.Zone, LotKind.CulDeSac })
-            foreach (var baseId in AllBases)
-            foreach (var side in AllSides)
-            foreach (var seed in Enumerable.Range(0, SeedsPerLot))
-            {
-                if (kind == LotKind.CulDeSac && side != LotSideStreet.None) continue;
-                var layout = LotLayout.Compute(kind, baseId, side, seed);
-                var tieBreak = LotLayout.Compute(LotKind.CulDeSac, baseId, LotSideStreet.None, seed).Mirrored;
-                var expected = side == LotSideStreet.PositiveX || (side == LotSideStreet.None && tieBreak);
-                Assert.AreEqual(expected, layout.Mirrored, $"{kind} base {baseId} side {side} seed {seed}");
-            }
-        }
-
-        [Test]
-        public void WithNoSideStreet_TheGarageSideIsASeededTieBreak_BothSidesOccur()
-        {
-            var mirrored = Enumerable.Range(0, 40)
-                .Select(seed => LotLayout.Compute(LotKind.CulDeSac, 1, LotSideStreet.None, seed).Mirrored)
-                .Distinct().ToList();
-            CollectionAssert.AreEquivalent(new[] { false, true }, mirrored);
-            Assert.AreEqual(
-                LotLayout.Compute(LotKind.CulDeSac, 1, LotSideStreet.None, 5).Mirrored,
-                LotLayout.Compute(LotKind.CulDeSac, 1, LotSideStreet.None, 5).Mirrored);
         }
 
         [Test]
@@ -840,15 +807,15 @@ namespace Doggiehood.Core.Tests.World
             // #1111: a zone lot between two neighbours is 26 m wide, not the 20.25 m worst case.
             var wide = new LotEnvelope(26f, LotBounds.StreetCorridorInset, LotEnvelopes.RearFenceDepth);
             foreach (var baseId in AllBases)
-            foreach (var side in new[] { LotSideStreet.NegativeX, LotSideStreet.PositiveX })
+            foreach (var mirrored in BothMirrors)
             {
-                var layout = LotLayout.Compute(LotKind.Zone, wide, baseId, side, 0);
+                var layout = LotLayout.Compute(LotKind.Zone, wide, baseId, mirrored, 0);
                 Assert.That(layout.Envelope.Width, Is.EqualTo(wide.Width));
                 var parts = layout.Reservations.Where(r => IsHousePart(r.Kind)).Select(r => r.Shape.Bounds).ToList();
                 var clearance = layout.Mirrored
                     ? parts.Min(p => p.MinX) + wide.Width / 2f
                     : wide.Width / 2f - parts.Max(p => p.MaxX);
-                Assert.AreEqual(HouseLotPlacement.GarageSideFenceClearance, clearance, 0.0001f, $"base {baseId} side {side}");
+                Assert.AreEqual(HouseLotPlacement.GarageSideFenceClearance, clearance, 0.0001f, $"base {baseId} mirrored {mirrored}");
                 Assert.That(layout.Reservations.Where(r => r.Kind == LotReservationKind.FenceLine)
                     .Max(r => r.Shape.Bounds.MaxX), Is.EqualTo(wide.Width / 2f).Within(0.0001f), "the fence line is the real side fence");
             }
@@ -859,7 +826,7 @@ namespace Doggiehood.Core.Tests.World
         {
             foreach (var lot in EveryLot().Where(l => l.seed < 2))
             {
-                var byEnvelope = LotLayout.Compute(lot.kind, LotEnvelopes.For(lot.kind), lot.baseId, lot.side, lot.seed);
+                var byEnvelope = LotLayout.Compute(lot.kind, LotEnvelopes.For(lot.kind), lot.baseId, lot.mirrored, lot.seed);
                 Assert.AreEqual(Signature(Layout(lot)), Signature(byEnvelope), Describe(lot));
             }
         }
@@ -882,8 +849,8 @@ namespace Doggiehood.Core.Tests.World
             StringAssert.DoesNotContain("layout", text.ToLowerInvariant());
 
             var loaded = SaveCodec.Load(text);
-            var fresh = LotLayout.For(state, house.Id, LotSideStreet.NegativeX);
-            var fromLoad = LotLayout.For(loaded, house.Id, LotSideStreet.NegativeX);
+            var fresh = LotLayout.For(state, house.Id);
+            var fromLoad = LotLayout.For(loaded, house.Id);
             Assert.AreEqual(Signature(fresh), Signature(fromLoad));
             Assert.AreEqual(text, SaveCodec.Save(loaded), "loading and computing the layout adds nothing to the save");
         }

@@ -159,30 +159,36 @@ namespace Doggiehood.Core.World
             return new HouseSite(lot, frame, layout);
         }
 
-        /// <summary>The site of a lot with base <paramref name="baseId"/>, traced against
-        /// <paramref name="roads"/> and facing <paramref name="facing"/>.</summary>
-        public static HouseSite Resolve(HouseLot lot, int baseId, LotKind kind, IReadOnlyList<Road> roads, GridPoint facing)
+        /// <summary>The site of a lot with base <paramref name="baseId"/>, mirrored or not
+        /// (#980), traced against <paramref name="roads"/> and facing <paramref name="facing"/>.</summary>
+        public static HouseSite Resolve(HouseLot lot, int baseId, bool mirrored, LotKind kind, IReadOnlyList<Road> roads,
+            GridPoint facing)
         {
             var frame = LotFrame.For(lot, roads, facing);
-            var layout = LotLayout.Compute(kind, frame.Envelope, baseId, frame.SideStreet, LotLayout.SeedFor(lot.HouseId));
+            var layout = LotLayout.Compute(kind, frame.Envelope, baseId, mirrored, LotLayout.SeedFor(lot.HouseId));
             return new HouseSite(lot, frame, layout);
         }
+
+        /// <summary>The site of a lot with <paramref name="design"/>'s base and mirror.</summary>
+        public static HouseSite Resolve(HouseLot lot, HouseDesign design, LotKind kind, IReadOnlyList<Road> roads,
+            GridPoint facing) =>
+            Resolve(lot, design.BaseId, design.Mirrored, kind, roads, facing);
 
         /// <summary>A starting lot's site, from the starting layout alone: its fixed
         /// starter base, the origin roads and its walkway's facing.</summary>
         public static HouseSite For(HouseLot lot)
         {
             if (lot == null) throw new ArgumentNullException(nameof(lot));
-            return Resolve(lot, HouseDesignAssignment.For(lot.HouseId).BaseId, KindFor(lot, TileType.FourWay),
+            return Resolve(lot, HouseDesignAssignment.For(lot.HouseId), KindFor(lot, TileType.FourWay),
                 NeighborhoodLayout.Roads, HousePlacement.FrontFacing(lot));
         }
 
         /// <summary>A lot's site from its tile and a map-spanning walk network, with the
-        /// base the lot rolled at unlock (an unbuilt lot's design).</summary>
+        /// base and mirror the lot rolled at unlock (an unbuilt lot's design).</summary>
         public static HouseSite For(HouseLot lot, TileType tileType, WalkNetwork network)
         {
             if (lot == null) throw new ArgumentNullException(nameof(lot));
-            return Resolve(lot, HouseDesignAssignment.For(lot.HouseId).BaseId, KindFor(lot, tileType),
+            return Resolve(lot, HouseDesignAssignment.For(lot.HouseId), KindFor(lot, tileType),
                 LotBounds.RoadsFor(lot, tileType), HousePlacement.PredeterminedFrontFacing(lot, network));
         }
 
@@ -201,8 +207,8 @@ namespace Doggiehood.Core.World
             if (lot == null) throw new ArgumentNullException(nameof(lot));
             if (state == null) throw new ArgumentNullException(nameof(state));
             var tileType = state.Map.GetTileAt(LotBounds.NearestTileCoordinate(lot.Position));
-            return Resolve(lot, BaseIdFor(lot.HouseId, state), state.LotKindForHouse(lot.HouseId),
-                LotBounds.RoadsFor(lot, tileType), facing);
+            return Resolve(lot, BaseIdFor(lot.HouseId, state), MirroredFor(lot.HouseId, state),
+                state.LotKindForHouse(lot.HouseId), LotBounds.RoadsFor(lot, tileType), facing);
         }
 
         /// <summary>Where base <paramref name="baseId"/>'s front door step is in its
@@ -221,7 +227,7 @@ namespace Doggiehood.Core.World
         {
             if (house == null) throw new ArgumentNullException(nameof(house));
             if (lot == null) throw new ArgumentNullException(nameof(lot));
-            return Resolve(lot, house.BaseId, KindFor(lot, TileType.FourWay), NeighborhoodLayout.Roads,
+            return Resolve(lot, house.BaseId, house.Mirrored, KindFor(lot, TileType.FourWay), NeighborhoodLayout.Roads,
                 HousePlacement.FrontFacing(lot));
         }
 
@@ -234,8 +240,19 @@ namespace Doggiehood.Core.World
             if (lot == null) throw new ArgumentNullException(nameof(lot));
             if (state == null) throw new ArgumentNullException(nameof(state));
             var tileType = state.Map.GetTileAt(LotBounds.NearestTileCoordinate(lot.Position));
-            return Resolve(lot, house.BaseId, state.LotKindForHouse(lot.HouseId), LotBounds.RoadsFor(lot, tileType),
-                HousePlacement.PredeterminedFrontFacing(lot, state.WalkNetwork));
+            return Resolve(lot, house.BaseId, house.Mirrored, state.LotKindForHouse(lot.HouseId),
+                LotBounds.RoadsFor(lot, tileType), HousePlacement.PredeterminedFrontFacing(lot, state.WalkNetwork));
+        }
+
+        /// <summary>#980: a lot's mirror in <paramref name="state"/>: its built house's saved
+        /// mirror, else the mirror its lot rolled at unlock. Never the side street's side.</summary>
+        public static bool MirroredFor(int houseId, GameState state)
+        {
+            var house = state.Houses.FirstOrDefault(h => h.Id == houseId);
+            if (house != null) return house.Mirrored;
+            return state.AssignedLotDesigns.TryGetValue(houseId, out var design)
+                ? design.Mirrored
+                : HouseDesignAssignment.For(houseId).Mirrored;
         }
 
         /// <summary>A lot's base in <paramref name="state"/>: its built house's stored base,

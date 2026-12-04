@@ -72,8 +72,8 @@ namespace Doggiehood.Core.World
 
     /// <summary>
     /// One fixed layout per lot, planned as if the lot were fully populated before anything is
-    /// bought (#978). A pure function of the lot kind, its house base, the side street and a
-    /// seed derived from the lot's house id, so nothing is saved: it is computed fresh every
+    /// bought (#978). A pure function of the lot kind, its house base, the house's mirror (#980)
+    /// and a seed derived from the lot's house id, so nothing is saved: it is computed fresh every
     /// load. Coordinates are lot space: X across from the lot's centre line, Y the distance
     /// from the faced road's centre line (see <see cref="LotEnvelopes"/>).
     ///
@@ -128,7 +128,6 @@ namespace Doggiehood.Core.World
         private const float BaseTolerance = 0.0001f;
         private const int SeedMultiplier = 397;
         private const int SeedSalt = 978;
-        private const int GarageSideSalt = 1;
         private const int PoolShapeSalt = 2;
         private const int ToySalt = 3;
         private const int FrontTreeSalt = 4;
@@ -171,8 +170,9 @@ namespace Doggiehood.Core.World
 
         public int BaseId { get; }
 
-        /// <summary>True when the garage, deck and patio are on the lot's -X side (the +X side street
-        /// case). Always false on a starter lot (#1034).</summary>
+        /// <summary>True when the garage, deck and patio are on the lot's -X side: the house's
+        /// rolled, saved mirror (#980), whichever side its side street is on. Always false on a
+        /// starter lot (#1034).</summary>
         public bool Mirrored { get; }
         public int Seed { get; }
 
@@ -248,31 +248,34 @@ namespace Doggiehood.Core.World
         /// <summary>The seed a lot's layout uses, derived from its house id.</summary>
         public static int SeedFor(int houseId) => unchecked(houseId * SeedMultiplier + SeedSalt);
 
-        /// <summary>The layout of an existing house's lot, computed fresh from its base.</summary>
-        public static LotLayout For(GameState state, int houseId, LotSideStreet sideStreet)
+        /// <summary>The layout of an existing house's lot, computed fresh from its base and
+        /// its saved mirror (#980).</summary>
+        public static LotLayout For(GameState state, int houseId)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             var house = state.Houses.FirstOrDefault(h => h.Id == houseId)
                 ?? throw new ArgumentException($"No house {houseId}.", nameof(houseId));
-            return Compute(state.LotKindForHouse(houseId), house.BaseId, sideStreet, SeedFor(houseId));
+            return Compute(state.LotKindForHouse(houseId), house.BaseId, house.Mirrored, SeedFor(houseId));
         }
 
-        public static LotLayout Compute(LotKind kind, int baseId, LotSideStreet sideStreet, int seed) =>
-            Compute(kind, LotEnvelopes.For(kind), baseId, sideStreet, seed);
+        public static LotLayout Compute(LotKind kind, int baseId, bool mirrored, int seed) =>
+            Compute(kind, LotEnvelopes.For(kind), baseId, mirrored, seed);
 
         /// <summary>The layout on a lot's real <paramref name="envelope"/> (#1111), read from
-        /// its own roads and fences (<see cref="LotFrame"/>). The kind decides only the starter rule.</summary>
-        public static LotLayout Compute(LotKind kind, LotEnvelope envelope, int baseId, LotSideStreet sideStreet, int seed)
+        /// its own roads and fences (<see cref="LotFrame"/>). <paramref name="mirrored"/> is the
+        /// house's rolled, saved mirror (#980); the side street never decides it. The kind
+        /// decides only the starter rule.</summary>
+        public static LotLayout Compute(LotKind kind, LotEnvelope envelope, int baseId, bool mirrored, int seed)
         {
             // A layout is a pure function of these inputs and never changes once made, so each
             // distinct lot is planned once (#1116: planning walks the yard grid many times).
-            var key = (kind, envelope.Width, envelope.FrontDepth, envelope.RearDepth, baseId, sideStreet, seed);
+            var key = (kind, envelope.Width, envelope.FrontDepth, envelope.RearDepth, baseId, mirrored, seed);
             lock (Planned)
             {
                 if (Planned.TryGetValue(key, out var known)) return known;
             }
 
-            var layout = Plan(kind, envelope, baseId, sideStreet, seed);
+            var layout = Plan(kind, envelope, baseId, mirrored, seed);
             lock (Planned)
             {
                 Planned[key] = layout;
@@ -281,15 +284,13 @@ namespace Doggiehood.Core.World
             return layout;
         }
 
-        private static readonly Dictionary<(LotKind, float, float, float, int, LotSideStreet, int), LotLayout> Planned =
-            new Dictionary<(LotKind, float, float, float, int, LotSideStreet, int), LotLayout>();
+        private static readonly Dictionary<(LotKind, float, float, float, int, bool, int), LotLayout> Planned =
+            new Dictionary<(LotKind, float, float, float, int, bool, int), LotLayout>();
 
-        private static LotLayout Plan(LotKind kind, LotEnvelope envelope, int baseId, LotSideStreet sideStreet, int seed)
+        private static LotLayout Plan(LotKind kind, LotEnvelope envelope, int baseId, bool houseMirrored, int seed)
         {
-            // A starter house is never mirrored, whichever side its side street is on (#1034).
-            var mirrored = kind != LotKind.Starter
-                && (sideStreet == LotSideStreet.PositiveX
-                    || (sideStreet == LotSideStreet.None && new Random(Mix(seed, GarageSideSalt)).Next(2) == 1));
+            // A starter house is never mirrored, whatever it is handed (#1034).
+            var mirrored = houseMirrored && kind != LotKind.Starter;
             var placement = HouseLotPlacement.Compute(baseId, mirrored, kind, envelope);
 
             var reservations = new List<LotReservation>();
@@ -349,7 +350,7 @@ namespace Doggiehood.Core.World
                 -half + FenceLineClearance, half - FenceLineClearance,
                 frontLineY, envelope.RearDepth - FenceLineClearance);
             var houseParts = new[] { baseRect, garage, deck, patio }.Select(LotShape.Rect).ToList();
-            var describe = $"{kind}, base {baseId}, side street {sideStreet}";
+            var describe = $"{kind}, base {baseId}, mirrored {mirrored}";
 
             // #1116: the dog's walk from the back door, over the yard path's grid, past the house
             // and the fence the world draws (its side runs behind the connectors, the rear run).

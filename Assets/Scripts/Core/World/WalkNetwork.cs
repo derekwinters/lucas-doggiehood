@@ -549,7 +549,7 @@ namespace Doggiehood.Core.World
         {
             if (frontDoorFor == null)
             {
-                frontDoorFor = (lot, facing) => HouseSite.Resolve(lot, HouseDesignAssignment.For(lot.HouseId).BaseId,
+                frontDoorFor = (lot, facing) => HouseSite.Resolve(lot, HouseDesignAssignment.For(lot.HouseId),
                     HouseSite.KindFor(lot, TileType.FourWay), roads, facing).FrontDoor;
             }
 
