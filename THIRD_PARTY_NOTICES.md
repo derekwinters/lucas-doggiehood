@@ -3,56 +3,6 @@
 Doggiehood's own code is original work. This file credits third-party
 assets bundled into the project.
 
-## City Kit Suburban (Kenney)
-
-- **Files:** the kit's fence, path, driveway, planter and tree models at
-  `Assets/Art/Houses/CityKitSuburban/Resources/*.fbx`, sharing
-  `Assets/Art/Houses/CityKitSuburban/Resources/colormap.png` (and the
-  `variation-*.png` textures). The kit's house models (`building-type-*`)
-  were removed in issue #789 — every house is now a Blender base.
-- **Asset:** City Kit Suburban (2.0)
-- **Author:** Kenney (www.kenney.nl)
-- **Source:** https://kenney.nl/assets/city-kit-suburban
-- **License:** CC0 1.0 Universal (Public Domain Dedication) —
-  https://creativecommons.org/publicdomain/zero/1.0/
-
-> "City Kit Suburban (2.0), Created/distributed by Kenney (www.kenney.nl),
-> License: (Creative Commons Zero, CC0). You can use this content for
-> personal, educational, and commercial purposes. Support by crediting
-> 'Kenney' or 'www.kenney.nl' (this is not a requirement)."
-
-No attribution is legally required under CC0, but Kenney is credited here
-as a courtesy. The kit's house models first replaced the graybox primitive
-house geometry for the four starting houses (issue #122, toward the
-low-poly art style, issue #6) and were retired in issue #789.
-
-## Car Kit (Kenney)
-
-- **Files:** the Car Kit **standard road vehicle** models at
-  `Assets/Art/Vehicles/CarKit/Resources/*.fbx` (delivery, delivery-flat,
-  hatchback-sports, sedan, sedan-sports, suv, suv-luxury, taxi, truck,
-  truck-flat, van) sharing
-  `Assets/Art/Vehicles/CarKit/Resources/colormap.png`. Specialty vehicles
-  (emergency/service, race cars, karts, tractors) and the kit's non-vehicle
-  parts and props (wheels, debris, cones, box) are intentionally not staged.
-- **Asset:** Car Kit (3.1)
-- **Author:** Kenney (www.kenney.nl)
-- **Source:** https://kenney.nl/assets/car-kit
-- **License:** CC0 1.0 Universal (Public Domain Dedication) —
-  https://creativecommons.org/publicdomain/zero/1.0/
-
-> "Car Kit (3.1), Created/distributed by Kenney (www.kenney.nl),
-> License: (Creative Commons Zero, CC0). You can use this content for
-> personal, educational, and commercial purposes. Support by crediting
-> 'Kenney' or 'www.kenney.nl' (this is not a requirement)."
-
-No attribution is legally required under CC0, but Kenney is credited here
-as a courtesy. The `delivery` truck is the intended model for the buy-gift
-delivery vehicle (replacing the graybox primitive cube in `DeliveryTruckView`);
-the rest are staged for future use (e.g. parked/moving cars on the roads).
-These are staged only — nothing wires any of them yet; wiring is left to the
-development issues.
-
 ## UI theme fonts: Lilita One, Nunito, Baloo 2 (SIL OFL 1.1)
 
 - **Files:** `Assets/UI/Fonts/Resources/LilitaOne-Regular.ttf`,
