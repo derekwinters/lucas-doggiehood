@@ -70,6 +70,32 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
+        public void ARectangularYardObject_IsKeptClearOfByItsWholeRectangle_NotACircle()
+        {
+            // #926: the pool is a yard object the size of its footprint rectangle.
+            var yard = new LotRect(-10f, 10f, -12f, 0f);
+            var house = new[] { new LotRect(-2f, 2f, -1f, 0f) };
+            var pool = new LotRect(-6f, 6f, -9f, -5f);
+            var region = new BackYardRegion(yard, house, Array.Empty<FenceRun>(), Array.Empty<YardObstacle>(),
+                new[] { pool }, new GridPoint(0f, -3f));
+
+            Assert.That(region.RectObstacles, Is.EqualTo(new[] { pool }));
+            Assert.That(YardPath.IsClear(region, new GridPoint(5.5f, -7f), YardPath.DogClearance), Is.False,
+                "inside the rectangle's far end, which no centred circle of its width covers");
+            Assert.That(YardPath.IsClear(region, new GridPoint(6.3f, -7f), YardPath.DogClearance), Is.False,
+                "within the dog's clearance of its side");
+            Assert.That(YardPath.IsClear(region, new GridPoint(6f + YardPath.DogClearance + 0.01f, -7f),
+                YardPath.DogClearance), Is.True, "just clear of its side");
+
+            var from = region.BackDoor;
+            var to = new GridPoint(0f, -11f);
+            Assert.That(YardPath.TryPlan(region, from, to, out var path), Is.True, "round the rectangle");
+            AssertPathKeepsClear(region, path, "round the pool");
+            Assert.That(YardPath.ReachFrom(region, from).CanReach(to), Is.True, "reach agrees with the plan");
+            Assert.That(YardPath.ReachFrom(region, from).CanReach(new GridPoint(0f, -7f)), Is.False, "never into it");
+        }
+
+        [Test]
         public void IsClear_KeepsClearOfEveryHousePart_NotJustOne()
         {
             var yard = new LotRect(-10f, 10f, -12f, 0f);
@@ -363,14 +389,16 @@ namespace Doggiehood.Core.Tests.World
             Assert.That(bare.Obstacles.Count, Is.EqualTo(YardLandscaping.BackTreesFor(lot).Count),
                 "with nothing placed, the back trees are the yard objects");
 
+            Assert.That(bare.RectObstacles, Is.Empty, "no pool, nothing rectangular");
+
             state.AddPlacedItem(lot.HouseId, Doggiehood.Core.Economy.ItemCatalog.PoolItemName);
-            Assert.That(PoolPlacement.TryPositionFor(lot, state, out var pool), Is.True);
+            Assert.That(PoolPlacement.TryPoseFor(lot, state, out var pool), Is.True);
             var withPool = YardPath.RegionFor(lot, state);
 
-            Assert.That(withPool.Obstacles.Count, Is.EqualTo(bare.Obstacles.Count + 1));
-            Assert.That(withPool.Obstacles[withPool.Obstacles.Count - 1].Position, Is.EqualTo(pool));
-            Assert.That(withPool.Obstacles[withPool.Obstacles.Count - 1].Radius,
-                Is.EqualTo(PoolPlacement.PoolFootprintRadius));
+            // #926: the pool is kept clear of as the drawn model's whole footprint
+            // rectangle, steps included, never the graybox's circle.
+            Assert.That(withPool.Obstacles.Count, Is.EqualTo(bare.Obstacles.Count));
+            Assert.That(withPool.RectObstacles, Is.EqualTo(new[] { pool.Footprint }));
         }
 
         // -------------------------------------------------------------
@@ -400,6 +428,12 @@ namespace Doggiehood.Core.Tests.World
                     Assert.That(Distance(point, obstacle.Position),
                         Is.GreaterThanOrEqualTo(obstacle.Radius + YardPath.DogClearance - Tolerance),
                         $"{label}: clear of every yard object");
+                }
+
+                foreach (var rect in region.RectObstacles)
+                {
+                    Assert.That(rect.DistanceTo(point), Is.GreaterThanOrEqualTo(YardPath.DogClearance - Tolerance),
+                        $"{label}: clear of every rectangular yard object");
                 }
             }
         }

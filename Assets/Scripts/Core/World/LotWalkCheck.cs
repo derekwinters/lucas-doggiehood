@@ -40,32 +40,39 @@ namespace Doggiehood.Core.World
             this.backDoor = backDoor;
             var none = new List<YardObstacle>();
             openIgnoringObstacles = GridAnchors
-                .Select(a => YardPath.OpenCellsIgnoringObstacles(Region(a, none)))
+                .Select(a => YardPath.OpenCellsIgnoringObstacles(Region(a, none, new List<HouseRect>())))
                 .ToArray();
         }
 
         /// <summary>Everywhere the dog can walk from the back door with
         /// <paramref name="obstacles"/> (lot space) standing in the yard.</summary>
-        public Reach With(IEnumerable<YardObstacle> obstacles)
+        public Reach With(IEnumerable<YardObstacle> obstacles) => With(obstacles, Enumerable.Empty<HouseRect>());
+
+        /// <summary>#926: everywhere the dog can walk from the back door with
+        /// <paramref name="obstacles"/> and the rectangular yard objects <paramref name="rects"/>
+        /// (lot space; the pool's footprint) standing in the yard.</summary>
+        public Reach With(IEnumerable<YardObstacle> obstacles, IEnumerable<HouseRect> rects)
         {
             var list = obstacles.ToList();
+            var rectList = rects.ToList();
             var reaches = new ((float X, float Y), YardReach)[GridAnchors.Length];
             for (var i = 0; i < GridAnchors.Length; i++)
             {
                 var a = GridAnchors[i];
-                reaches[i] = (a, YardPath.ReachFrom(Region(a, list), Flip(backDoor, a), openIgnoringObstacles[i]));
+                reaches[i] = (a, YardPath.ReachFrom(Region(a, list, rectList), Flip(backDoor, a), openIgnoringObstacles[i]));
             }
 
             return new Reach(reaches);
         }
 
-        private BackYardRegion Region((float X, float Y) a, List<YardObstacle> obstacles)
+        private BackYardRegion Region((float X, float Y) a, List<YardObstacle> obstacles, List<HouseRect> rects)
         {
             return new BackYardRegion(
                 Flip(yard, a),
                 houseParts.Select(p => Flip(p, a)).ToList(),
                 fence.Select(f => new FenceRun(Flip(f.A, a), Flip(f.B, a))).ToList(),
                 obstacles.Select(o => new YardObstacle(Flip(o.Position, a), o.Radius)).ToList(),
+                rects.Select(r => Flip(r, a)).ToList(),
                 Flip(backDoor, a));
         }
 

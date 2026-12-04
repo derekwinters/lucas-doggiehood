@@ -322,11 +322,12 @@ namespace Doggiehood.Core.Tests.World
             };
             var obstacles = layout.Trees.Where(t => !t.IsFront)
                 .Select(t => new YardObstacle(Flip(t.X, t.Y, a), YardLandscaping.TreeFootprintRadius))
-                .Append(new YardObstacle(Flip(layout.PoolSlot.CenterX, layout.PoolSlot.CenterY, a), PoolPlacement.PoolFootprintRadius))
                 .ToList();
+            // #926: the pool as its drawn model's whole footprint rectangle, steps included.
+            var pool = new[] { Flip(layout.PoolSlot.Footprint, a) };
             var yard = Flip(new HouseRect(-half + LotLayout.FenceLineClearance, half - LotLayout.FenceLineClearance,
                 layout.BackYardMinY, rear - LotLayout.FenceLineClearance), a);
-            return new BackYardRegion(yard, parts.Select(p => Flip(p, a)).ToList(), fence, obstacles,
+            return new BackYardRegion(yard, parts.Select(p => Flip(p, a)).ToList(), fence, obstacles, pool,
                 Flip(layout.BackDoorSpot.X, layout.BackDoorSpot.Z, a));
         }
 
