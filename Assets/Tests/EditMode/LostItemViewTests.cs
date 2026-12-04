@@ -134,7 +134,7 @@ namespace Doggiehood.Unity.EditModeTests
                 var view = LostItemView.Spawn(state, LostItemQuest(itemName), parent.transform);
                 LodAssert.MatchesCore(view.GetComponent<LODGroup>(), ModelLod.ForItem(itemName), "lost " + itemName);
                 Assert.That(view.GetComponents<Collider>().Length, Is.EqualTo(1), itemName + ": one tap collider on the root");
-                Object.DestroyImmediate(view.gameObject);
+                UnityEngine.Object.DestroyImmediate(view.gameObject);
             }
         }
 
