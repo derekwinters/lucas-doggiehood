@@ -147,6 +147,33 @@ namespace Doggiehood.Core.Tests.Decorations
         }
 
         [Test]
+        public void AnOldSave_WithADecorationWhereTheDrawnPoolNowStands_LoadsItClearOfThePoolsWholeFootprint()
+        {
+            // #926: pool slots may move once with the real footprint; a saved decoration that
+            // ends up under the drawn pool (at its pivot, or just inside its steps' end) is
+            // still moved out by the #1115 migration, clear of the model's whole footprint.
+            foreach (var lot in NeighborhoodLayout.HouseLots)
+            {
+                var state = GameState.CreateNew();
+                var pose = HouseSite.For(lot, state).PoolPose;
+                var stepsEnd = new GridPoint(
+                    pose.Position.X + pose.StepsDirection.X * (PoolModels.For(pose.Shape).StepsReach - Tolerance * 10f),
+                    pose.Position.Z + pose.StepsDirection.Z * (PoolModels.For(pose.Shape).StepsReach - Tolerance * 10f));
+                state.AddDecoration(new Decoration("bed", lot.HouseId, pose.Position));
+                state.AddDecoration(new Decoration("cushion", lot.HouseId, stepsEnd));
+
+                var loaded = SaveCodec.Load(SaveCodec.Save(state));
+
+                foreach (var decoration in loaded.Decorations.Where(d => d.HouseId == lot.HouseId))
+                {
+                    Assert.That(pose.Footprint.DistanceTo(decoration.YardPosition),
+                        Is.GreaterThanOrEqualTo(PoolPlacement.DecorationFootprintRadiusFor(decoration.ItemName) - Tolerance),
+                        $"lot {lot.HouseId}: the {decoration.ItemName} is clear of the drawn pool");
+                }
+            }
+        }
+
+        [Test]
         public void AnOldSave_WithADecorationClearOfThePoolSlot_LoadsItWhereItWas()
         {
             var state = GameState.CreateNew();
