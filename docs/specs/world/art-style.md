@@ -109,7 +109,9 @@ The third invariant — **the art budget holds at every zoom, including maximum 
 
 **Bright & saturated** (the current palette, which the [art direction](#art-direction) replaces with realistic colour schemes). Bold, punchy colors that read clearly at a distance and skew playful rather than naturalistic — not the muted/earthy or soft-pastel alternatives that were considered. ([#64](https://github.com/derekwinters/lucas-doggiehood/issues/64))
 
-Environment surfaces (grass, street, sidewalk, crosswalk) carry this palette as hex constants on `Doggiehood.Core.Art.Palette`. Dogs wear their breed model's own textured coats ([#922](https://github.com/derekwinters/lucas-doggiehood/issues/922), see [Dogs](#dogs) below); the per-breed hex tints remain only for the graybox fallback. Houses no longer carry it: each house is painted in one of the 12 realistic colour schemes ([House Design](house-design.md)).
+Environment surfaces (grass, street, sidewalk, crosswalk) carry this palette as hex constants on `Doggiehood.Core.Art.Palette`. The ground no longer draws the grass colour: it is the textured lawn ([World Art → Ground: lawns](world-art.md#ground-lawns), [#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)), and `Palette.GrassHex` remains only as the camera's backstop colour and the flat fallback when the lawn art cannot load.
+
+> **How the spec is changing ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)).** The grass colour used to paint the whole ground → it is now only the camera backstop and the load fallback → because the ground draws the approved textured lawn. Dogs wear their breed model's own textured coats ([#922](https://github.com/derekwinters/lucas-doggiehood/issues/922), see [Dogs](#dogs) below); the per-breed hex tints remain only for the graybox fallback. Houses no longer carry it: each house is painted in one of the 12 realistic colour schemes ([House Design](house-design.md)).
 
 ## House architecture
 

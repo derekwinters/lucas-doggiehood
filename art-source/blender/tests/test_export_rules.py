@@ -462,6 +462,76 @@ class PavingCopyList(unittest.TestCase):
         self.assertEqual(paving[0].argv[1], "/repo/art-source/blender/environment/paving/export_paving.py")
 
 
+class GroundCopyList(unittest.TestCase):
+    """#808: the approved lawn (#801, look C with edge set 1). The game builds each tile's lawn
+    from Core at run time, so the one sample tile export goes in only for its lawn material
+    (the 8-cell atlas, colour and normal), with the macro tint the lawn shader samples beside
+    it; exports/ and textures/ side by side. The concrete used only in the renders, the stats
+    and the renders stay in art-source."""
+
+    REPO = os.path.normpath(os.path.join(TESTS, "..", "..", ".."))
+
+    def test_the_ground_goes_into_the_world_ground_resources_folder(self):
+        self.assertEqual(R.GROUND_SRC, "art-source/blender/environment/ground")
+        self.assertEqual(R.GROUND_DEST, "Assets/Art/World/ground/Resources")
+
+    def test_the_sample_tile_export_and_the_lawn_textures_are_copied(self):
+        self.assertEqual(sorted(R.ground_copy_list()), [
+            "exports/ground_c_tile_rec.bin", "exports/ground_c_tile_rec.gltf",
+            "textures/ground_macro.png", "textures/lawn_c_cells8_color.png",
+            "textures/lawn_c_cells8_normal.png"])
+
+    def test_the_render_only_concrete_and_the_stats_stay_in_art_source(self):
+        for f in R.ground_copy_list():
+            self.assertNotIn("concrete", f)
+            self.assertFalse(f.endswith(".json"), f)
+
+    def test_every_texture_the_export_references_is_copied(self):
+        import json
+        files = set(R.ground_copy_list())
+        src = os.path.join(self.REPO, R.GROUND_SRC)
+        referenced = set()
+        for f in files:
+            if not f.endswith(".gltf"):
+                continue
+            with open(os.path.join(src, f)) as h:
+                gltf = json.load(h)
+            for image in gltf.get("images", []):
+                referenced.add(os.path.normpath(os.path.join(os.path.dirname(f), image["uri"])).replace(os.sep, "/"))
+        self.assertTrue(referenced, "the sample tile references its lawn atlas")
+        self.assertTrue(referenced <= files, referenced - files)
+
+    def test_every_listed_file_exists_in_the_set(self):
+        for f in R.ground_copy_list():
+            self.assertTrue(os.path.isfile(os.path.join(self.REPO, R.GROUND_SRC, f)), f)
+
+    def test_copy_ground_copies_the_list_and_removes_stale_files_but_keeps_meta(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            for f in R.ground_copy_list() + ["exports/ground_stats.json", "textures/ground_concrete_color.png"]:
+                os.makedirs(os.path.join(src, os.path.dirname(f)), exist_ok=True)
+                with open(os.path.join(src, f), "wb") as h:
+                    h.write(f.encode())
+            os.makedirs(os.path.join(dst, "exports"))
+            open(os.path.join(dst, "exports", "ground_old.gltf"), "wb").close()
+            open(os.path.join(dst, "exports", "ground_c_tile_rec.gltf.meta"), "wb").close()
+            copied = R.copy_ground(src, dst)
+            self.assertEqual(sorted(copied), sorted(R.ground_copy_list()))
+            got = sorted("%s/%s" % (d, f) for d in ("exports", "textures")
+                         for f in os.listdir(os.path.join(dst, d)))
+            self.assertEqual(got, sorted(R.ground_copy_list() + ["exports/ground_c_tile_rec.gltf.meta"]))
+
+    def test_copy_ground_fails_loudly_when_an_export_is_missing(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            with self.assertRaises(R.CheckFailed):
+                R.copy_ground(src, dst)
+
+    def test_the_plan_exports_the_ground(self):
+        steps = R.plan("/repo", "/repo/out", renders=False)
+        ground = [s for s in steps if s.name == "export:ground"]
+        self.assertEqual(len(ground), 1)
+        self.assertEqual(ground[0].argv[1], "/repo/art-source/blender/environment/ground/export_ground.py")
+
+
 class DogCopyList(unittest.TestCase):
     """#922: each breed's in-use models, motion clips and textures go into its own Resources
     subfolder (every breed's textures share file names), keeping the kit's relative layout so

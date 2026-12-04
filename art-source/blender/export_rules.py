@@ -10,6 +10,7 @@ export_all.py and export_houses.py apply these to the real models:
   - the list of road-kit files copied into Assets/Art/World/roads/Resources/ (#809),
   - the list of fence files copied into Assets/Art/World/fences/Resources/ (#813),
   - the list of paving files copied into Assets/Art/World/paving/Resources/ (#810),
+  - the list of ground (lawn) files copied into Assets/Art/World/ground/Resources/ (#808),
   - the list of each dog breed's files copied into Assets/Art/Dogs/<breed>/Resources/<breed>/ (#922),
   - the plan of export and review-render steps the single command runs,
   - the material names a house or piece export may use (#906): DH_<slot> for a colour-scheme
@@ -66,6 +67,15 @@ PAVING_SRC = "art-source/blender/environment/paving"
 PAVING_DEST = "Assets/Art/World/paving/Resources"
 PAVING_OPTION = "p1"
 PAVING_TEXTURES = ("paving_concrete_classic_color.png", "paving_concrete_classic_normal.png")
+
+# The approved lawn (#801, look C, edge set 1), #808: the game builds each tile's lawn from Core
+# at run time, so the one sample tile export goes in only for its lawn material (the 8-cell
+# atlas, colour and normal); the lawn shader also samples the macro tint, which the export does
+# not reference. The render-only concrete, the stats and the renders stay in art-source.
+GROUND_SRC = "art-source/blender/environment/ground"
+GROUND_DEST = "Assets/Art/World/ground/Resources"
+GROUND_EXPORT = "ground_c_tile_rec"
+GROUND_TEXTURES = ("lawn_c_cells8_color.png", "lawn_c_cells8_normal.png", "ground_macro.png")
 
 # Colour schemes (#906): the data Unity repaints house materials from, and its Resources copy.
 COLOUR_SCHEMES_PATH = "art-source/blender/colour-schemes.json"
@@ -288,6 +298,18 @@ def copy_paving(src_dir, dest_dir):
     """Copy exactly the listed paving files from the set folder src_dir, keeping exports/ and
     textures/ side by side; remove any other file (except Unity .meta files). Returns the names."""
     return copy_layout(src_dir, dest_dir, paving_copy_list(), "paving")
+
+
+def ground_copy_list():
+    """#808: the ground files copied into GROUND_DEST, as paths relative to the set's folder."""
+    files = ["exports/%s.%s" % (GROUND_EXPORT, ext) for ext in ("gltf", "bin")]
+    return files + ["textures/" + t for t in GROUND_TEXTURES]
+
+
+def copy_ground(src_dir, dest_dir):
+    """Copy exactly the listed ground files from the set folder src_dir, keeping exports/ and
+    textures/ side by side; remove any other file (except Unity .meta files). Returns the names."""
+    return copy_layout(src_dir, dest_dir, ground_copy_list(), "ground")
 
 
 def copy_layout(src_dir, dest_dir, wanted, what):
@@ -553,6 +575,7 @@ def plan(root, review_dir, renders=True):
         step("export:roads", os.path.join(root, ROAD_SRC, "export_roads.py")),
         step("export:fences", os.path.join(root, FENCE_SRC, "export_fences.py")),
         step("export:paving", os.path.join(root, PAVING_SRC, "export_paving.py")),
+        step("export:ground", os.path.join(root, GROUND_SRC, "export_ground.py")),
     ]
     if renders:
         steps += [

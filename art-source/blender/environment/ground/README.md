@@ -6,7 +6,10 @@ lawn atlas, a macro tint and the concrete used for paving in the renders. It als
 for tinting one lot's lawn with mowed stripes. That is a concept only; the mowing feature is not
 built.
 
-Nothing here is imported by Unity, because the folder is outside `Assets/`.
+Nothing here is imported by Unity directly, because the folder is outside `Assets/`. Since #808 the
+one-command export (`art-source/blender/export_all.py`) copies the sample tile export (for its lawn
+atlas) and `ground_macro.png` into `Assets/Art/World/ground/Resources/`, and the game builds each
+tile's lawn from Core with its own lawn shader on the built-in render pipeline (stripes off).
 
 ## Derek's picks (2026-11-24)
 

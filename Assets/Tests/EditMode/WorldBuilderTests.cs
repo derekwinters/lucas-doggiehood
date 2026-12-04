@@ -166,22 +166,31 @@ namespace Doggiehood.Unity.EditModeTests
             }
         }
 
-        [Test]
-        public void BuildGround_UsesTheMatchedGrassColor_WhenDebugElementColorsOff()
+        /// <summary>#808: the ground's lawn planes' renderers.</summary>
+        private static List<Renderer> GroundRenderers(Transform ground)
         {
-            // #611 regression: with the diagnostic toggle off (default), the
-            // ground stays the exact matched Palette.GrassHex — byte-identical to
-            // today, so normal play is untouched.
+            Assert.That(ground, Is.Not.Null, "the world must build its ground");
+            var renderers = ground.GetComponentsInChildren<Renderer>().ToList();
+            Assert.That(renderers, Is.Not.Empty, "the ground is made of lawn planes");
+            return renderers;
+        }
+
+        [Test]
+        public void BuildGround_DrawsTheLawn_WhenDebugElementColorsOff()
+        {
+            // #611 regression, #808: with the diagnostic toggle off (default), the
+            // ground draws the lawn, so normal play is untouched.
             var original = WorldBuilder.ShowDebugElementColors;
             try
             {
                 WorldBuilder.ShowDebugElementColors = false;
                 WorldBuilder.RepaintGround(root.transform);
 
-                var ground = root.transform.Find(WorldBuilder.GroundName);
-                Assert.That(ground.GetComponent<Renderer>().sharedMaterial.color,
-                    Is.EqualTo(CoreColors.FromHex(Palette.GrassHex)),
-                    "debug off keeps the matched grass green");
+                foreach (var renderer in GroundRenderers(root.transform.Find(WorldBuilder.GroundName)))
+                {
+                    Assert.That(renderer.sharedMaterial, Is.SameAs(WorldBuilder.LoadLawnMaterial()),
+                        "debug off keeps the lawn");
+                }
             }
             finally
             {
@@ -192,8 +201,8 @@ namespace Doggiehood.Unity.EditModeTests
         [Test]
         public void BuildGround_UsesTheDebugGroundColor_WhenDebugElementColorsOn()
         {
-            // #611: with the diagnostic toggle on, the ground plane is painted the
-            // loud, obviously-fake debug ground colour (not grass green), so a
+            // #611: with the diagnostic toggle on, the ground is painted the
+            // loud, obviously-fake debug ground colour (not grass), so a
             // playtester can tell it apart from the camera backstop.
             var original = WorldBuilder.ShowDebugElementColors;
             try
@@ -202,13 +211,14 @@ namespace Doggiehood.Unity.EditModeTests
                 Object.DestroyImmediate(root);
                 root = WorldBuilder.Build(state);
 
-                var ground = root.transform.Find(WorldBuilder.GroundName);
-                Assert.That(ground.GetComponent<Renderer>().sharedMaterial.color,
-                    Is.EqualTo(CoreColors.FromHex(DebugElementColors.GroundDebugHex)),
-                    "debug on paints the ground the debug ground colour");
-                Assert.That(ground.GetComponent<Renderer>().sharedMaterial.color,
-                    Is.Not.EqualTo(CoreColors.FromHex(Palette.GrassHex)),
-                    "and it is no longer the matched grass green");
+                foreach (var renderer in GroundRenderers(root.transform.Find(WorldBuilder.GroundName)))
+                {
+                    Assert.That(renderer.sharedMaterial.color,
+                        Is.EqualTo(CoreColors.FromHex(DebugElementColors.GroundDebugHex)),
+                        "debug on paints the ground the debug ground colour");
+                    Assert.That(renderer.sharedMaterial, Is.Not.SameAs(WorldBuilder.LoadLawnMaterial()),
+                        "and it is no longer the lawn");
+                }
             }
             finally
             {
@@ -220,7 +230,7 @@ namespace Doggiehood.Unity.EditModeTests
         public void RepaintGround_SwapsTheGroundColorLive_WithoutAFullRebuild()
         {
             // #611: flipping the toggle on-device must repaint the existing ground
-            // plane live (no restart), mirroring RebuildFences.
+            // live (no restart), mirroring RebuildFences.
             var original = WorldBuilder.ShowDebugElementColors;
             try
             {
@@ -228,15 +238,20 @@ namespace Doggiehood.Unity.EditModeTests
 
                 WorldBuilder.ShowDebugElementColors = true;
                 WorldBuilder.RepaintGround(root.transform);
-                Assert.That(ground.GetComponent<Renderer>().sharedMaterial.color,
-                    Is.EqualTo(CoreColors.FromHex(DebugElementColors.GroundDebugHex)),
-                    "the live repaint swaps to the debug ground colour");
+                foreach (var renderer in GroundRenderers(ground))
+                {
+                    Assert.That(renderer.sharedMaterial.color,
+                        Is.EqualTo(CoreColors.FromHex(DebugElementColors.GroundDebugHex)),
+                        "the live repaint swaps to the debug ground colour");
+                }
 
                 WorldBuilder.ShowDebugElementColors = false;
                 WorldBuilder.RepaintGround(root.transform);
-                Assert.That(ground.GetComponent<Renderer>().sharedMaterial.color,
-                    Is.EqualTo(CoreColors.FromHex(Palette.GrassHex)),
-                    "and back to the matched grass green when toggled off");
+                foreach (var renderer in GroundRenderers(ground))
+                {
+                    Assert.That(renderer.sharedMaterial, Is.SameAs(WorldBuilder.LoadLawnMaterial()),
+                        "and back to the lawn when toggled off");
+                }
             }
             finally
             {
@@ -657,28 +672,6 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(slab.localScale.z, Is.EqualTo(footprint.Depth).Within(0.001f));
         }
 
-        [Test]
-        public void BuildGround_StaysAFlatGrassPlane_WithNoTextureOrTiledMesh()
-        {
-            // #300 (A): guard test locking Derek's decision to KEEP the base
-            // ground a flat Palette.GrassHex plane — a single flat primitive
-            // Plane, no grass texture, no tiled grid of grass mesh children.
-            var ground = root.transform.Find("Ground");
-            Assert.That(ground, Is.Not.Null, "the world must build a Ground plane");
-
-            var mesh = ground.GetComponent<MeshFilter>().sharedMesh;
-            Assert.That(mesh.name, Does.Contain("Plane"),
-                "the ground stays Unity's single flat primitive Plane (no tiled grass mesh)");
-            Assert.That(ground.childCount, Is.EqualTo(0),
-                "a flat plane, not a tiled grid of grass mesh children");
-
-            var renderer = ground.GetComponent<Renderer>();
-            Assert.That(renderer.sharedMaterial.color, Is.EqualTo(CoreColors.FromHex(Palette.GrassHex)),
-                "flat GrassHex fill");
-            Assert.That(renderer.sharedMaterial.mainTexture, Is.Null,
-                "no grass texture applied (decision A keeps the flat colored plane)");
-        }
-
         private static GameState WithFirstZoneUnlocked()
         {
             var state = GameState.CreateNew();
@@ -797,27 +790,23 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void BuildGround_GrowsToCoverAnUnlockedZone_StayingASingleFlatPlane()
+        public void BuildGround_GrowsToCoverAnUnlockedZone()
         {
-            // #373 (Gap 1): the base grass plane must cover the whole extended
+            // #373 (Gap 1): the ground must cover the whole extended
             // map (the north cul-de-sac zone), not the fixed starting pad, so
-            // the new zone has grass under it — while staying the single flat
-            // plane #300 (A) locked in.
+            // the new zone has lawn under it (#808: one lawn plane per tile).
             Object.DestroyImmediate(root);
             var state = WithFirstZoneUnlocked();
             root = WorldBuilder.Build(state);
 
             var ground = root.transform.Find(WorldBuilder.GroundName);
             Assert.That(ground, Is.Not.Null);
-            Assert.That(ground.childCount, Is.EqualTo(0), "still a flat plane, not a tiled grid");
-            Assert.That(ground.GetComponent<MeshFilter>().sharedMesh.name, Does.Contain("Plane"));
 
-            // #558: the plane covers the map footprint plus a constant margin
+            // #558: the ground covers the map footprint plus a constant margin
             // (GroundExtentForMap), which still reaches under the northern zone's
             // lots — the margin comfortably clears them.
             var groundExtent = Doggiehood.Core.Cameras.CameraController.GroundExtentForMap(state.Map);
-            var halfDepth = ground.localScale.z * 10f / 2f; // a Unity Plane is 10m at scale 1
-            var northReach = ground.position.z + halfDepth;
+            var northReach = GroundBounds(ground).max.z;
             var northLotZ = FrontierEditModeWorld.FirstTileLots().Max(lot => lot.Position.Z);
             Assert.That(northReach, Is.GreaterThanOrEqualTo(northLotZ),
                 "grass now reaches under the northern zone's lots");
@@ -856,7 +845,7 @@ namespace Doggiehood.Unity.EditModeTests
             var unlocked = WithFirstZoneUnlocked();
             root = WorldBuilder.Build(GameState.CreateNew());
 
-            WorldBuilder.ResizeGroundToMap(root.transform, unlocked.Map);
+            WorldBuilder.ResizeGroundToMap(root.transform, unlocked);
 
             var ground = root.transform.Find(WorldBuilder.GroundName);
             Assert.That(ground, Is.Not.Null);
@@ -865,20 +854,31 @@ namespace Doggiehood.Unity.EditModeTests
             AssertGroundMatchesMarginExtent(ground, unlocked.Map);
         }
 
-        /// <summary>Asserts the built ground plane's transform (scale + position)
-        /// reproduces the margin-only <see cref="Doggiehood.Core.Cameras.CameraController.GroundExtentForMap"/>
-        /// for <paramref name="map"/> on every axis. A Unity Plane is 10m across
-        /// at scale 1, so half-span = localScale * 10 / 2.</summary>
+        /// <summary>#808: the world-space bounds of every lawn plane of the ground together.</summary>
+        private static Bounds GroundBounds(Transform ground)
+        {
+            var renderers = GroundRenderers(ground);
+            var bounds = renderers[0].bounds;
+            foreach (var renderer in renderers)
+            {
+                bounds.Encapsulate(renderer.bounds);
+            }
+
+            return bounds;
+        }
+
+        /// <summary>Asserts the built ground's lawn planes together cover exactly the
+        /// margin-only <see cref="Doggiehood.Core.Cameras.CameraController.GroundExtentForMap"/>
+        /// for <paramref name="map"/> on every axis.</summary>
         private static void AssertGroundMatchesMarginExtent(Transform ground, TileMap map)
         {
             var extent = Doggiehood.Core.Cameras.CameraController.GroundExtentForMap(map);
-            var halfWidth = ground.localScale.x * 10f / 2f;
-            var halfDepth = ground.localScale.z * 10f / 2f;
+            var bounds = GroundBounds(ground);
 
-            Assert.That(ground.position.x - halfWidth, Is.EqualTo(extent.MinX).Within(0.001f), "west edge");
-            Assert.That(ground.position.x + halfWidth, Is.EqualTo(extent.MaxX).Within(0.001f), "east edge");
-            Assert.That(ground.position.z - halfDepth, Is.EqualTo(extent.MinZ).Within(0.001f), "south edge");
-            Assert.That(ground.position.z + halfDepth, Is.EqualTo(extent.MaxZ).Within(0.001f), "north edge");
+            Assert.That(bounds.min.x, Is.EqualTo(extent.MinX).Within(0.001f), "west edge");
+            Assert.That(bounds.max.x, Is.EqualTo(extent.MaxX).Within(0.001f), "east edge");
+            Assert.That(bounds.min.z, Is.EqualTo(extent.MinZ).Within(0.001f), "south edge");
+            Assert.That(bounds.max.z, Is.EqualTo(extent.MaxZ).Within(0.001f), "north edge");
         }
 
         [Test]
