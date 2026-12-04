@@ -49,9 +49,8 @@ namespace Doggiehood.Core.World
 
     /// <summary>
     /// Layout math for drawing a lot's <see cref="FenceRun"/>s from the
-    /// approved Blender fence pieces (#813; first written for the Kenney
-    /// fence piece, #129). Core computes, Unity instantiates, with the
-    /// compress-to-fit rule the retired Kenney walkway pavers used: a whole
+    /// approved Blender fence pieces (#813; first written in #129). Core
+    /// computes, Unity instantiates, with a compress-to-fit rule: a whole
     /// number of panels per run, each shrunk to exactly length/count (never
     /// stretched past a full bay), so the fence ends land precisely on the
     /// run ends; and a post on every joint (<see cref="LayOut"/>).
@@ -61,24 +60,11 @@ namespace Doggiehood.Core.World
     /// </summary>
     public static class FenceTiling
     {
-        /// <summary>Model-local length of the retired Kenney fence piece
-        /// (#129) along its local +X axis. With <see cref="Scale"/> it still
-        /// fixes the nominal bay (<see cref="NominalPanelLength"/>).</summary>
-        public const float PieceModelLength = 0.475f;
-
-        /// <summary>
-        /// The Kenney fence piece's uniform scale. Decision (#129,
-        /// 2026-07-14): 5 — half the walkway/road ground-tile scale. The
-        /// Blender fence pieces are drawn at scale 1 (#813), but the nominal
-        /// bay keeps this length, and the Kenney yard trees still borrow the
-        /// scale (<see cref="YardLandscaping.UniformScale"/>).
-        /// </summary>
-        public const float Scale = 5f;
-
         /// <summary>#813: one panel's nominal length, post centre to post
-        /// centre — the Kenney piece's length at its x5 scale (2.375 m), so
+        /// centre — the Blender panel's bay (2.375 m, the X size of every
+        /// style's panel export, which a Core test checks), kept from #129 so
         /// the whole-panel count per run is unchanged (world-art.md → Fences).</summary>
-        public const float NominalPanelLength = PieceModelLength * Scale;
+        public const float NominalPanelLength = 2.375f;
 
         private const float Epsilon = 0.001f;
 

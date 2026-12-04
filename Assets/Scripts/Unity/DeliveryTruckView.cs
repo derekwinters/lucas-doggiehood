@@ -51,8 +51,7 @@ namespace Doggiehood.Unity
         private const float GroundHeight = 0f;
 
         // #930: the truck body is the approved Blender truck (#924), loaded by
-        // name like the Blender houses and roads. #547 used the Kenney Car Kit
-        // "delivery" model.
+        // name like the Blender houses and roads.
         private const string ModelResourceName = DeliveryTruckModel.ResourcePath;
 
         // Uniform model scale. #660: the truck's size is not a free visual dial

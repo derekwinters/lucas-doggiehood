@@ -710,10 +710,10 @@ namespace Doggiehood.Unity.EditModeTests
         public void MeasuredBodyLength_MatchesTheCoreNominal_AndFitsBetweenTheCrosswalkBands()
         {
             // #660: the Core constraint is checked against
-            // DeliveryTruckFootprint.NominalBodyLength, a PREDICTION (the model's
-            // imported length times ModelScale). This is the test that ties that
+            // DeliveryTruckFootprint.NominalBodyLength, a PREDICTION (the Blender
+            // truck's body length). This is the test that ties that
             // prediction to the body the truck actually spawns, so swapping
-            // delivery.fbx for a longer kit model can't quietly invalidate the
+            // in a longer truck model can't quietly invalidate the
             // Core proof — the deadlock it guards against is permanent and takes
             // any crossing dog down with it (#658).
             var root = new GameObject("truck-test-root");
@@ -723,8 +723,8 @@ namespace Doggiehood.Unity.EditModeTests
 
                 Assert.That(truck.BodyLength,
                     Is.EqualTo(DeliveryTruckFootprint.NominalBodyLength).Within(NominalBodyLengthTolerance),
-                    "the measured kit body must match what Core predicts from the imported "
-                    + "model length and ModelScale");
+                    "the measured body must match what Core predicts from the Blender "
+                    + "truck's body length");
                 Assert.That(DeliveryTruckFootprint.FitsBetweenCrosswalkBands(truck.BodyLength), Is.True,
                     "the truck's front and rear setbacks together must fit in the clear gap between "
                     + "an intersection's two crosswalk bands, or two oncoming trucks deadlock");

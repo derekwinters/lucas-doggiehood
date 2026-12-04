@@ -15,7 +15,7 @@ device (#291).
 - License: Bitstream Vera + public-domain DejaVu changes — redistributable and
   bundle-able in a larger package. Full text: [`LICENSE.txt`](LICENSE.txt).
 
-Chosen over the Kenney display font already staged in `art-source/` because
+Chosen over the Kenney display font then staged in `art-source/` (removed in #1027) because
 DejaVu Sans has the broad glyph coverage the panel needs — including the ✕
 (U+2715) close affordance — and reads well at small body sizes. (DejaVu does
 **not** cover the fullwidth plus U+FF0B, so the #286 "Add coins" action uses a

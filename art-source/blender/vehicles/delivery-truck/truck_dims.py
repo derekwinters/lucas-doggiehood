@@ -5,9 +5,9 @@ truck's left side is +X and its right (kerb) side is -X. The pivot is on the
 ground at the centre of the footprint.
 
 The footprint is NOT re-typed here: LENGTH and WIDTH are read from Core's
-DeliveryTruckFootprint.cs (the Kenney "delivery" model's import size times
-ModelScale, #547/#660), so the new model keeps today's crosswalk fit (#660) and
-lane fit (#672). HEIGHT matches the Kenney model at the same scale.
+DeliveryTruckFootprint.cs (BodyLength and BodyWidth, #660/#672), so the model
+keeps today's crosswalk fit (#660) and lane fit (#672). HEIGHT matches the
+retired third-party truck it replaced.
 """
 import os
 import re
@@ -29,8 +29,7 @@ def _const(path, name):
 def core_footprint():
     """(length, width) of today's truck body in metres, from Core."""
     f = os.path.join(CORE_WORLD, "DeliveryTruckFootprint.cs")
-    scale = _const(f, "ModelScale")
-    return _const(f, "ModelLengthAtImportScale") * scale, _const(f, "ModelWidthAtImportScale") * scale
+    return _const(f, "BodyLength"), _const(f, "BodyWidth")
 
 
 def core_road_width():
@@ -46,7 +45,7 @@ LENGTH, WIDTH = core_footprint()          # 4.875 x 2.25 m
 HALF_L = LENGTH / 2
 HALF_W = WIDTH / 2
 KENNEY_HEIGHT_AT_IMPORT = 1.65            # delivery.fbx body top (Z max), measured in Blender
-KENNEY_MODEL_SCALE = 1.5                  # DeliveryTruckFootprint.ModelScale
+KENNEY_MODEL_SCALE = 1.5                  # the retired truck's scale (#547)
 HEIGHT = round(KENNEY_HEIGHT_AT_IMPORT * KENNEY_MODEL_SCALE, 4)   # 2.475 m
 
 # Art budget (#799): provisional 6,000-triangle backstop for the whole truck. Each

@@ -55,7 +55,7 @@ namespace Doggiehood.Core.World
 
         /// <summary>A well-mixed seed from the house id, so consecutive ids
         /// spread across every base and scheme. Salted differently from the
-        /// Kenney variant roll so the two rolls are independent.</summary>
+        /// #299 variant roll so the two rolls are independent.</summary>
         private static int SeedFor(int houseId)
         {
             unchecked

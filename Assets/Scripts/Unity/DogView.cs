@@ -750,8 +750,7 @@ namespace Doggiehood.Unity
         /// (#398): snaps <paramref name="fromPosition"/> to the nearest
         /// walkable node, asks Core's <see cref="WanderBehavior"/> for the
         /// next node, and resolves the ground height for the hop (#151 — the
-        /// Kenney kit models the sidewalk band raised above the road, so a
-        /// fixed Y clips the legs into it). Because the network is resolved
+        /// paving sits above the road, so a fixed Y clips the legs into it). Because the network is resolved
         /// through the live provider on every call, an already-spawned dog
         /// automatically wanders onto tiles unlocked after it spawned. Public
         /// so EditMode tests can drive the wander step without the Play-mode

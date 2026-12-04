@@ -613,7 +613,7 @@ namespace Doggiehood.Core.World
             state.AssignItemOwners();
 
             // #779 legacy migration: a house with no saved design line comes from a
-            // level-only save. Its Kenney ladder becomes its base, its scheme is
+            // level-only save. Its mesh ladder becomes its base, its scheme is
             // picked from its id, and a fenced level-1 house is raised to level 2
             // for free so it has the garage a fence now needs.
             foreach (var house in state.Houses.ToList())

@@ -19,20 +19,14 @@ namespace Doggiehood.Core.Tests.World
         private const float Tolerance = 0.0001f;
 
         [Test]
-        public void PoolDimensions_DeriveFromTheRenderedAdultDog()
+        public void PoolDimensions_DeriveFromTheReferenceAdultDog()
         {
             // #740, Derek's direction: "a cylinder about the height of a dog,
-            // about the width of two dogs". Nothing here may be a hand-picked
-            // meter figure — every dimension is the Cube Pets model's own
-            // geometry at DogView's ADULT scale, so retuning the dog scale
-            // retunes the pool with it.
-            Assert.That(PoolPlacement.AdultDogScale, Is.EqualTo(1f).Within(Tolerance),
-                "DogView renders an adult dog at scale 1 (puppies at 0.55)");
-
-            Assert.That(PoolPlacement.AdultDogHeight,
-                Is.EqualTo(PoolPlacement.DogModelHeight * PoolPlacement.AdultDogScale).Within(Tolerance));
-            Assert.That(PoolPlacement.AdultDogWidth,
-                Is.EqualTo(PoolPlacement.DogModelWidth * PoolPlacement.AdultDogScale).Within(Tolerance));
+            // about the width of two dogs". #922 kept the reference dog's
+            // figures (1.584437 m tall, 1.27 m wide) when every breed got its
+            // own model, so yard placement doesn't move (world.md → Backyard pool).
+            Assert.That(PoolPlacement.AdultDogHeight, Is.EqualTo(1.584437f).Within(Tolerance));
+            Assert.That(PoolPlacement.AdultDogWidth, Is.EqualTo(1.27f).Within(Tolerance));
 
             Assert.That(PoolPlacement.PoolHeight, Is.EqualTo(PoolPlacement.AdultDogHeight).Within(Tolerance),
                 "the pool stands about one adult dog tall");
@@ -41,6 +35,19 @@ namespace Doggiehood.Core.Tests.World
                 "the pool is about two adult dogs wide");
             Assert.That(PoolPlacement.PoolFootprintRadius,
                 Is.EqualTo(PoolPlacement.PoolOuterDiameter / 2f).Within(Tolerance));
+        }
+
+        [TestCase("DogModelBodyOffsetY")]
+        [TestCase("DogModelBodyTopY")]
+        [TestCase("DogModelHeight")]
+        [TestCase("DogModelHalfWidthX")]
+        [TestCase("DogModelWidth")]
+        [TestCase("AdultDogScale")]
+        public void TheRetiredPlaceholderDogMeasurements_AreGone(string retiredField)
+        {
+            // #1027: the reference dog used to be worked out from the retired
+            // third-party placeholder dog's mesh; nothing is measured from it any more.
+            Assert.That(typeof(PoolPlacement).GetField(retiredField), Is.Null, retiredField);
         }
 
         [Test]

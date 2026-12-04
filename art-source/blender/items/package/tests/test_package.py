@@ -92,7 +92,7 @@ class TruckFit(unittest.TestCase):
         self.assertFalse(C.fits_in_cargo((0.6, 0.6, 0.1), (0.55, 0.55, None)))
 
     def test_the_stated_truck_footprint_is_todays_truck(self):
-        # DeliveryTruckFootprint (Core, #660 / #672): 3.25 m x 1.5 m at import, ModelScale 1.5
+        # DeliveryTruckFootprint.BodyLength / BodyWidth (Core, #660 / #672)
         self.assertAlmostEqual(C.TRUCK_FOOTPRINT[0], 4.875, places=6)
         self.assertAlmostEqual(C.TRUCK_FOOTPRINT[1], 2.25, places=6)
 

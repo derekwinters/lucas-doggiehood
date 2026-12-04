@@ -12,9 +12,8 @@ namespace Doggiehood.Core.Tests.World
     /// occasionally) and the back yard generates up to 11 (3-5 shown),
     /// all collision-aware against the house footprint, the front
     /// walkway, the backyard fence line (#146), and each other — spaced
-    /// by a tree footprint radius derived from the larger of the two tree
-    /// kit meshes (tree-large.fbx/tree-small.fbx; the planter kind was
-    /// removed in #243). Selection is seeded deterministically per lot.
+    /// by the trunk clearance radius (#811; the planter kind was removed
+    /// in #243). Selection is seeded deterministically per lot.
     /// </summary>
     public class YardLandscapingTests
     {
@@ -121,24 +120,26 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void TreeFootprintRadius_IsDerivedFromTheLargerTreeCanopyHalfExtent_AtMaxPossibleScale()
+        public void TreeFootprintRadius_IsTheApprovedTrunkClearance()
         {
-            // #243: with the planter kind removed, the collision spacing is
-            // re-derived from the largest REMAINING (tree) mesh — the larger of
-            // the two shared tree canopy half-extents (Z, 0.1215 > X, 0.1052).
-            // #458: per-tree size now varies up to MaxTreeScaleVariance (×1.25)
-            // above the uniform scale, so the spacing must be widened to that
-            // WORST-CASE size — UniformScale × MaxTreeScaleVariance — so two
-            // trees can never visually overlap even when both land at max size.
-            var largerTreeHalfExtent = Math.Max(YardLandscaping.TreeHalfExtentX, YardLandscaping.TreeHalfExtentZ);
-
-            Assert.That(YardLandscaping.TreeFootprintRadius,
-                Is.EqualTo(largerTreeHalfExtent * YardLandscaping.UniformScale * YardLandscaping.MaxTreeScaleVariance)
-                    .Within(1e-6f),
-                "footprint radius must come from the larger tree half-extent at the max possible scale");
+            // #811 kept today's 0.76 m trunk clearance from every reserved slot
+            // (world.md → Yard landscaping); each tree's crown is fitted from its
+            // own Blender model (TreeModels.CrownWidth), not from this radius.
+            Assert.That(YardLandscaping.TreeFootprintRadius, Is.EqualTo(0.759375f).Within(1e-6f));
             Assert.That(YardLandscaping.MinSpacing,
                 Is.EqualTo(YardLandscaping.TreeFootprintRadius * 2f).Within(1e-6f),
                 "min spacing is two footprint radii");
+        }
+
+        [TestCase("TreeHalfExtentX")]
+        [TestCase("TreeHalfExtentZ")]
+        [TestCase("UniformScale")]
+        public void TheRetiredKitTreeMeasurements_AreGone(string retiredField)
+        {
+            // #1027: the radius used to be worked out from the retired
+            // third-party tree meshes at their scale; nothing is measured from
+            // them any more.
+            Assert.That(typeof(YardLandscaping).GetField(retiredField), Is.Null, retiredField);
         }
 
         [Test]
@@ -229,9 +230,9 @@ namespace Doggiehood.Core.Tests.World
             }
 
             Assert.That(kindsSeen, Does.Contain(YardTreeKind.TreeLarge),
-                "tree-large must still occur across many seeds");
+                "large trees must still occur across many seeds");
             Assert.That(kindsSeen, Does.Contain(YardTreeKind.TreeSmall),
-                "tree-small must still occur across many seeds");
+                "young trees must still occur across many seeds");
         }
 
         [Test]

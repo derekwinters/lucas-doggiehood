@@ -87,8 +87,7 @@ def _primitives(path):
 class CoreFiguresParse(unittest.TestCase):
     def test_parsed_figures_follow_poolplacements_own_derivation(self):
         c = PC.core_consts()
-        self.assertAlmostEqual(c["PoolHeight"], (c["DogModelBodyOffsetY"] + c["DogModelBodyTopY"]) * c["AdultDogScale"],
-                               places=6)
+        self.assertAlmostEqual(c["PoolHeight"], c["AdultDogHeight"], places=6)
         self.assertAlmostEqual(c["PoolWaterSurfaceHeight"], c["PoolHeight"] * (1 - c["PoolWaterDropFraction"]),
                                places=6)
 

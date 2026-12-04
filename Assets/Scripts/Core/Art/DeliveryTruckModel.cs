@@ -17,7 +17,7 @@ namespace Doggiehood.Core.Art
 
         /// <summary>The model is exported at the size of
         /// <c>DeliveryTruckFootprint</c>'s nominal body, so it is placed at
-        /// unit scale (the Kenney model needed <c>DeliveryTruckFootprint.ModelScale</c>).</summary>
+        /// unit scale.</summary>
         public const float ModelScale = 1f;
 
         /// <summary>The one material that takes the truck's car colour (#601):

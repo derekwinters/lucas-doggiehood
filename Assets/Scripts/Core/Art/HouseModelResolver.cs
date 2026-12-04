@@ -17,7 +17,7 @@ namespace Doggiehood.Core.Art
         /// model (<c>base-NN-framing</c>) while vacant (#609), its finished
         /// Blender model (<c>base-NN-level1</c>) once a dog has moved in (#1111),
         /// as Core's resolved <see cref="World.HouseAppearance"/> names it (#777).
-        /// #789 retired the Kenney per-level mesh ladder this used to resolve through.
+        /// #789 retired the per-level mesh ladder this used to resolve through.
         /// </summary>
         public static string ResolveModelName(World.House house)
         {

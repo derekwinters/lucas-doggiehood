@@ -105,7 +105,7 @@ namespace Doggiehood.Core.World
     ///
     /// Where trees, the pool and the rest of the yard go inside those bounds
     /// is <see cref="HouseSite"/>'s and <see cref="LotLayout"/>'s call (#1111);
-    /// #789 retired the Kenney front/back yard split that used to live here.
+    /// #789 retired the kit-house front/back yard split that used to live here.
     /// </summary>
     public static class LotBounds
     {

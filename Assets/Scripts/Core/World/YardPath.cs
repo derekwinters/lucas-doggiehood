@@ -130,9 +130,9 @@ namespace Doggiehood.Core.World
     public static class YardPath
     {
         /// <summary>How far (metres) a walking dog's centre stays from the
-        /// house, the fence and a yard object's edge: half the rendered adult
+        /// house, the fence and a yard object's edge: half the reference adult
         /// dog's width, the same dog <see cref="PoolPlacement"/> sizes from.</summary>
-        public const float DogClearance = PoolPlacement.DogModelHalfWidthX;
+        public const float DogClearance = PoolPlacement.AdultDogWidth / 2f;
 
         /// <summary>The yard-path grid's cell size, metres.</summary>
         public const float CellSize = 0.5f;

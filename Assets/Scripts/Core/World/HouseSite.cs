@@ -92,7 +92,7 @@ namespace Doggiehood.Core.World
         public GridPoint Position { get; }
 
         /// <summary>The base model's world yaw: facing its street, with the Blender axis
-        /// convention and no Kenney offset.</summary>
+        /// convention and no extra yaw offset.</summary>
         public float YawDegrees { get; }
 
         /// <summary>The front walkway's house end: on the door's line, at the base's front-most step.</summary>

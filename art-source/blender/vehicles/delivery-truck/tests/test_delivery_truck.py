@@ -3,8 +3,8 @@
   python3 -m unittest discover -s art-source/blender/vehicles/delivery-truck/tests
 
 Invariant - the Blender truck has today's footprint: its length and width are
-the Kenney "delivery" model's at DeliveryTruckFootprint.ModelScale, read from
-Core, so routing, crosswalk stops and car-following do not change (#660, #672).
+DeliveryTruckFootprint.BodyLength and BodyWidth, read from Core, so routing,
+crosswalk stops and car-following do not change (#660, #672).
 
 Everything except the rebuild test reads the committed .glb with plain Python
 (no Blender). RebuildIsByteIdentical needs bpy==5.3.0 and is skipped without it.
@@ -38,10 +38,10 @@ UNTINTED = ("DH_Truck_glass", "DH_Truck_tyre", "DH_Truck_trim")
 class CoreFootprint(unittest.TestCase):
     """Today's truck, as Core declares it (DeliveryTruckFootprint.cs)."""
 
-    def test_reads_todays_kenney_footprint_from_core(self):
+    def test_reads_todays_footprint_from_core(self):
         length, width = C.core_footprint()
-        self.assertAlmostEqual(length, 3.25 * 1.5, places=6)   # 4.875 m
-        self.assertAlmostEqual(width, 1.5 * 1.5, places=6)     # 2.25 m
+        self.assertAlmostEqual(length, 4.875, places=6)
+        self.assertAlmostEqual(width, 2.25, places=6)
 
 
 class Footprint(unittest.TestCase):
