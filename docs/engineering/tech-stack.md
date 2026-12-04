@@ -12,6 +12,8 @@ CI builds use [`game-ci/unity-builder`](https://github.com/game-ci/unity-builder
 
 **glTFast (`com.unity.cloud.gltfast`, pinned 6.7.1)** imports the Blender models (`.glb`, `.gltf`). It is Unity's official glTF package, runs offline and makes no network calls, so it fits [Product Scope](../specs/product-scope.md). The pin lives in `Packages/manifest.json`; see [Blender Pipeline](blender-pipeline.md#from-an-approved-model-to-unity-partly-open) for import settings and axis convention ([#776](https://github.com/derekwinters/lucas-doggiehood/issues/776)).
 
+**Unity's Image Conversion module (`com.unity.modules.imageconversion`) must stay enabled** in `Packages/manifest.json` for glTFast's sake: glTFast decodes PNG and JPEG textures only when that module is present, and without it every model imports with no textures ([#809](https://github.com/derekwinters/lucas-doggiehood/issues/809)). A Core test (`ModelImportMetaTests`) fails if the module is missing from the manifest.
+
 ## Target platform
 
 Android. Application ID: **`com.derekwinters.doggiehood`** ([#80](https://github.com/derekwinters/lucas-doggiehood/issues/80)) — permanent once published, debug builds apply an `applicationIdSuffix` (e.g. `.debug`) so they can install side-by-side with release builds on the same device.
