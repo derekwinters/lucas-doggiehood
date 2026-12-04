@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Doggiehood.Core.World;
 using NUnit.Framework;
 
@@ -232,6 +233,73 @@ namespace Doggiehood.Core.Tests.World
                 Assert.That(planned, Is.GreaterThan(0),
                     $"lot {lot.HouseId}: some of its back yard is reachable from the back door");
             }
+        }
+
+        [Test]
+        public void ReachFrom_AgreesWithTryPlan_ForEveryTargetOnEveryRealLot_WithAndWithoutAPool()
+        {
+            // #1116: the layout checks reachability with YardPath's own walk grid, through
+            // ReachFrom; it must say yes exactly when TryPlan finds a path.
+            var state = GameState.CreateNew();
+            foreach (var withPool in new[] { false, true })
+            {
+                foreach (var lot in NeighborhoodLayout.HouseLots)
+                {
+                    if (withPool)
+                    {
+                        state.AddPlacedItem(lot.HouseId, Doggiehood.Core.Economy.ItemCatalog.PoolItemName);
+                    }
+
+                    var region = YardPath.RegionFor(lot, state);
+                    var reach = YardPath.ReachFrom(region, region.BackDoor);
+                    var fine = new List<GridPoint>();
+                    for (var x = region.Yard.MinX; x <= region.Yard.MaxX; x += YardPath.CellSize / 2f)
+                    for (var z = region.Yard.MinZ; z <= region.Yard.MaxZ; z += YardPath.CellSize / 2f)
+                    {
+                        fine.Add(new GridPoint(x, z));
+                    }
+
+                    foreach (var target in fine)
+                    {
+                        Assert.That(reach.CanReach(target), Is.EqualTo(YardPath.TryPlan(region, region.BackDoor, target, out _)),
+                            $"lot {lot.HouseId} pool {withPool} -> ({target.X}, {target.Z})");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void OnEveryRealLotWithAPool_TheBackDoorReachesEveryToySlotAndTheComfortSpot()
+        {
+            // Invariant (#1116): from the back door the dog can always walk to its pool slot
+            // (PoolVisitTests), every toy slot and the comfort spot.
+            var state = GameState.CreateNew();
+            foreach (var lot in NeighborhoodLayout.HouseLots)
+            {
+                state.AddPlacedItem(lot.HouseId, Doggiehood.Core.Economy.ItemCatalog.PoolItemName);
+                var site = HouseSite.For(lot, state);
+                var region = YardPath.RegionFor(lot, state);
+                var reach = YardPath.ReachFrom(region, region.BackDoor);
+                foreach (var toy in site.Layout.Reservations.Where(r => r.Kind == LotReservationKind.ToySlot))
+                {
+                    Assert.That(reach.CanReach(site.Frame.ToWorld(toy.Shape.CenterX, toy.Shape.CenterY)), Is.True,
+                        $"lot {lot.HouseId}: toy slot ({toy.Shape.CenterX}, {toy.Shape.CenterY})");
+                }
+
+                Assert.That(site.Layout.ComfortApproaches.Any(p => reach.CanReach(site.Frame.ToWorld(p.X, p.Z))), Is.True,
+                    $"lot {lot.HouseId}: the comfort spot");
+            }
+        }
+
+        [Test]
+        public void ReachFrom_AStartThatIsNotClear_ReachesNothing()
+        {
+            var house = new LotRect(-2f, 2f, -2f, 2f);
+            var region = new BackYardRegion(new LotRect(-10f, 10f, -10f, 10f), house, new FenceRun[0],
+                new YardObstacle[0], new GridPoint(0f, 5f));
+            var reach = YardPath.ReachFrom(region, new GridPoint(0f, 0f));
+            Assert.That(reach.CanReach(new GridPoint(0f, 8f)), Is.False);
+            Assert.That(YardPath.ReachFrom(region, new GridPoint(0f, 5f)).CanReach(new GridPoint(0f, 8f)), Is.True);
         }
 
         [Test]
