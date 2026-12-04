@@ -114,7 +114,7 @@ The fade is shown by the dog shrinking away where it stands, and its renderers s
 
 A dog whose own house has a delivered [pool](../world/world.md#backyard-pool) goes for a swim in it now and then, on its own, with no player tap:
 
-1. **When.** Swimming shares the autonomous scheduler with resting on a comfort item ([Decorations](../decorations.md)): every rest tick an eligible dog rolls once against `RestBehavior.RestChancePerTick`, and on a hit it goes to rest or to swim. A dog that could do either picks one at even odds, so it does one or the other, never both (`AutonomousActivities.Choose`).
+1. **When.** Swimming shares the autonomous scheduler with resting on a comfort item ([Decorations](../decorations.md)): every rest tick an eligible dog rolls once against `RestBehavior.RestChancePerTick`, and on a hit it goes to rest, to swim or, since [#929](https://github.com/derekwinters/lucas-doggiehood/issues/929), to [play with a toy](#playing-with-toys). A dog that could do more than one picks one of them at even odds, so it does only one at a time (`AutonomousActivities.Choose`).
 2. **Who.** Only an adult dog of the house with the pool, in that pool (`SwimBehavior.CanSwim`). Puppies don't swim for now: a puppy's head would sit below the rim. A dog that is walking home for a delivery, sitting waiting for the truck, resting, or already away in its back yard does not leave to swim.
 3. **Getting there.** It takes a [back-yard trip](#going-into-the-back-yard) to a **rim spot** on the lawn beside its pool (`PoolSwim.RimSpots`): the point just outside the rim nearest to where the dog approaches from (its back door), measured to the pool's outline, out far enough that the dog standing there, facing either way, clears the wall, and that the yard path can reach it. When the yard path cannot reach that spot, the next ones round the outline are tried, alternating either side of it. Dogs don't use the pool's steps. It never teleports into the water.
 4. **Swim.** It hops in over the rim (a short tween, no clip of its own; it holds Idle), and paddles one slow loop in **Swim** for `PoolSwim.SwimSeconds`, with the kit's Swim water line on the water surface, so its body is partly under the water and its head above it. The loop follows the water's outline ([World → Backyard pool](../world/world.md#backyard-pool): a rounded rectangle, of which the round pool is the special case), inset by the round pool's rule, the same margin as before: the loop's ends are circles as wide as the water's short side allows, sized so that facing along the loop the dog's nose and tail tip stay `WallMargin` inside the water, joined by straight runs along the long sides. In the round pool that is the circle it always swam.
@@ -141,6 +141,28 @@ While a dog is wet its coat reads slightly darker and glossier (`WetCoat`: a cha
 **Invariant — a swimming dog stays inside its pool's water, and passes over the shell wall only above the rim** ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921)). The whole dog, from nose to tail tip (`DogSwimBodies`, measured from each breed's model), is checked: while it swims it loops so that, facing along the loop, both ends stay `WallMargin` inside the water, and on a hop it is lifted over the rim whenever any part of it is above the wall. The hop travels and turns first and drops into the water last (and the other way round coming out), because a big dog only fits a pool's water once it is facing along its loop. A breed too long for a pool's water (across its short side), or that would float below its floor, does not swim in it (`PoolSwim.Fits`); every breed fits both pool models. The water and the wall are the drawn model's own ([#926](https://github.com/derekwinters/lucas-doggiehood/issues/926)): the water is its rounded-rectangle outline and the wall is that outline pushed out by the model's wall and lip.
 
 > **How the spec is changing ([#926](https://github.com/derekwinters/lucas-doggiehood/issues/926)).** It used to say the dog swims one slow circle in the graybox pool's round water, and gets in at the first of 16 spots round a circle, starting with the one facing the back door → it now says the water is the drawn model's (a rounded rectangle; the round pool is the special case), the dog paddles a loop that follows that outline with the round pool's margin, and gets in at the point just outside the rim nearest its back door, measured to the outline, trying the next spots round the outline when that one cannot be reached → because the real pools are 5 m round and 6 × 3 m oval, and the dogs have to swim in the pool that is drawn.
+
+### Playing with toys
+
+> **How the spec is changing (#929).** It used to say the autonomous scheduler picks between resting and swimming, and nothing a dog was given could be played with → it now says a dog whose house owns a delivered toy, ball or chew bone also goes into its back yard now and then to play with one, on the same roll → because Derek wants what you send the dogs to show up in the world along with what they do with it.
+
+A dog whose own house owns a delivered toy, ball or chew bone ([World → Delivered toys](../world/world.md#delivered-toys)) goes and plays with one now and then, on its own:
+
+1. **When.** On the shared autonomous roll ([Swimming in the pool](#swimming-in-the-pool), `AutonomousActivities.Choose`): play is one more activity the roll can pick, at even odds with the others the dog can do.
+2. **Who.** Any dog of the house that is free to wander, **puppies included**: the same rule as resting on a comfort item (`PlayBehavior.CanPlay`). Never a dog with a quest (offered or accepted), one walking home for or waiting on a delivery, or one already resting or away in its back yard. Housemates share the house's toys: a dog may play with a toy another dog of its house asked for, and the toy still shows its owner's design and colour.
+3. **Which toy.** One of the house's toys that is showing in the yard (not one still waiting out its parcel's beat), picked at random.
+4. **Getting there.** A [back-yard trip](#going-into-the-back-yard) to a **play spot** beside the toy: on the lawn, facing the toy, its nose `ToyVisit.NoseGap` short of the toy's centre. The first spot tried is the one on the toy's back-door side; when the yard path cannot reach it, the next ones round the toy are tried, alternating either side (`ToyVisit.PlaySpotCandidates`). If none can be reached there is no visit.
+5. **Play.** It faces the toy and plays for `ToyVisit.PlaySeconds`: a **PlayBow** then **TailWag** at the toy or the ball, sitting (**SitDown**, then **SitIdle**) beside the chew bone. Then it walks back and home through its house as usual.
+
+**Toys stay put.** A dog never carries a toy away, so a toy's spot never changes. **Nothing is saved**: a dog loaded mid-play starts back on the sidewalks (`ToyVisit`).
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `ToyVisit.PlaySeconds` | `5` | How long the dog plays at the toy |
+| `ToyVisit.NoseGap` | `0.15` | How far (m) the dog's nose stays short of the toy's centre |
+| `ToyVisit.PlaySpotCandidates` | `8` | How many spots round the toy are tried |
+
+**Invariant — a dog only plays with its own house's toys, in its own back yard** (the [#937](https://github.com/derekwinters/lucas-doggiehood/issues/937) rule). It never plays while it has a quest.
 
 ## Population
 
@@ -184,7 +206,11 @@ Full animation/pose list — see [#66](https://github.com/derekwinters/lucas-dog
 | Swim | Paddling a slow circle in its own pool ([Swimming in the pool](#swimming-in-the-pool)) | **Swim** (loops); **Idle** through the hops over the rim ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921)) |
 | Shake | Shaking dry on the lawn just after leaving its pool | **Shake** once ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921)) |
 
-The mapping is the Core `DogClips.Select`, and `DogClips.ForPoolSwim` at the pool; the clips pose the dog, so the body itself is never tipped. The kit's **Run**, **TailWag** and **PlayBow** clips are imported and named in `DogClip`, but no state plays them yet: the feature that uses them ([#929](https://github.com/derekwinters/lucas-doggiehood/issues/929)) will.
+| Play | Playing beside a delivered toy in its back yard ([Playing with toys](#playing-with-toys)) | **PlayBow** once, then **TailWag**, at the toy or ball; **SitDown** once, then **SitIdle**, beside the chew bone ([#929](https://github.com/derekwinters/lucas-doggiehood/issues/929)) |
+
+The mapping is the Core `DogClips.Select`, `DogClips.ForPoolSwim` at the pool and `DogClips.ForToyPlay` at a toy; the clips pose the dog, so the body itself is never tipped. The kit's **Run** clip is imported and named in `DogClip`, but no state plays it yet.
+
+> **How the spec is changing (#929).** It used to say Run, TailWag and PlayBow were imported but unplayed, waiting for #929 → it now says a dog playing with its ball or toy plays PlayBow then TailWag, and one beside its chew bone sits; Run is still unplayed → because Derek's plan for #929 uses only the existing clips, and a chase or a carry is left for a later kit issue.
 
 No separate animation is needed for: conversation start (the speech bubble appearing is the only signal — see [Conversation System](../quests/conversation-system.md)), happiness reactions beyond rest/idle, or the delivery truck's arrival (the truck is the actor, not the dog).
 
@@ -202,6 +228,7 @@ No separate animation is needed for: conversation start (the speech bubble appea
 - [x] A dog can go into its own back yard through its own house and back: in at its front door, out at its back-door spot, along a yard path, and the same way in reverse, with named fade and in-house durations; an unplannable yard path sends it back out of its front door, and nothing about the trip is saved ([#937](https://github.com/derekwinters/lucas-doggiehood/issues/937))
 - [x] An adult dog whose own house has a pool, on the shared rest/swim roll, goes through its back yard to its own pool, hops in, swims a circle for `SwimSeconds`, hops out, shakes, and goes home; a dog without a pool, a puppy, or a dog walking home for or waiting on a delivery never swims, and never in another dog's pool ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921))
 - [x] A swimming dog stays inside its pool's water every frame, nose to tail tip, passes over the wall only above the rim, and floats with the kit's Swim water line on the water surface ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921))
+- [x] A dog whose house owns a delivered toy, ball or chew bone, on the shared autonomous roll and never while it has a quest, goes through its back yard to a play spot beside one of its house's showing toys, plays PlayBow then TailWag (or sits by the chew bone) for `PlaySeconds`, and goes home; puppies play too, and nothing about it is saved ([#929](https://github.com/derekwinters/lucas-doggiehood/issues/929))
 - [ ] A dog is wet only from leaving its pool until its shake ends, always shakes before anything else, and its coat reads darker and glossier meanwhile; a splash and droplets mark getting in and shaking off; nothing about a swim is saved ([#921](https://github.com/derekwinters/lucas-doggiehood/issues/921))
 - [ ] Dog walks home and sits after accepting a "buy me X" quest, until the delivery truck arrives
 - [x] The dog enters the waiting pose **only at its own front door** — a walk home planned over the live network ends there or fails loudly, every leg of it stays on the walk network (no beeline across yards to reach the route), and a delivery that can't be carried out releases the dog instead of leaving it sitting forever (#677)

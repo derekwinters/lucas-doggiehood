@@ -33,7 +33,7 @@ Fully offline. No account system, no backend. Progress is saved locally on the d
 - Every uncompleted quest, in full: type, status, delivery phase, its dog, its subject, the dialogue that was rolled for it, the hidden item's position, the cost already fronted, the afflicted house, and a decoration request's options
 - Pacing state: the refresh clock, the last rotation stamp, the fractional trickle accumulator
 - The move-in pity counter and the unconsumed easter-egg-name / reserved-breed reserves
-- Placed items and yard decorations
+- Placed items (each with the dog that asked for it, [#929](https://github.com/derekwinters/lucas-doggiehood/issues/929)) and yard decorations
 
 **Deliberately session-only** (rebuilt each launch, and *correct* not to persist):
 
