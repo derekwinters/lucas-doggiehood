@@ -2147,22 +2147,23 @@
 <tr>
 <td>Round</td>
 <td>5.0 m across</td>
-<td>5.21 × 5.99 m</td>
+<td>5.21 × 5.992 m</td>
 <td style="text-align: right;">914</td>
 </tr>
 <tr>
 <td>Oval</td>
 <td>6.0 × 3.0 m, 0.45 m corners</td>
-<td>6.21 × 3.97 m</td>
+<td>6.21 × 3.965 m</td>
 <td style="text-align: right;">600</td>
 </tr>
 </tbody>
 </table>
 <p>Full sizes are in <code>art-source/blender/items/pool/README.md</code>. Swimming is <a href="https://github.com/derekwinters/lucas-doggiehood/issues/921">#921</a>.</p>
 <blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>).</strong> The footprints used to be given rounded to 5.99 m and 3.97 m deep → they are now the exports' own figures, 5.992 m and 3.965 m (<code>PoolModels</code>, checked against <code>exports/pool_&lt;shape&gt;_stats.json</code>) → because the game now draws the model inside its slot, and the rounded round-pool depth was 2 mm shorter than the model.</p>
 <p><strong>How the spec is changing (#741).</strong> It used to say the pool is sized from the rendered adult dog: one dog tall and two dogs wide, the graybox's size (<a href="../world/#backyard-pool">World &amp; Neighborhood → Backyard pool</a>) → it now says the real pool comes in two approved shapes sized by their water, a 5 m round pool and a 6 × 3 m oval, picked at random per pool, still one dog tall → because Derek reviewed the renders on #741: a pool at the graybox's size, and then one three dogs wide, were both too skinny, and he set the water sizes himself and approved both shapes.</p>
 </blockquote>
-<p><strong>The pool's shape and spot come from the lot layout</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>). The layout picks round or oval from the lot's seed and reserves that model's real footprint, a <strong>rectangle</strong> with the pool's yaw (<code>PoolPlacement.SlotFor</code>), because the oval is 6.21 m long but only 3.97 m deep. The game does not roll a shape at delivery any more. Drawing the models at the slot is <a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>.</p>
+<p><strong>The pool's shape and spot come from the lot layout</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>). The layout picks round or oval from the lot's seed and reserves that model's real footprint, a <strong>rectangle</strong> with the pool's yaw (<code>PoolPlacement.SlotFor</code>), because the oval is 6.21 m long but only 3.97 m deep. The game does not roll a shape at delivery any more. Since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a> the world draws the model at its slot, footprint centred on the slot, from <code>Assets/Art/Items/pool/Resources/</code> (<code>pool_circle</code>, <code>pool_oval</code> and their LOD1 and LOD2 files, copied by the one-command export); how it sits in the slot is in <a href="../world/#backyard-pool">World &amp; Neighborhood → Backyard pool</a>.</p>
 <blockquote>
 <p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>).</strong> This page used to say the game picks a pool model at random for each pool, and that <code>PoolPlacement</code> still kept the graybox's 2.54 m circle clear → the shape is now chosen per lot by the layout's seed and its slot reserves the model's own footprint → because the layout must know the shape before anything else is placed.</p>
 </blockquote>
@@ -2185,7 +2186,7 @@
 <li>[ ] The six in-use props are placed by the rules above, lamps unlit (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/812">#812</a>)</li>
 <li>[ ] Fences build from the Blender pieces (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/813">#813</a>)</li>
 <li>[x] Backyard pool models (round and oval) committed as source, renders approved by Derek (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/741">#741</a>)</li>
-<li>[ ] Pools render one of the two models at random, with <code>PoolPlacement</code> clearing each model's footprint (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>)</li>
+<li>[x] Pools render the model the lot layout picked, with the layout clearing each model's footprint (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>)</li>
 <li>[ ] Every invariant on this page has a test that enforces it, including that no reference-only model is under <code>Assets/</code></li>
 </ul>
 
