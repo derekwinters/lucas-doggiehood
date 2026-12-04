@@ -5,17 +5,17 @@ using UnityEngine;
 namespace Doggiehood.Unity
 {
     /// <summary>
-    /// #740: the graybox backyard pool a delivered "pool" gift leaves in a
-    /// dog's yard — a gray open-topped shell (<see cref="PoolShellMesh"/>)
-    /// with a blue water surface inset within it and sitting slightly below
-    /// the rim, at the position Core assigned
-    /// (<see cref="PoolPlacement.TryPositionFor"/>).
+    /// #926: the backyard pool a delivered "pool" gift leaves in a dog's
+    /// yard — the approved Blender model (round or oval, the shape the lot's
+    /// layout chose) at the pose Core assigned
+    /// (<see cref="PoolPlacement.TryPoseFor"/>): its pivot, its yaw, its
+    /// footprint inside the reserved slot.
     ///
-    /// <para>Thin wiring only: every dimension is a Core constant and the two
-    /// colours are named <see cref="Palette"/> entries, the same way
-    /// <see cref="DecorationView"/> picks its graybox colours. A stand-in for
-    /// a real low-poly model later, like the graybox decorations and the
-    /// lost-item sphere.</para>
+    /// <para>If the model can't load, the #740 graybox stands at the same
+    /// pivot instead: a gray open-topped shell (<see cref="PoolShellMesh"/>)
+    /// with a blue water surface inset within it and sitting slightly below
+    /// the rim. Thin wiring only: every dimension is a Core constant and the
+    /// two graybox colours are named <see cref="Palette"/> entries.</para>
     ///
     /// <para>Purely decorative: no collider, so it is neither a tap target nor
     /// an obstacle — and it can't quietly swallow taps meant for what is
@@ -46,23 +46,67 @@ namespace Doggiehood.Unity
         /// materials.</summary>
         private const string StandardShaderName = "Standard";
 
+        /// <summary>#926: child name of the instantiated Blender pool model
+        /// (the same name <see cref="PackageView"/> gives its parcel).</summary>
+        public const string ModelName = "Model";
+
+        /// <summary>
+        /// Test seam mirroring <see cref="PackageView.ForcePrimitiveFallback"/>:
+        /// forces the #740 graybox, the branch a null <c>Resources.Load</c>
+        /// takes. Left <c>false</c> in normal play.
+        /// </summary>
+        public static bool ForcePrimitiveFallback { get; set; }
+
         /// <summary>Which house's yard this pool stands in, so a re-sync can
         /// tell which yards already have theirs (mirrors
         /// <see cref="DecorationView.Decoration"/>).</summary>
         public int HouseId { get; private set; }
 
-        public static PoolView Spawn(int houseId, GridPoint position, Transform parent)
+        /// <summary>#926: which approved model this yard's layout chose.</summary>
+        public PoolShape Shape { get; private set; }
+
+        /// <summary>#926: stands the pool on the lawn at Core's pose — its
+        /// pivot, turned to its yaw so the steps face where Core said — and
+        /// draws the approved Blender model for its shape; or, if the model
+        /// can't load, the #740 graybox at the same pivot.</summary>
+        public static PoolView Spawn(int houseId, PoolPose pose, Transform parent)
         {
             var go = new GameObject(NamePrefix + houseId);
             go.transform.SetParent(parent);
-            go.transform.position = new Vector3(position.X, 0f, position.Z);
+            go.transform.position = new Vector3(pose.Position.X, 0f, pose.Position.Z);
+            go.transform.rotation = Quaternion.Euler(0f, pose.YawDegrees, 0f);
 
-            BuildShell(go.transform);
-            BuildWater(go.transform);
+            var model = ForcePrimitiveFallback
+                ? null
+                : Resources.Load<GameObject>(PoolModels.For(pose.Shape).ResourcePath);
+            if (model != null)
+            {
+                var instance = Instantiate(model, go.transform);
+                instance.name = ModelName;
+                instance.transform.localPosition = Vector3.zero;
+                instance.transform.localRotation = Quaternion.identity;
+                RemoveColliders(instance);
+            }
+            else
+            {
+                BuildShell(go.transform);
+                BuildWater(go.transform);
+            }
 
             var view = go.AddComponent<PoolView>();
             view.HouseId = houseId;
+            view.Shape = pose.Shape;
             return view;
+        }
+
+        /// <summary>The pool is decoration, never a tap target or an obstacle,
+        /// so nothing in the model's hierarchy keeps a collider.</summary>
+        private static void RemoveColliders(GameObject go)
+        {
+            foreach (var collider in go.GetComponentsInChildren<Collider>())
+            {
+                DestroyImmediate(collider);
+            }
         }
 
         /// <summary>The gray outer surface: the generated open-topped ring
