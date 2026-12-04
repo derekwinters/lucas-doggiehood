@@ -7,7 +7,7 @@ namespace Doggiehood.Unity
     /// <summary>
     /// Scene-side glue for house upgrades (#407). Core raises a house's level
     /// (<see cref="GameState.TryUpgradeHouse"/>), but the mesh is chosen by
-    /// level <b>once</b>, at <see cref="WorldBuilder.BuildHouse(Transform, House, HouseLot)"/>
+    /// level <b>once</b>, at <see cref="WorldBuilder.BuildHouse(Transform, House, HouseLot, GameState)"/>
     /// time — so the already-built <see cref="HouseView"/> keeps its old mesh
     /// and the home never visibly grows. This director re-renders the world
     /// house after a successful upgrade, the mirror of how
@@ -23,8 +23,8 @@ namespace Doggiehood.Unity
     /// (<see cref="Doggiehood.Core.Art.HouseLevelModelTable"/>) are Core's;
     /// this layer only re-renders and re-wires. Because <c>BuildHouse</c>
     /// re-derives everything from the same Core <see cref="House"/> +
-    /// <see cref="HouseLot"/>, a zone house's rolled ladder/tint (#299) and a
-    /// vacant house's greyscale (#58) survive the rebuild unchanged.
+    /// <see cref="HouseLot"/>, a house's stored base and colour scheme (#1111)
+    /// and a vacant house's greyscale (#58) survive the rebuild unchanged.
     /// </summary>
     public sealed class HouseUpgradeDirector : MonoBehaviour
     {

@@ -25,6 +25,9 @@ namespace Doggiehood.Unity.EditModeTests
         /// <summary>Allowance for float rounding on a clearance that is exactly met.</summary>
         private const float ClearanceTolerance = 0.01f;
 
+        /// <summary>One 8-bit colour step, as HouseSchemePainterTests allows.</summary>
+        private const float ColourTolerance = 1f / 255f;
+
         private const string ModelChildName = "Model";
         private const string KenneyMeshPrefix = "building-type-";
 
@@ -108,17 +111,22 @@ namespace Doggiehood.Unity.EditModeTests
         {
             var vacant = state.Houses.First(h => h.IsVacant);
             var grey = CoreColors.FromHex(Palette.VacantHouseTintHex);
+            var tinted = 0;
             foreach (var material in ModelOf(vacant.Id).GetComponentsInChildren<Renderer>(true)
                          .SelectMany(r => r.sharedMaterials).Where(m => m != null))
             {
-                var properties = HouseSchemePainter.ColourProperties.Where(material.HasProperty).ToList();
-                Assert.That(properties, Is.Not.Empty, material.name + " has a colour property");
-                foreach (var property in properties)
+                foreach (var property in HouseSchemePainter.ColourProperties.Where(material.HasProperty))
                 {
-                    Assert.That(material.GetColor(property), Is.EqualTo(grey),
-                        $"house {vacant.Id}: {material.name}.{property} is the vacancy grey");
+                    var actual = material.GetColor(property);
+                    Assert.That(Mathf.Abs(actual.r - grey.r) < ColourTolerance
+                        && Mathf.Abs(actual.g - grey.g) < ColourTolerance
+                        && Mathf.Abs(actual.b - grey.b) < ColourTolerance, Is.True,
+                        $"house {vacant.Id}: {material.name}.{property} is {actual}, the vacancy grey is {grey}");
+                    tinted++;
                 }
             }
+
+            Assert.That(tinted, Is.GreaterThan(0), $"house {vacant.Id}: its materials carry the vacancy grey");
         }
 
         [Test]

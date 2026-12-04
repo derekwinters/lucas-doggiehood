@@ -312,11 +312,27 @@ namespace Doggiehood.Unity.EditModeTests
             var lot = state.GetHouseLot(houseId);
             var position = new GridPoint(pool.position.x, pool.position.z);
 
-            Assert.That(LotBounds.BackYard(lot).Contains(position), Is.True,
+            // #1111: the back yard and the house are the house site's — the
+            // layout's back yard on the real lot and the level-4 outline.
+            var site = HouseSite.For(lot, state);
+            Assert.That(site.BackYard.Contains(position), Is.True,
                 "the rendered pool sits inside its own back yard");
-            Assert.That(HousePlacement.MaxHouseFootprint(lot).DistanceTo(position),
-                Is.GreaterThanOrEqualTo(PoolPlacement.PoolFootprintRadius),
-                "the rendered pool never overlaps the house at any upgrade level");
+            foreach (var part in site.Level4Parts)
+            {
+                Assert.That(part.DistanceTo(position),
+                    Is.GreaterThanOrEqualTo(PoolPlacement.PoolFootprintRadius - 0.001f),
+                    "the rendered pool never overlaps the house at any upgrade level");
+            }
+        }
+
+        /// <summary>#1111: every base-colour property value on every material slot
+        /// under <paramref name="visual"/>.</summary>
+        private static List<Color> BaseColours(GameObject visual)
+        {
+            return visual.GetComponentsInChildren<Renderer>()
+                .SelectMany(r => r.sharedMaterials).Where(m => m != null)
+                .SelectMany(m => HouseSchemePainter.ColourProperties.Where(p => m.HasProperty(p)).Select(p => m.GetColor(p)))
+                .ToList();
         }
 
         private int PoolContainerCount()
@@ -325,14 +341,13 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void BuildsExactlyFourHouses_AtTheirCoreFrontSetbackPositions()
+        public void BuildsExactlyFourHouses_AtTheirCoreSitePositions()
         {
             // #38: the scene contains exactly 4 houses on the #7 lots —
-            // and since #127 each stands at Core's front-setback position
-            // (pulled from the lot center toward its facing street so the
-            // facade sits FrontSetback from the sidewalk's outer edge),
-            // not on the raw lot center. The setback math itself is pinned
-            // by HousePlacementTests in the Core suite; this pins that
+            // and since #1111 each stands at its house site's pivot (its
+            // Blender placement on its real lot, 1 m from its garage-side
+            // fence), not on the raw lot center. The placement math itself is
+            // pinned by HouseSiteTests in the Core suite; this pins that
             // WorldBuilder consumes it rather than lot.Position.
             var houses = Children().Where(t => t.name.StartsWith(WorldBuilder.HouseNamePrefix)).ToList();
 
@@ -343,7 +358,7 @@ namespace Doggiehood.Unity.EditModeTests
                 var house = houses.SingleOrDefault(h => h.name == WorldBuilder.HouseNamePrefix + lot.HouseId);
                 Assert.That(house, Is.Not.Null, $"missing house {lot.HouseId}");
 
-                var expected = HousePlacement.Position(lot, WorldBuilder.HouseKitScale);
+                var expected = HouseSite.For(lot).Position;
                 Assert.That(house.position.x, Is.EqualTo(expected.X).Within(0.001f));
                 Assert.That(house.position.z, Is.EqualTo(expected.Z).Within(0.001f));
 
@@ -382,29 +397,29 @@ namespace Doggiehood.Unity.EditModeTests
         [Test]
         public void VacantHouse_RendersGreyscaled_AndRestoresNormalTintOnceOccupied()
         {
-            // #58: a vacant house's mesh renders with a flat desaturated
-            // tint instead of its normal HouseStyleTable coloring; once a
-            // dog moves in (House.MarkOccupied), rebuilding the same
-            // logical house must render its normal tint again. Kit path —
-            // this SetUp already staged the real City Kit Suburban models.
+            // #58: a vacant house's model renders with a flat desaturated
+            // tint instead of its normal colouring (since #1111 its colour
+            // scheme); once a dog moves in (House.MarkOccupied), rebuilding the
+            // same logical house must render its normal colours again. Model
+            // path — the Blender bases are staged. The Blender materials carry
+            // several slots per renderer and glTFast's colour property, so every
+            // slot's base-colour properties are read.
             var lot = NeighborhoodLayout.HouseLots.First();
             var house = new House(lot.HouseId, lot.Quadrant, isVacant: true);
             var container = new GameObject("VacancyTestContainer");
             var vacantTint = CoreColors.FromHex(Palette.VacantHouseTintHex);
 
             var vacantVisual = WorldBuilder.BuildHouse(container.transform, house);
-            var vacantColors = vacantVisual.GetComponentsInChildren<Renderer>()
-                .Select(r => r.sharedMaterial.color).ToList();
+            var vacantColors = BaseColours(vacantVisual);
 
             Assert.That(vacantColors, Is.Not.Empty);
             Assert.That(vacantColors, Has.All.EqualTo(vacantTint),
-                "every renderer on a vacant house should carry the flat vacancy tint");
+                "every material on a vacant house should carry the flat vacancy tint");
 
             Object.DestroyImmediate(vacantVisual);
             house.MarkOccupied();
             var occupiedVisual = WorldBuilder.BuildHouse(container.transform, house);
-            var occupiedColors = occupiedVisual.GetComponentsInChildren<Renderer>()
-                .Select(r => r.sharedMaterial.color).ToList();
+            var occupiedColors = BaseColours(occupiedVisual);
 
             Assert.That(occupiedColors, Has.None.EqualTo(vacantTint),
                 "an occupied house must never keep the vacancy tint");
@@ -494,22 +509,21 @@ namespace Doggiehood.Unity.EditModeTests
             // reads as "a house goes here" — still a single primitive box
             // painted the marker color, its base flush on the ground plane.
             //
-            // #569: build the marker through the network-aware overload for a zone
-            // lot whose REAL (network-resolved) facing is along X, and assert the
-            // slab is sized/centred on the NETWORK footprint — NOT the single-arg
-            // Z-fallback footprint the old singleton path produced. This is the
-            // assertion that would have caught the marker rendering the right size
-            // but transposed against the house that will be built on it.
-            var zoneLot = new HouseLot(
-                HouseVariantAssignment.FirstZoneHouseId, Quadrant.NorthEast,
-                new GridPoint(NeighborhoodLayout.LotDistanceFromCenter, 20f));
-            var network = WalkNetwork.BuildFrom(NeighborhoodLayout.Roads, new[] { zoneLot });
-            Assert.That(HousePlacement.FrontFacing(zoneLot, network).X, Is.Not.EqualTo(0f),
-                "precondition: the network faces this zone lot along X, so its footprint swaps axes");
+            // #569: build the marker through the state-aware overload for a zone
+            // lot whose REAL facing is along X, and assert the slab is sized and
+            // centred on the house that will stand there — since #1111 its Blender
+            // base's outline at its placement — turned with that facing, never the
+            // transposed Z-fallback. This is the assertion that would have caught
+            // the marker rendering the right size but transposed against the house.
+            var state = FrontierEditModeWorld.WithFirstTileUnlocked();
+            var zoneLot = FrontierEditModeWorld.FirstTileLots(state)[0];
+            var site = HouseSite.For(zoneLot, state);
+            Assert.That(site.Frame.Facing.X, Is.Not.EqualTo(0f),
+                "precondition: this zone lot faces its street along X, so its outline swaps axes");
 
             var container = new GameObject("EmptyLotSlabTestContainer");
 
-            var marker = WorldBuilder.BuildEmptyLot(container.transform, zoneLot, network);
+            var marker = WorldBuilder.BuildEmptyLot(container.transform, zoneLot, state);
 
             // A raised slab, thicker than the old flat 0.2m pad.
             Assert.That(marker.transform.localScale.y,
@@ -517,24 +531,23 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(WorldBuilder.EmptyLotFoundationSlabHeight, Is.GreaterThan(0.2f),
                 "a foundation slab reads as raised, thicker than the old flat pad");
 
-            // #434/#569: sized + centred on the NETWORK-aware footprint (the
-            // house's real orientation), zone-safe since #414.
-            var footprint = HousePlacement.HouseFootprint(zoneLot, network);
+            // #434/#569/#1111: sized + centred on the drawn outline of the house
+            // that will stand there.
+            var footprint = site.DrawnOutline;
             Assert.That(marker.transform.localScale.x,
                 Is.EqualTo(footprint.Width).Within(0.001f));
             Assert.That(marker.transform.localScale.z,
                 Is.EqualTo(footprint.Depth).Within(0.001f));
             Assert.That(marker.transform.position.x,
-                Is.EqualTo(footprint.Center.X).Within(0.001f), "the slab centres on the house footprint");
+                Is.EqualTo(footprint.Center.X).Within(0.001f), "the slab centres on the house outline");
             Assert.That(marker.transform.position.z,
                 Is.EqualTo(footprint.Center.Z).Within(0.001f));
 
-            // #569 regression guard: the network footprint is transposed from the
-            // single-arg Z-fallback one, so this assertion fails if the marker ever
-            // regresses to the singleton path (the bug this issue fixes).
-            var singletonFootprint = HousePlacement.HouseFootprint(zoneLot);
-            Assert.That(footprint.Width, Is.Not.EqualTo(singletonFootprint.Width).Within(0.001f),
-                "the network footprint differs from the singleton one — the marker must use the network one");
+            // #569 regression guard: facing along X, the base's front-to-back depth
+            // runs along world X — the slab is turned with the house, not transposed.
+            var baseRect = HousePieces.BaseFootprint(site.BaseId, site.Mirrored);
+            Assert.That(marker.transform.localScale.x, Is.EqualTo(baseRect.MaxY - baseRect.MinY).Within(0.001f),
+                "the slab's world-X size is the base's depth when the house faces along X");
 
             // Base sits on the ground plane (bottom at y = 0).
             var bottom = marker.transform.position.y - marker.transform.localScale.y / 2f;
@@ -600,14 +613,11 @@ namespace Doggiehood.Unity.EditModeTests
         [Test]
         public void EmptyLotFoundations_AreSizedToTheirHouseFootprint_OnAFullWorldBuild()
         {
-            // #434: the foundation-slab sizing (HousePlacement.HouseFootprint)
-            // holds through the full BuildEmptyLots loop, not only the single-lot
-            // BuildEmptyLot helper.
-            // #569: BuildEmptyLots now threads the live map-spanning network, so the
-            // slab is sized to the NETWORK-aware footprint (the house's real
-            // street-ward facing) rather than the single-arg Z-fallback. This zone
-            // lot's real facing is along X, so the two diverge — asserting the
-            // network footprint here is what the full-build path must now match.
+            // #434: the foundation-slab sizing holds through the full
+            // BuildEmptyLots loop, not only the single-lot BuildEmptyLot helper.
+            // #569/#1111: BuildEmptyLots passes the live state, so the slab is the
+            // drawn outline of the house the state will build there, turned with
+            // the lot's real street-ward facing (along X here).
             var state = GameState.CreateNew();
             state.Wallet.Deposit(TileUnlock.Cost(state.Map.Tiles.Count));  // the live unlock price
             state.SetTargetMap(FrontierEditModeWorld.LoadTargetMap());
@@ -616,12 +626,13 @@ namespace Doggiehood.Unity.EditModeTests
             Object.DestroyImmediate(root);
             root = WorldBuilder.Build(state);
 
+            // #1111: the slab is the drawn outline of the house the state will
+            // build there, turned with the lot's real (along-X) facing.
             var lot = state.LotsForUnlockedTile(FrontierEditModeWorld.FirstTile)[0];
-            var footprint = HousePlacement.HouseFootprint(lot, state.WalkNetwork);
-            Assert.That(HousePlacement.PredeterminedFrontFacing(lot, state.WalkNetwork).X, Is.Not.EqualTo(0f),
-                "precondition: this frontier lot's real facing is along X, so the network footprint swaps axes");
-            Assert.That(footprint.Width, Is.Not.EqualTo(HousePlacement.HouseFootprint(lot).Width).Within(0.001f),
-                "the network footprint diverges from the single-arg one — the full-build slab must use the network one");
+            var site = HouseSite.For(lot, state);
+            var footprint = site.DrawnOutline;
+            Assert.That(site.Frame.Facing.X, Is.Not.EqualTo(0f),
+                "precondition: this frontier lot's real facing is along X, so the outline swaps axes");
             var slab = root.transform.Find(WorldBuilder.EmptyLotNamePrefix + lot.HouseId);
 
             Assert.That(slab, Is.Not.Null);
@@ -1266,22 +1277,23 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void BuildHouse_OnAZoneLotWithNoAuthoredStyle_FallsBackToTheGrayboxRender_WithoutThrowing()
+        public void BuildHouse_OnAZoneLot_DrawsItsBaseModel_WithoutThrowing()
         {
-            // #57: houses built beyond the starting 4 have no
-            // HouseStyleTable entry yet (per-zone-house model/tint
-            // assignment is undesigned) — BuildHouse must render the
-            // existing graybox fallback rather than crashing on
-            // HouseStyleTable.ForHouse's ArgumentException.
-            var lot = FrontierEditModeWorld.FirstTileLots()[0];
-            var house = new House(lot.HouseId, lot.Quadrant);
+            // #57 had a zone house with no authored Kenney style fall back to the
+            // graybox. Since #1110/#1111 every house carries a base and a scheme,
+            // so a zone house draws its base's Blender model like any other —
+            // without throwing, and never the graybox while the model loads.
+            var state = FrontierEditModeWorld.WithFirstTileUnlocked();
+            var lot = FrontierEditModeWorld.FirstTileLots(state)[0];
+            var house = new House(lot.HouseId, lot.Quadrant, baseId: HouseDesignAssignment.For(lot.HouseId).BaseId);
             var container = new GameObject("ZoneHouseTestContainer");
 
             GameObject houseRoot = null;
-            Assert.DoesNotThrow(() => houseRoot = WorldBuilder.BuildHouse(container.transform, house, lot));
+            Assert.DoesNotThrow(() => houseRoot = WorldBuilder.BuildHouse(container.transform, house, lot, state));
 
-            var walls = houseRoot.GetComponentsInChildren<Transform>().Single(t => t.name == "Walls");
-            Assert.That(walls, Is.Not.Null);
+            var childNames = houseRoot.GetComponentsInChildren<Transform>().Select(t => t.name).ToList();
+            Assert.That(childNames, Does.Contain(WorldBuilder.HouseModelChildName), "the zone house draws its base");
+            Assert.That(childNames, Has.No.Member("Walls"), "no graybox while the model loads");
 
             Object.DestroyImmediate(container);
         }
@@ -1619,10 +1631,9 @@ namespace Doggiehood.Unity.EditModeTests
         public void BuildYardLandscaping_ForAZoneLot_RendersYardTrees_WithoutThrowing()
         {
             // #405: the single-lot yard helper lets a mid-game zone build get
-            // its trees. YardLandscaping rejection-samples against
-            // HousePlacement.HouseFootprint, which resolves the zone model via
-            // the now-zone-safe HouseModelCatalog.ForHouse (#414) — so a zone
-            // lot renders its yard instead of throwing.
+            // its trees. Since #1111 YardLandscaping reads the lot's trees from
+            // its HouseSite (LotLayout slots clear of the level-4 outline) — so
+            // a zone lot renders its yard instead of throwing.
             var zoneLot = ZoneLot();
             var expected = YardLandscaping.FrontTreesFor(zoneLot)
                 .Concat(YardLandscaping.BackTreesFor(zoneLot)).ToList();
