@@ -84,6 +84,10 @@ namespace Doggiehood.Core.Economy
         public const string ToyItemName = "toy";
         public const string BallItemName = "ball";
 
+        /// <summary>#929: the chew bone's catalog name, shared with its model
+        /// lookup and its toy slot (#161).</summary>
+        public const string ChewBoneItemName = "chew bone";
+
         /// <summary>#318: fence cost — a Premium-tier purchase (100 coins),
         /// above the starter 30-50 gift band. Named rather than a bare literal
         /// (#161).</summary>
@@ -93,7 +97,7 @@ namespace Doggiehood.Core.Economy
         {
             new CatalogItem(ToyItemName, ItemEligibility.Lost | ItemEligibility.Gift, 30, ItemCategory.Toy),
             new CatalogItem(BallItemName, ItemEligibility.Lost | ItemEligibility.Gift, 30, ItemCategory.Toy),
-            new CatalogItem("chew bone", ItemEligibility.Gift, 35, ItemCategory.Toy),
+            new CatalogItem(ChewBoneItemName, ItemEligibility.Gift, 35, ItemCategory.Toy),
             new CatalogItem(PoolItemName, ItemEligibility.Gift, 50, ItemCategory.Pool),
             new CatalogItem("bed", ItemEligibility.Decoration, 40, ItemCategory.Comfort),
             new CatalogItem("cushion", ItemEligibility.Decoration, 30, ItemCategory.Comfort),
