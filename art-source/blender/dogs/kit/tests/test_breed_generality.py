@@ -183,13 +183,16 @@ class KitBuildsAnotherBreed(unittest.TestCase):
             self.assertTrue(stats["all_checks_ok"])
             self.assertEqual(sorted(stats["files"]), sorted(
                 ["dog_testbreed_black.gltf", "dog_testbreed_chocolate.gltf", "dog_testbreed_lod1.gltf",
-                 "dog-testbreed-viewer.glb"]))
+                 "dog_testbreed_lod2.gltf", "dog-testbreed-viewer.glb"]))
             for f, s in stats["files"].items():
                 self.assertEqual(s["errors"], [], f)
             self.assertLessEqual(stats["full"]["total_tris"], d["BUDGET"]["full"])
             self.assertLessEqual(stats["lod1"]["total_tris"], d["BUDGET"]["lod1"])
-            self.assertEqual(set(stats["sit_contact_m"]), {"full", "lod1"})
-            for k in ("dog_fur_black_color.png", "dog_fur_chocolate_color.png", "dog_fur_lod1_black_color.png"):
+            self.assertLessEqual(stats["lod2"]["total_tris"], d["BUDGET"]["lod2"])
+            self.assertEqual(d["BUDGET"]["lod2"], 400)
+            self.assertEqual(set(stats["sit_contact_m"]), {"full", "lod1", "lod2"})
+            for k in ("dog_fur_black_color.png", "dog_fur_chocolate_color.png", "dog_fur_lod1_black_color.png",
+                      "dog_fur_lod2_black_color.png"):
                 self.assertIn(k, stats["textures"])
             # shorter legs really are shorter: the top of the back is lower than the Golden's
             gold = json.load(open(os.path.join(GOLDEN, "exports", "dog_stats.json")))

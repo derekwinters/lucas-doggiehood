@@ -40,11 +40,29 @@
    "joints": 32,
    "gltf_bytes": 25397,
    "bin_bytes": 73628
+  },
+  "dog_dalmatian_lod2.gltf": {
+   "tris": 382,
+   "errors": [],
+   "materials": [
+    "DH_Dog_Fur_Default",
+    "DH_Dog_Soft",
+    "DH_Dog_Gloss"
+   ],
+   "images": [
+    "../textures/dog_fur_lod2_default_color.png",
+    "../textures/dog_fur_lod2_normal.png",
+    "../textures/dog_trim_color.png"
+   ],
+   "joints": 32,
+   "gltf_bytes": 25378,
+   "bin_bytes": 23024
   }
  },
  "budget": {
   "full": 4000,
-  "lod1": 1500
+  "lod1": 1500,
+  "lod2": 400
  },
  "sit_contact_m": {
   "full": {
@@ -64,6 +82,15 @@
    "tail": 0.0038,
    "lowest": -0.0007,
    "lowest_any_part": -0.0007
+  },
+  "lod2": {
+   "haunches": -0.0098,
+   "hocks": 0.0214,
+   "hind_feet": 0.0288,
+   "front_paws": -0.0058,
+   "tail": 0.0606,
+   "lowest": -0.0098,
+   "lowest_any_part": -0.0098
   }
  },
  "full": {
@@ -270,6 +297,102 @@
    }
   }
  },
+ "lod2": {
+  "total_tris": 382,
+  "size_xyz_m": [
+   0.71,
+   1.95,
+   1.555
+  ],
+  "bones": 32,
+  "skin_weights": {
+   "vertices": 91,
+   "max_influences": 4,
+   "influence_histogram": {
+    "1": 37,
+    "2": 30,
+    "3": 16,
+    "4": 8
+   },
+   "max_sum_error": 2.220446049250313e-16
+  },
+  "parts": {
+   "body": {
+    "object": "dog_dalmatian_body_lod2",
+    "tris": 162,
+    "skinned": true,
+    "bone": null,
+    "materials": [
+     "DH_Dog_Fur_Default",
+     "DH_Dog_Soft"
+    ]
+   },
+   "tongue": {
+    "object": "dog_dalmatian_tongue_lod2",
+    "tris": 32,
+    "skinned": false,
+    "bone": "jaw",
+    "materials": [
+     "DH_Dog_Soft"
+    ]
+   },
+   "ear_L": {
+    "object": "dog_dalmatian_ear_L_lod2",
+    "tris": 40,
+    "skinned": true,
+    "bone": null,
+    "materials": [
+     "DH_Dog_Fur_Default"
+    ]
+   },
+   "eye_L": {
+    "object": "dog_dalmatian_eye_L_lod2",
+    "tris": 22,
+    "skinned": false,
+    "bone": "head",
+    "materials": [
+     "DH_Dog_Gloss"
+    ]
+   },
+   "ear_R": {
+    "object": "dog_dalmatian_ear_R_lod2",
+    "tris": 40,
+    "skinned": true,
+    "bone": null,
+    "materials": [
+     "DH_Dog_Fur_Default"
+    ]
+   },
+   "eye_R": {
+    "object": "dog_dalmatian_eye_R_lod2",
+    "tris": 22,
+    "skinned": false,
+    "bone": "head",
+    "materials": [
+     "DH_Dog_Gloss"
+    ]
+   },
+   "nose": {
+    "object": "dog_dalmatian_nose_lod2",
+    "tris": 16,
+    "skinned": false,
+    "bone": "head",
+    "materials": [
+     "DH_Dog_Gloss"
+    ]
+   },
+   "collar": {
+    "object": "dog_dalmatian_collar_lod2",
+    "tris": 48,
+    "skinned": false,
+    "bone": "neck",
+    "materials": [
+     "DH_Dog_Gloss",
+     "DH_Dog_Soft"
+    ]
+   }
+  }
+ },
  "textures": {
   "dog_fur_default_color.png": {
    "px": [
@@ -298,6 +421,27 @@
     512
    ],
    "bytes": 289088
+  },
+  "dog_fur_lod2_default_color.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 78006
+  },
+  "dog_fur_lod2_mask.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 89645
+  },
+  "dog_fur_lod2_normal.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 78771
   },
   "dog_fur_mask.png": {
    "px": [

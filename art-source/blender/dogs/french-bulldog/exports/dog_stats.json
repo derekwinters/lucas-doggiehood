@@ -40,11 +40,29 @@
    "joints": 32,
    "gltf_bytes": 24599,
    "bin_bytes": 72584
+  },
+  "dog_frenchie_lod2.gltf": {
+   "tris": 384,
+   "errors": [],
+   "materials": [
+    "DH_Dog_Fur_Default",
+    "DH_Dog_Soft",
+    "DH_Dog_Gloss"
+   ],
+   "images": [
+    "../textures/dog_fur_lod2_default_color.png",
+    "../textures/dog_fur_lod2_normal.png",
+    "../textures/dog_trim_color.png"
+   ],
+   "joints": 32,
+   "gltf_bytes": 24564,
+   "bin_bytes": 23092
   }
  },
  "budget": {
   "full": 4000,
-  "lod1": 1500
+  "lod1": 1500,
+  "lod2": 400
  },
  "sit_contact_m": {
   "full": {
@@ -64,6 +82,15 @@
    "tail": 0.0007,
    "lowest": -0.0074,
    "lowest_any_part": -0.0074
+  },
+  "lod2": {
+   "haunches": -0.0026,
+   "hocks": 0.0312,
+   "hind_feet": 0.0105,
+   "front_paws": -0.0048,
+   "tail": 0.0104,
+   "lowest": -0.0048,
+   "lowest_any_part": -0.0048
   }
  },
  "full": {
@@ -270,6 +297,102 @@
    }
   }
  },
+ "lod2": {
+  "total_tris": 384,
+  "size_xyz_m": [
+   0.634,
+   0.877,
+   1.136
+  ],
+  "bones": 32,
+  "skin_weights": {
+   "vertices": 92,
+   "max_influences": 4,
+   "influence_histogram": {
+    "1": 32,
+    "2": 22,
+    "3": 24,
+    "4": 14
+   },
+   "max_sum_error": 2.220446049250313e-16
+  },
+  "parts": {
+   "body": {
+    "object": "dog_frenchie_body_lod2",
+    "tris": 164,
+    "skinned": true,
+    "bone": null,
+    "materials": [
+     "DH_Dog_Fur_Default",
+     "DH_Dog_Soft"
+    ]
+   },
+   "tongue": {
+    "object": "dog_frenchie_tongue_lod2",
+    "tris": 32,
+    "skinned": false,
+    "bone": "jaw",
+    "materials": [
+     "DH_Dog_Soft"
+    ]
+   },
+   "ear_L": {
+    "object": "dog_frenchie_ear_L_lod2",
+    "tris": 40,
+    "skinned": true,
+    "bone": null,
+    "materials": [
+     "DH_Dog_Fur_Default"
+    ]
+   },
+   "eye_L": {
+    "object": "dog_frenchie_eye_L_lod2",
+    "tris": 22,
+    "skinned": false,
+    "bone": "head",
+    "materials": [
+     "DH_Dog_Gloss"
+    ]
+   },
+   "ear_R": {
+    "object": "dog_frenchie_ear_R_lod2",
+    "tris": 40,
+    "skinned": true,
+    "bone": null,
+    "materials": [
+     "DH_Dog_Fur_Default"
+    ]
+   },
+   "eye_R": {
+    "object": "dog_frenchie_eye_R_lod2",
+    "tris": 22,
+    "skinned": false,
+    "bone": "head",
+    "materials": [
+     "DH_Dog_Gloss"
+    ]
+   },
+   "nose": {
+    "object": "dog_frenchie_nose_lod2",
+    "tris": 16,
+    "skinned": false,
+    "bone": "head",
+    "materials": [
+     "DH_Dog_Gloss"
+    ]
+   },
+   "collar": {
+    "object": "dog_frenchie_collar_lod2",
+    "tris": 48,
+    "skinned": false,
+    "bone": "neck",
+    "materials": [
+     "DH_Dog_Gloss",
+     "DH_Dog_Soft"
+    ]
+   }
+  }
+ },
  "textures": {
   "dog_fur_default_color.png": {
    "px": [
@@ -298,6 +421,27 @@
     512
    ],
    "bytes": 294575
+  },
+  "dog_fur_lod2_default_color.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 66763
+  },
+  "dog_fur_lod2_mask.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 85961
+  },
+  "dog_fur_lod2_normal.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 78911
   },
   "dog_fur_mask.png": {
    "px": [

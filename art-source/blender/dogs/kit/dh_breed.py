@@ -84,6 +84,18 @@ def fur_prefix(level):
     return "dog_fur" + level_suffix(level)
 
 
+# How far a sit contact (rump/haunches, hocks, hind feet, front paws, a tail resting on the ground)
+# may hover above the ground, per level, in metres. LOD0 and LOD1 keep 1 cm; LOD2 allows 12 cm
+# (Derek, 2026-12-03, #971): at 400 triangles the hind legs and tail can't reach the ground, and a
+# LOD2 dog is 12 px tall or less, where 12 cm is under a pixel. Sinking stays limited to 1 cm.
+SIT_HOVER_M = (0.01, 0.01, 0.12)
+
+
+def sit_hover_tol(level):
+    """The sit check's hover tolerance for a level (metres)."""
+    return SIT_HOVER_M[int(level)]
+
+
 def budget_errors(budget, level, tris):
     """[] when tris is within the level's own triangle budget, else one message."""
     key = LEVELS[int(level)]

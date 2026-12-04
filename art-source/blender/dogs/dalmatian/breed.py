@@ -36,9 +36,10 @@ MATERIAL_NAMES = ["DH_Dog_Fur_%s", "DH_Dog_Gloss", "DH_Dog_Soft"]   # fur (per c
 MATERIAL_SHADING = {"fur": (0.60, 0.42), "gloss": (0.30, 0.35), "soft": (0.55, 0.35)}
 
 # ----------------------------------------------------------------------------- budgets
-BUDGET = {"full": 4000, "lod1": 1500}     # triangles per file
+BUDGET = {"full": 4000, "lod1": 1500, "lod2": 400}     # triangles per file, per level (#971: LOD2 at most 400)
 SKIN_FACES = 1490                         # QuadriFlow target (quads) for the body. Dalmatian: like the Lab, QuadriFlow cuts the long thin tail short at some targets (1475 and 1500 do); 1490 keeps it, within the budget, and its LOD sits on its hocks (README)
-LOD_SKIN_TRIS = 820                       # the LOD body: the full retopology decimated to this
+LOD_SKIN_TRIS = 820                       # the LOD1 body: the full retopology decimated to this
+LOD2_SKIN_TRIS = 100                      # the LOD2 body: the same retopology decimated to this (the whole LOD2 fits BUDGET["lod2"])
 
 # ----------------------------------------------------------------------------- placement
 HEAD_DY = 0.035                # head group moved back by this after building

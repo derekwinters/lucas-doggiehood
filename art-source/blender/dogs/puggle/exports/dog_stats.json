@@ -74,11 +74,29 @@
    "joints": 32,
    "gltf_bytes": 25218,
    "bin_bytes": 75172
+  },
+  "dog_puggle_lod2.gltf": {
+   "tris": 379,
+   "errors": [],
+   "materials": [
+    "DH_Dog_Fur_Default",
+    "DH_Dog_Soft",
+    "DH_Dog_Gloss"
+   ],
+   "images": [
+    "../textures/dog_fur_lod2_default_color.png",
+    "../textures/dog_fur_lod2_normal.png",
+    "../textures/dog_trim_color.png"
+   ],
+   "joints": 32,
+   "gltf_bytes": 25191,
+   "bin_bytes": 24048
   }
  },
  "budget": {
   "full": 4000,
-  "lod1": 1500
+  "lod1": 1500,
+  "lod2": 400
  },
  "sit_contact_m": {
   "full": {
@@ -98,6 +116,15 @@
    "tail": 0.2907,
    "lowest": -0.0057,
    "lowest_any_part": -0.0057
+  },
+  "lod2": {
+   "haunches": -0.0011,
+   "hocks": 0.0065,
+   "hind_feet": -0.0003,
+   "front_paws": 0.0031,
+   "tail": 0.2515,
+   "lowest": -0.0011,
+   "lowest_any_part": -0.0011
   }
  },
  "full": {
@@ -304,6 +331,102 @@
    }
   }
  },
+ "lod2": {
+  "total_tris": 379,
+  "size_xyz_m": [
+   0.647,
+   1.078,
+   1.138
+  ],
+  "bones": 32,
+  "skin_weights": {
+   "vertices": 86,
+   "max_influences": 4,
+   "influence_histogram": {
+    "1": 28,
+    "2": 25,
+    "3": 25,
+    "4": 8
+   },
+   "max_sum_error": 2.220446049250313e-16
+  },
+  "parts": {
+   "body": {
+    "object": "dog_puggle_body_lod2",
+    "tris": 159,
+    "skinned": true,
+    "bone": null,
+    "materials": [
+     "DH_Dog_Fur_Default",
+     "DH_Dog_Soft"
+    ]
+   },
+   "tongue": {
+    "object": "dog_puggle_tongue_lod2",
+    "tris": 32,
+    "skinned": false,
+    "bone": "jaw",
+    "materials": [
+     "DH_Dog_Soft"
+    ]
+   },
+   "ear_L": {
+    "object": "dog_puggle_ear_L_lod2",
+    "tris": 40,
+    "skinned": true,
+    "bone": null,
+    "materials": [
+     "DH_Dog_Fur_Default"
+    ]
+   },
+   "eye_L": {
+    "object": "dog_puggle_eye_L_lod2",
+    "tris": 22,
+    "skinned": false,
+    "bone": "head",
+    "materials": [
+     "DH_Dog_Gloss"
+    ]
+   },
+   "ear_R": {
+    "object": "dog_puggle_ear_R_lod2",
+    "tris": 40,
+    "skinned": true,
+    "bone": null,
+    "materials": [
+     "DH_Dog_Fur_Default"
+    ]
+   },
+   "eye_R": {
+    "object": "dog_puggle_eye_R_lod2",
+    "tris": 22,
+    "skinned": false,
+    "bone": "head",
+    "materials": [
+     "DH_Dog_Gloss"
+    ]
+   },
+   "nose": {
+    "object": "dog_puggle_nose_lod2",
+    "tris": 16,
+    "skinned": false,
+    "bone": "head",
+    "materials": [
+     "DH_Dog_Gloss"
+    ]
+   },
+   "collar": {
+    "object": "dog_puggle_collar_lod2",
+    "tris": 48,
+    "skinned": false,
+    "bone": "neck",
+    "materials": [
+     "DH_Dog_Gloss",
+     "DH_Dog_Soft"
+    ]
+   }
+  }
+ },
  "textures": {
   "dog_fur_black_color.png": {
    "px": [
@@ -360,6 +483,41 @@
     512
    ],
    "bytes": 275684
+  },
+  "dog_fur_lod2_black_color.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 40416
+  },
+  "dog_fur_lod2_default_color.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 74259
+  },
+  "dog_fur_lod2_light_color.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 75378
+  },
+  "dog_fur_lod2_mask.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 86727
+  },
+  "dog_fur_lod2_normal.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 82129
   },
   "dog_fur_mask.png": {
    "px": [

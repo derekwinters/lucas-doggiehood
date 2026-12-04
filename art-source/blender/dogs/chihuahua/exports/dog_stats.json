@@ -57,11 +57,29 @@
    "joints": 32,
    "gltf_bytes": 25937,
    "bin_bytes": 71076
+  },
+  "dog_chihuahua_lod2.gltf": {
+   "tris": 381,
+   "errors": [],
+   "materials": [
+    "DH_Dog_Fur_Default",
+    "DH_Dog_Soft",
+    "DH_Dog_Gloss"
+   ],
+   "images": [
+    "../textures/dog_fur_lod2_default_color.png",
+    "../textures/dog_fur_lod2_normal.png",
+    "../textures/dog_trim_color.png"
+   ],
+   "joints": 32,
+   "gltf_bytes": 25912,
+   "bin_bytes": 22708
   }
  },
  "budget": {
   "full": 4000,
-  "lod1": 1500
+  "lod1": 1500,
+  "lod2": 400
  },
  "sit_contact_m": {
   "full": {
@@ -81,6 +99,15 @@
    "tail": 0.0011,
    "lowest": -0.0058,
    "lowest_any_part": -0.0058
+  },
+  "lod2": {
+   "haunches": 0.0041,
+   "hocks": -0.0033,
+   "hind_feet": -0.0,
+   "front_paws": -0.0038,
+   "tail": 0.03,
+   "lowest": -0.0038,
+   "lowest_any_part": -0.0038
   }
  },
  "full": {
@@ -287,6 +314,102 @@
    }
   }
  },
+ "lod2": {
+  "total_tris": 381,
+  "size_xyz_m": [
+   0.475,
+   0.803,
+   0.942
+  ],
+  "bones": 32,
+  "skin_weights": {
+   "vertices": 86,
+   "max_influences": 4,
+   "influence_histogram": {
+    "1": 23,
+    "2": 17,
+    "3": 34,
+    "4": 12
+   },
+   "max_sum_error": 2.220446049250313e-16
+  },
+  "parts": {
+   "body": {
+    "object": "dog_chihuahua_body_lod2",
+    "tris": 161,
+    "skinned": true,
+    "bone": null,
+    "materials": [
+     "DH_Dog_Fur_Default",
+     "DH_Dog_Soft"
+    ]
+   },
+   "tongue": {
+    "object": "dog_chihuahua_tongue_lod2",
+    "tris": 32,
+    "skinned": false,
+    "bone": "jaw",
+    "materials": [
+     "DH_Dog_Soft"
+    ]
+   },
+   "ear_L": {
+    "object": "dog_chihuahua_ear_L_lod2",
+    "tris": 40,
+    "skinned": true,
+    "bone": null,
+    "materials": [
+     "DH_Dog_Fur_Default"
+    ]
+   },
+   "eye_L": {
+    "object": "dog_chihuahua_eye_L_lod2",
+    "tris": 22,
+    "skinned": false,
+    "bone": "head",
+    "materials": [
+     "DH_Dog_Gloss"
+    ]
+   },
+   "ear_R": {
+    "object": "dog_chihuahua_ear_R_lod2",
+    "tris": 40,
+    "skinned": true,
+    "bone": null,
+    "materials": [
+     "DH_Dog_Fur_Default"
+    ]
+   },
+   "eye_R": {
+    "object": "dog_chihuahua_eye_R_lod2",
+    "tris": 22,
+    "skinned": false,
+    "bone": "head",
+    "materials": [
+     "DH_Dog_Gloss"
+    ]
+   },
+   "nose": {
+    "object": "dog_chihuahua_nose_lod2",
+    "tris": 16,
+    "skinned": false,
+    "bone": "head",
+    "materials": [
+     "DH_Dog_Gloss"
+    ]
+   },
+   "collar": {
+    "object": "dog_chihuahua_collar_lod2",
+    "tris": 48,
+    "skinned": false,
+    "bone": "neck",
+    "materials": [
+     "DH_Dog_Gloss",
+     "DH_Dog_Soft"
+    ]
+   }
+  }
+ },
  "textures": {
   "dog_fur_black_color.png": {
    "px": [
@@ -329,6 +452,34 @@
     512
    ],
    "bytes": 262700
+  },
+  "dog_fur_lod2_black_color.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 64798
+  },
+  "dog_fur_lod2_default_color.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 70033
+  },
+  "dog_fur_lod2_mask.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 94588
+  },
+  "dog_fur_lod2_normal.png": {
+   "px": [
+    256,
+    256
+   ],
+   "bytes": 77775
   },
   "dog_fur_mask.png": {
    "px": [

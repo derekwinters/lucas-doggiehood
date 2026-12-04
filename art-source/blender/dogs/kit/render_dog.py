@@ -482,8 +482,7 @@ def lod():
         sheet.paste(t, (x, gap))
         d.text((x, gap + tw + 8), name, fill=INK, font=font(26, True))
     sheet = header(sheet, "Far zoom: each level at about %d px tall" % FAR_PX,
-                   "Game camera (orthographic, 45 deg pitch, yaw -40), %dx%d px, magnified %dx. Below %d px the "
-                   "game shows LOD2." % (side, side, FAR_ZOOM, FAR_PX))
+                   "Game camera, %dx%d px, magnified %dx; LOD2 shows below %d px." % (side, side, FAR_ZOOM, FAR_PX))
     sheet.save(os.path.join(OUT, "lod2-far.png"))
 
 

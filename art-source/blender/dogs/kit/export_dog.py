@@ -27,7 +27,7 @@ the skinned default pose (computed from the file) stands on the ground and
 matches Blender's own deformed mesh; each level within its own triangle budget
 (BUDGET["full"], ["lod1"], ["lod2"]); in the "sit" pose the
 lowest skinned vertex of the rump/haunches, hocks, hind feet, front paws and tail
-is within 1 cm of z = 0 (a tail carried in the sit, SIT_POSE["tail_on_ground"] False, must
+is within 1 cm of z = 0 (LOD2: at most 12 cm above it, #971; a tail carried in the sit, SIT_POSE["tail_on_ground"] False, must
 instead be at least 1 cm above it) and nothing goes more than 1 cm below it (printed, and
 stored in dog_stats.json as sit_contact_m, per level).
 Exits non-zero on any failure.
@@ -196,12 +196,13 @@ def check(path, sfx, lod, parts):
     return errs, tris, posed
 
 
-SIT_TOL = 0.01      # metres: nothing hovers or sinks more than 1 cm
+SIT_TOL = 0.01      # metres: nothing sinks more than 1 cm (nor hovers, at LOD0 / LOD1; dh_breed.sit_hover_tol)
 
 
-def sit_contact(parts):
+def sit_contact(parts, lod=0):
     """Pose "sit", measure the lowest skinned vertex of each contact group (rump/haunches,
-    hocks, hind feet, front paws, tail) against z = 0, then return to the rest pose."""
+    hocks, hind feet, front paws, tail) against z = 0, then return to the rest pose. A contact may
+    hover by the level's own tolerance (1 cm; 12 cm at LOD2, #971)."""
     arm = D.build.armature
     RG.apply_pose(arm, parts, "sit")
     c = RG.contacts(parts["body"], D.build.weights)
@@ -209,7 +210,7 @@ def sit_contact(parts):
     c["lowest_any_part"] = float(every[:, 2].min())
     RG.apply_pose(arm, parts, "rest")
     c = {k: round(v, 4) for k, v in c.items()}
-    return c, RG.sit_contact_errors(c, SIT_TOL)
+    return c, RG.sit_contact_errors(c, SIT_TOL, dh_breed.sit_hover_tol(lod))
 
 
 def weight_stats(W):
@@ -268,7 +269,7 @@ def main():
         print("%-26s %5d tris  %s" % (os.path.basename(path), tris, "OK" if not errs else errs))
         failures += errs
         if variant == COATS[0] or lod:       # the sit pose must actually sit (all coats share the mesh)
-            sit, serr = sit_contact(parts)
+            sit, serr = sit_contact(parts, lod)
             stats.setdefault("sit_contact_m", {})[dh_breed.LEVELS[lod]] = sit
             print("  sit contact (lowest skinned vertex, m; 0 = on the ground):",
                   "  ".join("%s %+.4f" % kv for kv in sit.items()), "OK" if not serr else serr)

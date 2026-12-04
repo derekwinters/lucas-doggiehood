@@ -423,6 +423,17 @@ def tri_count(ob):
 
 
 
+# the mouth cut, per level: the lip cut takes faces centred up to lip_reach (m) behind the hinge, the
+# cut across it at the hinge faces centred within hinge_band (m) of the lip plane, and both stay in
+# the breed's MOUTH_ZONE, its "behind_hinge" scaled by zone_behind_scale. LOD2's head is so coarse
+# (faces up to ~0.5 m long) that a mouth corner's face is centred further back, so LOD2 reaches
+# further: the simpler mouth cut LOD2's own faces allow, with no extra head triangles for it
+# (Derek, 2026-12-03, #971). LOD0 and LOD1 are unchanged.
+MOUTH_CUT = {0: dict(lip_reach=0.06, hinge_band=0.03, zone_behind_scale=1.0),
+             1: dict(lip_reach=0.06, hinge_band=0.03, zone_behind_scale=1.0),
+             2: dict(lip_reach=0.15, hinge_band=0.03, zone_behind_scale=1.5)}
+for _lv, _m in MOUTH_CUT.items():
+    QUALITY[_lv].update(_m)
 QUALITY[0].update(skin_faces=B.SKIN_FACES)
 QUALITY[1].update(skin_faces=B.SKIN_FACES, skin_tris=B.LOD_SKIN_TRIS)    # LOD1: the full retopology, decimated
 QUALITY[2].update(skin_faces=B.SKIN_FACES, skin_tris=B.LOD2_SKIN_TRIS)   # LOD2: the same retopology, decimated further

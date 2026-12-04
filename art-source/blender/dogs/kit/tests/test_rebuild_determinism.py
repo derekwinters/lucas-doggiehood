@@ -33,9 +33,9 @@ QF_REPEATS = 12
 
 # every output of model + motion that is committed for the Golden (relative to the breed folder)
 OUTPUTS = (
-    ["exports/dog_golden_%s.%s" % (c, e) for c in ("default", "light", "dark", "lod1") for e in ("gltf", "bin")]
+    ["exports/dog_golden_%s.%s" % (c, e) for c in ("default", "light", "dark", "lod1", "lod2") for e in ("gltf", "bin")]
     + ["exports/dog_golden_skeleton.json", "exports/dog_stats.json"]
-    + ["textures/dog_fur_%s%s.png" % (lod, k) for lod in ("", "lod1_")
+    + ["textures/dog_fur_%s%s.png" % (lod, k) for lod in ("", "lod1_", "lod2_")
        for k in ("default_color", "light_color", "dark_color", "mask", "normal")]
     + ["textures/dog_trim_color.png"]
     + ["motion/exports/dog_golden_anim.gltf", "motion/exports/dog_golden_anim.bin",

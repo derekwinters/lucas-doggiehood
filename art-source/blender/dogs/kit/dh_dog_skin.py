@@ -171,14 +171,17 @@ def mouth_cut(part, q):
     def sd(p):
         return (p - co).dot(no)
 
+    behind = ZONE["behind_hinge"] * q["zone_behind_scale"]
+
     def head_zone(c):
-        return c.z > hz - ZONE["below_hinge"] and c.y < hy + ZONE["behind_hinge"]
+        return c.z > hz - ZONE["below_hinge"] and c.y < hy + behind
 
     # 1. the lip cut, then a cut across it at the hinge (makes the corner vertices)
-    _bisect_faces(bm, lambda c: c.y < hy + 0.06 and head_zone(c), co, no)
+    reach, band = q["lip_reach"], q["hinge_band"]
+    _bisect_faces(bm, lambda c: c.y < hy + reach and head_zone(c), co, no)
     bm.faces.ensure_lookup_table()
     D._bisect(bm, [f for f in bm.faces if head_zone(f.calc_center_median())
-                   and abs(sd(f.calc_center_median())) < 0.03
+                   and abs(sd(f.calc_center_median())) < band
                    and min(v.co.y for v in f.verts) < hy < max(v.co.y for v in f.verts)], co, Vector((0, 1, 0)))
     # 2. dark lip bands either side of the lip line
     _bisect_faces(bm, lambda c: c.y < hy and head_zone(c) and 0 < sd(c) < 0.06, co + no * D.LIP_BAND, no)
