@@ -49,6 +49,51 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
+        public void EveryVertex_BelongsToATriangle()
+        {
+            // An unused vertex gets a zero normal in Unity (RecalculateNormals), so
+            // it would light as a black speck at a joint: a straight-through outline
+            // point the triangulation drops must not be emitted at all.
+            foreach (var slabs in SlabSets())
+            {
+                var mesh = PavingMeshData.For(slabs);
+                var used = new HashSet<int>(mesh.Triangles);
+                var unused = Enumerable.Range(0, mesh.Positions.Count).Where(i => !used.Contains(i)).ToList();
+                Assert.That(unused, Is.Empty, "vertices on no triangle");
+            }
+        }
+
+        /// <summary>Unity stores vertices as floats, about 4e-6 m apart at 60 m from the mesh
+        /// centre, so two vertices closer than this make a triangle with no area there.</summary>
+        private const double FloatSafeVertexSpacing = 1e-4;
+
+        [Test]
+        public void NoTwoVerticesOfASlab_AreCloserThanAFloatCanTellApart()
+        {
+            // #810: a cul-de-sac's bulb put a joint's cut 1e-9 m from a band corner; the
+            // sliver triangle between them had a zero normal once Unity read it as floats.
+            foreach (var slabs in SlabSets())
+            {
+                var mesh = PavingMeshData.For(slabs);
+                var first = 0;
+                foreach (var count in mesh.VertexCounts)
+                {
+                    for (var i = first; i < first + count; i++)
+                    {
+                        for (var k = i + 1; k < first + count; k++)
+                        {
+                            Assert.That(PavingPoint.Distance(mesh.Positions[i], mesh.Positions[k]),
+                                Is.GreaterThan(FloatSafeVertexSpacing),
+                                $"vertices {i} and {k} at ({mesh.Positions[i].X}, {mesh.Positions[i].Z})");
+                        }
+                    }
+
+                    first += count;
+                }
+            }
+        }
+
+        [Test]
         public void EveryTriangle_FacesUp_ClockwiseSeenFromAbove()
         {
             foreach (var slabs in SlabSets())

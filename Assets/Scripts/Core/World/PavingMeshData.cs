@@ -14,6 +14,11 @@ namespace Doggiehood.Core.World
     {
         private const double CollinearTolerance = 1e-12;
 
+        /// <summary>Outline points closer than this (m) are one vertex: well under any visible
+        /// size, and well over a float's step (about 4e-6 m) at a tile's distance from the mesh
+        /// centre, where Unity stores the vertices.</summary>
+        private const double MinVertexSpacing = 1e-4;
+
         private PavingMeshData(List<PavingPoint> positions, List<(double U, double V)> uvs, List<double> tones,
             List<int> triangles, List<int> vertexCounts)
         {
@@ -45,18 +50,39 @@ namespace Doggiehood.Core.World
             foreach (var slab in slabs)
             {
                 var first = positions.Count;
-                foreach (var p in slab.Outline)
+                var ring = Welded(slab.Outline);
+                foreach (var p in ring)
                 {
                     positions.Add(p);
                     uvs.Add(slab.AtlasUv(p));
                     tones.Add(slab.Tone);
                 }
 
-                foreach (var i in Triangulate(slab.Outline)) triangles.Add(first + i);
-                counts.Add(slab.Outline.Count);
+                foreach (var i in Triangulate(ring)) triangles.Add(first + i);
+                counts.Add(ring.Count);
             }
 
             return new PavingMeshData(positions, uvs, tones, triangles, counts);
+        }
+
+        /// <summary><paramref name="outline"/> without any point closer than
+        /// <see cref="MinVertexSpacing"/> to the one kept before it (the ring closing back to its
+        /// first point included): a joint cut that lands next to a band corner adds no shape, and
+        /// as floats in Unity the sliver between them would have no area and no normal.</summary>
+        private static List<PavingPoint> Welded(IReadOnlyList<PavingPoint> outline)
+        {
+            var ring = new List<PavingPoint>();
+            foreach (var p in outline)
+            {
+                if (ring.Count == 0 || PavingPoint.Distance(ring[ring.Count - 1], p) > MinVertexSpacing) ring.Add(p);
+            }
+
+            while (ring.Count > 1 && PavingPoint.Distance(ring[ring.Count - 1], ring[0]) <= MinVertexSpacing)
+            {
+                ring.RemoveAt(ring.Count - 1);
+            }
+
+            return ring;
         }
 
         /// <summary>A simple polygon cut into triangles by ear clipping, as indices into
