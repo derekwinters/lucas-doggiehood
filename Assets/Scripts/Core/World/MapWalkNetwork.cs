@@ -79,7 +79,7 @@ namespace Doggiehood.Core.World
                 frontDoorFor = (lot, facing) =>
                 {
                     var tileType = map.GetTileAt(LotBounds.NearestTileCoordinate(lot.Position));
-                    return HouseSite.Resolve(lot, HouseDesignAssignment.For(lot.HouseId).BaseId,
+                    return HouseSite.Resolve(lot, HouseDesignAssignment.For(lot.HouseId),
                         HouseSite.KindFor(lot, tileType), LotBounds.RoadsFor(lot, tileType), facing).FrontDoor;
                 };
             }

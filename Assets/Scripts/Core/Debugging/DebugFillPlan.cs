@@ -85,7 +85,8 @@ namespace Doggiehood.Core.Debugging
             }
 
             var filled = built != null
-                ? new House(built.Id, built.Quadrant, built.IsVacant, TargetLevel, built.Variant, built.BaseId, built.SchemeId)
+                ? new House(built.Id, built.Quadrant, built.IsVacant, TargetLevel, built.Variant, built.BaseId, built.SchemeId,
+                    built.Mirrored)
                 : new House(lot.HouseId, lot.Quadrant, isVacant: false, level: TargetLevel, variant: VariantFor(state, lot.HouseId));
 
             entries.Add(new DebugFillEntry(lot, filled, built != null));

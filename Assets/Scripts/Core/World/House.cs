@@ -57,12 +57,19 @@ namespace Doggiehood.Core.World
         /// <see cref="BaseId"/> by <see cref="HouseDesignAssignment"/> (#1110).</summary>
         public int SchemeId { get; }
 
+        /// <summary>#980: whether this house is mirrored left to right, so its garage,
+        /// deck and patio sit on its other side. A zone house takes it from the roll
+        /// its lot made at tile unlock and keeps it for good; a starter is never
+        /// mirrored. The lot layout reads it (never the side street).</summary>
+        public bool Mirrored { get; }
+
         public House(int id, Quadrant quadrant, bool isVacant = true, int level = InitialLevel,
             HouseVariant? variant = null, int baseId = HouseBases.FirstBaseId,
-            int schemeId = HouseBases.FirstSchemeId)
+            int schemeId = HouseBases.FirstSchemeId, bool mirrored = false)
         {
             BaseId = baseId;
             SchemeId = schemeId;
+            Mirrored = mirrored;
             Id = id;
             Quadrant = quadrant;
             IsVacant = isVacant;

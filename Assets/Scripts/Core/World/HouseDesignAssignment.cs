@@ -5,8 +5,9 @@ namespace Doggiehood.Core.World
 {
     /// <summary>Which Blender base and colour scheme each house gets (#1110,
     /// docs/specs/world/house-design.md). The four starter houses are fixed to
-    /// bases 1-4 in the scheme each base was approved in. A zone house rolls a
-    /// base from all 10 and a scheme from all 12; the roll is a pure function of
+    /// bases 1-4 in the scheme each base was approved in, never mirrored. A zone
+    /// house rolls a base from all 10, a scheme from all 12 and a 50/50 mirror
+    /// (#980); the roll is a pure function of
     /// the house id (a seeded RNG, like <see cref="HouseVariantAssignment"/>), so
     /// the lot's pick is the same whenever it is made. GameState makes it when
     /// the tile unlocks and the house keeps it from then on.</summary>
@@ -42,8 +43,15 @@ namespace Doggiehood.Core.World
             var rng = new Random(SeedFor(houseId));
             var baseId = rng.Next(HouseBases.FirstBaseId, HouseBases.FirstBaseId + HouseBases.Count);
             var schemeId = rng.Next(HouseBases.FirstSchemeId, HouseBases.FirstSchemeId + HouseBases.SchemeCount);
-            return new HouseDesign(baseId, schemeId);
+            // #980: the mirror is a 50/50 roll from the same RNG, drawn after the base
+            // and scheme so those picks are unchanged. Starters never get here.
+            var mirrored = rng.Next(MirrorRollSides) == MirroredRoll;
+            return new HouseDesign(baseId, schemeId, mirrored);
         }
+
+        /// <summary>#980: the mirror roll is a coin flip.</summary>
+        private const int MirrorRollSides = 2;
+        private const int MirroredRoll = 1;
 
         /// <summary>A well-mixed seed from the house id, so consecutive ids
         /// spread across every base and scheme. Salted differently from the

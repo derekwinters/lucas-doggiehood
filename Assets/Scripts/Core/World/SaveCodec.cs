@@ -49,6 +49,11 @@ namespace Doggiehood.Core.World
         private const string HouseDesignKey = "housedesign";
         private const int HouseDesignFieldCount = 3;
 
+        /// <summary>#980: the key and field count of a house's saved mirror line
+        /// (houseId|mirrored, 1 or 0).</summary>
+        private const string HouseMirrorKey = "housemirror";
+        private const int HouseMirrorFieldCount = 2;
+
         /// <summary>#932: the index of a decoration line's colour id
         /// (houseId|itemName|x|z|colourId). Whichever of #932 and #977 lands
         /// second appends its field after the other's.</summary>
@@ -157,6 +162,18 @@ namespace Doggiehood.Core.World
                     .Append(house.Id.ToString(CultureInfo.InvariantCulture)).Append('|')
                     .Append(house.BaseId.ToString(CultureInfo.InvariantCulture)).Append('|')
                     .Append(house.SchemeId.ToString(CultureInfo.InvariantCulture))
+                    .Append('\n');
+            }
+
+            // #980: whether each house is mirrored, as houseId|0 or 1 — starters
+            // included, like the design lines. Additive: a save without these lines
+            // loads every house as not mirrored. Emitted AFTER housedesign= so a
+            // restored design never drops it.
+            foreach (var house in state.Houses)
+            {
+                builder.Append(HouseMirrorKey).Append('=')
+                    .Append(house.Id.ToString(CultureInfo.InvariantCulture)).Append('|')
+                    .Append(house.Mirrored ? "1" : "0")
                     .Append('\n');
             }
 
@@ -478,6 +495,18 @@ namespace Doggiehood.Core.World
                     {
                         state.RestoreHouseDesign(designHouseId, designBase, designScheme);
                         designedHouseIds.Add(designHouseId);
+                    }
+                }
+                else if (key == HouseMirrorKey)
+                {
+                    // #980: houseId|1 or 0. A malformed line is skipped, so that
+                    // house stays not mirrored; a starter ignores it. Never throws.
+                    var parts = value.Split('|');
+                    if (parts.Length == HouseMirrorFieldCount
+                        && int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var mirrorHouseId)
+                        && (parts[1] == "1" || parts[1] == "0"))
+                    {
+                        state.RestoreHouseMirror(mirrorHouseId, parts[1] == "1");
                     }
                 }
                 else if (key == "dog")

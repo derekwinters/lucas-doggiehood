@@ -23,8 +23,7 @@ namespace Doggiehood.Core.Tests.Decorations
         private const int SlotsPerHouse = 4;
 
         private static readonly int[] AllBases = Enumerable.Range(HouseBases.FirstBaseId, HouseBases.Count).ToArray();
-        private static readonly LotSideStreet[] AllSides =
-            { LotSideStreet.None, LotSideStreet.NegativeX, LotSideStreet.PositiveX };
+        private static readonly bool[] AllSides = { false, true };
 
         /// <summary>Every comfort item, plus a decoration with no model (the largest reserve).</summary>
         private static IEnumerable<string> ItemNames =>

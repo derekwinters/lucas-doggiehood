@@ -28,8 +28,8 @@ namespace Doggiehood.Core.Tests.Decorations
             && a.MinZ < b.MaxZ - Tolerance && b.MinZ < a.MaxZ - Tolerance;
 
         /// <summary>Every base on the starting lots and on the first unlocked tile's lots, each
-        /// at its real facing, as a starter (never mirrored) and as a zone lot (mirrored by
-        /// its side street).</summary>
+        /// at its real facing, as a starter (never mirrored) and as a zone lot, mirrored and
+        /// not (#980).</summary>
         private static IEnumerable<HouseSite> EverySite()
         {
             var state = Doggiehood.Core.Tests.World.FrontierTestWorld.WithFirstTileUnlocked();
@@ -40,10 +40,10 @@ namespace Doggiehood.Core.Tests.Decorations
                     .Select(lot => (lot, roads: LotBounds.RoadsFor(lot, tileType),
                         facing: HousePlacement.PredeterminedFrontFacing(lot, state.WalkNetwork))));
             foreach (var (lot, roads, facing) in lots)
-            foreach (var kind in new[] { LotKind.Starter, LotKind.Zone })
+            foreach (var (kind, mirrored) in new[] { (LotKind.Starter, false), (LotKind.Zone, false), (LotKind.Zone, true) })
             foreach (var baseId in Enumerable.Range(HouseBases.FirstBaseId, HouseBases.Count))
             {
-                yield return HouseSite.Resolve(lot, baseId, kind, roads, facing);
+                yield return HouseSite.Resolve(lot, baseId, mirrored, kind, roads, facing);
             }
         }
 

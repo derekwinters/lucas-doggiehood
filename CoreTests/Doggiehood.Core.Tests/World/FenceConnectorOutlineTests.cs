@@ -105,11 +105,11 @@ namespace Doggiehood.Core.Tests.World
             {
                 var expected = ExpectedFor(stats, baseId);
                 foreach (var lot in NeighborhoodLayout.HouseLots)
-                foreach (var kind in new[] { LotKind.Starter, LotKind.Zone })
+                foreach (var (kind, mirrored) in new[] { (LotKind.Starter, false), (LotKind.Zone, false), (LotKind.Zone, true) })
                 {
-                    // A zone layout on a corner lot puts the garage away from the side
-                    // street, so across the four lots both mirror states are covered.
-                    var site = HouseSite.Resolve(lot, baseId, kind, NeighborhoodLayout.Roads, HousePlacement.FrontFacing(lot));
+                    // #980: a zone house takes its rolled mirror, so both mirror states are covered.
+                    var site = HouseSite.Resolve(lot, baseId, mirrored, kind, NeighborhoodLayout.Roads,
+                        HousePlacement.FrontFacing(lot));
                     var runs = LotFence.BackyardRuns(LotBounds.QuadrantBounds(lot), site.FenceOutline(GarageLevel),
                         site.Frame.Facing, NeighborhoodLayout.Roads);
                     var what = $"base {baseId} on lot {lot.HouseId} ({kind}, mirrored {site.Mirrored})";
@@ -157,8 +157,7 @@ namespace Doggiehood.Core.Tests.World
             foreach (var baseId in AllBases)
             foreach (var mirrored in new[] { false, true })
             {
-                var layout = LotLayout.Compute(LotKind.CulDeSac, baseId,
-                    mirrored ? LotSideStreet.PositiveX : LotSideStreet.NegativeX, LotLayout.SeedFor(baseId));
+                var layout = LotLayout.Compute(LotKind.CulDeSac, baseId, mirrored, LotLayout.SeedFor(baseId));
                 Assume.That(layout.Mirrored, Is.EqualTo(mirrored));
                 var outline = layout.Placement.ToLot(HousePieces.FenceOutline(baseId, HousePieces.LastPieceLevel, mirrored));
                 var half = layout.Envelope.Width / 2f;

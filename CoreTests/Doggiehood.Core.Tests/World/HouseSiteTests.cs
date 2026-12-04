@@ -55,7 +55,7 @@ namespace Doggiehood.Core.Tests.World
             // front-left and back-right footprint corners land where lot space says.
             foreach (var lot in NeighborhoodLayout.HouseLots)
             foreach (var baseId in AllBases)
-            foreach (var side in new[] { LotSideStreet.NegativeX, LotSideStreet.PositiveX })
+            foreach (var side in new[] { false, true })
             {
                 var frame = LotFrame.For(lot, NeighborhoodLayout.Roads, HousePlacement.FrontFacing(lot));
                 var site = HouseSite.Resolve(lot, frame, LotLayout.Compute(LotKind.Zone, frame.Envelope, baseId, side, 0));
@@ -118,7 +118,7 @@ namespace Doggiehood.Core.Tests.World
             var detached = new House(lot.HouseId, lot.Quadrant, isVacant: false, baseId: other);
 
             var site = HouseSite.ForHouse(detached, lot, state);
-            var expected = HouseSite.Resolve(lot, other, state.LotKindForHouse(lot.HouseId),
+            var expected = HouseSite.Resolve(lot, other, detached.Mirrored, state.LotKindForHouse(lot.HouseId),
                 LotBounds.RoadsFor(lot, state.Map.GetTileAt(FrontierTestWorld.FirstTile)),
                 HousePlacement.PredeterminedFrontFacing(lot, state.WalkNetwork));
 
@@ -137,7 +137,7 @@ namespace Doggiehood.Core.Tests.World
                 var house = new House(lot.HouseId, lot.Quadrant, baseId: other);
 
                 var site = HouseSite.ForHouse(house, lot);
-                var expected = HouseSite.Resolve(lot, other, LotKind.Starter, NeighborhoodLayout.Roads,
+                var expected = HouseSite.Resolve(lot, other, false, LotKind.Starter, NeighborhoodLayout.Roads,
                     HousePlacement.FrontFacing(lot));
                 Assert.That(site.BaseId, Is.EqualTo(other), $"lot {lot.HouseId}");
                 Assert.That(site.Position, Is.EqualTo(expected.Position), $"lot {lot.HouseId}");
@@ -290,7 +290,7 @@ namespace Doggiehood.Core.Tests.World
         {
             foreach (var kind in new[] { LotKind.Starter, LotKind.Zone, LotKind.CulDeSac })
             foreach (var baseId in AllBases)
-            foreach (var side in new[] { LotSideStreet.None, LotSideStreet.NegativeX, LotSideStreet.PositiveX })
+            foreach (var side in new[] { false, true })
             foreach (var seed in Enumerable.Range(0, 6))
             {
                 var layout = LotLayout.Compute(kind, baseId, side, seed);
@@ -321,10 +321,12 @@ namespace Doggiehood.Core.Tests.World
             {
                 var frame = LotFrame.For(lot, roads, HousePlacement.PredeterminedFrontFacing(lot, state.WalkNetwork));
                 foreach (var baseId in AllBases)
+                foreach (var mirrored in new[] { false, true })
                 {
-                    var layout = LotLayout.Compute(state.LotKindForHouse(lot.HouseId), frame.Envelope, baseId, frame.SideStreet,
+                    // #980: a zone house's mirror is its 50/50 roll, so both sides must fit.
+                    var layout = LotLayout.Compute(state.LotKindForHouse(lot.HouseId), frame.Envelope, baseId, mirrored,
                         LotLayout.SeedFor(lot.HouseId));
-                    Assert.That(layout.Placement.Fits, $"{type} lot {lot.HouseId} base {baseId}");
+                    Assert.That(layout.Placement.Fits, $"{type} lot {lot.HouseId} base {baseId} mirrored {mirrored}");
                 }
             }
         }
