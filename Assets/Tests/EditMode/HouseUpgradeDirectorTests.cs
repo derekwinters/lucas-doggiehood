@@ -275,7 +275,7 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void UpgradedVacantZoneHouse_RebuildKeepsTheVacancyGreyscale()
+        public void UpgradedVacantZoneHouse_RebuildKeepsItsFraming()
         {
             state.Wallet.Deposit(1000);
             state.SetTargetMap(FrontierEditModeWorld.LoadTargetMap());
@@ -293,25 +293,18 @@ namespace Doggiehood.Unity.EditModeTests
 
             var rebuilt = director.RefreshHouse(zoneHouseId);
 
-            // #1111: every material slot's base-colour properties stay vacancy grey.
-            var expected = CoreColors.FromHex(Palette.VacantHouseTintHex);
+            // #609: an upgrade does not move anyone in, so the rebuilt house is
+            // still its base's framing model.
+            var framing = Resources.Load<GameObject>(HouseBases.Get(house.BaseId).FramingModelName);
+            Assert.That(framing, Is.Not.Null);
             var model = rebuilt.transform.Find(WorldBuilder.HouseModelChildName);
             Assert.That(model, Is.Not.Null);
-            var tinted = 0;
-            foreach (var material in model.GetComponentsInChildren<Renderer>()
-                         .SelectMany(r => r.sharedMaterials).Where(m => m != null))
-            {
-                foreach (var property in HouseSchemePainter.ColourProperties.Where(p => material.HasProperty(p)))
-                {
-                    var color = material.GetColor(property);
-                    Assert.That(color.r, Is.EqualTo(expected.r).Within(ColourTolerance), $"{material.name} R stays vacancy grey");
-                    Assert.That(color.g, Is.EqualTo(expected.g).Within(ColourTolerance), $"{material.name} G stays vacancy grey");
-                    Assert.That(color.b, Is.EqualTo(expected.b).Within(ColourTolerance), $"{material.name} B stays vacancy grey");
-                    tinted++;
-                }
-            }
-
-            Assert.That(tinted, Is.GreaterThan(0), "the rebuilt vacant house carries the vacancy grey");
+            var drawnMeshes = model.GetComponentsInChildren<MeshFilter>()
+                .Select(f => f.sharedMesh).Where(m => m != null).ToList();
+            Assert.That(drawnMeshes, Is.Not.Empty, "the rebuilt vacant house draws a mesh");
+            Assert.That(drawnMeshes, Is.SubsetOf(framing.GetComponentsInChildren<MeshFilter>()
+                    .Select(f => f.sharedMesh).Where(m => m != null).ToList()),
+                "the rebuilt vacant house still draws its framing");
         }
 
         [Test]

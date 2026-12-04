@@ -18,10 +18,10 @@ namespace Doggiehood.Unity.EditModeTests
     /// <see cref="DogView"/> for each new resident via the shared
     /// <see cref="DogSpawner.SpawnDog"/> — bound to the filled house, tappable
     /// and wandering — without touching or duplicating any existing DogView, and
-    /// (b) drops the filled house's vacancy greyscale (#58) by rebuilding it
-    /// through <see cref="HouseUpgradeDirector.RefreshHouse"/>, which preserves
-    /// the house's colour scheme (the #407 destroy-and-rebuild; a scheme rather
-    /// than a rolled variant tint since #1111).
+    /// (b) swaps the filled house's framing (#609) for its finished model in
+    /// place, on the same <see cref="HouseView"/>, through
+    /// <see cref="HouseUpgradeDirector.RefreshHouseModel"/> — no world rebuild —
+    /// painted in the house's colour scheme (#1111).
     /// </summary>
     public class MoveInReflectionTests
     {
@@ -194,25 +194,62 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void OnMoveIn_RefreshesTheFilledHouse_SoItNoLongerCarriesTheVacancyGreyscale()
+        public void OnMoveIn_SwapsTheSameHouseViewFromFraming_ToItsFinishedModel_WithoutAWorldRebuild()
         {
-            var vacantColor = CoreColors.FromHex(Palette.VacantHouseTintHex);
-
-            var whileVacant = HouseViewFor(vacantHouseId).transform.Find(WorldBuilder.HouseModelChildName);
-            Assert.That(whileVacant, Is.Not.Null, "the vacant house renders a model");
-            var vacantColours = ColoursOf(whileVacant).ToList();
-            Assert.That(vacantColours, Is.Not.Empty);
-            Assert.That(vacantColours.All(c => ColorApproximately(c.Colour, vacantColor)), Is.True,
-                "sanity: every material slot shows the vacancy greyscale while vacant");
+            // #609: a vacant house shows its framing; the moment a household moves
+            // in, that same HouseView swaps its model to the finished house in
+            // place. No other house, walkway or fence is rebuilt.
+            var part = HouseBases.Get(state.Houses.Single(h => h.Id == vacantHouseId).BaseId);
+            var view = HouseViewFor(vacantHouseId);
+            Assert.That(view, Is.Not.Null);
+            Assert.That(MeshNamesOf(view.transform.Find(WorldBuilder.HouseModelChildName)),
+                Is.EquivalentTo(MeshNamesOf(Resources.Load<GameObject>(part.FramingModelName).transform)),
+                "sanity: the vacant house shows its framing");
+            var otherViews = Object.FindObjectsByType<HouseView>(FindObjectsSortMode.None)
+                .Where(v => v.HouseId != vacantHouseId).ToList();
+            var otherIds = otherViews.Select(v => v.HouseId).ToList();
+            var otherModels = otherViews.Select(v => v.transform.Find(WorldBuilder.HouseModelChildName)).ToList();
+            var walkway = worldRoot.transform.Find(WorldBuilder.WalkwayNamePrefix + vacantHouseId);
+            Assert.That(walkway, Is.Not.Null, "sanity: the vacant house has a walkway");
+            var fences = worldRoot.transform.Cast<Transform>()
+                .Where(t => t.name.StartsWith(WorldBuilder.FenceNamePrefix)).ToList();
 
             TriggerMoveIn();
 
-            var rebuilt = HouseViewFor(vacantHouseId);
-            Assert.That(rebuilt, Is.Not.Null, "exactly one rebuilt HouseView remains for the filled house");
-            var model = rebuilt.transform.Find(WorldBuilder.HouseModelChildName);
-            Assert.That(model, Is.Not.Null);
-            Assert.That(ColoursOf(model).All(c => ColorApproximately(c.Colour, vacantColor)), Is.False,
-                "the house must drop the vacancy greyscale once it is occupied");
+            Assert.That(view != null, Is.True, "the filled house keeps the same HouseView");
+            Assert.That(HouseViewFor(vacantHouseId), Is.SameAs(view), "no second HouseView appears");
+            var models = view.transform.Cast<Transform>()
+                .Where(t => t.name == WorldBuilder.HouseModelChildName).ToList();
+            Assert.That(models.Count, Is.EqualTo(1), "the view holds exactly one model after the swap");
+            Assert.That(MeshNamesOf(models[0]),
+                Is.EquivalentTo(MeshNamesOf(Resources.Load<GameObject>(part.FinishedModelName).transform)),
+                "the filled house now shows its finished model");
+
+            var colliders = view.GetComponents<BoxCollider>();
+            Assert.That(colliders.Length, Is.EqualTo(1), "one tap collider, refitted to the finished model");
+            var bounds = models[0].GetComponentsInChildren<Renderer>()
+                .Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
+            Assert.That(Vector3.Distance(colliders[0].size, bounds.size), Is.LessThan(ColliderTolerance),
+                "the tap collider fits the finished model");
+
+            for (var i = 0; i < otherViews.Count; i++)
+            {
+                Assert.That(otherViews[i] != null, Is.True, $"house {otherIds[i]}'s view is not rebuilt");
+                Assert.That(otherViews[i].transform.Find(WorldBuilder.HouseModelChildName), Is.SameAs(otherModels[i]),
+                    $"house {otherIds[i]}'s model is not rebuilt");
+            }
+
+            Assert.That(walkway != null, Is.True, "the filled house's walkway is not rebuilt");
+            Assert.That(fences.All(f => f != null), Is.True, "no fence is rebuilt");
+        }
+
+        private const float ColliderTolerance = 0.01f;
+
+        private static List<string> MeshNamesOf(Transform model)
+        {
+            Assert.That(model, Is.Not.Null, "a model is drawn");
+            return model.GetComponentsInChildren<MeshFilter>(true)
+                .Where(f => f.sharedMesh != null).Select(f => f.sharedMesh.name).ToList();
         }
 
         [Test]

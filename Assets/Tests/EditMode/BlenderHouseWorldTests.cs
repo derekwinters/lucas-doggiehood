@@ -11,10 +11,13 @@ using UnityEngine;
 namespace Doggiehood.Unity.EditModeTests
 {
     /// <summary>
-    /// #1111: every house in the world draws its stored base's finished Blender
-    /// model (base-NN-level1) at its Blender placement — never a Kenney
-    /// building-type mesh — and the trees, pool and walkway fitted around it stay
-    /// off the house that is actually drawn.
+    /// #1111: every house in the world draws its stored base's Blender model at
+    /// its Blender placement — never a Kenney building-type mesh — and the trees,
+    /// pool and walkway fitted around it stay off the house that is actually
+    /// drawn. #609: the model is the one Core resolves, the base's framing
+    /// (base-NN-framing) while vacant and its finished model (base-NN-level1)
+    /// once occupied, drawn as exported rather than under a vacancy tint, and the
+    /// house profile thumbnail draws the same model.
     /// </summary>
     public class BlenderHouseWorldTests
     {
@@ -68,12 +71,17 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void EveryHouse_LoadsItsStoredBasesBlenderModel_NeverAKenneyMesh()
+        public void EveryHouse_LoadsTheModelCoreResolves_FramingWhileVacant_NeverAKenneyMesh()
         {
+            Assert.That(state.Houses.Any(h => h.IsVacant), Is.True, "sanity: the world holds a vacant house");
+            Assert.That(state.Houses.Any(h => !h.IsVacant), Is.True, "sanity: the world holds an occupied house");
             foreach (var house in state.Houses)
             {
                 var model = ModelOf(house.Id);
-                var expectedName = HouseBases.Get(house.BaseId).FinishedModelName;
+                var part = HouseBases.Get(house.BaseId);
+                var expectedName = house.IsVacant ? part.FramingModelName : part.FinishedModelName;
+                Assert.That(HouseModelResolver.ResolveModelName(house), Is.EqualTo(expectedName),
+                    $"house {house.Id}: Core resolves the model the world draws");
                 var expected = Resources.Load<GameObject>(expectedName);
                 Assert.That(expected, Is.Not.Null, expectedName + " loads from Resources");
 
@@ -94,10 +102,23 @@ namespace Doggiehood.Unity.EditModeTests
 
                 var drawn = XZBounds(model);
                 var outline = site.DrawnOutline;
-                Assert.That(drawn.MinX, Is.EqualTo(outline.MinX).Within(BoundsTolerance), $"house {house.Id} min X");
-                Assert.That(drawn.MaxX, Is.EqualTo(outline.MaxX).Within(BoundsTolerance), $"house {house.Id} max X");
-                Assert.That(drawn.MinZ, Is.EqualTo(outline.MinZ).Within(BoundsTolerance), $"house {house.Id} min Z");
-                Assert.That(drawn.MaxZ, Is.EqualTo(outline.MaxZ).Within(BoundsTolerance), $"house {house.Id} max Z");
+                if (house.IsVacant)
+                {
+                    // #609: the framing shares the finished model's footprint and
+                    // pivot but has no roof overhang or trim, so it sits inside the
+                    // finished outline rather than on it.
+                    Assert.That(drawn.MinX, Is.GreaterThanOrEqualTo(outline.MinX - BoundsTolerance), $"house {house.Id} framing min X");
+                    Assert.That(drawn.MaxX, Is.LessThanOrEqualTo(outline.MaxX + BoundsTolerance), $"house {house.Id} framing max X");
+                    Assert.That(drawn.MinZ, Is.GreaterThanOrEqualTo(outline.MinZ - BoundsTolerance), $"house {house.Id} framing min Z");
+                    Assert.That(drawn.MaxZ, Is.LessThanOrEqualTo(outline.MaxZ + BoundsTolerance), $"house {house.Id} framing max Z");
+                }
+                else
+                {
+                    Assert.That(drawn.MinX, Is.EqualTo(outline.MinX).Within(BoundsTolerance), $"house {house.Id} min X");
+                    Assert.That(drawn.MaxX, Is.EqualTo(outline.MaxX).Within(BoundsTolerance), $"house {house.Id} max X");
+                    Assert.That(drawn.MinZ, Is.EqualTo(outline.MinZ).Within(BoundsTolerance), $"house {house.Id} min Z");
+                    Assert.That(drawn.MaxZ, Is.EqualTo(outline.MaxZ).Within(BoundsTolerance), $"house {house.Id} max Z");
+                }
 
                 Assert.That(model.transform.lossyScale.y, Is.EqualTo(1f).Within(ClearanceTolerance),
                     $"house {house.Id} is drawn 1 : 1");
@@ -107,26 +128,86 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void AVacantHouse_KeepsTheGreyVacancyTint()
+        public void AVacantHouse_DrawsItsFramingAsExported_NeverATint()
         {
+            // #609: the framing itself says "not moved in yet"; the old flat
+            // vacancy grey (#58) is gone from the model path. Every material slot
+            // is either the imported material itself or its scheme-painted copy.
             var vacant = state.Houses.First(h => h.IsVacant);
-            var grey = CoreColors.FromHex(Palette.VacantHouseTintHex);
-            var tinted = 0;
-            foreach (var material in ModelOf(vacant.Id).GetComponentsInChildren<Renderer>(true)
-                         .SelectMany(r => r.sharedMaterials).Where(m => m != null))
+            AssertDrawnAsExportedInItsScheme(ModelOf(vacant.Id),
+                Resources.Load<GameObject>(HouseBases.Get(vacant.BaseId).FramingModelName), vacant.SchemeId,
+                $"vacant house {vacant.Id}");
+        }
+
+        [Test]
+        public void TheProfileThumbnail_DrawsTheSameModelAsTheWorld_FramingWhileVacant()
+        {
+            // #609: the house profile thumbnail resolves through the same Core
+            // source as the world, so a vacant house's thumbnail is its framing.
+            foreach (var house in state.Houses)
             {
-                foreach (var property in HouseSchemePainter.ColourProperties.Where(material.HasProperty))
+                var portrait = PortraitSubjects.ForHouse(house);
+                try
                 {
-                    var actual = material.GetColor(property);
-                    Assert.That(Mathf.Abs(actual.r - grey.r) < ColourTolerance
-                        && Mathf.Abs(actual.g - grey.g) < ColourTolerance
-                        && Mathf.Abs(actual.b - grey.b) < ColourTolerance, Is.True,
-                        $"house {vacant.Id}: {material.name}.{property} is {actual}, the vacancy grey is {grey}");
-                    tinted++;
+                    Assert.That(MeshNames(portrait), Is.EquivalentTo(MeshNames(ModelOf(house.Id))),
+                        $"house {house.Id}: the thumbnail draws the world's model");
+                    if (house.IsVacant)
+                    {
+                        AssertDrawnAsExportedInItsScheme(portrait,
+                            Resources.Load<GameObject>(HouseBases.Get(house.BaseId).FramingModelName), house.SchemeId,
+                            $"vacant house {house.Id}'s thumbnail");
+                    }
+                }
+                finally
+                {
+                    Object.DestroyImmediate(portrait);
+                }
+            }
+        }
+
+        /// <summary>Every material slot under <paramref name="drawn"/> is the
+        /// imported material of the same slot in <paramref name="source"/>, or a
+        /// copy carrying the scheme's colour for that slot: nothing else tinted it.</summary>
+        private static void AssertDrawnAsExportedInItsScheme(GameObject drawn, GameObject source, int schemeId, string what)
+        {
+            Assert.That(source, Is.Not.Null, what + ": its model loads");
+            var scheme = HouseSchemePainter.Schemes.Get(schemeId);
+            var drawnRenderers = drawn.GetComponentsInChildren<Renderer>(true);
+            var sourceRenderers = source.GetComponentsInChildren<Renderer>(true);
+            Assert.That(drawnRenderers.Length, Is.EqualTo(sourceRenderers.Length), what + ": renderer count");
+            var slots = 0;
+            for (var r = 0; r < drawnRenderers.Length; r++)
+            {
+                var drawnMaterials = drawnRenderers[r].sharedMaterials;
+                var sourceMaterials = sourceRenderers[r].sharedMaterials;
+                Assert.That(drawnMaterials.Length, Is.EqualTo(sourceMaterials.Length), what + ": slot count");
+                for (var i = 0; i < drawnMaterials.Length; i++)
+                {
+                    var material = drawnMaterials[i];
+                    Assert.That(material, Is.Not.Null, $"{what}: slot {i} has a material");
+                    if (scheme.TryGetMaterialHex(material.name, out var hex))
+                    {
+                        var expected = CoreColors.FromHex(hex);
+                        foreach (var property in HouseSchemePainter.ColourProperties.Where(material.HasProperty))
+                        {
+                            var actual = material.GetColor(property);
+                            Assert.That(Mathf.Abs(actual.r - expected.r) < ColourTolerance
+                                && Mathf.Abs(actual.g - expected.g) < ColourTolerance
+                                && Mathf.Abs(actual.b - expected.b) < ColourTolerance, Is.True,
+                                $"{what}: {material.name}.{property} is {actual}, its scheme colour is {expected}");
+                        }
+                    }
+                    else
+                    {
+                        Assert.That(material, Is.SameAs(sourceMaterials[i]),
+                            $"{what}: {material.name} is drawn as exported, not tinted");
+                    }
+
+                    slots++;
                 }
             }
 
-            Assert.That(tinted, Is.GreaterThan(0), $"house {vacant.Id}: its materials carry the vacancy grey");
+            Assert.That(slots, Is.GreaterThan(0), what + ": has material slots");
         }
 
         [Test]
