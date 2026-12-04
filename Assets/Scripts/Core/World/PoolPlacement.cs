@@ -307,9 +307,17 @@ namespace Doggiehood.Core.World
         /// yard steers round exactly what the pool steers round.</summary>
         internal static IReadOnlyList<YardObstacle> ObstaclesFor(HouseLot lot, GameState state)
         {
+            return ObstaclesFor(lot, state, YardLandscaping.BackTreesFor(lot));
+        }
+
+        /// <summary>#1111: <see cref="ObstaclesFor(HouseLot, GameState)"/> with the lot's
+        /// back trees given (its house site's, for its stored base).</summary>
+        internal static IReadOnlyList<YardObstacle> ObstaclesFor(
+            HouseLot lot, GameState state, IReadOnlyList<YardTreePlacement> backTrees)
+        {
             var obstacles = new List<YardObstacle>();
 
-            foreach (var tree in YardLandscaping.BackTreesFor(lot))
+            foreach (var tree in backTrees)
             {
                 obstacles.Add(new YardObstacle(tree.Position, YardLandscaping.TreeFootprintRadius));
             }

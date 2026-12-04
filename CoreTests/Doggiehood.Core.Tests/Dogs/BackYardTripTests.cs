@@ -225,7 +225,9 @@ namespace Doggiehood.Core.Tests.Dogs
                 Assert.That(trip.FrontDoor, Is.EqualTo(walkway.A), $"{dog.Name}: in at its own front door");
                 Assert.That(trip.BackDoor, Is.EqualTo(region.BackDoor), $"{dog.Name}: out at its own back door");
 
-                var ownYard = LotBounds.BackYard(lot);
+                // #1111: its own back yard is its house site's (the layout's back
+                // yard inside its fence line), no longer the Kenney half-lot split.
+                var ownYard = HouseSite.For(lot, state).BackYard;
                 for (var i = 0; i < MaxSteps && trip.Phase != BackYardTripPhase.Finished; i++)
                 {
                     trip.Advance(Step, Speed);

@@ -12,7 +12,14 @@ namespace Doggiehood.Core.World
     public readonly struct BackYardRegion
     {
         public LotRect Yard { get; }
+
+        /// <summary>The bounds of <see cref="HouseParts"/>.</summary>
         public LotRect House { get; }
+
+        /// <summary>#1111: every outline the dog keeps clear of as "the house" — for a
+        /// real lot the base, garage, deck and patio at level 4.</summary>
+        public IReadOnlyList<LotRect> HouseParts { get; }
+
         public IReadOnlyList<FenceRun> Fence { get; }
         public IReadOnlyList<YardObstacle> Obstacles { get; }
         public GridPoint BackDoor { get; }
@@ -23,12 +30,42 @@ namespace Doggiehood.Core.World
             IReadOnlyList<FenceRun> fence,
             IReadOnlyList<YardObstacle> obstacles,
             GridPoint backDoor)
+            : this(yard, new[] { house }, fence, obstacles, backDoor)
         {
+        }
+
+        public BackYardRegion(
+            LotRect yard,
+            IReadOnlyList<LotRect> houseParts,
+            IReadOnlyList<FenceRun> fence,
+            IReadOnlyList<YardObstacle> obstacles,
+            GridPoint backDoor)
+        {
+            if (houseParts == null) throw new ArgumentNullException(nameof(houseParts));
+            if (houseParts.Count == 0) throw new ArgumentException("A house has at least one part.", nameof(houseParts));
             Yard = yard;
-            House = house;
+            HouseParts = houseParts;
+            House = BoundsOf(houseParts);
             Fence = fence ?? throw new ArgumentNullException(nameof(fence));
             Obstacles = obstacles ?? throw new ArgumentNullException(nameof(obstacles));
             BackDoor = backDoor;
+        }
+
+        private static LotRect BoundsOf(IReadOnlyList<LotRect> parts)
+        {
+            var minX = parts[0].MinX;
+            var maxX = parts[0].MaxX;
+            var minZ = parts[0].MinZ;
+            var maxZ = parts[0].MaxZ;
+            foreach (var part in parts)
+            {
+                minX = Math.Min(minX, part.MinX);
+                maxX = Math.Max(maxX, part.MaxX);
+                minZ = Math.Min(minZ, part.MinZ);
+                maxZ = Math.Max(maxZ, part.MaxZ);
+            }
+
+            return new LotRect(minX, maxX, minZ, maxZ);
         }
     }
 
@@ -103,20 +140,25 @@ namespace Doggiehood.Core.World
             throw new ArgumentException("A house faces a nonzero cardinal direction.", nameof(facing));
         }
 
-        /// <summary><see cref="BackDoorSpot(LotRect, GridPoint)"/> for a real
-        /// lot, behind its largest footprint (<see cref="HousePlacement.MaxHouseFootprint"/>)
-        /// so the spot is fixed for the house at every level.</summary>
+        /// <summary>#1111: a starting lot's back-door spot — its layout's, on the base's
+        /// back-door line behind the deck, so it is fixed for the house at every level.</summary>
         public static GridPoint BackDoorSpotFor(HouseLot lot)
         {
-            return BackDoorSpot(HousePlacement.MaxHouseFootprint(lot), HousePlacement.FrontFacing(lot));
+            return HouseSite.For(lot).BackDoorSpot;
+        }
+
+        /// <summary>#1111: a lot's back-door spot in <paramref name="state"/>, for its
+        /// stored base on its real lot.</summary>
+        public static GridPoint BackDoorSpotFor(HouseLot lot, GameState state)
+        {
+            return HouseSite.For(lot, state).BackDoorSpot;
         }
 
         /// <summary>
-        /// The back-yard region of a real lot, resolved the same way the pool's
-        /// placement resolves it: its back yard, its largest house footprint,
-        /// its fence line (whether or not a fence was bought), and as yard
-        /// objects its back trees, its own decorations and its pool when it has
-        /// one.
+        /// The back-yard region of a real lot, from its house site (#1111): the
+        /// layout's back yard, the level-4 house parts, its fence line (whether or
+        /// not a fence was bought), the layout's back-door spot, and as yard objects
+        /// its back trees, its own decorations and its pool when it has one.
         /// </summary>
         public static BackYardRegion RegionFor(HouseLot lot, GameState state)
         {
@@ -130,18 +172,34 @@ namespace Doggiehood.Core.World
                 throw new ArgumentNullException(nameof(state));
             }
 
-            var obstacles = new List<YardObstacle>(PoolPlacement.ObstaclesFor(lot, state));
-            if (PoolPlacement.HasPool(lot.HouseId, state) && PoolPlacement.TryPositionFor(lot, state, out var pool))
+            var site = HouseSite.For(lot, state);
+            var obstacles = new List<YardObstacle>(PoolPlacement.ObstaclesFor(lot, state, site.BackTrees));
+            if (PoolPlacement.HasPool(lot.HouseId, state))
             {
-                obstacles.Add(new YardObstacle(pool, PoolPlacement.PoolFootprintRadius));
+                obstacles.Add(new YardObstacle(site.PoolPosition, PoolPlacement.PoolFootprintRadius));
             }
 
             return new BackYardRegion(
-                LotBounds.BackYard(lot),
-                HousePlacement.MaxHouseFootprint(lot),
-                LotFence.GeometryFor(lot),
+                site.BackYard,
+                site.Level4Parts,
+                LotFence.GeometryFor(lot, state),
                 obstacles,
-                BackDoorSpotFor(lot));
+                site.BackDoorSpot);
+        }
+
+        /// <summary>Whether a point is at least <paramref name="clearance"/> from every
+        /// one of <paramref name="region"/>'s house parts.</summary>
+        private static bool ClearOfHouse(BackYardRegion region, GridPoint point, float clearance)
+        {
+            foreach (var part in region.HouseParts)
+            {
+                if (part.DistanceTo(point) < clearance)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>Whether a dog can stand at <paramref name="point"/>: inside
@@ -154,7 +212,7 @@ namespace Doggiehood.Core.World
                 return false;
             }
 
-            if (region.House.DistanceTo(point) < clearance)
+            if (!ClearOfHouse(region, point, clearance))
             {
                 return false;
             }
