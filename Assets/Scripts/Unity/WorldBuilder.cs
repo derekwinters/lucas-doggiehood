@@ -182,6 +182,10 @@ namespace Doggiehood.Unity
         /// <summary>#1111: the name of a house root's drawn-model child.</summary>
         public const string HouseModelChildName = "Model";
 
+        /// <summary>#783: the name of a house root's child that holds its installed
+        /// upgrade pieces, in the base model's yawed and mirrored frame.</summary>
+        public const string HousePiecesChildName = "Pieces";
+
         /// <summary>#1111: a Blender house is drawn at 1 : 1 — the base models are
         /// exported in metres (house-design.md, House scale).</summary>
         public const float BlenderHouseModelScale = 1f;
@@ -1399,7 +1403,8 @@ namespace Doggiehood.Unity
             var houseRoot = view.gameObject;
             foreach (var child in houseRoot.transform.Cast<Transform>().ToList())
             {
-                if (child.name == HouseModelChildName || child.name == HouseFallbackWallsName)
+                if (child.name == HouseModelChildName || child.name == HouseFallbackWallsName
+                    || child.name == HousePiecesChildName)
                 {
                     // Detach first so a play-mode Destroy (end of frame) never
                     // leaves the old model findable beside the new one.
@@ -1428,9 +1433,9 @@ namespace Doggiehood.Unity
         /// <summary>
         /// Draws the model Core resolves for <paramref name="house"/> under its
         /// root: its stored base's framing while vacant (#609), its finished
-        /// Blender model once occupied (#1111), at every level (the pieces wait
-        /// for #783). #464: the name comes from the shared Core.Art resolver, so
-        /// the world and the house-profile snapshot can never drift.
+        /// Blender model once occupied (#1111), and beside it each installed
+        /// piece at its attach point (#783). #464: the names come from the shared
+        /// Core.Art resolver, so the world and the house-profile snapshot can never drift.
         /// </summary>
         private static void DrawHouseModel(GameObject houseRoot, House house, HouseSite site)
         {
@@ -1439,6 +1444,7 @@ namespace Doggiehood.Unity
             if (model != null)
             {
                 BuildHouseModel(houseRoot, model, site, house);
+                BuildHousePieces(houseRoot, site, house);
                 return;
             }
 
@@ -1479,6 +1485,55 @@ namespace Doggiehood.Unity
             // houseRoot has identity rotation and unit scale at this point,
             // matching TapColliders.AddFitted's requirement.
             TapColliders.AddFitted(houseRoot, visual);
+        }
+
+        /// <summary>
+        /// #783: draws <paramref name="house"/>'s installed pieces under a
+        /// <see cref="HousePiecesChildName"/> child posed exactly like the base model
+        /// (the site's Blender yaw, flipped on X when the layout mirrors it), so each
+        /// piece, placed at its attach point in the base's model frame, follows the
+        /// base. Painted in the house's scheme. Draws nothing for a level-1 house.
+        /// </summary>
+        private static void BuildHousePieces(GameObject houseRoot, HouseSite site, House house)
+        {
+            if (HouseModelResolver.ResolvePieceModels(house).Count == 0)
+            {
+                return;
+            }
+
+            var frame = new GameObject(HousePiecesChildName);
+            frame.transform.SetParent(houseRoot.transform, false);
+            frame.transform.localPosition = Vector3.zero;
+            frame.transform.localRotation = Quaternion.Euler(0f, site.YawDegrees, 0f);
+            frame.transform.localScale = site.Mirrored ? MirroredHouseModelScale : HouseModelScale;
+            AddHousePieceModels(frame.transform, house);
+        }
+
+        /// <summary>
+        /// #783: instantiates each of <paramref name="house"/>'s installed pieces
+        /// (Core's <see cref="HouseModelResolver.ResolvePieceModels"/>) under
+        /// <paramref name="baseModelFrame"/>, a transform in the base model's local
+        /// frame, with its origin on its attach point, and paints them in the house's
+        /// scheme. A piece whose model cannot load is skipped. Internal so the #464
+        /// house-profile snapshot (<see cref="PortraitSubjects"/>) draws the same pieces.
+        /// </summary>
+        internal static void AddHousePieceModels(Transform baseModelFrame, House house)
+        {
+            foreach (var piece in HouseModelResolver.ResolvePieceModels(house))
+            {
+                var model = Resources.Load<GameObject>(piece.ModelName);
+                if (model == null)
+                {
+                    continue;
+                }
+
+                var visual = Object.Instantiate(model, baseModelFrame);
+                visual.name = piece.ModelName;
+                visual.transform.localPosition = new Vector3(piece.ModelLocal.X, 0f, piece.ModelLocal.Z);
+                visual.transform.localRotation = Quaternion.identity;
+                visual.transform.localScale = Vector3.one;
+                ApplyHouseTints(visual, house);
+            }
         }
 
         /// <summary>

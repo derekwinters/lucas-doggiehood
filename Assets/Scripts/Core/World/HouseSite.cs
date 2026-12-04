@@ -79,7 +79,8 @@ namespace Doggiehood.Core.World
         /// <summary>The front walkway's house end: on the door's line, at the base's front-most step.</summary>
         public GridPoint FrontDoor { get; }
 
-        /// <summary>The outline of what is drawn today: the base's finished bounds (pieces wait for #783).</summary>
+        /// <summary>The base's finished outline (bounds_finished); the installed pieces draw
+        /// beside it (#783), and the fence meets <see cref="FenceOutline"/>.</summary>
         public LotRect DrawnOutline { get; }
 
         /// <summary>#783: the house's outline as its backyard fence meets it at

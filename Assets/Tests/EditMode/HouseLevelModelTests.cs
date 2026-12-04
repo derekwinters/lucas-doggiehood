@@ -12,8 +12,8 @@ namespace Doggiehood.Unity.EditModeTests
     /// HouseLevelModelTable ladder, and #454 re-aligned the house visual per
     /// level. Since #1111 every house draws its stored base's Blender model
     /// (base-NN-level1) at every level, at one fixed placement: an upgrade
-    /// changes neither the mesh nor where the house stands (the pieces it adds
-    /// are drawn by #783). #789 removed the ladder table and its meshes.
+    /// changes neither the base mesh nor where the house stands (the pieces it
+    /// adds draw beside it, #783). #789 removed the ladder table and its meshes.
     /// The LOT (property) itself never resizes or moves.
     /// </summary>
     public class HouseLevelModelTests

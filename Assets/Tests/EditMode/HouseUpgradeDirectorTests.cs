@@ -114,7 +114,7 @@ namespace Doggiehood.Unity.EditModeTests
         {
             // #407 swapped in the next Kenney ladder rung. Since #1111 every level
             // draws the house's stored base (base-NN-level1); the pieces an upgrade
-            // adds are #783's. The rebuild still happens, with the same base.
+            // adds draw beside it (#783). The rebuild keeps the same base model.
             BuildWorldAndDirector();
             var house = state.Houses[0];
 
@@ -305,6 +305,43 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(drawnMeshes, Is.SubsetOf(framing.GetComponentsInChildren<MeshFilter>()
                     .Select(f => f.sharedMesh).Where(m => m != null).ToList()),
                 "the rebuilt vacant house still draws its framing");
+        }
+
+        [Test]
+        public void InstallingAPiece_RebuildsThatHouseViewWithThePiece_WithoutAFullWorldRebuild()
+        {
+            // #783 (the #407 lesson): a Core upgrade does not redraw the world on its
+            // own. RefreshHouse redraws the upgraded house with its new garage, and
+            // leaves the rest of the world (every other house, the roads) as it was.
+            BuildWorldAndDirector();
+            var house = state.Houses[0];
+            var others = worldRoot.GetComponentsInChildren<HouseView>().Where(v => v.HouseId != house.Id).ToList();
+            Assert.That(others, Is.Not.Empty, "sanity: the world holds other houses");
+            var otherChildren = worldRoot.transform.Cast<Transform>()
+                .Where(t => t.GetComponent<HouseView>() == null || t.GetComponent<HouseView>().HouseId != house.Id)
+                .Where(t => !t.name.StartsWith(WorldBuilder.WalkwayNamePrefix + house.Id)
+                    && !t.name.StartsWith(WorldBuilder.FenceNamePrefix))
+                .ToList();
+
+            state.Wallet.Deposit(HouseUpgradeNumbers.CostToReach(2));
+            Assert.That(state.TryUpgradeHouse(house.Id), Is.True, "the garage is installed in Core");
+            var rebuilt = director.RefreshHouse(house.Id);
+
+            var garageName = HousePieces.Get(house.BaseId, HousePieceType.Garage).ModelName;
+            var pieces = rebuilt.transform.Find(WorldBuilder.HousePiecesChildName);
+            Assert.That(pieces, Is.Not.Null, "the rebuilt house draws its pieces");
+            Assert.That(pieces.Find(garageName), Is.Not.Null, $"the rebuilt house draws {garageName}");
+            foreach (var other in others)
+            {
+                Assert.That(other != null, Is.True, $"house {other.HouseId}'s view is not rebuilt");
+                Assert.That(other.transform.Find(WorldBuilder.HousePiecesChildName), Is.Null,
+                    $"house {other.HouseId} gains no piece");
+            }
+
+            foreach (var child in otherChildren)
+            {
+                Assert.That(child != null, Is.True, "the rest of the world is not rebuilt");
+            }
         }
 
         [Test]
