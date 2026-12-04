@@ -26,6 +26,8 @@ namespace Doggiehood.Core.World
     public readonly struct RoundedRect
     {
         private const float QuarterTurn = (float)(Math.PI / 2.0);
+        private const float HalfTurn = (float)Math.PI;
+        private const float ThreeQuarterTurn = (float)(3.0 * Math.PI / 2.0);
         private const float FullTurn = (float)(2.0 * Math.PI);
         private const int CornerCount = 4;
 
@@ -107,10 +109,10 @@ namespace Doggiehood.Core.World
                 (arc, a, b, 0f, 0f, 0f, true),
                 (2f * a, a, b, -1f, 0f, QuarterTurn, false),
                 (arc, -a, b, 0f, 0f, QuarterTurn, true),
-                (2f * b, -a, b, 0f, -1f, 2f * QuarterTurn, false),
-                (arc, -a, -b, 0f, 0f, 2f * QuarterTurn, true),
-                (2f * a, -a, -b, 1f, 0f, 3f * QuarterTurn, false),
-                (arc, a, -b, 0f, 0f, 3f * QuarterTurn, true),
+                (2f * b, -a, b, 0f, -1f, HalfTurn, false),
+                (arc, -a, -b, 0f, 0f, HalfTurn, true),
+                (2f * a, -a, -b, 1f, 0f, ThreeQuarterTurn, false),
+                (arc, a, -b, 0f, 0f, ThreeQuarterTurn, true),
                 (b, a, -b, 0f, 1f, 0f, false),
             };
 
