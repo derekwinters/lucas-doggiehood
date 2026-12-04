@@ -29,6 +29,11 @@ namespace Doggiehood.Core.Tests.World
     {
         private const float Epsilon = 0.001f;
 
+        /// <summary>#342 as amended by #789 (docs/specs/world/world.md, Backyard
+        /// fences): the fenced back yard is at least this many times as wide as
+        /// the drawn house.</summary>
+        private const float MinEnclosedToHouseWidthRatio = 1.5f;
+
         /// <summary>#1111 temporary invariant (until #783): a connector ends exactly on the
         /// drawn house outline, at the outline's depth midpoint, from its side fence.</summary>
         private static void AssertConnectorsEndAtTheDrawnOutline(IReadOnlyList<FenceRun> runs, HouseSite site, string what)
@@ -528,8 +533,6 @@ namespace Doggiehood.Core.Tests.World
             foreach (var lot in NeighborhoodLayout.HouseLots)
             {
                 var runs = LotFence.RunsFor(FencedCloneOf(lot));
-                var site = HouseSite.For(lot);
-                var houseWidth = PerpExtent(site.DrawnOutline, site.Frame.Facing);
 
                 // The rear run spans the cross extent of the road-aware inset
                 // rectangle: for a corner lot one side is a road edge (pulled
@@ -544,10 +547,18 @@ namespace Doggiehood.Core.Tests.World
                 Assert.That(rear.Length, Is.EqualTo(expectedEnclosed).Within(Epsilon),
                     $"lot {lot.HouseId}: rear run must span the road-aware inset width");
 
-                // Meaningfully wider than the drawn house (at least twice as wide).
-                Assert.That(rear.Length, Is.GreaterThan(2f * houseWidth),
-                    $"lot {lot.HouseId}: the enclosed width ({rear.Length:F2}m) must be much wider than "
-                    + $"the drawn house ({houseWidth:F2}m)");
+                // #789: at least 1.5x the drawn house, for whichever base the
+                // lot draws — the rear run is a lot property, so check it
+                // against every base's drawn outline on this lot.
+                for (var baseId = HouseBases.FirstBaseId; baseId <= HouseBases.Count; baseId++)
+                {
+                    var baseSite = HouseSite.Resolve(lot, baseId, HouseSite.KindFor(lot, TileType.FourWay),
+                        NeighborhoodLayout.Roads, facing);
+                    var baseWidth = PerpExtent(baseSite.DrawnOutline, baseSite.Frame.Facing);
+                    Assert.That(rear.Length, Is.GreaterThanOrEqualTo(MinEnclosedToHouseWidthRatio * baseWidth),
+                        $"lot {lot.HouseId}, base {baseId}: the enclosed width ({rear.Length:F2}m) must be at "
+                        + $"least {MinEnclosedToHouseWidthRatio}x the drawn house ({baseWidth:F2}m)");
+                }
             }
         }
 

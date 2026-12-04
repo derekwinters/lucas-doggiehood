@@ -98,7 +98,6 @@ Playtesting/authoring helpers live under the top-level **`Doggiehood`** editor
 menu, in the Editor-only assembly (`Assets/Scripts/Unity/Editor/`) so they are
 stripped from player builds:
 
-- **`Doggiehood ▸ Build Catalog Gallery`** — procedurally rebuilds the house-catalog authoring gallery scene (`CatalogGalleryBuilder`, [#126](https://github.com/derekwinters/lucas-doggiehood/issues/126)).
 - **`Doggiehood ▸ Reset Save Data`** — deletes the local save file (`doggiehood-save.txt` in `Application.persistentDataPath`) after a confirmation dialog, so the next launch starts a fresh game ([#187](https://github.com/derekwinters/lucas-doggiehood/issues/187)). The disk work is the testable `SaveStore.DeleteSave()` seam; the menu only adds the confirmation.
 
 ## On-device debug menu: toggles in the Debug tab
