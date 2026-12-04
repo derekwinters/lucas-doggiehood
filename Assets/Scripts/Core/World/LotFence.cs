@@ -185,16 +185,17 @@ namespace Doggiehood.Core.World
                 return lot.FenceOverride;
             }
 
-            // #1111: the connectors end at the drawn Blender base (temporary until #783).
+            // #783: the connectors end at the house's outline; with no state in hand
+            // the house is at its initial level, so at its base's side walls.
             var site = HouseSite.For(lot);
-            return BackyardRuns(LotBounds.QuadrantBounds(lot), site.DrawnOutline, site.Frame.Facing,
+            return BackyardRuns(LotBounds.QuadrantBounds(lot), site.FenceOutline(House.InitialLevel), site.Frame.Facing,
                 NeighborhoodLayout.Roads);
         }
 
         /// <summary>
         /// #460/#1111: the lot's backyard fence geometry as the live
         /// <paramref name="state"/> lays the lot out: the connectors end at the
-        /// drawn outline of the house's stored base, on its real facing. A lot
+        /// house's outline at its current level (#783), on its real facing. A lot
         /// with a manual <see cref="HouseLot.FenceOverride"/> (#223) still
         /// returns the override verbatim.
         /// </summary>
@@ -215,14 +216,15 @@ namespace Doggiehood.Core.World
             // not just the origin FourWay arms — the same map-spanning source the
             // facing/position resolve from. Derived from state.Map exactly like the
             // network and level above, so no per-lot road plumbing is needed.
-            // #1111: the connectors end at the drawn outline of the house's stored base.
             if (lot.HasFenceOverride)
             {
                 return lot.FenceOverride;
             }
 
+            // #783: the connectors end at the house's outline at its current level:
+            // the garage's outer wall once the garage is in.
             var tileType = state.Map.GetTileAt(LotBounds.NearestTileCoordinate(lot.Position));
-            return GeometryFrom(lot, HouseSite.For(lot, state), tileType);
+            return GeometryFrom(lot, HouseSite.For(lot, state), tileType, state.GetHouseLevel(lot.HouseId));
         }
 
         /// <summary>
@@ -248,35 +250,36 @@ namespace Doggiehood.Core.World
                 return lot.FenceOverride;
             }
 
-            return GeometryFrom(lot, HouseSite.For(lot, tileType, network), tileType);
+            return GeometryFrom(lot, HouseSite.For(lot, tileType, network), tileType, House.InitialLevel);
         }
 
         /// <summary>
         /// #461: shared builder behind the network/state-aware
         /// <see cref="GeometryFor(HouseLot, GameState)"/> and
         /// <see cref="GeometryFor(HouseLot, WalkNetwork, TileType)"/> — traces the
-        /// five-run backyard shape around <paramref name="site"/>'s drawn outline
-        /// (#1111), facing its street. #509: the road-corridor clear uses
+        /// five-run backyard shape around <paramref name="site"/>'s fence outline at
+        /// <paramref name="level"/> (#783), facing its street. #509: the road-corridor clear uses
         /// <see cref="LotBounds.RoadsFor"/> for <paramref name="tileType"/> — the
         /// origin FourWay arms PLUS the lot's own tile's roads — so a
         /// road-bordering edge on an expansion tile (whose road is absent from
         /// <see cref="NeighborhoodLayout.Roads"/>) is corridor-cleared and the
         /// fence stays out of the paved road.
         /// </summary>
-        private static IReadOnlyList<FenceRun> GeometryFrom(HouseLot lot, HouseSite site, TileType tileType)
+        private static IReadOnlyList<FenceRun> GeometryFrom(HouseLot lot, HouseSite site, TileType tileType, int level)
         {
-            return BackyardRuns(LotBounds.QuadrantBounds(lot), site.DrawnOutline, site.Frame.Facing,
+            return BackyardRuns(LotBounds.QuadrantBounds(lot), site.FenceOutline(level), site.Frame.Facing,
                 LotBounds.RoadsFor(lot, tileType));
         }
 
         /// <summary>
-        /// #1111: the five-run backyard fence around a house whose drawn outline is
-        /// <paramref name="houseOutline"/> (an axis-aligned world rectangle), facing
+        /// #1111/#783: the five-run backyard fence around a house whose fence outline is
+        /// <paramref name="houseOutline"/> (<see cref="HouseSite.FenceOutline"/>) (an axis-aligned world rectangle), facing
         /// the unit cardinal <paramref name="facing"/>. The side and rear runs trace
         /// the road-aware offset boundary of <paramref name="quadrantBounds"/>; the
         /// two connectors run from each side run's front end, at the outline's depth
         /// midpoint, inward to the outline's two sides — so they end exactly at the
-        /// drawn house (the temporary rule until #783 draws the pieces).
+        /// house's current outline: the garage's outer wall and the far side wall or
+        /// porch edge (#783).
         /// </summary>
         public static IReadOnlyList<FenceRun> BackyardRuns(LotRect quadrantBounds, LotRect houseOutline,
             GridPoint facing, IReadOnlyList<Road> roads)

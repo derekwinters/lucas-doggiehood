@@ -79,11 +79,16 @@ namespace Doggiehood.Core.Tests.World
         // - HousePieces.GarageDepth / DeckWidth (6f): the garage's length along the
         //   house wall and the deck's width (#778, from bases_stats.json), both
         //   coincidentally 6 m like RoadWidth — house piece sizes, not a road width.
+        //
+        // - HousePieces.FarmhouseWrapPorchDepth (2f): how far base 7's wrap porch
+        //   stands out from its side wall (#783, porch_depth in bases_stats.json),
+        //   coincidentally 2 m like SidewalkWidth — a porch, not a sidewalk.
         private static readonly HashSet<string> AllowedCollisions = new HashSet<string>
         {
             "FenceTiling.cs: Scale",
             "HousePieces.cs: GarageDepth",
             "HousePieces.cs: DeckWidth",
+            "HousePieces.cs: FarmhouseWrapPorchDepth",
         };
 
         private static string GetCoreWorldSourceDirectory([CallerFilePath] string thisFilePath = null)

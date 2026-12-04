@@ -34,11 +34,12 @@ namespace Doggiehood.Core.Tests.World
         /// the drawn house.</summary>
         private const float MinEnclosedToHouseWidthRatio = 1.5f;
 
-        /// <summary>#1111 temporary invariant (until #783): a connector ends exactly on the
-        /// drawn house outline, at the outline's depth midpoint, from its side fence.</summary>
-        private static void AssertConnectorsEndAtTheDrawnOutline(IReadOnlyList<FenceRun> runs, HouseSite site, string what)
+        /// <summary>#783 invariant: a connector ends exactly on the house's current outline
+        /// (<see cref="HouseSite.FenceOutline"/> at <paramref name="level"/>), on its depth
+        /// line, from its side fence — never inside it and never short of it.</summary>
+        private static void AssertConnectorsEndAtTheFenceOutline(IReadOnlyList<FenceRun> runs, HouseSite site, int level, string what)
         {
-            var outline = site.DrawnOutline;
+            var outline = site.FenceOutline(level);
             var facing = site.Frame.Facing;
             var alongMid = facing.X != 0f ? outline.Center.X : outline.Center.Z;
             foreach (var end in new[] { runs[0].A, runs[4].B })
@@ -49,23 +50,24 @@ namespace Doggiehood.Core.Tests.World
                 var acrossMax = facing.X != 0f ? outline.MaxZ : outline.MaxX;
                 Assert.That(along, Is.EqualTo(alongMid).Within(Epsilon), $"{what}: at the outline's depth midpoint");
                 Assert.That(Math.Min(Math.Abs(across - acrossMin), Math.Abs(across - acrossMax)), Is.LessThan(Epsilon),
-                    $"{what}: on the drawn outline's side, never inside it nor short of it");
+                    $"{what}: on the house outline's side, never inside it nor short of it");
             }
 
             Assert.That(outline.DistanceTo(runs[0].B), Is.GreaterThan(Epsilon), $"{what}: the connector runs out to its side fence");
         }
 
         [Test]
-        public void Connectors_EndAtTheDrawnHouseOutline_OnEveryStartingLot()
+        public void Connectors_EndAtTheHouseOutline_OnEveryStartingLot()
         {
             foreach (var lot in NeighborhoodLayout.HouseLots)
             {
-                AssertConnectorsEndAtTheDrawnOutline(LotFence.GeometryFor(lot), HouseSite.For(lot), $"lot {lot.HouseId}");
+                AssertConnectorsEndAtTheFenceOutline(LotFence.GeometryFor(lot), HouseSite.For(lot), House.InitialLevel,
+                    $"lot {lot.HouseId}");
             }
         }
 
         [Test]
-        public void Connectors_EndAtTheDrawnHouseOutline_OfABuiltZoneHousesStoredBase()
+        public void Connectors_EndAtTheHouseOutline_OfABuiltZoneHousesStoredBase()
         {
             var state = FrontierTestWorld.WithFirstTileUnlocked(Doggiehood.Core.Expansion.HouseBuildNumbers.Cost(0));
             var lot = state.LotsForUnlockedTile(FrontierTestWorld.FirstTile)[0];
@@ -74,7 +76,8 @@ namespace Doggiehood.Core.Tests.World
             state.RestoreHouseDesign(lot.HouseId, rolled == HouseBases.Count ? HouseBases.FirstBaseId : rolled + 1,
                 HouseBases.FirstSchemeId);
 
-            AssertConnectorsEndAtTheDrawnOutline(LotFence.GeometryFor(lot, state), HouseSite.For(lot, state), "zone house");
+            AssertConnectorsEndAtTheFenceOutline(LotFence.GeometryFor(lot, state), HouseSite.For(lot, state),
+                House.InitialLevel, "zone house");
         }
 
         [Test]
@@ -424,7 +427,7 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void Fence_IsFiveRuns_TwoConnectorsToTheDrawnOutlinesSideMidpoints_FrontOpen()
+        public void Fence_IsFiveRuns_TwoConnectorsToTheHouseOutlinesSides_FrontOpen()
         {
             foreach (var lot in NeighborhoodLayout.HouseLots)
             {
@@ -432,16 +435,17 @@ namespace Doggiehood.Core.Tests.World
                 Assert.That(runs.Count, Is.EqualTo(5),
                     $"lot {lot.HouseId}: two side runs + one rear run + two connectors");
 
-                // #1111: the drawn house is the Blender base; its outline's centre
-                // and half-width replace the Kenney model's pivot and footprint.
+                // #783: the level-blind fence meets the house's level-1 outline: the
+                // base's side walls, on the depth line of its finished outline.
                 var site = HouseSite.For(lot);
                 var facing = site.Frame.Facing;
-                var house = site.DrawnOutline.Center;
-                var halfWidth = facing.X != 0f ? site.DrawnOutline.Depth / 2f : site.DrawnOutline.Width / 2f;
+                var outline = site.FenceOutline(House.InitialLevel);
+                var house = outline.Center;
+                var halfWidth = facing.X != 0f ? outline.Depth / 2f : outline.Width / 2f;
 
-                // The two open ends of the polyline are the drawn outline's side
-                // midpoints (the connectors reach perpendicular-inward to
-                // them), sitting at the outline's centre depth-wise.
+                // The two open ends of the polyline are the outline's sides (the
+                // connectors reach perpendicular-inward to them), sitting at the
+                // outline's centre depth-wise.
                 var perp = new GridPoint(-facing.Z, facing.X);
                 var expectedAnchors = new[]
                 {
@@ -614,14 +618,15 @@ namespace Doggiehood.Core.Tests.World
                 Assert.That(runs.Count, Is.EqualTo(5),
                     $"zone lot {lot.HouseId}: two side runs + one rear run + two connectors");
 
-                // #1111: the drawn Blender base's outline, from the same lot-only site
+                // #783: the house's level-1 outline, from the same lot-only site
                 // the level-blind GeometryFor resolves.
                 var site = HouseSite.For(lot);
                 var facing = site.Frame.Facing;
-                var house = site.DrawnOutline.Center;
-                var halfWidth = facing.X != 0f ? site.DrawnOutline.Depth / 2f : site.DrawnOutline.Width / 2f;
+                var outline = site.FenceOutline(House.InitialLevel);
+                var house = outline.Center;
+                var halfWidth = facing.X != 0f ? outline.Depth / 2f : outline.Width / 2f;
 
-                // The two open ends are the drawn outline's side midpoints.
+                // The two open ends are on the outline's sides.
                 var perp = new GridPoint(-facing.Z, facing.X);
                 var expectedAnchors = new[]
                 {
@@ -823,12 +828,11 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void ConnectorTerminationPoints_AtLevelFour_EndAtTheDrawnBaseOutline()
+        public void ConnectorTerminationPoints_AtLevelFour_EndAtTheHousesOutline()
         {
             // #460 asked the connectors to reach the house the player sees at its
-            // CURRENT level. Since #1111 every level draws the same Blender base
-            // (base-NN-level1), so at level 4 the connectors still end on that
-            // drawn outline — temporary until #783 draws the level pieces.
+            // CURRENT level. Since #783 the pieces are drawn, so at level 4 the
+            // piece-side connector ends at the garage's outer wall.
             var state = GameState.CreateNew();
             state.SetTargetMap(FrontierTestWorld.LoadAuthoredTargetMap());
             var lot = NeighborhoodLayout.HouseLots.Single(l => l.HouseId == 1);
@@ -836,17 +840,17 @@ namespace Doggiehood.Core.Tests.World
             UpgradeTo(state, 1, 4);
             Assert.That(state.Houses.Single(h => h.Id == 1).Level, Is.EqualTo(4));
 
-            AssertConnectorsEndAtTheDrawnOutline(LotFence.RunsFor(FencedCloneOf(lot), state),
-                HouseSite.For(lot, state), "level-4 house 1");
+            AssertConnectorsEndAtTheFenceOutline(LotFence.RunsFor(FencedCloneOf(lot), state),
+                HouseSite.For(lot, state), HousePieces.LastPieceLevel, "level-4 house 1");
         }
 
         [Test]
-        public void UpgradingAHouse_LeavesTheConnectorEndpointsOnTheDrawnOutline()
+        public void InstallingTheGarage_MovesOnlyThePieceSideConnector_OutToTheGaragesOuterWall()
         {
             // #460 moved the connectors with the Kenney ladder's footprint. Since
-            // #1111 an upgrade does not change the drawn Blender base, so the
-            // connector open ends stay exactly where they were (and on the drawn
-            // outline) — nothing moves when a level is added.
+            // #783 the garage is drawn, so installing it moves the piece-side
+            // connector's open end out to the garage's outer wall; the other end
+            // stays on the far side wall.
             var state = GameState.CreateNew();
             state.SetTargetMap(FrontierTestWorld.LoadAuthoredTargetMap());
             var lot = NeighborhoodLayout.HouseLots.Single(l => l.HouseId == 1);
@@ -860,17 +864,17 @@ namespace Doggiehood.Core.Tests.World
             var after = OpenEndsOf(runs);
 
             Assert.That(after.Count, Is.EqualTo(before.Count));
-            Assert.That(after.All(a => before.Any(b => PointsNearlyEqual(a, b))), Is.True,
-                "an upgrade leaves the connector open ends where they were");
-            AssertConnectorsEndAtTheDrawnOutline(runs, HouseSite.For(lot, state), "upgraded house 1");
+            Assert.That(after.Count(a => before.Any(b => PointsNearlyEqual(a, b))), Is.EqualTo(1),
+                "the garage moves only the piece-side connector's open end");
+            AssertConnectorsEndAtTheFenceOutline(runs, HouseSite.For(lot, state), 2, "upgraded house 1");
         }
 
         [Test]
-        public void ZoneHouse_ConnectorTerminationPoints_StayOnItsDrawnBase_AcrossAnUpgrade()
+        public void ZoneHouse_ConnectorTerminationPoints_FollowItsGarage_AcrossAnUpgrade()
         {
             // #460 covered a ZONE house (id >= 5) upgrading through its rolled
-            // ladder. Since #1111 the zone house draws its stored Blender base at
-            // every level, so its connectors stay on that outline after upgrading.
+            // ladder. Since #783 the zone house draws its garage, so its piece-side
+            // connector moves out to the garage's outer wall when it is installed.
             var state = GameState.CreateNew();
             state.SetTargetMap(FrontierTestWorld.LoadAuthoredTargetMap());
             state.Wallet.Deposit(100000);
@@ -887,12 +891,12 @@ namespace Doggiehood.Core.Tests.World
             var runs = LotFence.RunsFor(fencedLot, state);
             var after = OpenEndsOf(runs);
 
-            Assert.That(after.All(a => before.Any(b => PointsNearlyEqual(a, b))), Is.True,
-                "a zone house's connector endpoints stay put across an upgrade");
+            Assert.That(after.Count(a => before.Any(b => PointsNearlyEqual(a, b))), Is.EqualTo(1),
+                "only a zone house's piece-side connector moves when its garage goes in");
 
             // #461: the zone fence orients to the lot's REAL facing (its own tile's
             // roads), so the expected outline is the site resolved from the state.
-            AssertConnectorsEndAtTheDrawnOutline(runs, HouseSite.For(lot, state), "upgraded zone house");
+            AssertConnectorsEndAtTheFenceOutline(runs, HouseSite.For(lot, state), 2, "upgraded zone house");
         }
 
         // ---- #461: zone-lot fence orients to the REAL walk-network facing ----
@@ -913,8 +917,8 @@ namespace Doggiehood.Core.Tests.World
             var lot = FrontierTestWorld.FirstTileLots()[0];
             Assert.That(state.TryBuildHouse(lot.HouseId), Is.True, "the zone house builds");
 
-            // #1111: the real facing and the drawn outline come from the house's
-            // site, resolved from its own tile's roads and its stored base.
+            // #1111: the real facing and the house's outline come from the house's
+            // site, resolved from its own tile's roads and its stored base (#783).
             var site = HouseSite.For(lot, state);
             var realFacing = site.Frame.Facing;
             var zSignFacing = HousePlacement.FrontFacing(lot); // singleton -> Z-sign fallback
@@ -924,8 +928,9 @@ namespace Doggiehood.Core.Tests.World
             var runs = LotFence.GeometryFor(FencedCloneOf(lot), state);
             Assert.That(runs.Count, Is.EqualTo(5), "the five-run backyard shape");
 
-            var house = site.DrawnOutline.Center;
-            var halfWidth = realFacing.X != 0f ? site.DrawnOutline.Depth / 2f : site.DrawnOutline.Width / 2f;
+            var outline = site.FenceOutline(House.InitialLevel);
+            var house = outline.Center;
+            var halfWidth = realFacing.X != 0f ? outline.Depth / 2f : outline.Width / 2f;
             var realPerp = new GridPoint(-realFacing.Z, realFacing.X);
             var realAnchors = new[]
             {
