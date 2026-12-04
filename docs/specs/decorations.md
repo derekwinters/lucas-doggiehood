@@ -14,6 +14,8 @@ Decorations are cosmetic but also raise a dog's happiness. Happiness affects ani
 
 Decorations are placed automatically in a sensible spot in the yard — no drag-and-drop or arranging UI for v1.0. ([#48](https://github.com/derekwinters/lucas-doggiehood/issues/48))
 
+A decoration is never placed in its lot's reserved pool slot, whether or not a pool has been delivered; a spot that would reach into it moves to the nearest spot clear of it, and an older save's decoration already inside it is moved out the same way on load ([#1115](https://github.com/derekwinters/lucas-doggiehood/issues/1115), see [World → Lot layout](world/world.md#lot-layout)).
+
 ## Capacity (one comfort item per house)
 
 A house holds **one comfort item** (a bed, a cushion or a blanket), shared by everyone who lives there, at every [house level](expansion.md#house-leveling) ([#968](https://github.com/derekwinters/lucas-doggiehood/issues/968)). Upgrading a house adds no decoration slots. In Core, `GameState.TryAddDecoration` rejects a placement when the house already holds its comfort item.

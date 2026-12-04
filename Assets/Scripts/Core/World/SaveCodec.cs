@@ -577,6 +577,11 @@ namespace Doggiehood.Core.World
                 }
             }
 
+            // #1115 legacy migration: once every house's base is settled, a
+            // decoration standing in its lot's reserved pool slot moves to the
+            // nearest spot clear of it.
+            state.MoveDecorationsOutOfPoolSlots();
+
             // #316 legacy migration: a pre-#316 save that finished onboarding
             // but carries no rewardChain field is a player long past onboarding
             // — treat the guided chain as already complete so it is never
