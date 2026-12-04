@@ -15,6 +15,11 @@ namespace Doggiehood.Core.World
         private const int IntersectionMinEdges = 3;
         private const int SeedColMultiplier = 73856093;
         private const int SeedRowMultiplier = 19349663;
+        private const double SameSpot = 1e-6;
+        private const double Tolerance = 1e-9;
+
+        /// <summary>The tile edges, clockwise from north.</summary>
+        private static readonly TileEdge[] Edges = { TileEdge.North, TileEdge.East, TileEdge.South, TileEdge.West };
 
         /// <summary>The four corners, clockwise from north-east.</summary>
         private static readonly Quadrant[] Clockwise =
@@ -100,8 +105,279 @@ namespace Doggiehood.Core.World
                 }
             }
 
+            // Mailboxes: one per built house. Every lot's spot keeps the hydrant away, built or not.
+            var mailboxSpots = lots.Select(l => (l.Built, Spot: MailboxOf(l.Site, coordinate))).ToList();
+            props.AddRange(mailboxSpots.Where(m => m.Built).Select(m => m.Spot));
+
+            // Lamps at property lines: this tile's own, and the ones its neighbours own on its edges.
+            var surface = StreetSurface.For(type, coordinate, lots.Select(l => ApronOf(l.Site)));
+            var lamps = PropertyLineLamps(type, coordinate, lots, tileAt, surface);
+            props.AddRange(lamps.Where(l => l.Owned).Select(l => l.Lamp));
+
+            var obstacles = props.Select(p => p.Footprint)
+                .Concat(lamps.Where(l => !l.Owned).Select(l => l.Lamp.Footprint))
+                .Concat(mailboxSpots.Where(m => !m.Built).Select(m => m.Spot.Footprint))
+                .Concat(lots.Select(l => ApronOf(l.Site)))
+                .Concat(surface.Landings)
+                .ToList();
+            var hydrant = Hydrant(type, coordinate, lots, surface, obstacles);
+            if (hydrant.HasValue) props.Add(hydrant.Value);
             return props;
         }
+
+        /// <summary>The mailbox <paramref name="site"/>'s house would have: in its faced road's
+        /// grass strip, on the side of its walkway away from its driveway, centred
+        /// <see cref="StreetPropNumbers.MailboxWalkwayGap"/> from the walkway's edge.</summary>
+        internal static StreetProp MailboxOf(HouseSite site, TileCoordinate coordinate)
+        {
+            var walkway = LotPaving.For(site, false).WalkwayLot;
+            var garageX = (double)site.Layout.Placement.PivotAcross + HousePieces.GarageCenterX(site.BaseId, site.Mirrored);
+            var x = garageX > walkway.CenterX
+                ? walkway.MinX - StreetPropNumbers.MailboxWalkwayGap
+                : walkway.MaxX + StreetPropNumbers.MailboxWalkwayGap;
+            var facing = new PavingPoint(site.Frame.Facing.X, site.Frame.Facing.Z);
+            return new StreetProp(StreetPropKind.Mailbox, coordinate,
+                LotPoint(site.Frame, x, StreetPropNumbers.GrassCentre), facing);
+        }
+
+        /// <summary>
+        /// The lamps where property lines cross the tile's grass strips: each quarter boundary
+        /// with a lot on at least one side, and each tile edge with a lot on at least one side
+        /// (this tile's or its neighbour's). A tile owns the lamps on its north and east edges,
+        /// whose neighbours come after it in row-major order; the others belong to its south and
+        /// west neighbours. A lamp whose footprint would not be wholly on grass is left out.
+        /// </summary>
+        private static List<(StreetProp Lamp, bool Owned)> PropertyLineLamps(TileType type, TileCoordinate coordinate,
+            IReadOnlyList<StreetPropLot> lots, Func<TileCoordinate, TileType?> tileAt, StreetSurface surface)
+        {
+            var grid = TileGeometry.CenterOf(coordinate);
+            var centre = new PavingPoint(grid.X, grid.Z);
+            var half = WorldDimensions.TileSize / 2.0;
+            var mine = new HashSet<Quadrant>(lots.Select(l => l.Site.Lot.Quadrant));
+            var found = new List<(StreetProp Lamp, bool Owned)>();
+
+            void Consider(PavingPoint at, PavingPoint front, bool owned)
+            {
+                if (found.Any(f => PavingPoint.Distance(f.Lamp.Position, at) < SameSpot)) return;
+                var lamp = new StreetProp(StreetPropKind.LampPost, coordinate, at, front);
+                if (surface.IsOnGrass(lamp.GroundFootprint)) found.Add((lamp, owned));
+            }
+
+            foreach (var (points, side) in surface.VergeLines)
+            {
+                for (var i = 0; i + 1 < points.Count; i++)
+                {
+                    var front = (points[i + 1] - points[i]).Left * side;
+                    front = front * (1.0 / front.Length);
+
+                    // Quarter boundaries: the half-axes from the tile's centre to its edges.
+                    foreach (var edge in Edges)
+                    {
+                        var e = Direction(edge);
+                        if (!PavingGeometry.TryCross(points[i], points[i + 1], centre, centre + e * half, out var at, out _))
+                        {
+                            continue;
+                        }
+
+                        var a = QuadrantOf(Math.Sign(e.X + e.Left.X), Math.Sign(e.Z + e.Left.Z));
+                        var b = QuadrantOf(Math.Sign(e.X - e.Left.X), Math.Sign(e.Z - e.Left.Z));
+                        if (mine.Contains(a) || mine.Contains(b)) Consider(at, front, true);
+                    }
+
+                    // Tile edges: the strip's ends that lie on one.
+                    foreach (var end in new[] { i == 0 ? points[0] : (PavingPoint?)null, i + 2 == points.Count ? points[i + 1] : (PavingPoint?)null })
+                    {
+                        if (end == null || !surface.OnTileEdge(end.Value)) continue;
+                        var local = end.Value - centre;
+                        var edge = Math.Abs(Math.Abs(local.X) - half) < SameSpot
+                            ? (local.X > 0.0 ? TileEdge.East : TileEdge.West)
+                            : (local.Z > 0.0 ? TileEdge.North : TileEdge.South);
+                        var here = QuadrantOf(Math.Sign(local.X), Math.Sign(local.Z));
+                        var e = Direction(edge);
+                        var there = QuadrantOf(Math.Sign(local.X - 2.0 * e.X * half), Math.Sign(local.Z - 2.0 * e.Z * half));
+                        var neighbour = tileAt(coordinate.Neighbor(edge));
+                        var lotThere = neighbour.HasValue && TileLotCatalog.LotsFor(neighbour.Value).ContainsKey(there);
+                        if (!mine.Contains(here) && !lotThere) continue;
+                        Consider(end.Value, front, edge == TileEdge.North || edge == TileEdge.East);
+                    }
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary>
+        /// The tile's fire hydrant: at the first corner clockwise from north-east whose strip has
+        /// room, at the first spot along that strip from its corner end that keeps it
+        /// <see cref="StreetPropNumbers.HydrantClearance"/> clear of the tile's edges and of every
+        /// one of <paramref name="obstacles"/>; none when no corner has room.
+        /// </summary>
+        private static StreetProp? Hydrant(TileType type, TileCoordinate coordinate, IReadOnlyList<StreetPropLot> lots,
+            StreetSurface surface, IReadOnlyList<IReadOnlyList<PavingPoint>> obstacles)
+        {
+            var grid = TileGeometry.CenterOf(coordinate);
+            var centre = new PavingPoint(grid.X, grid.Z);
+            var limit = WorldDimensions.TileSize / 2.0 - StreetPropNumbers.HydrantClearance;
+            var width = StreetPropModels.Width(StreetPropKind.FireHydrant);
+            foreach (var corner in Clockwise)
+            {
+                foreach (var (start, dir, length, front) in HydrantStrips(type, coordinate, corner, lots))
+                {
+                    var steps = (int)Math.Floor((length - width) / StreetPropNumbers.HydrantSearchStep);
+                    for (var k = 0; k <= steps; k++)
+                    {
+                        var s = width / 2.0 + k * StreetPropNumbers.HydrantSearchStep;
+                        var hydrant = new StreetProp(StreetPropKind.FireHydrant, coordinate, centre + start + dir * s, front);
+                        var footprint = hydrant.Footprint;
+                        if (footprint.Any(p => Math.Abs(p.X - centre.X) > limit + Tolerance
+                                || Math.Abs(p.Z - centre.Z) > limit + Tolerance))
+                        {
+                            continue;
+                        }
+
+                        if (obstacles.Any(o => StreetProp.Distance(o, footprint) < StreetPropNumbers.HydrantClearance - Tolerance))
+                        {
+                            continue;
+                        }
+
+                        if (surface.IsOnGrass(footprint)) return hydrant;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// The straight grass strips (tile-local) a corner's hydrant may stand on, in search order,
+        /// each from its corner end: an intersection corner's side strip from its landing; the
+        /// strip in a quarter of a straight, a bend or a cul-de-sac from the tile edge. A bend's
+        /// cupped quarter has two, searched from the edge that comes first clockwise from north.
+        /// </summary>
+        private static IEnumerable<(PavingPoint Start, PavingPoint Dir, double Length, PavingPoint Front)> HydrantStrips(
+            TileType type, TileCoordinate coordinate, Quadrant corner, IReadOnlyList<StreetPropLot> lots)
+        {
+            var half = WorldDimensions.TileSize / 2.0;
+            var grass = StreetPropNumbers.GrassCentre;
+            var edges = Edges.Where(TileCatalog.Get(type).RoadEdges.Contains).ToList();
+            var (sx, sz) = Signs(corner);
+            var q = new PavingPoint(sx, sz);
+            var dirs = edges.Select(Direction).ToList();
+
+            if (dirs.Count >= IntersectionMinEdges)
+            {
+                if (!IntersectionCorners(type).Contains(corner)) yield break;
+                var (along, side) = SideStrip(corner, lots.FirstOrDefault(l => l.Site.Lot.Quadrant == corner), coordinate);
+                yield return (along * StreetPropNumbers.LandingEnd + side * grass, along,
+                    half - StreetPropNumbers.LandingEnd, side * -1.0);
+                yield break;
+            }
+
+            if (dirs.Count == 1)
+            {
+                var d = dirs[0];
+                if (PavingPoint.Dot(q, d) <= 0.0) yield break;
+                var w = Across(q, d);
+                yield return (d * half + w * grass, d * -1.0, half - CulDeSacStripEnd, w * -1.0);
+                yield break;
+            }
+
+            if (PavingPoint.Dot(dirs[0], dirs[1]) < 0.0)
+            {
+                // A straight: the strip beside the quarter runs from the edge to the centreline crossing.
+                var d = PavingPoint.Dot(q, dirs[0]) > 0.0 ? dirs[0] : dirs[1];
+                var w = Across(q, d);
+                yield return (d * half + w * grass, d * -1.0, half, w * -1.0);
+                yield break;
+            }
+
+            // A bend: the straight parts of its strips, up to where they curve round its corner.
+            var bendStraight = half - WorldDimensions.RoadBendCornerRadius;
+            var inA = PavingPoint.Dot(q, dirs[0]) > 0.0;
+            var inB = PavingPoint.Dot(q, dirs[1]) > 0.0;
+            if (inA && inB)
+            {
+                yield return (dirs[0] * half + dirs[1] * grass, dirs[0] * -1.0, bendStraight, dirs[1] * -1.0);
+                yield return (dirs[1] * half + dirs[0] * grass, dirs[1] * -1.0, bendStraight, dirs[0] * -1.0);
+            }
+            else if (inA || inB)
+            {
+                var d = inA ? dirs[0] : dirs[1];
+                var other = inA ? dirs[1] : dirs[0];
+                yield return (d * half - other * grass, d * -1.0, bendStraight, other);
+            }
+        }
+
+        /// <summary>The unit direction across road <paramref name="d"/> toward quarter
+        /// <paramref name="q"/>.</summary>
+        private static PavingPoint Across(PavingPoint q, PavingPoint d)
+        {
+            var left = d.Left;
+            return PavingPoint.Dot(q, left) > 0.0 ? left : left * -1.0;
+        }
+
+        /// <summary>Where a cul-de-sac's straight grass strip meets its bulb, along its arm: the
+        /// strip's centreline is the sidewalk's path moved road-ward, so the straight part ends
+        /// where it meets the bulb's arc moved the same way.</summary>
+        private static readonly double CulDeSacStripEnd = CulDeSacBulbCentre()
+            - Math.Sqrt(Sq(WorldDimensions.CulDeSacBulbRadius - StreetPropNumbers.SidewalkToGrassCentre)
+                        - Sq(StreetPropNumbers.GrassCentre));
+
+        private static double CulDeSacBulbCentre() =>
+            Math.Sqrt(Sq(WorldDimensions.CulDeSacBulbRadius) - Sq(StreetPropNumbers.SidewalkCentre));
+
+        private static double Sq(double v) => v * v;
+
+        /// <summary>Every street prop in <paramref name="state"/>: those of each placed road tile
+        /// (the starting intersection and every unlocked tile), tile by tile in map order.</summary>
+        public static IReadOnlyList<StreetProp> For(GameState state)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            return state.Map.Tiles.Keys.SelectMany(tile => ForTile(state, tile)).ToList();
+        }
+
+        /// <summary>The props the tile at <paramref name="coordinate"/> in <paramref name="state"/>
+        /// owns: its lots as the game resolves them, built where a house stands, and its
+        /// neighbours from the live map, then the target map.</summary>
+        public static IReadOnlyList<StreetProp> ForTile(GameState state, TileCoordinate coordinate)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            if (!state.Map.HasTileAt(coordinate)) return Array.Empty<StreetProp>();
+            var type = state.Map.GetTileAt(coordinate);
+            if (TileCatalog.Get(type).RoadEdges.Count == 0) return Array.Empty<StreetProp>();
+            var built = new HashSet<int>(state.Houses.Select(h => h.Id));
+            var lots = NeighborhoodLayout.HouseLots
+                .Where(l => LotBounds.NearestTileCoordinate(l.Position).Equals(coordinate))
+                .Concat(state.LotsForUnlockedTile(coordinate))
+                .Select(l => new StreetPropLot(HouseSite.For(l, state), built.Contains(l.HouseId)))
+                .ToList();
+            return ForTile(type, coordinate, lots, c => TypeAt(state, c));
+        }
+
+        private static TileType? TypeAt(GameState state, TileCoordinate coordinate)
+        {
+            if (state.Map.HasTileAt(coordinate)) return state.Map.GetTileAt(coordinate);
+            if (state.TargetMap != null && state.TargetMap.HasTileAt(coordinate)) return state.TargetMap.GetTileAt(coordinate);
+            return null;
+        }
+
+        /// <summary>The driveway apron <paramref name="site"/>'s lot has once its garage is built
+        /// (world): where it crosses the verge, built or not.</summary>
+        public static IReadOnlyList<PavingPoint> ApronOf(HouseSite site)
+        {
+            if (site == null) throw new ArgumentNullException(nameof(site));
+            var apron = LotPaving.For(site, true).ApronLot.Value;
+            return new[]
+            {
+                LotPoint(site.Frame, apron.MinX, apron.MinY), LotPoint(site.Frame, apron.MaxX, apron.MinY),
+                LotPoint(site.Frame, apron.MaxX, apron.MaxY), LotPoint(site.Frame, apron.MinX, apron.MaxY),
+            };
+        }
+
+        /// <summary>A lot-space point in the world, in double precision.</summary>
+        private static PavingPoint LotPoint(LotFrame frame, double x, double y) => new PavingPoint(
+            frame.Origin.X + frame.Right.X * x - frame.Facing.X * y,
+            frame.Origin.Z + frame.Right.Z * x - frame.Facing.Z * y);
 
         /// <summary>The bench's centre, across its side street: its front
         /// <see cref="StreetPropNumbers.BenchSetback"/> behind the sidewalk's outer edge.</summary>
