@@ -120,8 +120,7 @@ namespace Doggiehood.Core.World
 
         /// <summary>Model-local half-extent (X axis) of tree-large.fbx /
         /// tree-small.fbx, parsed from the kit FBX geometry (raw units /
-        /// 100 — the same cm-to-m convention FenceTiling/WalkwayTiling's
-        /// piece sizes use;
+        /// 100 — the same cm-to-m convention FenceTiling's piece sizes use;
         /// cross-checked against FenceTiling.PieceModelLength, which the
         /// same conversion reproduces exactly).</summary>
         public const float TreeHalfExtentX = 0.1052f;
