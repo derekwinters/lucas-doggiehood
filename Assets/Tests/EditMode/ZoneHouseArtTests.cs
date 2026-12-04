@@ -62,7 +62,7 @@ namespace Doggiehood.Unity.EditModeTests
         [Test]
         public void BuildHouse_ForAZoneHouse_RendersItsBaseModel_NotGraybox()
         {
-            var houseRoot = Build(ZoneHouse(HouseLevelModelTable.MinLevel, isVacant: false));
+            var houseRoot = Build(ZoneHouse(House.InitialLevel, isVacant: false));
 
             var childNames = houseRoot.GetComponentsInChildren<Transform>().Select(t => t.name).ToList();
             Assert.That(childNames, Does.Contain(WorldBuilder.HouseModelChildName), "a zone house renders its base model");
@@ -76,7 +76,7 @@ namespace Doggiehood.Unity.EditModeTests
                 .GetComponentsInChildren<MeshFilter>().Select(mf => mf.sharedMesh)
                 .Where(m => m != null).ToList();
 
-            for (var level = HouseLevelModelTable.MinLevel;
+            for (var level = House.InitialLevel;
                  level <= Doggiehood.Core.Expansion.HouseUpgradeNumbers.MaxLevel;
                  level++)
             {
@@ -96,7 +96,7 @@ namespace Doggiehood.Unity.EditModeTests
         [Test]
         public void BuildHouse_ForAnOccupiedZoneHouse_PaintsItInItsColourScheme()
         {
-            var house = ZoneHouse(HouseLevelModelTable.MinLevel, isVacant: false);
+            var house = ZoneHouse(House.InitialLevel, isVacant: false);
             var scheme = HouseSchemePainter.Schemes.Get(house.SchemeId);
 
             var model = Build(house).transform.Find(WorldBuilder.HouseModelChildName);
@@ -129,7 +129,7 @@ namespace Doggiehood.Unity.EditModeTests
         {
             var expected = CoreColors.FromHex(Palette.VacantHouseTintHex);
 
-            var model = Build(ZoneHouse(HouseLevelModelTable.MinLevel, isVacant: true))
+            var model = Build(ZoneHouse(House.InitialLevel, isVacant: true))
                 .transform.Find(WorldBuilder.HouseModelChildName);
             Assert.That(model, Is.Not.Null);
             var tinted = 0;
@@ -154,7 +154,7 @@ namespace Doggiehood.Unity.EditModeTests
         {
             // The ladder variant is a migration-only record since #1111: a house
             // without one is drawn from its base like any other.
-            var houseRoot = Build(ZoneHouse(HouseLevelModelTable.MinLevel, isVacant: false, withVariant: false));
+            var houseRoot = Build(ZoneHouse(House.InitialLevel, isVacant: false, withVariant: false));
 
             var childNames = houseRoot.GetComponentsInChildren<Transform>().Select(t => t.name).ToList();
             Assert.That(childNames, Does.Contain(WorldBuilder.HouseModelChildName), "a variant-less house draws its base");

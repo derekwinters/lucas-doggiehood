@@ -5,11 +5,11 @@ assets bundled into the project.
 
 ## City Kit Suburban (Kenney)
 
-- **Files:** `Assets/Art/Houses/CityKitSuburban/Resources/building-type-b.fbx`,
-  `Assets/Art/Houses/CityKitSuburban/Resources/building-type-g.fbx`,
-  `Assets/Art/Houses/CityKitSuburban/Resources/building-type-k.fbx`,
-  `Assets/Art/Houses/CityKitSuburban/Resources/building-type-m.fbx`,
-  `Assets/Art/Houses/CityKitSuburban/Resources/colormap.png`
+- **Files:** the kit's fence, path, driveway, planter and tree models at
+  `Assets/Art/Houses/CityKitSuburban/Resources/*.fbx`, sharing
+  `Assets/Art/Houses/CityKitSuburban/Resources/colormap.png` (and the
+  `variation-*.png` textures). The kit's house models (`building-type-*`)
+  were removed in issue #789 — every house is now a Blender base.
 - **Asset:** City Kit Suburban (2.0)
 - **Author:** Kenney (www.kenney.nl)
 - **Source:** https://kenney.nl/assets/city-kit-suburban
@@ -22,9 +22,9 @@ assets bundled into the project.
 > 'Kenney' or 'www.kenney.nl' (this is not a requirement)."
 
 No attribution is legally required under CC0, but Kenney is credited here
-as a courtesy. These models replace the graybox primitive house geometry
-for the four starting houses (issue #122, toward the low-poly art style,
-issue #6).
+as a courtesy. The kit's house models first replaced the graybox primitive
+house geometry for the four starting houses (issue #122, toward the
+low-poly art style, issue #6) and were retired in issue #789.
 
 ## Car Kit (Kenney)
 

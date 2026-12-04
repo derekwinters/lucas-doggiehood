@@ -235,8 +235,7 @@ namespace Doggiehood.Core.World
         /// edge exists, by the SAME nearest-sidewalk projection
         /// <see cref="AttachFrontWalkway"/> uses at build time. A zone lot's
         /// trees are pre-baked at unlock (before any house/walkway), so
-        /// <see cref="HousePlacement.PredeterminedFrontFacing"/> /
-        /// <see cref="HousePlacement.PredeterminedPosition"/> call this to orient
+        /// <see cref="HousePlacement.PredeterminedFrontFacing"/> calls this to orient
         /// them to the house's real street-ward facing — which then equals the
         /// walkway-derived facing once the house is actually built (the map is
         /// axis-aligned, so projecting the door lands on the same sidewalk line).
@@ -511,8 +510,8 @@ namespace Doggiehood.Core.World
         /// road's sidewalks into arms around those crossings, adds the
         /// 4-crosswalk box at each crossing, and runs a front walkway
         /// (#128) from every house's door to its street-facing sidewalk —
-        /// consulting <see cref="HousePlacement"/>'s pure helpers and the
-        /// #125 <see cref="HouseModelCatalog"/> for the door position, so
+        /// consulting <see cref="HousePlacement"/>'s pure helpers for the
+        /// facing and the house's site (#1111) for the door position, so
         /// dogs can path to actual front doors.
         /// </summary>
         public static WalkNetwork BuildFrom(IReadOnlyList<Road> roads, IReadOnlyList<HouseLot> houseLots)

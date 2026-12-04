@@ -15,7 +15,8 @@ namespace Doggiehood.Core.World
         public const string FenceItemName = "fence";
 
         /// <summary>Ladder N (1-5) maps to base N. Zone houses carry their rolled
-        /// ladder; a starter house's ladder is its own id (HouseStyleTable).</summary>
+        /// ladder; a starter house's ladder was its own id (the retired Kenney
+        /// ladders, #789).</summary>
         public static int BaseForLadder(int ladderId)
         {
             return IsKnownBase(ladderId) ? ladderId : HouseBases.FirstBaseId;

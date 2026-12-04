@@ -175,28 +175,6 @@ namespace Doggiehood.Unity
         /// GameState's starting intersection at grid (0,0).</summary>
         private static readonly TileCoordinate OriginTileCoordinate = new TileCoordinate(0, 0);
 
-        /// <summary>The ONE fixed uniform scale applied to every City Kit
-        /// house model (#145, replacing the 8m max-footprint normalization
-        /// that gave each model a different scale factor). Public since
-        /// #126: the editor-only catalog gallery must scale models by the
-        /// exact number the game uses so it can never drift. The canonical
-        /// value lives in Core (the walk network's front walkways need
-        /// each door's world position engine-free); this is the Unity-side
-        /// alias existing callers and tests use.</summary>
-        public const float HouseKitScale = HousePlacement.KitScale;
-
-        /// <summary>
-        /// Yaw correction applied after pointing a house model at its
-        /// street-front facing. 180: Derek's Editor screenshot showed the
-        /// doors pointing opposite the look direction at 0, so the City
-        /// Kit Suburban models face local -Z. Kept a single public
-        /// constant (read by WorldKitArtTests) so one flip fixes all four
-        /// houses if it's ever still wrong — canonical in Core since #128
-        /// (HousePlacement.ModelYawOffsetDegrees, needed for the door
-        /// math); this is the Unity-side alias.
-        /// </summary>
-        public const float HouseModelYawOffsetDegrees = HousePlacement.ModelYawOffsetDegrees;
-
         /// <summary>#1111: the name of a house root's drawn-model child.</summary>
         public const string HouseModelChildName = "Model";
 
@@ -225,30 +203,6 @@ namespace Doggiehood.Unity
         /// in production code.
         /// </summary>
         public static bool ForcePrimitiveFallback { get; set; }
-
-        /// <summary>
-        /// Resources load key for a house's kit model. The houseId ->
-        /// model assignment and each model's authored footprint/door data
-        /// moved into Core as HouseModelCatalog (#125) — this stays as the
-        /// Unity-side accessor existing callers and EditMode tests use.
-        /// </summary>
-        public static string HouseModelResourcePath(int houseId)
-        {
-            return HouseModelCatalog.ForHouse(houseId).ModelName;
-        }
-
-        /// <summary>
-        /// Resources load key for a house's kit model at a given level (#59):
-        /// the level-resolved mesh from
-        /// <see cref="HouseLevelModelTable"/> (level 1 is the anchored
-        /// as-built mesh, matching the single-arg overload; upgrading swaps
-        /// in the next rung). Used by BuildHouse to render the mesh for a
-        /// house's current level.
-        /// </summary>
-        public static string HouseModelResourcePath(int houseId, int level)
-        {
-            return HouseLevelModelTable.ForHouseLevel(houseId, level);
-        }
 
         public static GameObject Build(GameState state)
         {
@@ -689,10 +643,8 @@ namespace Doggiehood.Unity
         /// Renders just one lot's backyard fence (#405): the single-lot form of
         /// <see cref="BuildFences"/>, so a mid-game zone-lot build
         /// (<see cref="ExpansionDirector"/>) gets the same "Fence - N"
-        /// treatment. Fixes the confirmed <see cref="LotFence"/> gap — its run
-        /// geometry resolves the lot's model via
-        /// <see cref="Doggiehood.Core.World.HouseModelCatalog.ForHouse"/>, which
-        /// is now zone-safe (#414). Unfenced lots (the default) render nothing,
+        /// treatment. Its run geometry ends at the lot's drawn house
+        /// (<see cref="HouseSite"/>, #1111), which is zone-safe. Unfenced lots (the default) render nothing,
         /// same as the loop; <see cref="ForceFencesVisible"/> forces them on for
         /// every house with a garage (#907).
         /// </summary>
@@ -819,9 +771,8 @@ namespace Doggiehood.Unity
         /// form of <see cref="BuildYardLandscaping(Transform, GameState)"/>, so a mid-game
         /// zone-lot build (<see cref="ExpansionDirector"/>) gets its "Yard - N"
         /// trees like a starting house. The tree positions come from Core's
-        /// <see cref="YardLandscaping"/>, which rejection-samples against
-        /// <see cref="Doggiehood.Core.World.HousePlacement.HouseFootprint"/> —
-        /// now zone-safe (#414) — so a zone lot no longer throws here. A lot
+        /// <see cref="YardLandscaping"/>, laid out around the lot's drawn house
+        /// (<see cref="HouseSite"/>, #1111), so a zone lot never throws here. A lot
         /// whose yard selects no trees renders nothing, same as the loop.
         /// </summary>
         public static void BuildYardLandscaping(Transform parent, HouseLot lot)
@@ -1430,8 +1381,8 @@ namespace Doggiehood.Unity
             view.WindowAnchor = anchor;
 
             // #1111: every house draws its stored base's finished Blender model at
-            // every level (the pieces wait for #783); the Kenney ladder meshes are
-            // no longer loaded for houses. #464: the name comes from the shared
+            // every level (the pieces wait for #783); #789 deleted the Kenney
+            // house meshes. #464: the name comes from the shared
             // Core.Art resolver, so the world and the house-profile snapshot
             // can never drift.
             var modelName = HouseModelResolver.ResolveModelName(house);
@@ -1442,13 +1393,10 @@ namespace Doggiehood.Unity
                 return houseRoot;
             }
 
-            // Graybox fallback (only reached when the kit model itself
-            // can't load): a single plain box. Pre-#64 this branch also
-            // built a procedural roof shape and an optional porch keyed on
-            // HouseStyle.RoofShape/HasPorch — both removed (#64) along with
-            // their per-house hex colors, since real per-house visual
-            // identity now comes from the kit model + BuildHouseModel's
-            // tint-variant texture swap, which this fallback never reaches.
+            // Graybox fallback (only reached when the house model itself
+            // can't load): a single plain box. Real per-house visual
+            // identity comes from the Blender base + its colour scheme,
+            // which this fallback never reaches.
             // #58: a vacant house gets the flat vacancy tint instead of the
             // fallback's normal wall color.
             var walls = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -1499,30 +1447,6 @@ namespace Doggiehood.Unity
             ApplyVacancyTint(visual, house.IsVacant);
         }
 
-        /// <summary>
-        /// Resources load key for a HouseTintVariant's texture, staged
-        /// alongside the house models (Assets/Art/Houses/CityKitSuburban/
-        /// Resources/, same bare-filename convention
-        /// HouseModelResourcePath and WalkwayPieceResource use — load keys
-        /// are relative to the Resources folder itself). Colormap is the
-        /// kit's own default texture (already on the imported model's
-        /// material), so it has no separate file to load here; callers
-        /// only need this for the three variation textures.
-        /// </summary>
-        public static string TintTextureResourceName(HouseTintVariant tintVariant)
-        {
-            switch (tintVariant)
-            {
-                case HouseTintVariant.VariationA:
-                    return "variation-a";
-                case HouseTintVariant.VariationB:
-                    return "variation-b";
-                case HouseTintVariant.VariationC:
-                    return "variation-c";
-                default:
-                    return "colormap";
-            }
-        }
 
         /// <summary>
         /// Greyscales a vacant house's model (#58): while House.IsVacant, every

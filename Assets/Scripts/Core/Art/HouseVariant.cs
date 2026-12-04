@@ -2,14 +2,16 @@ namespace Doggiehood.Core.Art
 {
     /// <summary>
     /// The rolled visual identity of a zone-built house (#299): which of the
-    /// five <see cref="HouseLevelModelTable"/> ladders it renders through
+    /// five Kenney level-mesh ladders it rendered through
     /// (<see cref="LadderId"/>, 1-5) and which of the 20 generated palette
-    /// tints multiplies over its mesh (<see cref="TintIndex"/>, 0-19). Both
+    /// tints multiplied over its mesh (<see cref="TintIndex"/>, 0-19). Both
     /// are assigned once at build time by <see cref="HouseVariantAssignment"/>
-    /// and persist across the house's L1->L4 upgrades — leveling swaps the
-    /// mesh within the same ladder but never re-rolls the variant. Starting
-    /// houses (ids 1-4) have no variant (they keep their fixed
-    /// <see cref="HouseStyleTable"/> ladder/tint).
+    /// and persist across the house's L1->L4 upgrades. Starting houses
+    /// (ids 1-4) have no variant.
+    ///
+    /// #789: the Kenney ladders and their meshes are retired — every house
+    /// draws its Blender base (#1111). The variant stays as a migration-only
+    /// save record (#779 maps ladder N to base N); its removal is #1113.
     /// </summary>
     public readonly struct HouseVariant
     {

@@ -232,7 +232,7 @@ namespace Doggiehood.Core.World
             // resident-only wander gate (WanderBehavior) keeps every OTHER dog
             // off it.
             var builtLots = houses
-                .Where(house => Art.HouseStyleTable.HasStyle(house.Id) || house.Variant.HasValue)
+                .Where(house => !Art.HouseVariantAssignment.IsZoneHouse(house.Id) || house.Variant.HasValue)
                 .Select(house => GetHouseLot(house.Id))
                 .ToList();
             // #1111: each walkway meets its house's door at its stored base's placement.

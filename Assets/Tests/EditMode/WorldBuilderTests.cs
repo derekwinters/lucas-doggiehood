@@ -374,8 +374,8 @@ namespace Doggiehood.Unity.EditModeTests
         {
             // #64: RoofShape/HasPorch (and their per-house hex colors) are
             // gone — the real per-house visual identity now comes from the
-            // kit model + HouseStyleTable.TintVariant texture swap
-            // (WorldKitArtTests), never built in this primitive-fallback
+            // Blender base + its colour scheme (#1111/#906), never built in
+            // this primitive-fallback
             // path. The fallback (only reached when the kit model itself
             // can't load) is simplified to one plain box — no procedural
             // roof/porch geometry keyed on removed fields.
@@ -1711,10 +1711,9 @@ namespace Doggiehood.Unity.EditModeTests
         [Test]
         public void BuildFence_ForAZoneLotWithHasFence_ResolvesRuns_WithoutThrowing()
         {
-            // #405: the confirmed LotFence gap — its run geometry resolves the
-            // lot model through HouseModelCatalog.ForHouse, which used to throw
-            // for a zone id. The single-lot fence helper renders a fenced zone
-            // lot's runs without throwing now that ForHouse is zone-safe (#414).
+            // #405: the confirmed LotFence gap — its run geometry used to throw
+            // resolving a zone id's house model. The single-lot fence helper
+            // renders a fenced zone lot's runs without throwing (#414).
             // #461: the state-aware fence path resolves the lot's facing/position
             // from state.WalkNetwork, so the realistic scenario a fence renders in
             // is an UNLOCKED zone with a BUILT house — that live network carries

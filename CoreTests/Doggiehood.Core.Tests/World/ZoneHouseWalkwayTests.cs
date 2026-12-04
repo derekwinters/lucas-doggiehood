@@ -74,41 +74,5 @@ namespace Doggiehood.Core.Tests.World
             Assert.That(facing, Is.EqualTo(HousePlacement.FacingToward(walkway.A, walkway.B)),
                 "facing must be derived from the resolved front walkway, not the fallback");
         }
-
-        [Test]
-        public void Position_ResolvesTheFrontSetbackPosition_ForABuiltZoneHouse()
-        {
-            // #430 item 5 (render alignment): the network-aware Position
-            // overload sets a built zone house back from its street exactly like
-            // a starting house, so the rendered mesh lines up with the walkway's
-            // door node. The single-arg overload (starting-tile network only)
-            // would return the un-set-back lot centre for a zone lot.
-            var state = UnlockedZoneState();
-            var lot = Lots(state)[0];
-            Assert.That(state.TryBuildHouse(lot.HouseId), Is.True);
-
-            Assert.That(state.WalkNetwork.TryGetFrontWalkway(lot.HouseId, out var walkway), Is.True);
-
-            var position = HousePlacement.Position(lot, HousePlacement.KitScale, state.WalkNetwork);
-
-            Assert.That(position, Is.EqualTo(HousePlacement.PositionFor(lot, HousePlacement.KitScale, walkway.B)),
-                "position must be derived from the resolved front walkway's sidewalk attach");
-            Assert.That(position, Is.Not.EqualTo(lot.Position),
-                "a built zone house must be set back from its street, not left at the lot centre");
-        }
-
-        [Test]
-        public void Position_FallsBackToLotCentre_WhenTheNetworkHasNoWalkwayForTheLot()
-        {
-            // #430 item 5: a lot with no front-walkway edge in the given network
-            // (e.g. an unbuilt zone lot) keeps its lot-centre position — the same
-            // contract the single-arg overload holds.
-            var state = UnlockedZoneState();
-            var unbuilt = Lots(state)[0];
-
-            var position = HousePlacement.Position(unbuilt, HousePlacement.KitScale, state.WalkNetwork);
-
-            Assert.That(position, Is.EqualTo(unbuilt.Position));
-        }
     }
 }

@@ -7,9 +7,8 @@ namespace Doggiehood.Core.Art
     /// -Y (up +Z); the glTF exporter writes it as glTF +Z (Y-up); glTFast
     /// imports by inverting X, so glTF +Z stays Unity +Z. A Blender house
     /// therefore faces model-local +Z, and Blender (x, y) lands at Unity
-    /// ground (-x, -y). The Kenney kit faces -Z and needs
-    /// <see cref="HousePlacement.ModelYawOffsetDegrees"/> (180); Blender
-    /// models need none.
+    /// ground (-x, -y). The retired Kenney kit houses (#789) faced -Z and
+    /// needed a 180° correction; Blender models need none.
     /// </summary>
     public static class BlenderModelAxes
     {

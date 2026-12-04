@@ -19,8 +19,8 @@ namespace Doggiehood.Unity
     /// rebuilt object (a fresh <see cref="HouseView"/> neither bootstrap loop
     /// has seen).
     ///
-    /// Every decision stays in Core: the level and the mesh-by-level table
-    /// (<see cref="Doggiehood.Core.Art.HouseLevelModelTable"/>) are Core's;
+    /// Every decision stays in Core: the level and the model a house draws
+    /// (<see cref="Doggiehood.Core.Art.HouseModelResolver"/>) are Core's;
     /// this layer only re-renders and re-wires. Because <c>BuildHouse</c>
     /// re-derives everything from the same Core <see cref="House"/> +
     /// <see cref="HouseLot"/>, a house's stored base and colour scheme (#1111)

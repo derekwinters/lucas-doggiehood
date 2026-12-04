@@ -27,7 +27,7 @@ namespace Doggiehood.Core.World
         /// <see cref="LotFence.IsFenced"/>) still gate whether the runs build.
         /// The override is validated as a continuous open polyline (no gap)
         /// at construction, mirroring
-        /// <see cref="LotFence.BackyardRuns(LotRect, HouseModel, GridPoint, GridPoint, float, IReadOnlyList{Road})"/>'s
+        /// <see cref="LotFence.BackyardRuns(LotRect, LotRect, GridPoint, IReadOnlyList{Road})"/>'s
         /// argument guards, so an override preserves the same continuous-runs
         /// invariant the auto-derived geometry guarantees. Coordinates with
         /// #147's per-lot property alignment: the override is authored data

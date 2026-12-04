@@ -13,7 +13,7 @@ namespace Doggiehood.Unity.EditModeTests
     /// level. Since #1111 every house draws its stored base's Blender model
     /// (base-NN-level1) at every level, at one fixed placement: an upgrade
     /// changes neither the mesh nor where the house stands (the pieces it adds
-    /// are drawn by #783). The ladder table stays as a legacy record until #789.
+    /// are drawn by #783). #789 removed the ladder table and its meshes.
     /// The LOT (property) itself never resizes or moves.
     /// </summary>
     public class HouseLevelModelTests
@@ -34,21 +34,6 @@ namespace Doggiehood.Unity.EditModeTests
             if (container != null)
             {
                 Object.DestroyImmediate(container);
-            }
-        }
-
-        [Test]
-        public void HouseModelResourcePath_ResolvesTheLevelMesh_FromHouseLevelModelTable()
-        {
-            // The legacy ladder accessor still maps onto the table (the gallery
-            // reads it until #789); no house loads it any more.
-            var lot = NeighborhoodLayout.HouseLots.First();
-
-            for (var level = HouseLevelModelTable.MinLevel; level <= Doggiehood.Core.Expansion.HouseUpgradeNumbers.MaxLevel; level++)
-            {
-                Assert.That(WorldBuilder.HouseModelResourcePath(lot.HouseId, level),
-                    Is.EqualTo(HouseLevelModelTable.ForHouseLevel(lot.HouseId, level)),
-                    $"house {lot.HouseId} level {level}");
             }
         }
 
@@ -78,7 +63,7 @@ namespace Doggiehood.Unity.EditModeTests
             var lot = NeighborhoodLayout.HouseLots.First();
             string[] levelOneMeshes = null;
 
-            for (var level = HouseLevelModelTable.MinLevel;
+            for (var level = House.InitialLevel;
                  level <= Doggiehood.Core.Expansion.HouseUpgradeNumbers.MaxLevel;
                  level++)
             {
@@ -115,7 +100,7 @@ namespace Doggiehood.Unity.EditModeTests
             var baseId = HouseDesignAssignment.For(lot.HouseId).BaseId;
             var expected = HouseSite.For(lot).Position;
 
-            for (var level = HouseLevelModelTable.MinLevel;
+            for (var level = House.InitialLevel;
                  level <= Doggiehood.Core.Expansion.HouseUpgradeNumbers.MaxLevel;
                  level++)
             {

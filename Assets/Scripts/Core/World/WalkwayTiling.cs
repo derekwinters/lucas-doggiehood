@@ -26,7 +26,7 @@ namespace Doggiehood.Core.World
     /// Layout math for rendering a front walkway (#128) as tiled City Kit
     /// Suburban path pieces (path-short: a 0.2 x 0.2 model-local square
     /// paver, ground pivot, flat). Same Core-computes/Unity-instantiates
-    /// pattern as CatalogGalleryLayout, and the same scale derivation as
+    /// pattern as the other tiling layouts, and the same scale derivation as
     /// WorldBuilder.RoadTileScale: x10 lands the piece's 0.2 model width
     /// exactly on WorldDimensions.SidewalkWidth (2m) — which is also the
     /// walkway edge's declared Width, so the visual and the graph agree.

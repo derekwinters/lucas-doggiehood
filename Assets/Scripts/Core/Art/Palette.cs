@@ -2,9 +2,9 @@ namespace Doggiehood.Core.Art
 {
     /// <summary>
     /// Shared world palette (#64, docs/specs/world/art-style.md): bright,
-    /// saturated, playful. Real per-house color now lives in the Kenney
-    /// City Kit Suburban kit's own textures, applied per house via
-    /// HouseStyleTable.TintVariant — these are the environment colors.
+    /// saturated, playful. Real per-house color comes from each house's
+    /// colour scheme (<see cref="HouseColourSchemes"/>) — these are the
+    /// environment colors.
     /// Streets stay neutral so the houses pop.
     /// </summary>
     public static class Palette
@@ -25,11 +25,10 @@ namespace Doggiehood.Core.Art
 
         /// <summary>
         /// Graybox-fallback house wall color (#64) — used only when a
-        /// house's kit model itself fails to load (WorldBuilder.BuildHouse
+        /// house's model itself fails to load (WorldBuilder.BuildHouse
         /// falls back to a single plain box). Real per-house color comes
-        /// from the kit's own textures via HouseStyleTable.TintVariant, so
-        /// this single flat color replaces what used to be 4 distinct
-        /// per-house WallColorHex values on HouseStyle.
+        /// from the house's colour scheme, so this single flat color is all
+        /// the fallback needs.
         /// </summary>
         public const string HouseFallbackHex = "#D9A066";
 
@@ -37,7 +36,7 @@ namespace Doggiehood.Core.Art
         /// Flat desaturated tint for a vacant house's mesh (#58): while a
         /// house has no dog living in it yet (House.IsVacant), WorldBuilder
         /// paints its model with this grey instead of its normal
-        /// HouseStyleTable coloring — a material color multiply over the
+        /// scheme coloring — a material color multiply over the
         /// existing mesh, no new art asset (docs/specs/expansion.md
         /// superseded the earlier "for sale sign" plan with this). Rendering
         /// is a pure function of House.IsVacant at build time (no live
