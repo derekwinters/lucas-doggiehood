@@ -59,12 +59,11 @@ namespace Doggiehood.Unity
         private readonly HashSet<HouseView> wiredHouses = new HashSet<HouseView>();
 
         /// <summary>#436: <paramref name="houseRefresher"/> re-renders the filled
-        /// house on a move-in so its vacancy greyscale (#58) drops the moment a
-        /// household moves in — the same destroy-and-rebuild
-        /// <see cref="HouseUpgradeDirector.RefreshHouse"/> already does for the
-        /// #407 upgrade path, preserving the house's rolled variant/tint. Left
-        /// null (e.g. a bare EditMode Init that isn't exercising move-in) simply
-        /// skips the re-render; the dogs still spawn.</summary>
+        /// house on a move-in — since #609 by swapping its framing for its
+        /// finished model in place on the same view
+        /// (<see cref="HouseUpgradeDirector.RefreshHouseModel"/>), with no
+        /// rebuild. Left null (e.g. a bare EditMode Init that isn't exercising
+        /// move-in) simply skips the re-render; the dogs still spawn.</summary>
         public void Init(GameState state, Transform worldRoot, HouseUpgradeDirector houseRefresher = null)
         {
             State = state;
@@ -84,7 +83,7 @@ namespace Doggiehood.Unity
             RefreshLostItems();
 
             // #436: reflect a move-in the instant Core reports one — spawn the
-            // new resident(s) and drop the filled house's vacancy tint.
+            // new resident(s) and show the filled house finished (#609).
             State.Quests.MoveInOccurred += OnMoveInOccurred;
         }
 
@@ -100,8 +99,8 @@ namespace Doggiehood.Unity
         /// Spawns a <see cref="DogView"/> for each new member — bound to their
         /// houseId, tappable and wandering, via the shared
         /// <see cref="DogSpawner.SpawnDog"/> — without touching any existing
-        /// DogView, then re-renders the filled house so its vacancy greyscale
-        /// drops while its variant/tint is preserved. Core has already added the
+        /// DogView, then swaps the filled house's framing for its finished model
+        /// in place (#609), in its colour scheme. Core has already added the
         /// household to the roster and flipped the house occupied.</summary>
         private void OnMoveInOccurred(IReadOnlyList<Doggiehood.Core.Dogs.Dog> household)
         {
@@ -123,9 +122,9 @@ namespace Doggiehood.Unity
                 index++;
             }
 
-            // Drop the vacancy tint by rebuilding the now-occupied house (#58),
-            // reusing the #407 destroy-and-rebuild that preserves variant/tint.
-            houseRefresher?.RefreshHouse(houseId);
+            // #609: swap the house's framing for its finished model in place,
+            // on the same HouseView — no rebuild of the house or the world.
+            houseRefresher?.RefreshHouseModel(houseId);
 
             SaveStore.Save(State);
         }
