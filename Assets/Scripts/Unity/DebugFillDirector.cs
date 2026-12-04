@@ -64,7 +64,7 @@ namespace Doggiehood.Unity
                 DestroyNow(existing.gameObject);
             }
 
-            WorldBuilder.BuildHouse(worldRoot, entry.House, entry.Lot, State.WalkNetwork);
+            WorldBuilder.BuildHouse(worldRoot, entry.House, entry.Lot, State);
         }
 
         private static void DestroyNow(GameObject target)

@@ -46,11 +46,12 @@ namespace Doggiehood.Core.World
             DrawnOutline = Level4Parts[0];
             Level4Bounds = frame.ToWorld(placement.ToLot(HousePieces.Level4Footprint(layout.BaseId, layout.Mirrored)));
 
-            Trees = layout.Trees
+            var placed = layout.Trees
                 .Select(t => new YardTreePlacement(frame.ToWorld(t.X, t.Y), t.Kind, t.Scale))
                 .ToList();
-            FrontTrees = Trees.Where((t, i) => layout.Trees[i].IsFront).ToList();
-            BackTrees = Trees.Where((t, i) => !layout.Trees[i].IsFront).ToList();
+            FrontTrees = placed.Where((t, i) => layout.Trees[i].IsFront).ToList();
+            BackTrees = placed.Where((t, i) => !layout.Trees[i].IsFront).ToList();
+            Trees = FrontTrees.Concat(BackTrees).ToList();
             PoolPosition = frame.ToWorld(layout.PoolSlot.CenterX, layout.PoolSlot.CenterY);
             BackDoorSpot = frame.ToWorld(layout.BackDoorSpot.X, layout.BackDoorSpot.Z);
 
@@ -87,6 +88,7 @@ namespace Doggiehood.Core.World
         /// <summary>The level-4 footprint's bounding rectangle.</summary>
         public LotRect Level4Bounds { get; }
 
+        /// <summary>The lot's whole yard: its front trees followed by its back trees (#702).</summary>
         public IReadOnlyList<YardTreePlacement> Trees { get; }
         public IReadOnlyList<YardTreePlacement> FrontTrees { get; }
         public IReadOnlyList<YardTreePlacement> BackTrees { get; }
@@ -151,6 +153,26 @@ namespace Doggiehood.Core.World
             var tileType = state.Map.GetTileAt(LotBounds.NearestTileCoordinate(lot.Position));
             return Resolve(lot, BaseIdFor(lot.HouseId, state), state.LotKindForHouse(lot.HouseId),
                 LotBounds.RoadsFor(lot, tileType), facing);
+        }
+
+        /// <summary>Where base <paramref name="baseId"/>'s front door step is in its
+        /// imported model's local ground frame (X, Z), unmirrored: the door's line at
+        /// the base's front-most step, through <see cref="BlenderModelAxes"/>. A drawn
+        /// model's yaw and mirror carry it to <see cref="FrontDoor"/>.</summary>
+        public static GridPoint FrontDoorModelLocal(int baseId)
+        {
+            return BlenderModelAxes.BlenderToModelLocal(
+                new HouseAttachPoint(HousePieces.FrontDoorX(baseId), HousePieces.BaseFootprint(baseId).MinY));
+        }
+
+        /// <summary>The site of <paramref name="house"/>'s own base on a starting
+        /// <paramref name="lot"/>, from the starting layout alone (no game state).</summary>
+        public static HouseSite ForHouse(House house, HouseLot lot)
+        {
+            if (house == null) throw new ArgumentNullException(nameof(house));
+            if (lot == null) throw new ArgumentNullException(nameof(lot));
+            return Resolve(lot, house.BaseId, KindFor(lot, TileType.FourWay), NeighborhoodLayout.Roads,
+                HousePlacement.FrontFacing(lot));
         }
 
         /// <summary>The site of <paramref name="house"/>'s own base on <paramref name="lot"/>,

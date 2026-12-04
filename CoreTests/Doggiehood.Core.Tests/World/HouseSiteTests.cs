@@ -128,6 +128,45 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
+        public void ForHouse_OnTheStartingLayout_IsThatLotsSite_WithTheHousesOwnBase()
+        {
+            foreach (var lot in NeighborhoodLayout.HouseLots)
+            {
+                var rolled = HouseDesignAssignment.For(lot.HouseId).BaseId;
+                var other = rolled == HouseBases.Count ? HouseBases.FirstBaseId : rolled + 1;
+                var house = new House(lot.HouseId, lot.Quadrant, baseId: other);
+
+                var site = HouseSite.ForHouse(house, lot);
+                var expected = HouseSite.Resolve(lot, other, LotKind.Starter, NeighborhoodLayout.Roads,
+                    HousePlacement.FrontFacing(lot));
+                Assert.That(site.BaseId, Is.EqualTo(other), $"lot {lot.HouseId}");
+                Assert.That(site.Position, Is.EqualTo(expected.Position), $"lot {lot.HouseId}");
+                Assert.That(HouseSite.ForHouse(new House(lot.HouseId, lot.Quadrant, baseId: rolled), lot).Position,
+                    Is.EqualTo(HouseSite.For(lot).Position), $"lot {lot.HouseId}: its own base is its site");
+            }
+        }
+
+        [Test]
+        public void TheDoorsModelLocalPoint_DrawnAtTheSitesTransform_IsTheSitesFrontDoor()
+        {
+            // What the editor door gizmo reads off the drawn model: the base's door in
+            // its imported model-local frame, carried by the model's yaw and mirror.
+            var state = FrontierTestWorld.WithFirstTileUnlocked(HouseBuildNumbers.Cost(0));
+            var sites = StartingSites().Concat(state.LotsForUnlockedTile(FrontierTestWorld.FirstTile)
+                .Select(l => HouseSite.For(l, state)));
+            foreach (var site in sites)
+            {
+                var local = HouseSite.FrontDoorModelLocal(site.BaseId);
+                var x = site.Mirrored ? -local.X : local.X;
+                var yaw = site.YawDegrees * Math.PI / 180.0;
+                var worldX = site.Position.X + (float)(x * Math.Cos(yaw) + local.Z * Math.Sin(yaw));
+                var worldZ = site.Position.Z + (float)(-x * Math.Sin(yaw) + local.Z * Math.Cos(yaw));
+                Assert.That(worldX, Is.EqualTo(site.FrontDoor.X).Within(Tolerance), $"lot {site.Lot.HouseId}");
+                Assert.That(worldZ, Is.EqualTo(site.FrontDoor.Z).Within(Tolerance), $"lot {site.Lot.HouseId}");
+            }
+        }
+
+        [Test]
         public void AHouse_SitsOneMetreFromItsGarageSideFence_InTheWorld()
         {
             foreach (var site in StartingSites())

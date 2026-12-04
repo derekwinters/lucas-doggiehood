@@ -1,4 +1,3 @@
-using System;
 using Doggiehood.Core.World;
 using UnityEditor;
 using UnityEngine;
@@ -9,10 +8,11 @@ namespace Doggiehood.Unity.Editor
     /// #126 bonus: door-position overlays for the real neighborhood houses,
     /// drawn in the Editor scene view only. A static [DrawGizmo] drawer
     /// rather than OnDrawGizmos on HouseView, so no gizmo code ships in the
-    /// player assembly at all and HouseView stays logic-free. The position
-    /// comes from the same Core API the game path and gallery use
-    /// (HouseModel.FrontDoorWorldPosition) fed with the house's actual
-    /// placed transform — never re-derived math.
+    /// player assembly at all and HouseView stays logic-free. Since #1111 the
+    /// door is the drawn Blender base's own (Core's
+    /// <see cref="HouseSite.FrontDoorModelLocal"/>) carried by the house's
+    /// actual placed "Model" transform — its position, yaw and mirror — never
+    /// re-derived math.
     /// </summary>
     public static class HouseViewGizmos
     {
@@ -30,39 +30,24 @@ namespace Doggiehood.Unity.Editor
         }
 
         /// <summary>
-        /// Where the catalog says this placed house's front door is, read
-        /// from the house's actual "Model" child transform (position, yaw,
-        /// uniform scale) and Core's FrontDoorWorldPosition. False for
-        /// graybox-fallback houses (no kit model transform to read) and for
-        /// uninitialized views.
+        /// Where this placed house's front door is: its base's door point in the
+        /// model's local frame, through the house's actual "Model" child
+        /// transform. False for graybox-fallback houses (no model transform to
+        /// read) and for views initialised without a base.
         /// </summary>
         public static bool TryGetDoorWorldPosition(HouseView view, out Vector3 door)
         {
             door = default;
 
-            var visual = view.transform.Find("Model");
-            if (visual == null)
+            var visual = view.transform.Find(WorldBuilder.HouseModelChildName);
+            if (visual == null || view.BaseId < HouseBases.FirstBaseId || view.BaseId > HouseBases.Count)
             {
                 return false;
             }
 
-            HouseModel model;
-            try
-            {
-                model = HouseModelCatalog.ForHouse(view.HouseId);
-            }
-            catch (ArgumentException)
-            {
-                return false;
-            }
-
-            var position = view.transform.position;
-            var point = model.FrontDoorWorldPosition(
-                new GridPoint(position.x, position.z),
-                visual.eulerAngles.y,
-                visual.lossyScale.x);
-
-            door = new Vector3(point.X, 0f, point.Z);
+            var local = HouseSite.FrontDoorModelLocal(view.BaseId);
+            var point = visual.TransformPoint(new Vector3(local.X, 0f, local.Z));
+            door = new Vector3(point.x, 0f, point.z);
             return true;
         }
     }

@@ -65,9 +65,9 @@ namespace Doggiehood.Unity
             State.WalkNetwork.RefreshFrontWalkway(lot, house.Level);
             RefreshWalkwayView(lot);
 
-            // Rebuild the mesh against the live (map-spanning) network so the
-            // level-aware front-setback pivot resolves the same walkway.
-            var rebuilt = WorldBuilder.BuildHouse(worldRoot, house, lot, State.WalkNetwork)
+            // Rebuild the house against the live state. #1111: an upgrade moves
+            // nothing, so it stands exactly where it stood.
+            var rebuilt = WorldBuilder.BuildHouse(worldRoot, house, lot, State)
                 .GetComponent<HouseView>();
 
             // #460: the backyard fence connectors are sized to the house's

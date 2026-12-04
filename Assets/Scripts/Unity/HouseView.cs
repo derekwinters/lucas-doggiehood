@@ -38,9 +38,20 @@ namespace Doggiehood.Unity
         /// then nothing is sprayed.</summary>
         public event System.Action ProfileRequested;
 
+        /// <summary>#1111: the Blender base this view draws, or 0 when it was
+        /// initialised without one (a graybox or a test view).</summary>
+        public int BaseId { get; private set; }
+
         public void Init(int houseId)
         {
             HouseId = houseId;
+        }
+
+        /// <summary>#1111: initialises a view that draws base <paramref name="baseId"/>.</summary>
+        public void Init(int houseId, int baseId)
+        {
+            HouseId = houseId;
+            BaseId = baseId;
         }
 
         public void OnTapped()

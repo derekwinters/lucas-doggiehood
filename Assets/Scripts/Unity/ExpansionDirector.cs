@@ -130,12 +130,10 @@ namespace Doggiehood.Unity
             var house = State.Houses.Single(h => h.Id == houseId);
             var lot = State.GetHouseLot(houseId);
 
-            // #430: build against the LIVE map-spanning walk network, not the
-            // starting-tile singleton — a zone lot's front-walkway edge (and so
-            // its street-ward facing + front-setback position) lives only there.
-            // With it, the zone house now faces the street and renders a real
-            // walkway instead of the Z-sign fallback / no-op.
-            var houseRoot = WorldBuilder.BuildHouse(worldRoot, house, lot, State.WalkNetwork);
+            // #430/#1111: build against the live state, not the starting-tile
+            // singleton — a zone lot's facing lives only in the live walk network,
+            // and its real envelope comes from its own tile's roads.
+            var houseRoot = WorldBuilder.BuildHouse(worldRoot, house, lot, State);
 
             // #456: wire the freshly built (vacant) house's tap so it opens its
             // profile — the break the issue reported. Nothing else covers a house

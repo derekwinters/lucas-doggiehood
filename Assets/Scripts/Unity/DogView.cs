@@ -1052,7 +1052,8 @@ namespace Doggiehood.Unity
                 return;
             }
 
-            var target = LotBounds.BackYard(boundState.GetHouseLot(Dog.HouseId)).Center;
+            // #1111: the back yard the dog walks is its house site's.
+            var target = HouseSite.For(boundState.GetHouseLot(Dog.HouseId), boundState).BackYard.Center;
             if (!TrySendToBackYard(boundState, target, DebugYardDwellSeconds))
             {
                 Debug.LogWarning($"DogView.{Dog.Name}: could not set off for its back yard.");
