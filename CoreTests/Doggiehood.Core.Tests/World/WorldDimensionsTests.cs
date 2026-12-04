@@ -29,11 +29,24 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
+        public void SidewalkSurfaceHeight_IsTheTopOfTheDrawnConcrete()
+        {
+            // #839: dogs walk on the approved flat-curb concrete (#803/#810),
+            // whose top is 0.012 m above the lawn — not the retired Kenney
+            // kit's 0.2 m raised curb. Invariant: a dog's walking height on a
+            // paved surface equals the top of the model drawn there.
+            Assert.That(WorldDimensions.SidewalkSurfaceHeight, Is.EqualTo(0.012f));
+            Assert.That(WorldDimensions.SidewalkSurfaceHeight, Is.EqualTo(PavingNumbers.SurfaceHeight),
+                "the walking height is the drawn paving's own top, not a second copy of it");
+        }
+
+        [Test]
         public void RoadBendCornerRadius_IsMeasuredFromTheRoadBendKitMesh()
         {
             // #581: the plain Turn*/road-bend corner radius, measured directly
             // from the shared Kenney road-bend FBX the same way
-            // SidewalkSurfaceHeight (0.2m) was measured from road-straight.fbx.
+            // the Kenney-era sidewalk height (0.2m, retired by #839) was
+            // measured from road-straight.fbx.
             // The bend's road centerline traces a quarter-circle whose raw FBX
             // radius is 50 units (midline of the inner 20-raw and outer 80-raw
             // asphalt-edge arcs, all concentric about the tile-mesh corner). The
