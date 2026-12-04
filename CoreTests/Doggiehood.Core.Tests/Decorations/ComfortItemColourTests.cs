@@ -83,7 +83,8 @@ namespace Doggiehood.Core.Tests.Decorations
 
             Assert.That(first.ColourId, Is.EqualTo(ComfortItemModels.ResolveColourId("blanket", null, 2)));
             Assert.That(second.ColourId, Is.EqualTo(first.ColourId));
-            Assert.That(SaveCodec.Save(SaveCodec.Load(save)), Does.Contain("deco=2|blanket|3.5|-2.25|" + first.ColourId),
+            // #967: the blanket moves onto its patio on load; its colour is written with it.
+            Assert.That(SaveCodec.Save(SaveCodec.Load(save)), Does.Match(@"deco=2\|blanket\|[^|\n]+\|[^|\n]+\|" + first.ColourId),
                 "written properly on the next save");
         }
 

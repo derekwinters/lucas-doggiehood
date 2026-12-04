@@ -71,6 +71,8 @@ namespace Doggiehood.Core.World
                 .Select(r => frame.ToWorld(r.Shape.CenterX, r.Shape.CenterY))
                 .ToList();
 
+            ComfortApproaches = layout.ComfortApproaches.Select(p => frame.ToWorld(p.X, p.Z)).ToList();
+
             var half = frame.Envelope.Width / 2f;
             BackYard = frame.ToWorld(new HouseRect(
                 -half + LotLayout.FenceLineClearance, half - LotLayout.FenceLineClearance,
@@ -132,6 +134,22 @@ namespace Doggiehood.Core.World
 
         /// <summary>The back yard a dog may walk in: behind the front line, inside the fence line.</summary>
         public LotRect BackYard { get; }
+
+        /// <summary>#967: where a dog stands, just off the patio, to reach the comfort item
+        /// (<see cref="LotLayout.ComfortApproaches"/>), in the world.</summary>
+        public IReadOnlyList<GridPoint> ComfortApproaches { get; }
+
+        /// <summary>#967: the world yaw a comfort item is drawn at: its house's, so the
+        /// item is turned with the house and its long side runs across the patio.</summary>
+        public float ComfortYawDegrees => YawDegrees;
+
+        /// <summary>#967: the world rectangle <paramref name="itemName"/> covers on the
+        /// patio (<see cref="LotLayout.ComfortSpotFor"/>).</summary>
+        public LotRect ComfortFootprintFor(string itemName) => Frame.ToWorld(Layout.ComfortSpotFor(itemName));
+
+        /// <summary>#967: where <paramref name="itemName"/> stands on the patio, in the
+        /// world: the centre of its footprint, which is its model's pivot.</summary>
+        public GridPoint ComfortSpotFor(string itemName) => ComfortFootprintFor(itemName).Center;
 
         /// <summary>The site from a lot's frame and its layout.</summary>
         public static HouseSite Resolve(HouseLot lot, LotFrame frame, LotLayout layout)

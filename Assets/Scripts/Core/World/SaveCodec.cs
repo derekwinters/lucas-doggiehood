@@ -595,6 +595,11 @@ namespace Doggiehood.Core.World
                 }
             }
 
+            // #967 legacy migration: once every house's base is settled, a house
+            // with a comfort item is raised to level 4 for free and every comfort
+            // item moves onto its house's patio.
+            state.MoveComfortItemsOntoPatios();
+
             // #1115 legacy migration: once every house's base is settled, a
             // decoration standing in its lot's reserved pool slot moves to the
             // nearest spot clear of it.
