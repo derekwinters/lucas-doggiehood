@@ -276,9 +276,11 @@ def copy_fences(src_dir, dest_dir):
 
 
 def paving_copy_list():
-    """#810: the paving files copied into PAVING_DEST, as paths relative to the set's folder."""
-    stems = ["paving_%s_%s" % (PAVING_OPTION, name) for name in ROAD_TYPES + ("lot",)]
-    files = ["exports/%s.%s" % (stem, ext) for stem in stems for ext in ("gltf", "bin")]
+    """#810: the paving files copied into PAVING_DEST, as paths relative to the set's folder.
+    The game builds every slab from Core's layout, so only the starter lot's export goes in,
+    for the one concrete material it carries; the per-tile sidewalk exports stay here."""
+    stem = "paving_%s_lot" % PAVING_OPTION
+    files = ["exports/%s.%s" % (stem, ext) for ext in ("gltf", "bin")]
     return files + ["textures/" + t for t in PAVING_TEXTURES]
 
 

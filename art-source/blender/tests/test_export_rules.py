@@ -386,10 +386,11 @@ class FenceCopyList(unittest.TestCase):
 
 
 class PavingCopyList(unittest.TestCase):
-    """#810: the approved paving (P1, #851): every P1 export (each road tile type's sample
-    sidewalk and the starter lot, which carry the one concrete material) and the P1 concrete
-    textures go into Assets, exports/ and textures/ side by side. P2/P3 and their textures are
-    reference only and stay in art-source, with the stats, the layout dump and the renders."""
+    """#810: the approved paving (P1, #851): the game builds every slab from Core's layout, so
+    only the starter lot's P1 export (which carries the one concrete material the world draws
+    with) and the P1 concrete textures go into Assets, exports/ and textures/ side by side. The
+    per-tile sidewalk exports, P2/P3 and their textures are reference only and stay in
+    art-source, with the stats, the layout dump and the renders."""
 
     REPO = os.path.normpath(os.path.join(TESTS, "..", "..", ".."))
 
@@ -397,11 +398,14 @@ class PavingCopyList(unittest.TestCase):
         self.assertEqual(R.PAVING_SRC, "art-source/blender/environment/paving")
         self.assertEqual(R.PAVING_DEST, "Assets/Art/World/paving/Resources")
 
-    def test_every_road_tile_type_and_the_lot_bring_their_p1_export(self):
-        files = R.paving_copy_list()
-        for name in R.ROAD_TYPES + ("lot",):
-            for ext in ("gltf", "bin"):
-                self.assertIn("exports/paving_p1_%s.%s" % (name, ext), files)
+    def test_only_the_lot_export_carrying_the_material_is_copied(self):
+        exports = [f for f in R.paving_copy_list() if f.startswith("exports/")]
+        self.assertEqual(sorted(exports), ["exports/paving_p1_lot.bin", "exports/paving_p1_lot.gltf"])
+
+    def test_no_per_tile_sidewalk_export_is_copied(self):
+        for name in R.ROAD_TYPES:
+            for f in R.paving_copy_list():
+                self.assertNotIn("paving_p1_%s." % name, f)
 
     def test_no_p2_or_p3_asset_is_copied(self):
         for f in R.paving_copy_list():
