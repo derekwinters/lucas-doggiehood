@@ -267,11 +267,44 @@ def road_copy_list():
 def copy_roads(src_dir, dest_dir):
     """Copy exactly the listed road files from the set folder src_dir; remove any other file
     (except Unity .meta files) from dest_dir's exports/ and textures/. Returns the names."""
-    wanted = road_copy_list()
+    return _copy_textured_set(src_dir, dest_dir, road_copy_list(), "road")
+
+
+# The in-use textured trees (#811): maple, cherry, spruce and columnar, each large and young,
+# copied with only the textures they reference so each .gltf's ../textures/ URIs still resolve
+# under Assets. The street tree, the Japanese maple and the LOD levels (#975) stay in art-source.
+TREE_SRC = "art-source/blender/environment/trees"
+TREE_DEST = "Assets/Art/World/trees/Resources"
+TREE_SPECIES = ("maple", "cherry", "spruce", "columnar")
+TREE_SIZES = ("large", "small")
+TREE_TEXTURES = ("bark_color.png", "bark_normal.png", "bark_cherry_color.png", "bark_cherry_normal.png",
+                 "bark_spruce_color.png", "bark_spruce_normal.png", "maple_leaf_atlas.png",
+                 "cherry_blossom_atlas.png", "spruce_needle_atlas.png", "column_leaf_atlas.png")
+
+
+def tree_copy_list():
+    """The tree files copied into TREE_DEST, as paths relative to the set's folder: each in-use
+    tree's .gltf and .bin under exports/, and the textures they use under textures/."""
+    files = []
+    for species in TREE_SPECIES:
+        for size in TREE_SIZES:
+            for ext in (".gltf", ".bin"):
+                files.append("exports/tree-%s-%s%s" % (species, size, ext))
+    files += ["textures/" + f for f in TREE_TEXTURES]
+    return files
+
+
+def copy_trees(src_dir, dest_dir):
+    """Copy exactly the listed tree files from the set folder src_dir; remove any other file
+    (except Unity .meta files) from dest_dir's exports/ and textures/. Returns the names."""
+    return _copy_textured_set(src_dir, dest_dir, tree_copy_list(), "tree")
+
+
+def _copy_textured_set(src_dir, dest_dir, wanted, what):
     missing = [f for f in wanted if not os.path.isfile(os.path.join(src_dir, f))]
     if missing:
-        raise CheckFailed("%d road export(s) missing from %s: %s" % (len(missing), src_dir,
-                                                                    ", ".join(missing)))
+        raise CheckFailed("%d %s export(s) missing from %s: %s" % (len(missing), what, src_dir,
+                                                                  ", ".join(missing)))
     for sub in ("exports", "textures"):
         d = os.path.join(dest_dir, sub)
         os.makedirs(d, exist_ok=True)

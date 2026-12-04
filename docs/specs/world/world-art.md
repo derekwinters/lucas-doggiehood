@@ -87,9 +87,17 @@ The approved set is 10 trees: maple, cherry, spruce and columnar, each large and
 
 > **How the spec is changing ([#978](https://github.com/derekwinters/lucas-doggiehood/issues/978)).** This page used to say yard trees keep today's placement and only the models change → it now says the counts and seeding stay but trees are placed after every reserved slot, so their spots move once → because the lot layout reserves the pool, toy and comfort slots first.
 - **No street trees** ([#797](https://github.com/derekwinters/lucas-doggiehood/issues/797)). The 0.75 m grass strip stays as it is.
-- **What Unity needs** (from the trees README): leaves on a double-sided, alpha-clip material; mipmaps that preserve alpha coverage; imported (not recalculated) normals; and textures shared across trees.
+- **What Unity needs** (from the trees README): leaves on a double-sided, alpha-clip material; mipmaps that preserve alpha coverage; imported (not recalculated) normals; and textures shared across trees. glTFast's import gives the first, third and fourth from each `.gltf`'s own `MASK`/`doubleSided` materials, glTF normals and shared `../textures/` URIs; coverage-preserving mipmaps are still **Open** (the texture import settings are not committed today).
 
-**Open** ([#804](https://github.com/derekwinters/lucas-doggiehood/issues/804), [#811](https://github.com/derekwinters/lucas-doggiehood/issues/811)): which of the 10 trees appear in yards, and how today's large and small yard-tree picks map onto them; whether the street-tree model is used at all; and fading leaf cards that turn edge-on to the camera.
+**Which trees the game uses** (Derek, 2026-11-30 and 2026-12-01, [#811](https://github.com/derekwinters/lucas-doggiehood/issues/811)):
+
+- **8 models are in use:** maple, cherry, spruce and columnar, each large and young. They are copied, with the textures they reference, into `Assets/Art/World/trees/Resources/` by the one-command export (`export_rules.tree_copy_list()`), and drawn at **scale 1** (they are real-size in metres) × the tree's [#458](https://github.com/derekwinters/lucas-doggiehood/issues/458) size (1.0–1.25×).
+- **The Japanese maple and the street tree are reference-only.** They stay in `art-source/`.
+- **How a tree's model is picked.** Today's large/small pick sets the size (large → the "large" model, small → the "young" model). The species is rolled per tree from the same seed, so one yard can mix species. Yard trees and the open-space clusters use the same rule.
+- **Each tree's crown is checked by its own model** (its widest horizontal size × its drawn scale), and a tree with no spot for its crown becomes a narrower tree: a columnar tree at the same size, then a young columnar tree. The rule and its invariants are in [World & Neighborhood → Yard landscaping](world.md#yard-landscaping).
+- **No leaf-card fade shader.** The game camera's pitch is fixed at 45°, where edge-on cards are rare. A follow-up only if a playtest shows them.
+
+> **How the spec is changing ([#811](https://github.com/derekwinters/lucas-doggiehood/issues/811)).** This section used to leave open which of the 10 trees appear in yards, how the large and small picks map onto them, whether the street tree is used, and whether edge-on leaf cards fade → it now says the 8 maple, cherry, spruce and columnar models are used, large/small picks the size and the species is rolled per tree, the street tree and the Japanese maple stay reference-only, there is no fade shader, and each tree is fitted by its own crown with a columnar fallback → because Derek decided these on #811 (2026-11-30 and 2026-12-01), after the concept render placed only 70 of 148 trees and showed crowns clipping pools.
 
 ## Landscaping is something dogs ask for
 

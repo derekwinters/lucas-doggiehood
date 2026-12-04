@@ -45,20 +45,23 @@ namespace Doggiehood.Core.World
         }
     }
 
-    /// <summary>One yard tree a layout planted, in lot space (#978).</summary>
+    /// <summary>One yard tree a layout planted, in lot space (#978): its trunk, its model
+    /// (size and species, #811) and its #458 drawn scale.</summary>
     public readonly struct LotTree
     {
         public float X { get; }
         public float Y { get; }
         public YardTreeKind Kind { get; }
+        public TreeSpecies Species { get; }
         public float Scale { get; }
         public bool IsFront { get; }
 
-        public LotTree(float x, float y, YardTreeKind kind, float scale, bool isFront)
+        public LotTree(float x, float y, YardTreeKind kind, TreeSpecies species, float scale, bool isFront)
         {
             X = x;
             Y = y;
             Kind = kind;
+            Species = species;
             Scale = scale;
             IsFront = isFront;
         }
@@ -124,6 +127,10 @@ namespace Doggiehood.Core.World
         /// <summary>A straight driveway, two 1.5 m slabs wide (#803).</summary>
         public const float DrivewayWidth = DrivewaySlabCount * DrivewaySlabWidth;
 
+        /// <summary>How many seeds a lot's yard trees may try (#811): the lot's own seed, then
+        /// seed+1, seed+2 and so on. Only when every one fails is the lot a misfit.</summary>
+        public const int TreeSeedAttempts = 8;
+
         private const float PoolGridStep = 0.25f;
         private const float ToyGridStep = 0.5f;
         private const float TreeGridStep = 0.5f;
@@ -145,8 +152,9 @@ namespace Doggiehood.Core.World
 
         private LotLayout(LotKind kind, LotEnvelope envelope, HouseLotPlacement placement, int baseId, bool mirrored,
             int seed, float backYardMinY, GridPoint backDoorSpot, List<LotReservation> reservations, PoolSlot poolSlot,
-            List<LotTree> trees, ComfortCorner comfort, HouseRect? benchSlot)
+            (List<LotTree> Trees, int Seed) trees, ComfortCorner comfort, HouseRect? benchSlot)
         {
+            TreeSeed = trees.Seed;
             BenchSlot = benchSlot;
             BackDoorSpot = backDoorSpot;
             ComfortApproaches = comfort.Approaches;
@@ -160,8 +168,12 @@ namespace Doggiehood.Core.World
             BackYardMinY = backYardMinY;
             this.reservations = reservations;
             PoolSlot = poolSlot;
-            this.trees = trees;
+            this.trees = trees.Trees;
         }
+
+        /// <summary>The seed the yard's trees were planted with (#811): the lot's
+        /// <see cref="Seed"/>, or one of the next seeds when the yard had to be re-rolled.</summary>
+        public int TreeSeed { get; }
 
         public LotKind Kind { get; }
 
@@ -595,67 +607,111 @@ namespace Doggiehood.Core.World
                 $"Only {chosen.Count} of {ToySlotCount} toy slots fit ({describe}). Nothing was shrunk or moved; flag to Derek.");
         }
 
-        private static List<LotTree> PlantTrees(LotEnvelope envelope, HouseRect yard, float frontLineY,
+        /// <summary>
+        /// The yard's trees, placed last (#978) and fitted by their own crowns (#811). Front
+        /// then back trees each take the first spot, from a grid shuffled by the seed, where the
+        /// trunk keeps clear of every reservation and the crown fits; a tree with no spot falls
+        /// back to a narrower model, and when a later tree fits nowhere the yard steps its
+        /// earlier trees down, largest crown first (<see cref="TreeCrownFit.TryPlantYard"/>).
+        /// If the yard still fails, it is re-rolled with the lot's next seed, up to
+        /// <see cref="TreeSeedAttempts"/> seeds; only then is the lot a misfit.
+        /// </summary>
+        private static (List<LotTree> Trees, int Seed) PlantTrees(LotEnvelope envelope, HouseRect yard, float frontLineY,
             List<LotReservation> reservations, int seed, Func<IEnumerable<LotShape>, bool> keepsTheWayOpen, string describe)
         {
-            var radius = YardLandscaping.TreeFootprintRadius;
+            var trunkRadius = YardLandscaping.TreeFootprintRadius;
             var half = envelope.Width / 2f;
-            var planted = new List<LotTree>();
 
-            var frontRng = new Random(Mix(seed, FrontTreeSalt));
-            var frontCount = frontRng.NextDouble() < YardLandscaping.TwoFrontTreesProbability
-                ? YardLandscaping.FrontSelectMax
-                : YardLandscaping.FrontSelectMin;
-            var backRng = new Random(Mix(seed, BackTreeSalt));
-            var backCount = YardLandscaping.BackSelectMin + backRng.Next(BackTreeRange);
+            // #811: a crown never hangs over the house's level-4 parts or the pool slot (built
+            // or not), nor another crown, and stays inside the lot: inside the side fences,
+            // behind the sidewalk's outer edge and in front of the rear fence.
+            var crownKeepOff = reservations.Where(r => HangsNoCrown(r.Kind)).Select(r => r.Shape).ToList();
+            bool CrownFits(LotShape crown, IReadOnlyList<CrownedTree> planted) =>
+                crown.Bounds.MinX >= -half - BaseTolerance && crown.Bounds.MaxX <= half + BaseTolerance
+                && crown.Bounds.MinY >= envelope.FrontDepth - BaseTolerance
+                && crown.Bounds.MaxY <= envelope.RearDepth + BaseTolerance
+                && !crownKeepOff.Any(k => k.Overlaps(crown))
+                && !planted.Any(t => LotShape.Circle(t.Trunk.X, t.Trunk.Z, t.CrownRadius).Overlaps(crown));
 
-            // Front trees stand outside the back yard, so only the back ones can get in the dog's way.
-            PlantIn(planted, envelope.FrontDepth + radius, frontLineY - radius, half, radius, true, frontCount, frontRng,
-                reservations, _ => true);
-            PlantIn(planted, frontLineY + radius, envelope.RearDepth - radius, half, radius, false, backCount, backRng,
-                reservations, keepsTheWayOpen);
+            var frontSpots = TrunkSpots(envelope.FrontDepth + trunkRadius, frontLineY - trunkRadius, half, reservations);
+            var backSpots = TrunkSpots(frontLineY + trunkRadius, envelope.RearDepth - trunkRadius, half, reservations);
 
-            if (planted.Count(t => t.IsFront) < frontCount || planted.Count(t => !t.IsFront) < backCount)
+            for (var attempt = 0; attempt < TreeSeedAttempts; attempt++)
             {
-                throw new LotLayoutMisfitException(
-                    $"Not every tree fits around the reserved slots ({describe}). Nothing was shrunk or moved; flag to Derek.");
+                var treeSeed = unchecked(seed + attempt);
+                var frontRng = new Random(Mix(treeSeed, FrontTreeSalt));
+                var frontCount = frontRng.NextDouble() < YardLandscaping.TwoFrontTreesProbability
+                    ? YardLandscaping.FrontSelectMax
+                    : YardLandscaping.FrontSelectMin;
+                var backRng = new Random(Mix(treeSeed, BackTreeSalt));
+                var backCount = YardLandscaping.BackSelectMin + backRng.Next(BackTreeRange);
+
+                var front = Shuffled(frontSpots, frontRng);
+                var back = Shuffled(backSpots, backRng);
+                var rolls = Enumerable.Range(0, frontCount).Select(_ => RollTree(frontRng))
+                    .Concat(Enumerable.Range(0, backCount).Select(_ => RollTree(backRng))).ToList();
+                bool IsFront(int index) => index < frontCount;
+
+                // Front trees stand outside the back yard, so only the back ones can get in the dog's way.
+                bool Fits(int index, GridPoint spot, float crownRadius, IReadOnlyList<CrownedTree> planted)
+                {
+                    if (!CrownFits(LotShape.Circle(spot.X, spot.Z, crownRadius), planted)) return false;
+                    if (IsFront(index)) return true;
+                    return keepsTheWayOpen(planted.Skip(frontCount)
+                        .Select(t => LotShape.Circle(t.Trunk.X, t.Trunk.Z, trunkRadius))
+                        .Append(LotShape.Circle(spot.X, spot.Z, trunkRadius)));
+                }
+
+                if (TreeCrownFit.TryPlantYard(rolls, i => IsFront(i) ? front : back, Fits, out var planted))
+                {
+                    var trees = planted.Select((t, i) =>
+                        new LotTree(t.Trunk.X, t.Trunk.Z, t.Size, t.Species, t.Scale, IsFront(i))).ToList();
+                    return (trees, treeSeed);
+                }
             }
 
-            return planted;
+            throw new LotLayoutMisfitException(
+                $"The yard's trees fit on none of {TreeSeedAttempts} seeds, even stepped down to young columnar "
+                + $"({describe}). Nothing was shrunk or dropped; flag to Derek.");
         }
 
-        private static void PlantIn(List<LotTree> planted, float minY, float maxY, float half, float radius,
-            bool isFront, int count, Random rng, List<LotReservation> reservations,
-            Func<IEnumerable<LotShape>, bool> keepsTheWayOpen)
+        private static TreeRoll RollTree(Random rng)
         {
-            var candidates = new List<LotShape>();
-            for (var x = -half + radius; x <= half - radius + BaseTolerance; x += TreeGridStep)
+            var size = (YardTreeKind)rng.Next(TreeKindCount);
+            var species = TreeModels.RollSpecies(rng);
+            var scale = YardTreePlacement.BaselineScale
+                + (float)rng.NextDouble() * (YardLandscaping.MaxTreeScaleVariance - YardTreePlacement.BaselineScale);
+            return new TreeRoll(species, size, scale);
+        }
+
+        /// <summary>Every trunk spot on the tree grid between <paramref name="minY"/> and
+        /// <paramref name="maxY"/> whose trunk keeps clear of every reservation.</summary>
+        private static List<GridPoint> TrunkSpots(float minY, float maxY, float half, List<LotReservation> reservations)
+        {
+            var trunkRadius = YardLandscaping.TreeFootprintRadius;
+            var spots = new List<GridPoint>();
+            for (var x = -half + trunkRadius; x <= half - trunkRadius + BaseTolerance; x += TreeGridStep)
             for (var y = minY; y <= maxY + BaseTolerance; y += TreeGridStep)
             {
-                var canopy = LotShape.Circle(x, y, radius);
-                if (!reservations.Any(r => r.Shape.Overlaps(canopy))) candidates.Add(canopy);
+                var trunk = LotShape.Circle(x, y, trunkRadius);
+                if (!reservations.Any(r => r.Shape.Overlaps(trunk))) spots.Add(new GridPoint(x, y));
             }
 
-            Shuffle(candidates, rng);
-            var placed = new List<LotShape>();
-            foreach (var candidate in candidates)
-            {
-                if (placed.Count == count) break;
-                if (placed.Any(p => DistanceBetween(p, candidate) < YardLandscaping.MinSpacing)) continue;
-                if (!keepsTheWayOpen(placed.Append(candidate))) continue;
-                placed.Add(candidate);
-                var scale = YardTreePlacement.BaselineScale
-                    + (float)rng.NextDouble() * (YardLandscaping.MaxTreeScaleVariance - YardTreePlacement.BaselineScale);
-                planted.Add(new LotTree(candidate.CenterX, candidate.CenterY, (YardTreeKind)rng.Next(TreeKindCount), scale, isFront));
-            }
+            return spots;
         }
 
-        private static float DistanceBetween(LotShape a, LotShape b)
+        private static List<GridPoint> Shuffled(List<GridPoint> spots, Random rng)
         {
-            var dx = a.CenterX - b.CenterX;
-            var dy = a.CenterY - b.CenterY;
-            return (float)Math.Sqrt(dx * dx + dy * dy);
+            var copy = new List<GridPoint>(spots);
+            Shuffle(copy, rng);
+            return copy;
         }
+
+        /// <summary>What no tree's crown may hang over (#811): the house's level-4 parts and the pool slot.</summary>
+        private static bool HangsNoCrown(LotReservationKind kind) =>
+            kind == LotReservationKind.HouseBase || kind == LotReservationKind.Garage
+            || kind == LotReservationKind.Deck || kind == LotReservationKind.Patio
+            || kind == LotReservationKind.PoolSlot;
 
         private static void Shuffle<T>(IList<T> items, Random rng)
         {

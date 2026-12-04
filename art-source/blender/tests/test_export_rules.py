@@ -8,6 +8,7 @@ export_rules.py holds what export_all.py and export_houses.py apply to the real 
   - the copy list into Assets/Art/Houses/Doggiehood/Resources/ (50 files),
   - the step plan: every set's export, then its review renders, failing if any step fails.
 """
+import json
 import os
 import sys
 import tempfile
@@ -587,6 +588,84 @@ class GroundCopyList(unittest.TestCase):
         ground = [s for s in steps if s.name == "export:ground"]
         self.assertEqual(len(ground), 1)
         self.assertEqual(ground[0].argv[1], "/repo/art-source/blender/environment/ground/export_ground.py")
+
+
+class TreeCopyList(unittest.TestCase):
+    """#811: the 8 in-use textured trees (maple, cherry, spruce, columnar; large and young) go into
+    Assets with only the textures they reference, side by side. The street tree, the Japanese maple
+    and every LOD level stay in art-source (LODs are #975's)."""
+
+    MODELS = ["tree-%s-%s" % (s, z) for s in ("maple", "cherry", "spruce", "columnar")
+              for z in ("large", "small")]
+    TEXTURES = ["textures/%s.png" % t for t in (
+        "bark_color", "bark_normal", "bark_cherry_color", "bark_cherry_normal",
+        "bark_spruce_color", "bark_spruce_normal", "maple_leaf_atlas", "cherry_blossom_atlas",
+        "spruce_needle_atlas", "column_leaf_atlas")]
+
+    def test_the_destination_is_the_world_trees_resources_folder(self):
+        self.assertEqual(R.TREE_DEST, "Assets/Art/World/trees/Resources")
+
+    def test_every_in_use_tree_contributes_its_gltf_and_bin_under_exports(self):
+        files = R.tree_copy_list()
+        for m in self.MODELS:
+            self.assertIn("exports/%s.gltf" % m, files)
+            self.assertIn("exports/%s.bin" % m, files)
+
+    def test_only_the_textures_the_in_use_trees_reference_go_under_textures(self):
+        textures = sorted(f for f in R.tree_copy_list() if f.startswith("textures/"))
+        self.assertEqual(textures, sorted(self.TEXTURES))
+
+    def test_no_reference_only_tree_or_lod_level_is_listed(self):
+        for f in R.tree_copy_list():
+            self.assertNotIn("street", f)
+            self.assertNotIn("japanese", f)
+            self.assertNotIn("jmaple", f)
+            self.assertNotIn("_lod", f)
+
+    def test_the_list_is_exactly_twenty_six_files_and_nothing_else(self):
+        files = R.tree_copy_list()
+        self.assertEqual(len(files), len(set(files)))
+        self.assertEqual(len(files), 2 * len(self.MODELS) + len(self.TEXTURES))
+
+    def test_the_listed_textures_are_exactly_what_the_committed_in_use_exports_reference(self):
+        src = os.path.join(os.path.dirname(__file__), "..", "environment", "trees")
+        used = set()
+        for m in self.MODELS:
+            with open(os.path.join(src, "exports", m + ".gltf")) as h:
+                for image in json.load(h).get("images", []):
+                    used.add(os.path.normpath(os.path.join("exports", image["uri"])).replace(os.sep, "/"))
+        self.assertEqual(used, set(f for f in R.tree_copy_list() if f.startswith("textures/")))
+
+    def _source(self, src, extra=()):
+        for f in list(R.tree_copy_list()) + list(extra):
+            os.makedirs(os.path.join(src, os.path.dirname(f)), exist_ok=True)
+            with open(os.path.join(src, f), "wb") as h:
+                h.write(f.encode())
+
+    def test_copy_trees_copies_the_list_keeping_exports_and_textures_side_by_side(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            self._source(src, extra=("exports/tree-street.gltf", "exports/tree-maple-large_lod1.gltf",
+                                     "exports/trees_textured_stats.json", "textures/jmaple_leaf_atlas.png"))
+            copied = R.copy_trees(src, dst)
+            self.assertEqual(sorted(copied), sorted(R.tree_copy_list()))
+            got = sorted(os.path.join(d, f) for d in ("exports", "textures")
+                         for f in os.listdir(os.path.join(dst, d)))
+            self.assertEqual(got, sorted(R.tree_copy_list()))
+
+    def test_copy_trees_fails_loudly_when_an_export_is_missing(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            with self.assertRaises(R.CheckFailed):
+                R.copy_trees(src, dst)
+
+    def test_copy_trees_removes_stale_files_but_keeps_unity_meta_files(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            self._source(src)
+            os.makedirs(os.path.join(dst, "exports"))
+            open(os.path.join(dst, "exports", "tree-street.gltf"), "wb").close()
+            open(os.path.join(dst, "exports", "tree-maple-large.gltf.meta"), "wb").close()
+            R.copy_trees(src, dst)
+            self.assertNotIn("tree-street.gltf", os.listdir(os.path.join(dst, "exports")))
+            self.assertIn("tree-maple-large.gltf.meta", os.listdir(os.path.join(dst, "exports")))
 
 
 class DogCopyList(unittest.TestCase):

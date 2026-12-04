@@ -47,7 +47,7 @@ namespace Doggiehood.Core.World
             Level4Bounds = frame.ToWorld(placement.ToLot(HousePieces.Level4Footprint(layout.BaseId, layout.Mirrored)));
 
             var placed = layout.Trees
-                .Select(t => new YardTreePlacement(frame.ToWorld(t.X, t.Y), t.Kind, t.Scale))
+                .Select(t => new YardTreePlacement(frame.ToWorld(t.X, t.Y), t.Kind, t.Species, t.Scale))
                 .ToList();
             FrontTrees = placed.Where((t, i) => layout.Trees[i].IsFront).ToList();
             BackTrees = placed.Where((t, i) => !layout.Trees[i].IsFront).ToList();

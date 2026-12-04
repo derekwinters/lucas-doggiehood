@@ -8,7 +8,8 @@ then each set's review renders into DIR (default art-source/blender/out/review, 
 copy the renders Derek approves into a set's review/ folder). Then copies the approved house
 models into Assets/Art/Houses/Doggiehood/Resources/ (export_rules.house_copy_list()) and the
 road kit, with its textures beside it, into Assets/Art/World/roads/Resources/
-(export_rules.road_copy_list(), #809), colour-schemes.json beside the house models so
+(export_rules.road_copy_list(), #809), the 8 in-use textured trees with the textures they use
+into Assets/Art/World/trees/Resources/ (export_rules.tree_copy_list(), #811), colour-schemes.json beside the house models so
 Unity repaints each house from the same data (#906), and each approved dog breed's models,
 motion clips and textures into Assets/Art/Dogs/<breed>/Resources/<breed>/
 (export_rules.dog_copy_list(), #922; a breed is rebuilt with dogs/kit/build_breed.py), and
@@ -71,6 +72,7 @@ def main(argv=None):
         R.copy_colour_schemes(os.path.join(REPO_ROOT, R.COLOUR_SCHEMES_PATH),
                               os.path.join(REPO_ROOT, R.COLOUR_SCHEMES_DEST))
         roads = R.copy_roads(os.path.join(REPO_ROOT, R.ROAD_SRC), os.path.join(REPO_ROOT, R.ROAD_DEST))
+        trees = R.copy_trees(os.path.join(REPO_ROOT, R.TREE_SRC), os.path.join(REPO_ROOT, R.TREE_DEST))
         dogs = R.copy_dogs(REPO_ROOT)
         pests = R.copy_pests(os.path.join(REPO_ROOT, R.PEST_SRC), os.path.join(REPO_ROOT, R.PEST_DEST))
         delivery = (R.copy_listed(os.path.join(REPO_ROOT, R.TRUCK_SRC), os.path.join(REPO_ROOT, R.TRUCK_DEST),
@@ -88,11 +90,13 @@ def main(argv=None):
     except R.CheckFailed as e:
         print("EXPORT FAILED: %s" % e, file=sys.stderr)
         return 1
-    print("exported %d steps; copied %d house models into %s, %d road files into %s, %d dog files into %s"
+    print("exported %d steps; copied %d house models into %s, %d road files into %s, %d tree files into %s"
+          ", %d dog files into %s"
           ", %d pest files into %s, %d delivery models into %s and %s, %d item files into %s"
           ", %d pool models into %s, %d fence files into %s, %d paving files into %s"
           ", %d ground files into %s and %d street-prop files into %s"
-          % (len(steps), len(copied), R.HOUSE_DEST, len(roads), R.ROAD_DEST, dogs, R.DOG_DEST_ROOT,
+          % (len(steps), len(copied), R.HOUSE_DEST, len(roads), R.ROAD_DEST, len(trees), R.TREE_DEST,
+             dogs, R.DOG_DEST_ROOT,
              len(pests), R.PEST_DEST, len(delivery), R.TRUCK_DEST, R.PACKAGE_DEST, items, R.ITEM_DEST_ROOT,
              len(pools), R.POOL_DEST, len(fences), R.FENCE_DEST, len(paving), R.PAVING_DEST,
              len(ground), R.GROUND_DEST, len(props), R.STREET_PROP_DEST))
