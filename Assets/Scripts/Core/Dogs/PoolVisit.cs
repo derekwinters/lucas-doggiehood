@@ -21,7 +21,7 @@ namespace Doggiehood.Core.Dogs
         /// <summary>How many spots round the pool are tried for the rim spot.
         /// The first is the one facing the back door; the rest alternate
         /// either side of it, so the dog gets in as near the house as it can.</summary>
-        private const int EntryAngleCandidates = 16;
+        public const int EntryAngleCandidates = 16;
 
         private const float FullTurn = (float)(2.0 * Math.PI);
 

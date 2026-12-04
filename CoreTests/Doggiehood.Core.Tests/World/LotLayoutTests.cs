@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Doggiehood.Core.Dogs;
 using Doggiehood.Core.Economy;
 using Doggiehood.Core.World;
 using NUnit.Framework;
@@ -59,6 +60,9 @@ namespace Doggiehood.Core.Tests.World
             kind == LotReservationKind.HouseBase || kind == LotReservationKind.Garage
             || kind == LotReservationKind.Deck || kind == LotReservationKind.Patio;
 
+        private static bool IsFence(LotReservationKind kind) =>
+            kind == LotReservationKind.FenceLine || kind == LotReservationKind.FenceConnector;
+
         private static bool IsYardSlot(LotReservationKind kind) =>
             kind == LotReservationKind.ComfortSpot || kind == LotReservationKind.PoolSlot || kind == LotReservationKind.ToySlot;
 
@@ -90,8 +94,10 @@ namespace Doggiehood.Core.Tests.World
             var expected = new List<LotReservationKind>
             {
                 LotReservationKind.HouseBase, LotReservationKind.Garage, LotReservationKind.Deck, LotReservationKind.Patio,
+                LotReservationKind.BackDoorSpot,
                 LotReservationKind.Driveway, LotReservationKind.Walkway,
                 LotReservationKind.FenceLine, LotReservationKind.FenceLine, LotReservationKind.FenceLine,
+                LotReservationKind.FenceConnector, LotReservationKind.FenceConnector,
                 LotReservationKind.ComfortSpot, LotReservationKind.PoolSlot,
             };
             expected.AddRange(Enumerable.Repeat(LotReservationKind.ToySlot, LotLayout.ToySlotCount));
@@ -116,8 +122,22 @@ namespace Doggiehood.Core.Tests.World
                 {
                     var a = all[i];
                     var b = all[j];
-                    // The three fence strips meet at the back corners; they are one fence line.
-                    if (a.Kind == LotReservationKind.FenceLine && b.Kind == LotReservationKind.FenceLine) continue;
+                    // The three fence strips meet at the back corners, and the connectors (#1116) meet
+                    // the side strips; they are one fence line.
+                    if (IsFence(a.Kind) && IsFence(b.Kind)) continue;
+                    // A connector runs from the base's side wall, so it may cross the garage or
+                    // patio outline beside it (as the world's fence does until #783), never a yard slot.
+                    if (a.Kind == LotReservationKind.FenceConnector || b.Kind == LotReservationKind.FenceConnector)
+                    {
+                        var other = a.Kind == LotReservationKind.FenceConnector ? b : a;
+                        if (IsYardSlot(other.Kind) || other.Kind == LotReservationKind.BackDoorSpot)
+                        {
+                            Assert.IsFalse(a.Shape.Overlaps(b.Shape), $"{Describe(lot)}: {a.Kind}[{i}] overlaps {b.Kind}[{j}]");
+                        }
+
+                        continue;
+                    }
+
                     var mustBeClear =
                         a.Kind == LotReservationKind.FenceLine || b.Kind == LotReservationKind.FenceLine
                         || IsYardSlot(a.Kind) || IsYardSlot(b.Kind)
@@ -157,6 +177,205 @@ namespace Doggiehood.Core.Tests.World
                 {
                     Assert.IsTrue(toy.Shape.IsCircle, Describe(lot));
                     Assert.AreEqual(LotLayout.ToySlotDiameter / 2f, toy.Shape.Radius, 0.0001f);
+                }
+            }
+        }
+
+        // ---- the back-door spot (#1116) -----------------------------------
+
+        [Test]
+        public void BackDoorSpot_IsReserved_AndNoTreePoolToyOrComfortSlotOverlapsIt_OnEveryBaseMirrorAndSeed()
+        {
+            var mirrorsSeen = new HashSet<bool>();
+            foreach (var lot in EveryLot())
+            {
+                var layout = Layout(lot);
+                mirrorsSeen.Add(layout.Mirrored);
+
+                var reserved = layout.Reservations.Where(r => r.Kind == LotReservationKind.BackDoorSpot).ToList();
+                Assert.AreEqual(1, reserved.Count, Describe(lot));
+                var spot = reserved[0].Shape;
+                Assert.IsTrue(spot.IsCircle, Describe(lot));
+                Assert.AreEqual(layout.BackDoorSpot.X, spot.CenterX, 0.0001f, Describe(lot));
+                Assert.AreEqual(layout.BackDoorSpot.Z, spot.CenterY, 0.0001f, Describe(lot));
+                Assert.AreEqual(LotLayout.BackDoorSpotRadius, spot.Radius, 0.0001f, Describe(lot));
+
+                foreach (var slot in layout.Reservations.Where(r => IsYardSlot(r.Kind)))
+                {
+                    Assert.IsFalse(slot.Shape.Overlaps(spot), $"{Describe(lot)}: {slot.Kind} overlaps the back-door spot");
+                }
+
+                foreach (var tree in layout.Trees)
+                {
+                    var canopy = LotShape.Circle(tree.X, tree.Y, YardLandscaping.TreeFootprintRadius);
+                    Assert.IsFalse(canopy.Overlaps(spot), $"{Describe(lot)}: tree at ({tree.X},{tree.Y}) overlaps the back-door spot");
+                }
+            }
+
+            CollectionAssert.AreEquivalent(new[] { false, true }, mirrorsSeen.ToList(), "both mirror states are covered");
+        }
+
+        // ---- the fence connectors (#1116) ----------------------------------
+
+        [Test]
+        public void FenceConnectors_AreReservedFromTheBaseSideWallsToTheSideFences_AndNoTreeOrSlotOverlapsThem()
+        {
+            foreach (var lot in EveryLot())
+            {
+                var layout = Layout(lot);
+                var half = layout.Envelope.Width / 2f;
+                var baseRect = layout.Reservations.First(r => r.Kind == LotReservationKind.HouseBase).Shape.Bounds;
+                var connectors = layout.Reservations.Where(r => r.Kind == LotReservationKind.FenceConnector)
+                    .Select(r => r.Shape).OrderBy(s => s.CenterX).ToList();
+                Assert.AreEqual(2, connectors.Count, Describe(lot));
+
+                // Low side: the side fence to the base's -X wall; high side: the +X wall to the side fence.
+                var low = connectors[0].Bounds;
+                var high = connectors[1].Bounds;
+                Assert.AreEqual(-half, low.MinX, 0.0001f, Describe(lot));
+                Assert.AreEqual(baseRect.MinX, low.MaxX, 0.0001f, Describe(lot));
+                Assert.AreEqual(baseRect.MaxX, high.MinX, 0.0001f, Describe(lot));
+                Assert.AreEqual(half, high.MaxX, 0.0001f, Describe(lot));
+                foreach (var c in new[] { low, high })
+                {
+                    var midDepth = (baseRect.MinY + baseRect.MaxY) / 2f;
+                    Assert.AreEqual(midDepth - LotLayout.FenceLineClearance, c.MinY, 0.0001f, Describe(lot));
+                    Assert.AreEqual(midDepth + LotLayout.FenceLineClearance, c.MaxY, 0.0001f, Describe(lot));
+                }
+
+                foreach (var connector in connectors)
+                {
+                    foreach (var slot in layout.Reservations.Where(r => IsYardSlot(r.Kind) || r.Kind == LotReservationKind.BackDoorSpot))
+                    {
+                        Assert.IsFalse(slot.Shape.Overlaps(connector), $"{Describe(lot)}: {slot.Kind} overlaps a fence connector");
+                    }
+
+                    foreach (var tree in layout.Trees)
+                    {
+                        Assert.IsFalse(LotShape.Circle(tree.X, tree.Y, YardLandscaping.TreeFootprintRadius).Overlaps(connector),
+                            $"{Describe(lot)}: tree at ({tree.X},{tree.Y}) overlaps a fence connector");
+                    }
+                }
+            }
+        }
+
+        // ---- walking from the back door (#1116) -------------------------
+
+        /// <summary>The four ways a lot can lie under the world's walk grid: YardPath anchors
+        /// its grid at the back yard's world min corner, which is one of the lot's four corners.</summary>
+        private static readonly (float sx, float sy)[] GridAnchors = { (1f, 1f), (-1f, 1f), (1f, -1f), (-1f, -1f) };
+
+        private const int PoolEntryAngles = PoolVisit.EntryAngleCandidates;
+
+        private static GridPoint Flip(float x, float y, (float sx, float sy) a) => new GridPoint(a.sx * x, a.sy * y);
+
+        private static LotRect Flip(HouseRect r, (float sx, float sy) a) => new LotRect(
+            Math.Min(a.sx * r.MinX, a.sx * r.MaxX), Math.Max(a.sx * r.MinX, a.sx * r.MaxX),
+            Math.Min(a.sy * r.MinY, a.sy * r.MaxY), Math.Max(a.sy * r.MinY, a.sy * r.MaxY));
+
+        /// <summary>The back yard a dog walks in, as YardPath.RegionFor builds it in the world,
+        /// in lot space flipped to <paramref name="a"/>: the house parts, the fence (side runs,
+        /// rear run and the two connectors), the back trees and the pool.</summary>
+        private static BackYardRegion RegionInLotSpace(LotLayout layout, (float sx, float sy) a)
+        {
+            var half = layout.Envelope.Width / 2f;
+            var rear = layout.Envelope.RearDepth;
+            var parts = layout.Reservations.Where(r => IsHousePart(r.Kind)).Select(r => r.Shape.Bounds).ToList();
+            var baseRect = parts[0];
+            var midDepth = (baseRect.MinY + baseRect.MaxY) / 2f;
+            var fence = new[]
+            {
+                new FenceRun(Flip(baseRect.MinX, midDepth, a), Flip(-half, midDepth, a)),
+                new FenceRun(Flip(-half, midDepth, a), Flip(-half, rear, a)),
+                new FenceRun(Flip(-half, rear, a), Flip(half, rear, a)),
+                new FenceRun(Flip(half, rear, a), Flip(half, midDepth, a)),
+                new FenceRun(Flip(half, midDepth, a), Flip(baseRect.MaxX, midDepth, a)),
+            };
+            var obstacles = layout.Trees.Where(t => !t.IsFront)
+                .Select(t => new YardObstacle(Flip(t.X, t.Y, a), YardLandscaping.TreeFootprintRadius))
+                .Append(new YardObstacle(Flip(layout.PoolSlot.CenterX, layout.PoolSlot.CenterY, a), PoolPlacement.PoolFootprintRadius))
+                .ToList();
+            var yard = Flip(new HouseRect(-half + LotLayout.FenceLineClearance, half - LotLayout.FenceLineClearance,
+                layout.BackYardMinY, rear - LotLayout.FenceLineClearance), a);
+            return new BackYardRegion(yard, parts.Select(p => Flip(p, a)).ToList(), fence, obstacles,
+                Flip(layout.BackDoorSpot.X, layout.BackDoorSpot.Z, a));
+        }
+
+        [Test]
+        public void FromTheBackDoor_TheDogCanWalkToItsPoolEveryToySlotAndTheComfortSpot_OnEveryLayoutAndGrid()
+        {
+            var failures = new List<string>();
+            foreach (var lot in EveryLot())
+            {
+                var layout = Layout(lot);
+                foreach (var a in GridAnchors)
+                {
+                    var region = RegionInLotSpace(layout, a);
+                    var reach = YardPath.ReachFrom(region, region.BackDoor);
+
+                    // Every adult that fits the pool reaches one of its rim spots, as PoolVisit tries them.
+                    var water = PoolWater.Graybox(Flip(layout.PoolSlot.CenterX, layout.PoolSlot.CenterY, a));
+                    var towardHouse = Math.Atan2(region.BackDoor.Z - water.Centre.Z, region.BackDoor.X - water.Centre.X);
+                    foreach (Breed breed in Enum.GetValues(typeof(Breed)))
+                    {
+                        if (!PoolSwim.Fits(water, breed)) continue;
+                        var swims = Enumerable.Range(0, PoolEntryAngles).Any(k => reach.CanReach(PoolSwim.RimSpot(
+                            water, breed, (float)(towardHouse + k * 2.0 * Math.PI / PoolEntryAngles))));
+                        if (!swims) failures.Add($"{Describe(lot)} grid {a}: no rim spot of the pool for a {breed}");
+                    }
+
+                    foreach (var toy in layout.Reservations.Where(r => r.Kind == LotReservationKind.ToySlot))
+                    {
+                        if (!reach.CanReach(Flip(toy.Shape.CenterX, toy.Shape.CenterY, a)))
+                            failures.Add($"{Describe(lot)} grid {a}: toy slot ({toy.Shape.CenterX},{toy.Shape.CenterY})");
+                    }
+
+                    if (!layout.ComfortApproaches.Any(p => reach.CanReach(Flip(p.X, p.Z, a))))
+                        failures.Add($"{Describe(lot)} grid {a}: the comfort spot");
+                }
+            }
+
+            Assert.IsEmpty(failures, $"{failures.Count} unreachable: " + string.Join("; ", failures.Take(10)));
+        }
+
+        [Test]
+        public void ComfortApproaches_StandJustOffThePatioBesideTheComfortSpot()
+        {
+            foreach (var lot in EveryLot())
+            {
+                var layout = Layout(lot);
+                var comfort = layout.Reservations.Single(r => r.Kind == LotReservationKind.ComfortSpot).Shape;
+                var patio = layout.Reservations.Single(r => r.Kind == LotReservationKind.Patio).Shape.Bounds;
+                Assert.AreEqual(2, layout.ComfortApproaches.Count, Describe(lot));
+                foreach (var p in layout.ComfortApproaches)
+                {
+                    var dx = p.X - comfort.CenterX;
+                    var dy = p.Z - comfort.CenterY;
+                    Assert.AreEqual(LotLayout.ComfortSpotRadius + YardPath.CellClearance + YardPath.CellHalfDiagonal,
+                        Math.Sqrt(dx * dx + dy * dy), 0.0001f, Describe(lot));
+                    var outside = p.X < patio.MinX || p.X > patio.MaxX || p.Z < patio.MinY || p.Z > patio.MaxY;
+                    Assert.IsTrue(outside, $"{Describe(lot)}: approach {p} is off the patio");
+                }
+            }
+        }
+
+        [Test]
+        public void BackDoorSpot_KeepsTheYardPathsStartingCellOpen_ClearOfEveryBackTree()
+        {
+            // The dog's yard path starts in the grid cell the spot falls in; that cell's centre
+            // is at most half a cell diagonal from the spot and must keep CellClearance from a tree.
+            Assert.GreaterOrEqual(LotLayout.BackDoorSpotRadius, YardPath.CellClearance + YardPath.CellHalfDiagonal);
+            foreach (var lot in EveryLot())
+            {
+                var layout = Layout(lot);
+                foreach (var tree in layout.Trees.Where(t => !t.IsFront))
+                {
+                    var dx = tree.X - layout.BackDoorSpot.X;
+                    var dy = tree.Y - layout.BackDoorSpot.Z;
+                    var distance = (float)Math.Sqrt(dx * dx + dy * dy);
+                    Assert.GreaterOrEqual(distance + 0.0001f,
+                        YardLandscaping.TreeFootprintRadius + YardPath.CellClearance + YardPath.CellHalfDiagonal,
+                        $"{Describe(lot)}: tree at ({tree.X},{tree.Y}) closes the back door's grid cell");
                 }
             }
         }

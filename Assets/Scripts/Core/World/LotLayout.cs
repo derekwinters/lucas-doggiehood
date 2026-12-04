@@ -20,9 +20,11 @@ namespace Doggiehood.Core.World
         Garage,
         Deck,
         Patio,
+        BackDoorSpot,
         Driveway,
         Walkway,
         FenceLine,
+        FenceConnector,
         ComfortSpot,
         PoolSlot,
         ToySlot,
@@ -75,10 +77,11 @@ namespace Doggiehood.Core.World
     /// load. Coordinates are lot space: X across from the lot's centre line, Y the distance
     /// from the faced road's centre line (see <see cref="LotEnvelopes"/>).
     ///
-    /// Placement order: the level-4 house parts (real outlines), driveway and front walkway,
-    /// the backyard fence line, the comfort spot in the patio corner, the pool slot, the toy
-    /// slots, and only then trees, in what is left. Reserved slots stay clear whether or not
-    /// they are filled.
+    /// Placement order: the level-4 house parts (real outlines) and the back-door spot (#1116), driveway and front walkway,
+    /// the backyard fence line and its connectors (#1116), the comfort spot in the patio corner,
+    /// the pool slot, the toy slots, and only then trees, in what is left. Reserved slots stay
+    /// clear whether or not they are filled, and nothing is placed where it would cut the back
+    /// door off from the pool slot, a toy slot or the comfort spot (#1116, <see cref="LotWalkCheck"/>).
     /// </summary>
     public sealed class LotLayout
     {
@@ -93,6 +96,16 @@ namespace Doggiehood.Core.World
 
         /// <summary>Radius of the comfort spot in the patio corner (#967).</summary>
         public const float ComfortSpotRadius = 0.5f;
+
+        /// <summary>Radius of the clear circle reserved at the back-door spot (#1116): the yard
+        /// path's cell clearance plus half a cell diagonal, so the grid cell a dog starts its yard
+        /// path from stays open wherever the spot falls in it.</summary>
+        public const float BackDoorSpotRadius = YardPath.CellClearance + YardPath.CellHalfDiagonal;
+
+        /// <summary>How far off the patio a dog stands to reach the comfort spot (#1116): far
+        /// enough that the walk-grid cell it stands in is clear of the patio, the same gap the
+        /// pool's rim spot keeps (<see cref="Doggiehood.Core.Dogs.PoolSwim.YardPathReachableGap"/>).</summary>
+        public const float ComfortApproachGap = YardPath.CellClearance + YardPath.CellHalfDiagonal;
 
         /// <summary>A driveway is two slabs wide (#803).</summary>
         public const int DrivewaySlabCount = 2;
@@ -125,9 +138,10 @@ namespace Doggiehood.Core.World
 
         private LotLayout(LotKind kind, LotEnvelope envelope, HouseLotPlacement placement, int baseId, bool mirrored,
             int seed, float backYardMinY, GridPoint backDoorSpot, List<LotReservation> reservations, PoolSlot poolSlot,
-            List<LotTree> trees)
+            List<LotTree> trees, IReadOnlyList<GridPoint> comfortApproaches)
         {
             BackDoorSpot = backDoorSpot;
+            ComfortApproaches = comfortApproaches;
             Kind = kind;
             Envelope = envelope;
             Placement = placement;
@@ -170,6 +184,12 @@ namespace Doggiehood.Core.World
         public PoolSlot PoolSlot { get; }
         public IReadOnlyList<LotTree> Trees => trees;
 
+        /// <summary>Where a dog stands to reach the comfort spot (#1116), in lot space (X across,
+        /// Z the depth): straight out from the spot across each patio edge it touches,
+        /// <see cref="ComfortApproachGap"/> off the patio. The dog can walk from the back door
+        /// to at least one of them.</summary>
+        public IReadOnlyList<GridPoint> ComfortApproaches { get; }
+
         /// <summary>The seed a lot's layout uses, derived from its house id.</summary>
         public static int SeedFor(int houseId) => unchecked(houseId * SeedMultiplier + SeedSalt);
 
@@ -188,6 +208,28 @@ namespace Doggiehood.Core.World
         /// <summary>The layout on a lot's real <paramref name="envelope"/> (#1111), read from
         /// its own roads and fences (<see cref="LotFrame"/>). The kind decides only the starter rule.</summary>
         public static LotLayout Compute(LotKind kind, LotEnvelope envelope, int baseId, LotSideStreet sideStreet, int seed)
+        {
+            // A layout is a pure function of these inputs and never changes once made, so each
+            // distinct lot is planned once (#1116: planning walks the yard grid many times).
+            var key = (kind, envelope.Width, envelope.FrontDepth, envelope.RearDepth, baseId, sideStreet, seed);
+            lock (Planned)
+            {
+                if (Planned.TryGetValue(key, out var known)) return known;
+            }
+
+            var layout = Plan(kind, envelope, baseId, sideStreet, seed);
+            lock (Planned)
+            {
+                Planned[key] = layout;
+            }
+
+            return layout;
+        }
+
+        private static readonly Dictionary<(LotKind, float, float, float, int, LotSideStreet, int), LotLayout> Planned =
+            new Dictionary<(LotKind, float, float, float, int, LotSideStreet, int), LotLayout>();
+
+        private static LotLayout Plan(LotKind kind, LotEnvelope envelope, int baseId, LotSideStreet sideStreet, int seed)
         {
             // A starter house is never mirrored, whichever side its side street is on (#1034).
             var mirrored = kind != LotKind.Starter
@@ -213,6 +255,9 @@ namespace Doggiehood.Core.World
             var backDoor = new GridPoint(
                 placement.PivotAcross + HousePieces.AttachPoint(baseId, HouseAttachKind.Back, mirrored).X,
                 deck.MaxY + YardPath.BackDoorSetback);
+            // #1116: reserved with the house, so no yard slot or tree is ever placed on it.
+            var backDoorSpot = LotShape.Circle(backDoor.X, backDoor.Z, BackDoorSpotRadius);
+            Reserve(LotReservationKind.BackDoorSpot, backDoorSpot);
 
             // 2. Driveway and front walkway, reserved whether or not a house is built; the fence line.
             var driveway = new HouseRect(
@@ -231,6 +276,16 @@ namespace Doggiehood.Core.World
             Reserve(LotReservationKind.FenceLine, LotShape.Rect(new HouseRect(half - FenceLineClearance, half, frontLineY, envelope.RearDepth)));
             Reserve(LotReservationKind.FenceLine, LotShape.Rect(new HouseRect(-half, half, envelope.RearDepth - FenceLineClearance, envelope.RearDepth)));
 
+            // #1116: the fence connectors, from the base's side walls (at its middle depth) to the
+            // side fences, kept clear like the fence line whether or not a fence was bought.
+            var midDepth = (baseRect.MinY + baseRect.MaxY) / 2f;
+            var connectors = new[]
+            {
+                LotShape.Rect(new HouseRect(-half, baseRect.MinX, midDepth - FenceLineClearance, midDepth + FenceLineClearance)),
+                LotShape.Rect(new HouseRect(baseRect.MaxX, half, midDepth - FenceLineClearance, midDepth + FenceLineClearance)),
+            };
+            foreach (var connector in connectors) Reserve(LotReservationKind.FenceConnector, connector);
+
             // The back yard that slots may use: behind the front line, inside the fence line.
             var yard = new HouseRect(
                 -half + FenceLineClearance, half - FenceLineClearance,
@@ -238,43 +293,85 @@ namespace Doggiehood.Core.World
             var houseParts = new[] { baseRect, garage, deck, patio }.Select(LotShape.Rect).ToList();
             var describe = $"{kind}, base {baseId}, side street {sideStreet}";
 
-            // 3. The comfort spot, in the patio corner next to the house.
-            var comfort = ComfortSpot(patio, baseRect, new[] { baseRect, garage, deck }, describe);
+            // #1116: the dog's walk from the back door, over the yard path's grid, past the house
+            // and the fence the world draws (its side runs behind the connectors, the rear run).
+            var walk = new LotWalkCheck(yard, new[] { baseRect, garage, deck, patio }, new[]
+            {
+                (new GridPoint(baseRect.MinX, midDepth), new GridPoint(-half, midDepth)),
+                (new GridPoint(-half, midDepth), new GridPoint(-half, envelope.RearDepth)),
+                (new GridPoint(-half, envelope.RearDepth), new GridPoint(half, envelope.RearDepth)),
+                (new GridPoint(half, envelope.RearDepth), new GridPoint(half, midDepth)),
+                (new GridPoint(half, midDepth), new GridPoint(baseRect.MaxX, midDepth)),
+            }, backDoor);
+
+            // 3. The comfort spot, in the patio corner next to the house, where the dog can reach it.
+            var bare = walk.With(Enumerable.Empty<YardObstacle>());
+            var (comfort, comfortApproaches) = ComfortSpot(patio, baseRect,
+                new[] { baseRect, garage, deck }.Select(LotShape.Rect).Append(backDoorSpot).Concat(connectors).ToArray(),
+                bare, describe);
             Reserve(LotReservationKind.ComfortSpot, comfort);
 
             // 4. The pool slot: the shape is decided here, from the seed.
             var shape = (PoolShape)new Random(Mix(seed, PoolShapeSalt)).Next(PoolShapeCount);
             var rearOfHouse = new[] { baseRect, garage, deck, patio }.Max(r => r.MaxY);
             var openSideX = mirrored ? half : -half;
-            var blockers = houseParts.Concat(new[] { comfort, LotShape.Rect(walkway), LotShape.Rect(driveway) }).ToList();
-            var pool = PlacePool(shape, yard, blockers, rearOfHouse, openSideX, envelope.RearDepth, describe);
+            var blockers = houseParts.Concat(new[] { backDoorSpot, comfort, LotShape.Rect(walkway), LotShape.Rect(driveway) })
+                .Concat(connectors).ToList();
+            var pool = PlacePool(shape, yard, blockers, rearOfHouse, openSideX, envelope.RearDepth, centre =>
+            {
+                var reach = walk.With(new[] { PoolObstacle(centre) });
+                return reach.CanSwim(centre, backDoor) && reach.CanReachAny(comfortApproaches);
+            }, describe);
             Reserve(LotReservationKind.PoolSlot, LotShape.Rect(pool.Footprint));
+            var poolCentre = new GridPoint(pool.CenterX, pool.CenterY);
 
-            // 5. The toy slots.
+            // 5. The toy slots, each one the dog can walk to (toys stand in no one's way).
             blockers.Add(LotShape.Rect(pool.Footprint));
-            var toys = PlaceToys(yard, blockers, Mix(seed, ToySalt), describe);
+            var withPool = walk.With(new[] { PoolObstacle(poolCentre) });
+            var toys = PlaceToys(yard, blockers, Mix(seed, ToySalt),
+                toy => withPool.CanReach(new GridPoint(toy.CenterX, toy.CenterY)), describe);
             foreach (var toy in toys) Reserve(LotReservationKind.ToySlot, toy);
 
-            // 6. Trees last, only in space no reservation holds.
-            var planted = PlantTrees(envelope, yard, frontLineY, reservations, seed, describe);
-            return new LotLayout(kind, envelope, placement, baseId, mirrored, seed, frontLineY, backDoor,
-                reservations, pool, planted);
-        }
-
-        private static LotShape ComfortSpot(HouseRect patio, HouseRect baseRect, HouseRect[] clearOf, string describe)
-        {
-            var corners = new List<LotShape>();
-            foreach (var x in new[] { patio.MinX + ComfortSpotRadius, patio.MaxX - ComfortSpotRadius })
-            foreach (var y in new[] { patio.MinY + ComfortSpotRadius, patio.MaxY - ComfortSpotRadius })
+            // 6. Trees last, only in space no reservation holds, and never one that would cut the
+            // back door off from the pool, a toy slot or the comfort spot.
+            var toyCentres = toys.Select(t => new GridPoint(t.CenterX, t.CenterY)).ToList();
+            bool KeepsTheWayOpen(IEnumerable<LotShape> backTrees)
             {
-                corners.Add(LotShape.Circle(x, y, ComfortSpotRadius));
+                var reach = walk.With(backTrees
+                    .Select(t => new YardObstacle(new GridPoint(t.CenterX, t.CenterY), YardLandscaping.TreeFootprintRadius))
+                    .Append(PoolObstacle(poolCentre)));
+                return reach.CanSwim(poolCentre, backDoor) && reach.CanReachAny(comfortApproaches)
+                    && toyCentres.All(reach.CanReach);
             }
 
-            // Next to the house: the corner nearest the base's wall that no other house part covers.
+            var planted = PlantTrees(envelope, yard, frontLineY, reservations, seed, KeepsTheWayOpen, describe);
+            return new LotLayout(kind, envelope, placement, baseId, mirrored, seed, frontLineY, backDoor,
+                reservations, pool, planted, comfortApproaches);
+        }
+
+        /// <summary>The pool as the yard path keeps clear of it (<see cref="YardPath.RegionFor"/>).</summary>
+        private static YardObstacle PoolObstacle(GridPoint centre) =>
+            new YardObstacle(centre, PoolPlacement.PoolFootprintRadius);
+
+        private static (LotShape Spot, IReadOnlyList<GridPoint> Approaches) ComfortSpot(HouseRect patio,
+            HouseRect baseRect, LotShape[] clearOf, LotWalkCheck.Reach reach, string describe)
+        {
+            var corners = new List<(LotShape Spot, IReadOnlyList<GridPoint> Approaches)>();
+            var outX = ComfortSpotRadius + ComfortApproachGap;
+            foreach (var (x, sideX) in new[] { (patio.MinX + ComfortSpotRadius, -1f), (patio.MaxX - ComfortSpotRadius, 1f) })
+            foreach (var (y, sideY) in new[] { (patio.MinY + ComfortSpotRadius, -1f), (patio.MaxY - ComfortSpotRadius, 1f) })
+            {
+                // The dog stands off the patio, straight out across either edge the spot touches.
+                var approaches = new[] { new GridPoint(x + sideX * outX, y), new GridPoint(x, y + sideY * outX) };
+                corners.Add((LotShape.Circle(x, y, ComfortSpotRadius), approaches));
+            }
+
+            // Next to the house: the corner nearest the base's wall that no other house part covers
+            // and the dog can walk up to.
             var chosen = corners
-                .Where(c => clearOf.All(r => !c.Overlaps(LotShape.Rect(r))))
-                .OrderBy(c => Math.Abs(c.CenterX - baseRect.CenterX) + Math.Abs(c.CenterY - baseRect.MaxY))
-                .Cast<LotShape?>().FirstOrDefault();
+                .Where(c => clearOf.All(r => !c.Spot.Overlaps(r)) && reach.CanReachAny(c.Approaches))
+                .OrderBy(c => Math.Abs(c.Spot.CenterX - baseRect.CenterX) + Math.Abs(c.Spot.CenterY - baseRect.MaxY))
+                .Cast<(LotShape, IReadOnlyList<GridPoint>)?>().FirstOrDefault();
             if (chosen == null)
             {
                 throw new LotLayoutMisfitException($"No patio corner is free for the comfort spot ({describe}).");
@@ -284,12 +381,10 @@ namespace Doggiehood.Core.World
         }
 
         private static PoolSlot PlacePool(PoolShape shape, HouseRect yard, List<LotShape> blockers,
-            float rearOfHouse, float openSideX, float rearFenceY, string describe)
+            float rearOfHouse, float openSideX, float rearFenceY, Func<GridPoint, bool> walkable, string describe)
         {
             var model = PoolModels.For(shape);
-            PoolSlot? best = null;
-            var bestRank = int.MaxValue;
-            var bestDistance = float.MaxValue;
+            var candidates = new List<(PoolSlot Slot, int Rank, float Distance)>();
 
             foreach (var yaw in new[] { 0f, QuarterTurnDegrees })
             {
@@ -308,25 +403,40 @@ namespace Doggiehood.Core.World
                     var dx = cx - openSideX;
                     var dy = cy - rearFenceY;
                     var distance = dx * dx + dy * dy;
-                    if (rank < bestRank || (rank == bestRank && distance < bestDistance - BaseTolerance))
-                    {
-                        best = new PoolSlot(shape, cx, cy, yaw, footprint);
-                        bestRank = rank;
-                        bestDistance = distance;
-                    }
+                    candidates.Add((new PoolSlot(shape, cx, cy, yaw, footprint), rank, distance));
                 }
             }
 
-            if (best == null)
+            // The best spot, then the next best, until one the dog can walk to without cutting
+            // the back door off from the comfort spot (#1116).
+            while (candidates.Count > 0)
             {
-                throw new LotLayoutMisfitException(
-                    $"The {shape} pool has no room on this lot ({describe}). Nothing was shrunk or moved; flag to Derek.");
+                var bestIndex = 0;
+                for (var i = 1; i < candidates.Count; i++)
+                {
+                    var c = candidates[i];
+                    var best = candidates[bestIndex];
+                    if (c.Rank < best.Rank || (c.Rank == best.Rank && c.Distance < best.Distance - BaseTolerance))
+                    {
+                        bestIndex = i;
+                    }
+                }
+
+                var slot = candidates[bestIndex].Slot;
+                if (walkable(new GridPoint(slot.CenterX, slot.CenterY)))
+                {
+                    return slot;
+                }
+
+                candidates.RemoveAt(bestIndex);
             }
 
-            return best.Value;
+            throw new LotLayoutMisfitException(
+                $"The {shape} pool has no room on this lot ({describe}). Nothing was shrunk or moved; flag to Derek.");
         }
 
-        private static List<LotShape> PlaceToys(HouseRect yard, List<LotShape> blockers, int seed, string describe)
+        private static List<LotShape> PlaceToys(HouseRect yard, List<LotShape> blockers, int seed,
+            Func<LotShape, bool> walkable, string describe)
         {
             var radius = ToySlotDiameter / 2f;
             var candidates = new List<LotShape>();
@@ -341,7 +451,7 @@ namespace Doggiehood.Core.World
             var chosen = new List<LotShape>();
             foreach (var candidate in candidates)
             {
-                if (chosen.Any(c => c.Overlaps(candidate))) continue;
+                if (chosen.Any(c => c.Overlaps(candidate)) || !walkable(candidate)) continue;
                 chosen.Add(candidate);
                 if (chosen.Count == ToySlotCount) return chosen;
             }
@@ -351,7 +461,7 @@ namespace Doggiehood.Core.World
         }
 
         private static List<LotTree> PlantTrees(LotEnvelope envelope, HouseRect yard, float frontLineY,
-            List<LotReservation> reservations, int seed, string describe)
+            List<LotReservation> reservations, int seed, Func<IEnumerable<LotShape>, bool> keepsTheWayOpen, string describe)
         {
             var radius = YardLandscaping.TreeFootprintRadius;
             var half = envelope.Width / 2f;
@@ -364,8 +474,11 @@ namespace Doggiehood.Core.World
             var backRng = new Random(Mix(seed, BackTreeSalt));
             var backCount = YardLandscaping.BackSelectMin + backRng.Next(BackTreeRange);
 
-            PlantIn(planted, envelope.FrontDepth + radius, frontLineY - radius, half, radius, true, frontCount, frontRng, reservations);
-            PlantIn(planted, frontLineY + radius, envelope.RearDepth - radius, half, radius, false, backCount, backRng, reservations);
+            // Front trees stand outside the back yard, so only the back ones can get in the dog's way.
+            PlantIn(planted, envelope.FrontDepth + radius, frontLineY - radius, half, radius, true, frontCount, frontRng,
+                reservations, _ => true);
+            PlantIn(planted, frontLineY + radius, envelope.RearDepth - radius, half, radius, false, backCount, backRng,
+                reservations, keepsTheWayOpen);
 
             if (planted.Count(t => t.IsFront) < frontCount || planted.Count(t => !t.IsFront) < backCount)
             {
@@ -377,7 +490,8 @@ namespace Doggiehood.Core.World
         }
 
         private static void PlantIn(List<LotTree> planted, float minY, float maxY, float half, float radius,
-            bool isFront, int count, Random rng, List<LotReservation> reservations)
+            bool isFront, int count, Random rng, List<LotReservation> reservations,
+            Func<IEnumerable<LotShape>, bool> keepsTheWayOpen)
         {
             var candidates = new List<LotShape>();
             for (var x = -half + radius; x <= half - radius + BaseTolerance; x += TreeGridStep)
@@ -393,6 +507,7 @@ namespace Doggiehood.Core.World
             {
                 if (placed.Count == count) break;
                 if (placed.Any(p => DistanceBetween(p, candidate) < YardLandscaping.MinSpacing)) continue;
+                if (!keepsTheWayOpen(placed.Append(candidate))) continue;
                 placed.Add(candidate);
                 var scale = YardTreePlacement.BaselineScale
                     + (float)rng.NextDouble() * (YardLandscaping.MaxTreeScaleVariance - YardTreePlacement.BaselineScale);

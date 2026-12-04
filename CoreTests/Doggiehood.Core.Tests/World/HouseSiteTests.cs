@@ -255,12 +255,11 @@ namespace Doggiehood.Core.Tests.World
                 Assert.That(layout.BackDoorSpot.X, Is.EqualTo(layout.Placement.PivotAcross + back.X).Within(Tolerance));
                 Assert.That(layout.BackDoorSpot.Z, Is.EqualTo(deck.MaxY + YardPath.BackDoorSetback).Within(Tolerance));
 
-                // Clear of the level-4 house, the pool slot, the comfort spot and the front paths.
-                // The spot is not itself a reserved slot (world.md lists none), so a toy slot or a
-                // tree can still land on it; that gap is flagged on #1111's PR, not decided here.
+                // Clear of the level-4 house, the pool slot, the comfort spot, the toy slots and the
+                // front paths. #1116: the spot is itself reserved, so it skips its own entry.
                 var spot = LotShape.Circle(layout.BackDoorSpot.X, layout.BackDoorSpot.Z, YardPath.DogClearance);
                 var mustClear = layout.Reservations.Where(r =>
-                    r.Kind != LotReservationKind.FenceLine && r.Kind != LotReservationKind.ToySlot);
+                    r.Kind != LotReservationKind.FenceLine && r.Kind != LotReservationKind.BackDoorSpot);
                 foreach (var r in mustClear)
                 {
                     Assert.That(r.Shape.Overlaps(spot), Is.False, $"{kind} base {baseId} {side} seed {seed}: {r.Kind}");

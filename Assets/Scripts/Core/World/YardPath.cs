@@ -69,6 +69,30 @@ namespace Doggiehood.Core.World
         }
     }
 
+    /// <summary>#1116: where a dog can walk to from one start in a back yard, over
+    /// <see cref="YardPath"/>'s walk grid (<see cref="YardPath.ReachFrom"/>).</summary>
+    public sealed class YardReach
+    {
+        internal YardReach(BackYardRegion region, int columns, int rows, bool[] free, bool[] reached)
+        {
+            Region = region;
+            Columns = columns;
+            Rows = rows;
+            Free = free;
+            Reached = reached;
+        }
+
+        internal BackYardRegion Region { get; }
+        internal int Columns { get; }
+        internal int Rows { get; }
+        internal bool[] Free { get; }
+        internal bool[] Reached { get; }
+
+        /// <summary>Whether <see cref="YardPath.TryPlan"/> would find a path from the
+        /// start to <paramref name="to"/>.</summary>
+        public bool CanReach(GridPoint to) => YardPath.CanReach(this, to);
+    }
+
     /// <summary>
     /// #937: a dog's walk inside its own back yard. A house has one fixed
     /// back-door spot, just behind the rear wall of its largest (fully
@@ -249,23 +273,15 @@ namespace Doggiehood.Core.World
         {
             path = null;
             var yard = region.Yard;
-            var columns = Math.Max(1, (int)Math.Ceiling(yard.Width / CellSize));
-            var rows = Math.Max(1, (int)Math.Ceiling(yard.Depth / CellSize));
+            var columns = Columns(yard);
+            var rows = Rows(yard);
 
             if (!IsClear(region, from, DogClearance) || !IsClear(region, to, DogClearance))
             {
                 return false;
             }
 
-            var free = new bool[columns * rows];
-            for (var row = 0; row < rows; row++)
-            {
-                for (var column = 0; column < columns; column++)
-                {
-                    free[row * columns + column] = IsClear(region, CellCentre(yard, column, row), CellClearance);
-                }
-            }
-
+            var free = FreeCells(region, columns, rows);
             var start = CellOf(yard, from, columns, rows);
             var goal = CellOf(yard, to, columns, rows);
             if (!free[start] || !free[goal])
@@ -288,6 +304,162 @@ namespace Doggiehood.Core.World
             result.Add(to);
             path = result;
             return true;
+        }
+
+        /// <summary>
+        /// #1116: every point <see cref="TryPlan"/> could reach from <paramref name="from"/>
+        /// in <paramref name="region"/>, worked out once over the same walk grid, so many
+        /// targets can be checked without planning a path to each.
+        /// </summary>
+        public static YardReach ReachFrom(BackYardRegion region, GridPoint from)
+        {
+            return ReachFrom(region, from, OpenCellsIgnoringObstacles(region));
+        }
+
+        /// <summary><see cref="ReachFrom(BackYardRegion, GridPoint)"/> from the region's cells
+        /// already worked out without its yard objects (<see cref="OpenCellsIgnoringObstacles"/>),
+        /// so a caller trying many yard objects in one yard builds the house and fence part once.</summary>
+        internal static YardReach ReachFrom(BackYardRegion region, GridPoint from, bool[] openIgnoringObstacles)
+        {
+            var yard = region.Yard;
+            var columns = Columns(yard);
+            var rows = Rows(yard);
+            var free = (bool[])openIgnoringObstacles.Clone();
+            CloseAroundObstacles(region, free, columns, rows);
+            var reached = new bool[free.Length];
+            var start = CellOf(yard, from, columns, rows);
+            if (IsClear(region, from, DogClearance) && free[start])
+            {
+                Flood(free, reached, columns, rows, start);
+            }
+
+            return new YardReach(region, columns, rows, free, reached);
+        }
+
+        /// <summary>Whether <paramref name="reach"/>'s start reaches <paramref name="to"/>:
+        /// the same test <see cref="TryPlan"/> passes.</summary>
+        internal static bool CanReach(YardReach reach, GridPoint to)
+        {
+            if (!IsClear(reach.Region, to, DogClearance))
+            {
+                return false;
+            }
+
+            var goal = CellOf(reach.Region.Yard, to, reach.Columns, reach.Rows);
+            return reach.Free[goal] && reach.Reached[goal];
+        }
+
+        private static int Columns(LotRect yard) => Math.Max(1, (int)Math.Ceiling(yard.Width / CellSize));
+
+        private static int Rows(LotRect yard) => Math.Max(1, (int)Math.Ceiling(yard.Depth / CellSize));
+
+        private static bool[] FreeCells(BackYardRegion region, int columns, int rows)
+        {
+            var free = OpenCellsIgnoringObstacles(region);
+            CloseAroundObstacles(region, free, columns, rows);
+            return free;
+        }
+
+        /// <summary>The walk grid's open cells counting only the yard, the house and the fence;
+        /// <see cref="CloseAroundObstacles"/> then closes the ones a yard object blocks. Together
+        /// they are exactly <see cref="IsClear"/> at each cell centre with <see cref="CellClearance"/>.</summary>
+        internal static bool[] OpenCellsIgnoringObstacles(BackYardRegion region)
+        {
+            var columns = Columns(region.Yard);
+            var rows = Rows(region.Yard);
+            var bare = new BackYardRegion(region.Yard, region.HouseParts, region.Fence, new YardObstacle[0], region.BackDoor);
+            var free = new bool[columns * rows];
+            for (var row = 0; row < rows; row++)
+            {
+                for (var column = 0; column < columns; column++)
+                {
+                    free[row * columns + column] = IsClear(bare, CellCentre(region.Yard, column, row), CellClearance);
+                }
+            }
+
+            return free;
+        }
+
+        private static void CloseAroundObstacles(BackYardRegion region, bool[] free, int columns, int rows)
+        {
+            var yard = region.Yard;
+            foreach (var obstacle in region.Obstacles)
+            {
+                var reach = obstacle.Radius + CellClearance;
+                var firstColumn = Math.Max(0, (int)Math.Floor((obstacle.Position.X - reach - yard.MinX) / CellSize));
+                var lastColumn = Math.Min(columns - 1, (int)Math.Ceiling((obstacle.Position.X + reach - yard.MinX) / CellSize));
+                var firstRow = Math.Max(0, (int)Math.Floor((obstacle.Position.Z - reach - yard.MinZ) / CellSize));
+                var lastRow = Math.Min(rows - 1, (int)Math.Ceiling((obstacle.Position.Z + reach - yard.MinZ) / CellSize));
+                for (var row = firstRow; row <= lastRow; row++)
+                {
+                    for (var column = firstColumn; column <= lastColumn; column++)
+                    {
+                        if (Distance(CellCentre(yard, column, row), obstacle.Position) < reach)
+                        {
+                            free[row * columns + column] = false;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Marks every free cell connected to <paramref name="start"/> by the moves
+        /// <see cref="Search"/> may take.</summary>
+        private static void Flood(bool[] free, bool[] reached, int columns, int rows, int start)
+        {
+            var open = new Stack<int>();
+            reached[start] = true;
+            open.Push(start);
+            while (open.Count > 0)
+            {
+                var cell = open.Pop();
+                var column = cell % columns;
+                var row = cell / columns;
+                for (var dz = -1; dz <= 1; dz++)
+                {
+                    for (var dx = -1; dx <= 1; dx++)
+                    {
+                        var next = Neighbour(free, columns, rows, column, row, dx, dz);
+                        if (next >= 0 && !reached[next])
+                        {
+                            reached[next] = true;
+                            open.Push(next);
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>The free cell one step (<paramref name="dx"/>, <paramref name="dz"/>) from
+        /// a cell, or −1 when that step is not allowed: off the grid, onto a blocked cell, or a
+        /// diagonal squeezing past a blocked cell.</summary>
+        private static int Neighbour(bool[] free, int columns, int rows, int column, int row, int dx, int dz)
+        {
+            if (dx == 0 && dz == 0)
+            {
+                return -1;
+            }
+
+            var nextColumn = column + dx;
+            var nextRow = row + dz;
+            if (nextColumn < 0 || nextColumn >= columns || nextRow < 0 || nextRow >= rows)
+            {
+                return -1;
+            }
+
+            var next = nextRow * columns + nextColumn;
+            if (!free[next])
+            {
+                return -1;
+            }
+
+            var diagonal = dx != 0 && dz != 0;
+            if (diagonal && (!free[row * columns + nextColumn] || !free[nextRow * columns + column]))
+            {
+                return -1;
+            }
+
+            return next;
         }
 
         /// <summary>A* over the free cells, eight-connected. A diagonal step is
@@ -330,31 +502,13 @@ namespace Doggiehood.Core.World
                 {
                     for (var dx = -1; dx <= 1; dx++)
                     {
-                        if (dx == 0 && dz == 0)
+                        var next = Neighbour(free, columns, rows, column, row, dx, dz);
+                        if (next < 0 || closed[next])
                         {
                             continue;
                         }
 
-                        var nextColumn = column + dx;
-                        var nextRow = row + dz;
-                        if (nextColumn < 0 || nextColumn >= columns || nextRow < 0 || nextRow >= rows)
-                        {
-                            continue;
-                        }
-
-                        var next = nextRow * columns + nextColumn;
-                        if (!free[next] || closed[next])
-                        {
-                            continue;
-                        }
-
-                        var diagonal = dx != 0 && dz != 0;
-                        if (diagonal && (!free[row * columns + nextColumn] || !free[nextRow * columns + column]))
-                        {
-                            continue;
-                        }
-
-                        var step = diagonal ? DiagonalStepCost : StraightStepCost;
+                        var step = dx != 0 && dz != 0 ? DiagonalStepCost : StraightStepCost;
                         var candidate = cost[cell] + step;
                         if (candidate < cost[next])
                         {
