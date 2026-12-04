@@ -897,6 +897,15 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#playing-with-toys" class="md-nav__link">
+    <span class="md-ellipsis">
+      Playing with toys
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1984,6 +1993,15 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#playing-with-toys" class="md-nav__link">
+    <span class="md-ellipsis">
+      Playing with toys
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2161,7 +2179,7 @@
 </blockquote>
 <p>A dog whose own house has a delivered <a href="../../world/world/#backyard-pool">pool</a> goes for a swim in it now and then, on its own, with no player tap:</p>
 <ol>
-<li><strong>When.</strong> Swimming shares the autonomous scheduler with resting on a comfort item (<a href="../../decorations/">Decorations</a>): every rest tick an eligible dog rolls once against <code>RestBehavior.RestChancePerTick</code>, and on a hit it goes to rest or to swim. A dog that could do either picks one at even odds, so it does one or the other, never both (<code>AutonomousActivities.Choose</code>).</li>
+<li><strong>When.</strong> Swimming shares the autonomous scheduler with resting on a comfort item (<a href="../../decorations/">Decorations</a>): every rest tick an eligible dog rolls once against <code>RestBehavior.RestChancePerTick</code>, and on a hit it goes to rest, to swim or, since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/929">#929</a>, to <a href="#playing-with-toys">play with a toy</a>. A dog that could do more than one picks one of them at even odds, so it does only one at a time (<code>AutonomousActivities.Choose</code>).</li>
 <li><strong>Who.</strong> Only an adult dog of the house with the pool, in that pool (<code>SwimBehavior.CanSwim</code>). Puppies don't swim for now: a puppy's head would sit below the rim. A dog that is walking home for a delivery, sitting waiting for the truck, resting, or already away in its back yard does not leave to swim.</li>
 <li><strong>Getting there.</strong> It takes a <a href="#going-into-the-back-yard">back-yard trip</a> to a <strong>rim spot</strong> on the lawn beside its pool (<code>PoolSwim.RimSpots</code>): the point just outside the rim nearest to where the dog approaches from (its back door), measured to the pool's outline, out far enough that the dog standing there, facing either way, clears the wall, and that the yard path can reach it. When the yard path cannot reach that spot, the next ones round the outline are tried, alternating either side of it. Dogs don't use the pool's steps. It never teleports into the water.</li>
 <li><strong>Swim.</strong> It hops in over the rim (a short tween, no clip of its own; it holds Idle), and paddles one slow loop in <strong>Swim</strong> for <code>PoolSwim.SwimSeconds</code>, with the kit's Swim water line on the water surface, so its body is partly under the water and its head above it. The loop follows the water's outline (<a href="../../world/world/#backyard-pool">World → Backyard pool</a>: a rounded rectangle, of which the round pool is the special case), inset by the round pool's rule, the same margin as before: the loop's ends are circles as wide as the water's short side allows, sized so that facing along the loop the dog's nose and tail tip stay <code>WallMargin</code> inside the water, joined by straight runs along the long sides. In the round pool that is the circle it always swam.</li>
@@ -2226,6 +2244,46 @@
 <blockquote>
 <p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>).</strong> It used to say the dog swims one slow circle in the graybox pool's round water, and gets in at the first of 16 spots round a circle, starting with the one facing the back door → it now says the water is the drawn model's (a rounded rectangle; the round pool is the special case), the dog paddles a loop that follows that outline with the round pool's margin, and gets in at the point just outside the rim nearest its back door, measured to the outline, trying the next spots round the outline when that one cannot be reached → because the real pools are 5 m round and 6 × 3 m oval, and the dogs have to swim in the pool that is drawn.</p>
 </blockquote>
+<h3 id="playing-with-toys">Playing with toys<a class="headerlink" href="#playing-with-toys" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p><strong>How the spec is changing (#929).</strong> It used to say the autonomous scheduler picks between resting and swimming, and nothing a dog was given could be played with → it now says a dog whose house owns a delivered toy, ball or chew bone also goes into its back yard now and then to play with one, on the same roll → because Derek wants what you send the dogs to show up in the world along with what they do with it.</p>
+</blockquote>
+<p>A dog whose own house owns a delivered toy, ball or chew bone (<a href="../../world/world/#delivered-toys">World → Delivered toys</a>) goes and plays with one now and then, on its own:</p>
+<ol>
+<li><strong>When.</strong> On the shared autonomous roll (<a href="#swimming-in-the-pool">Swimming in the pool</a>, <code>AutonomousActivities.Choose</code>): play is one more activity the roll can pick, at even odds with the others the dog can do.</li>
+<li><strong>Who.</strong> Any dog of the house that is free to wander, <strong>puppies included</strong>: the same rule as resting on a comfort item (<code>PlayBehavior.CanPlay</code>). Never a dog with a quest (offered or accepted), one walking home for or waiting on a delivery, or one already resting or away in its back yard. Housemates share the house's toys: a dog may play with a toy another dog of its house asked for, and the toy still shows its owner's design and colour.</li>
+<li><strong>Which toy.</strong> One of the house's toys that is showing in the yard (not one still waiting out its parcel's beat), picked at random.</li>
+<li><strong>Getting there.</strong> A <a href="#going-into-the-back-yard">back-yard trip</a> to a <strong>play spot</strong> beside the toy: on the lawn, facing the toy, its nose <code>ToyVisit.NoseGap</code> short of the toy's centre. The first spot tried is the one on the toy's back-door side; when the yard path cannot reach it, the next ones round the toy are tried, alternating either side (<code>ToyVisit.PlaySpotCandidates</code>). If none can be reached there is no visit.</li>
+<li><strong>Play.</strong> It faces the toy and plays for <code>ToyVisit.PlaySeconds</code>: a <strong>PlayBow</strong> then <strong>TailWag</strong> at the toy or the ball, sitting (<strong>SitDown</strong>, then <strong>SitIdle</strong>) beside the chew bone. Then it walks back and home through its house as usual.</li>
+</ol>
+<p><strong>Toys stay put.</strong> A dog never carries a toy away, so a toy's spot never changes. <strong>Nothing is saved</strong>: a dog loaded mid-play starts back on the sidewalks (<code>ToyVisit</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ToyVisit.PlaySeconds</code></td>
+<td><code>5</code></td>
+<td>How long the dog plays at the toy</td>
+</tr>
+<tr>
+<td><code>ToyVisit.NoseGap</code></td>
+<td><code>0.15</code></td>
+<td>How far (m) the dog's nose stays short of the toy's centre</td>
+</tr>
+<tr>
+<td><code>ToyVisit.PlaySpotCandidates</code></td>
+<td><code>8</code></td>
+<td>How many spots round the toy are tried</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Invariant — a dog only plays with its own house's toys, in its own back yard</strong> (the <a href="https://github.com/derekwinters/lucas-doggiehood/issues/937">#937</a> rule). It never plays while it has a quest.</p>
 <h2 id="population">Population<a class="headerlink" href="#population" title="Permanent link">&para;</a></h2>
 <p>Across the 4 starting houses: most houses have a parent dog + puppy, some houses have just one dog, and some have 2-3 dogs. This variety sets up quests like "lost my puppy" naturally. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/34">#34</a>) See <a href="../roster-names/">Dog Roster &amp; Names</a> for the actual starting cast.</p>
 <p>New houses (v0.4 expansion) start empty and dogs move in gradually over time — see <a href="../../expansion/">Neighborhood Expansion</a>.</p>
@@ -2289,7 +2347,11 @@
 </tr>
 </tbody>
 </table>
-<p>The mapping is the Core <code>DogClips.Select</code>, and <code>DogClips.ForPoolSwim</code> at the pool; the clips pose the dog, so the body itself is never tipped. The kit's <strong>Run</strong>, <strong>TailWag</strong> and <strong>PlayBow</strong> clips are imported and named in <code>DogClip</code>, but no state plays them yet: the feature that uses them (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/929">#929</a>) will.</p>
+<p>| Play | Playing beside a delivered toy in its back yard (<a href="#playing-with-toys">Playing with toys</a>) | <strong>PlayBow</strong> once, then <strong>TailWag</strong>, at the toy or ball; <strong>SitDown</strong> once, then <strong>SitIdle</strong>, beside the chew bone (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/929">#929</a>) |</p>
+<p>The mapping is the Core <code>DogClips.Select</code>, <code>DogClips.ForPoolSwim</code> at the pool and <code>DogClips.ForToyPlay</code> at a toy; the clips pose the dog, so the body itself is never tipped. The kit's <strong>Run</strong> clip is imported and named in <code>DogClip</code>, but no state plays it yet.</p>
+<blockquote>
+<p><strong>How the spec is changing (#929).</strong> It used to say Run, TailWag and PlayBow were imported but unplayed, waiting for #929 → it now says a dog playing with its ball or toy plays PlayBow then TailWag, and one beside its chew bone sits; Run is still unplayed → because Derek's plan for #929 uses only the existing clips, and a chase or a carry is left for a later kit issue.</p>
+</blockquote>
 <p>No separate animation is needed for: conversation start (the speech bubble appearing is the only signal — see <a href="../../quests/conversation-system/">Conversation System</a>), happiness reactions beyond rest/idle, or the delivery truck's arrival (the truck is the actor, not the dog).</p>
 <h2 id="build-checklist">Build checklist<a class="headerlink" href="#build-checklist" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2305,6 +2367,7 @@
 <li>[x] A dog can go into its own back yard through its own house and back: in at its front door, out at its back-door spot, along a yard path, and the same way in reverse, with named fade and in-house durations; an unplannable yard path sends it back out of its front door, and nothing about the trip is saved (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/937">#937</a>)</li>
 <li>[x] An adult dog whose own house has a pool, on the shared rest/swim roll, goes through its back yard to its own pool, hops in, swims a circle for <code>SwimSeconds</code>, hops out, shakes, and goes home; a dog without a pool, a puppy, or a dog walking home for or waiting on a delivery never swims, and never in another dog's pool (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/921">#921</a>)</li>
 <li>[x] A swimming dog stays inside its pool's water every frame, nose to tail tip, passes over the wall only above the rim, and floats with the kit's Swim water line on the water surface (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/921">#921</a>)</li>
+<li>[x] A dog whose house owns a delivered toy, ball or chew bone, on the shared autonomous roll and never while it has a quest, goes through its back yard to a play spot beside one of its house's showing toys, plays PlayBow then TailWag (or sits by the chew bone) for <code>PlaySeconds</code>, and goes home; puppies play too, and nothing about it is saved (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/929">#929</a>)</li>
 <li>[ ] A dog is wet only from leaving its pool until its shake ends, always shakes before anything else, and its coat reads darker and glossier meanwhile; a splash and droplets mark getting in and shaking off; nothing about a swim is saved (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/921">#921</a>)</li>
 <li>[ ] Dog walks home and sits after accepting a "buy me X" quest, until the delivery truck arrives</li>
 <li>[x] The dog enters the waiting pose <strong>only at its own front door</strong> — a walk home planned over the live network ends there or fails loudly, every leg of it stays on the walk network (no beeline across yards to reach the route), and a delivery that can't be carried out releases the dog instead of leaving it sitting forever (#677)</li>
