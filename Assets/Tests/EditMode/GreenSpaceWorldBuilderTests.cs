@@ -84,12 +84,15 @@ namespace Doggiehood.Unity.EditModeTests
             root = WorldBuilder.Build(state);
 
             var ground = root.transform.Find(WorldBuilder.GroundName);
-            Assert.That(ground, Is.Not.Null, "the world has a ground plane");
+            Assert.That(ground, Is.Not.Null, "the world has its ground");
 
-            var renderer = ground.GetComponent<Renderer>();
+            // #808: the green space is a placed tile, so it has its own lawn plane.
+            var lawn = ground.Find(WorldBuilder.LawnNamePrefix + GreenTwo.Col + "," + GreenTwo.Row);
+            Assert.That(lawn, Is.Not.Null, "the green space has its lawn");
+            var renderer = lawn.GetComponent<Renderer>();
             Assert.That(renderer, Is.Not.Null);
 
-            // The green space is the map's north-east-most tile; the grass plane
+            // The green space is the map's north-east-most tile; the ground
             // (sized from the whole Map) must extend to cover its centre.
             var center = TileGeometry.CenterOf(GreenTwo);
             var bounds = renderer.bounds;

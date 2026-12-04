@@ -1279,6 +1279,11 @@ namespace Doggiehood.Core.World
             return lots;
         }
 
+        /// <summary>#808: lot <paramref name="houseId"/>'s mow stripes. Every lot is unmowed
+        /// (strength 0) for now: the lawn draws stripes only once the mowing chore (#820)
+        /// gives a lot a strength, which is also when this starts being saved.</summary>
+        public LotMowStripes MowStripesFor(int houseId) => LotMowStripes.Unmowed;
+
         /// <summary>First-launch tutorial flag (#44); persists in the save.</summary>
         public bool OnboardingComplete { get; private set; }
 

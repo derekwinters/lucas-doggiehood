@@ -5,7 +5,7 @@
 The world around the houses is being upgraded along with them: textured lawns, roads and sidewalks, textured trees, a small set of street props, and fences. Everything follows the [art direction](art-style.md#art-direction): clean, stylized 3D with realistic colours and real textures, where textures carry the detail rather than polygon count. Houses have their own page, [House Design](house-design.md).
 
 !!! warning "This is the contract, not yet the code"
-    Roads render with the Blender road kit ([#809](https://github.com/derekwinters/lucas-doggiehood/issues/809)). Sidewalks, front walkways and driveways render with the approved concrete ([#810](https://github.com/derekwinters/lucas-doggiehood/issues/810)). The game still renders the flat grass colour and yard trees described in [World & Neighborhood](world.md) and [Sidewalks & Walk Network](sidewalks.md) until the implementation issues land ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)–[#813](https://github.com/derekwinters/lucas-doggiehood/issues/813)). No world implementation starts before Derek approves every world model on [#807](https://github.com/derekwinters/lucas-doggiehood/issues/807). Fences build from the Blender pieces since [#813](https://github.com/derekwinters/lucas-doggiehood/issues/813).
+    Roads render with the Blender road kit ([#809](https://github.com/derekwinters/lucas-doggiehood/issues/809)). Sidewalks, front walkways and driveways render with the approved concrete ([#810](https://github.com/derekwinters/lucas-doggiehood/issues/810)). The ground renders the approved textured lawn ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)). The game still renders the yard trees described in [World & Neighborhood](world.md) and [Sidewalks & Walk Network](sidewalks.md) until the implementation issues land ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)–[#813](https://github.com/derekwinters/lucas-doggiehood/issues/813)). No world implementation starts before Derek approves every world model on [#807](https://github.com/derekwinters/lucas-doggiehood/issues/807). Fences build from the Blender pieces since [#813](https://github.com/derekwinters/lucas-doggiehood/issues/813).
 
 ## How the models are made
 
@@ -21,9 +21,20 @@ Every world model is a Blender Python script under `art-source/blender/`, built 
 
 ## Ground: lawns
 
-Every lot gets a **textured lawn**, a tileable grass texture rather than today's flat grass colour.
+Every lot gets a **textured lawn**, a tileable grass texture rather than the old flat grass colour.
 
-**Open** ([#801](https://github.com/derekwinters/lucas-doggiehood/issues/801), [#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)): the lawn texture itself (colour, scale in metres, how visible repeats are hidden); whether the grass verge and the [open-space](world.md#open-space-environment) fill use the same lawn; and how lot edges meet sidewalks and fences.
+**Approved look ([#801](https://github.com/derekwinters/lucas-doggiehood/issues/801), Derek 2026-11-24).** Look C, "crisp tufts" (base colour `#5D983D`), with edge set 1. Source in `art-source/blender/environment/ground/` (see its `README.md`).
+
+- **One lawn for everything.** The ground is one lawn plane per 60 m tile, lying under everything, so the lots, the 0.75 m grass verge and the [open-space](world.md#open-space-environment) fill are all the same lawn. The lawn covers the same ground the flat grass plane did: the map's tiles plus the constant margin, cut on the tile grid, so every placed tile, including one unlocked later, has exactly one whole lawn plane.
+- **Edge set 1.** A flat curb band level with the lawn, the lawn flush with the sidewalk, walkway and driveway (every concrete surface stands 0.012 m above it, [above](#sidewalks-front-walkways-and-driveways)), and the lawn right up to the fence posts, with no mulch or mow strip.
+- **Hiding the repeat.** Each 3 m world cell shows one of 8 shared-edge variants of a 1024 × 512 atlas (75 px/m), picked by a seeded hash of the cell's world coordinates, so neighbouring cells always meet on the shared edge band. A 211 m macro tint map, sampled in world space, adds large-scale variation.
+- **Mow stripes are off.** The lawn shader draws mow stripes per lot (a strength from 0 to 1 and one of four directions: front to back, side to side, diagonal left, diagonal right), but every lot's strength is 0, exactly an unmowed lawn. Turning them on belongs to the mowing chore ([#820](https://github.com/derekwinters/lucas-doggiehood/issues/820)).
+
+**Invariant — a lawn cell's look depends only on where it is in the world.** Its variant comes from its world cell and its UVs and macro tint from world position, never from the tile or lot it is drawn in, so nothing seams at a tile or lot border.
+
+**In the game ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)).** Core picks each cell's variant (`LawnCells`), builds each tile's lawn mesh (`LawnMeshData`, `LawnGround`) and gives each lot's stripe settings (`LawnStripes`). Unity draws one "Lawn - col,row" plane per tile under the ground with the project's lawn shader (`Doggiehood/Lawn`, built-in render pipeline), the lawn atlas and the macro tint, and rebuilds the lawns when a tile is unlocked. The one-command export copies the sample tile export, which carries the lawn atlas, and the macro tint into `Assets/Art/World/ground/Resources/`. The flat grass colour is now only the camera's backstop and the fallback when the lawn art cannot load.
+
+> **How the spec is changing ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)).** This section used to leave the lawn texture, whether the verge and open space share it, and how the lawn meets the sidewalks and fences **Open** → it now gives Derek's pick: look C with 8 shared-edge cell variants and a macro tint, one lawn under the lots, verge and open space, edge set 1, and mow stripes built in but off on every lot → because Derek approved the look on #801 (2026-11-24) and decided on 2026-11-26 that the lawn ships with stripe support but no stripes until the mowing chore.
 
 **Later:** mowing lawns as a chore, with grass that looks lightly overgrown when due, is an idea for the future and not part of this page ([#820](https://github.com/derekwinters/lucas-doggiehood/issues/820)).
 
@@ -172,7 +183,7 @@ Full sizes are in `art-source/blender/items/pool/README.md`. Swimming is [#921](
 - [ ] The six in-use street props exported for import ([#805](https://github.com/derekwinters/lucas-doggiehood/issues/805))
 - [ ] Backyard fence pieces ([#806](https://github.com/derekwinters/lucas-doggiehood/issues/806))
 - [ ] Derek approves every world model ([#807](https://github.com/derekwinters/lucas-doggiehood/issues/807))
-- [ ] Lots render the textured lawn ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808))
+- [ ] Lots render the textured lawn ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)): one lawn plane per tile, later unlocks included, flush with the paving and up to the fence posts, stripes at strength 0 (built; ticked once the lawn is checked at the game camera on a device)
 - [x] Roads render with the Blender road kit; widths, sidewalk offsets, crosswalks and truck paths unchanged ([#809](https://github.com/derekwinters/lucas-doggiehood/issues/809))
 - [ ] Sidewalks, walkways and driveways render with the approved surfaces; a driveway adds no walk-network edge ([#810](https://github.com/derekwinters/lucas-doggiehood/issues/810))
 - [ ] Yard trees render the textured models at the lot layout's tree spots; no street trees ([#811](https://github.com/derekwinters/lucas-doggiehood/issues/811))

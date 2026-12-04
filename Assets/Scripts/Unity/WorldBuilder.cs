@@ -57,17 +57,16 @@ namespace Doggiehood.Unity
 
         public const string GroundName = "Ground";
 
+        /// <summary>#808: name of one tile's lawn plane under the <see cref="GroundName"/>
+        /// container, followed by the tile's "col,row".</summary>
+        public const string LawnNamePrefix = "Lawn - ";
+
         /// <summary>Half-extent (meters) of the fixed starting grass pad this
         /// once was — kept because <see cref="DeliveryTruckView"/> still enters
-        /// the scene from this distance. The ground plane itself is no longer
+        /// the scene from this distance. The ground itself is no longer
         /// this fixed size: since #373 it grows to cover the live map extent
         /// (<see cref="MapExtent"/>) so an unlocked zone has grass under it.</summary>
         public const float GroundExtent = 30f;
-
-        /// <summary>Edge length (meters) of Unity's primitive Plane mesh at
-        /// scale 1 — the divisor that turns a target ground span into the
-        /// plane's local scale (#373).</summary>
-        private const float GroundPlaneMeshSize = 10f;
 
         /// <summary>Vertical thickness (meters) of a graybox zone road surface
         /// slab (#373), matching the primitive starting-road fallback so an
@@ -177,14 +176,14 @@ namespace Doggiehood.Unity
 
         /// <summary>
         /// Diagnostic seam (#611) driven by the Settings ▸ Debug tab's "Show
-        /// debug element colors" toggle. When true, the base ground plane is
+        /// debug element colors" toggle. When true, every lawn plane of the ground is
         /// painted the loud <see cref="DebugElementColors.GroundDebugHex"/> and
         /// the camera void backstop clears to
         /// <see cref="DebugElementColors.BackstopDebugHex"/> (read in
-        /// <see cref="CameraRig.ApplyConfiguration"/>) instead of the matched
-        /// <see cref="Palette.GrassHex"/> — so a playtester can tell which element
+        /// <see cref="CameraRig.ApplyConfiguration"/>) instead of the lawn (#808) and the
+        /// matched <see cref="Palette.GrassHex"/> — so a playtester can tell which element
         /// the bottom-of-screen "border" actually is. Off (default) restores
-        /// today's byte-identical matched grass. The colour decision itself lives
+        /// the lawn and the grass backstop. The colour decision itself lives
         /// in Core (<see cref="DebugElementColors"/>); this is only the runtime
         /// on/off flag. Not part of normal gameplay state and resets each session.
         /// </summary>
@@ -235,7 +234,7 @@ namespace Doggiehood.Unity
         {
             var root = new GameObject(RootName);
 
-            BuildGround(root.transform, state.Map);
+            BuildGround(root.transform, state);
 
             // #809: the starting intersection draws its Blender road-kit FourWay;
             // the graybox corridor is the fallback when the model can't load.
@@ -313,29 +312,35 @@ namespace Doggiehood.Unity
             return tile;
         }
 
-        /// <summary>The base grass plane (#373): a single flat
-        /// <see cref="Palette.GrassHex"/> primitive Plane (decision #300 (A))
-        /// sized and centred to cover the whole live map extent
-        /// (<see cref="MapExtent"/>) rather than a fixed pad — so every placed
-        /// tile, including an unlocked zone's, has grass under it.</summary>
-        private static void BuildGround(Transform parent, TileMap map)
+        /// <summary>The ground (#373, #808): a "Ground" container holding one
+        /// textured lawn plane per tile ("Lawn - col,row"). It covers the live map
+        /// extent plus the #558 margin (<see cref="CameraController.GroundExtentForMap"/>,
+        /// cut on the tile grid by Core's <see cref="LawnGround"/>), so every placed
+        /// tile, including an unlocked zone's, and the open space around them sit
+        /// on the same lawn.</summary>
+        private static void BuildGround(Transform parent, GameState state)
         {
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = GroundName;
+            var ground = new GameObject(GroundName);
             ground.transform.SetParent(parent);
-            ApplyGroundExtent(ground.transform, map);
-            // #611: the ground colour is a pure Core decision — the matched
-            // Palette.GrassHex normally, or the loud debug colour when the Debug
-            // tab's diagnostic toggle is on.
-            Paint(ground, DebugElementColors.GroundHex(ShowDebugElementColors));
+            ground.transform.position = Vector3.zero;
+            LawnBuilder.Rebuild(ground.transform, state, LawnNamePrefix, ForcePrimitiveFallback, ShowDebugElementColors);
+        }
+
+        /// <summary>#808: the lawn material every lawn plane draws with (the lawn
+        /// shader, the staged lawn atlas and the macro tint), or null when it can't
+        /// load or the #171 fallback is forced, so the lawns are painted flat grass.</summary>
+        public static Material LoadLawnMaterial()
+        {
+            return LawnBuilder.LoadMaterial(ForcePrimitiveFallback);
         }
 
         /// <summary>
-        /// Repaints the already-built base grass plane for the current
+        /// Repaints the already-built lawns for the current
         /// <see cref="ShowDebugElementColors"/> flag (#611) — the live, on-device
         /// analogue of <see cref="RebuildFences"/>: flipping the Debug-tab toggle
-        /// swaps the ground colour without a full world reload. A defensive no-op
-        /// if no <see cref="GroundName"/> plane is present.
+        /// swaps every lawn to the loud debug ground colour and back to the lawn
+        /// without a full world reload. A defensive no-op if no
+        /// <see cref="GroundName"/> container is present.
         /// </summary>
         public static void RepaintGround(Transform root)
         {
@@ -345,16 +350,16 @@ namespace Doggiehood.Unity
                 return;
             }
 
-            Paint(ground.gameObject, DebugElementColors.GroundHex(ShowDebugElementColors));
+            LawnBuilder.Repaint(ground, ForcePrimitiveFallback, ShowDebugElementColors);
         }
 
         /// <summary>
-        /// Regrows the already-built base grass plane to cover the current map
-        /// extent (#373) — called after a zone unlock adds tiles, so the new
-        /// zone sits on grass rather than floating over void. A defensive no-op
-        /// if no <see cref="GroundName"/> plane is present.
+        /// Rebuilds the lawns to cover the current map extent (#373, #808) —
+        /// called after a zone unlock adds tiles, so the new tile gets its own
+        /// lawn and the margin moves out with the map. A defensive no-op if no
+        /// <see cref="GroundName"/> container is present.
         /// </summary>
-        public static void ResizeGroundToMap(Transform root, TileMap map)
+        public static void ResizeGroundToMap(Transform root, GameState state)
         {
             var ground = root.Find(GroundName);
             if (ground == null)
@@ -362,25 +367,7 @@ namespace Doggiehood.Unity
                 return;
             }
 
-            ApplyGroundExtent(ground, map);
-        }
-
-        private static void ApplyGroundExtent(Transform ground, TileMap map)
-        {
-            // #558: size the grass to the map's own tile footprint plus a modest
-            // constant margin (GroundExtentForMap = MapExtent.Covering +
-            // BoundsMargin), not the camera's max-zoom-out reach as #536 did —
-            // that reach balloons with the map (#510/#524), so the plane dwarfed
-            // the neighborhood and grew ~2m of green per 1m of map. The "never
-            // expose the void" guarantee #536 protected now lives in the
-            // grass-coloured camera clear colour (CameraRig backstop), so the
-            // mesh can track the footprint and stay proportionate at every size.
-            var extent = CameraController.GroundExtentForMap(map);
-            // A default Unity Plane is GroundPlaneMeshSize x GroundPlaneMeshSize
-            // meters at scale 1, so the span-to-scale divisor is that mesh size.
-            ground.localScale = new Vector3(
-                extent.Width / GroundPlaneMeshSize, 1f, extent.Depth / GroundPlaneMeshSize);
-            ground.position = new Vector3(extent.CenterX, WorldDimensions.RoadSurfaceHeight, extent.CenterZ);
+            LawnBuilder.Rebuild(ground, state, LawnNamePrefix, ForcePrimitiveFallback, ShowDebugElementColors);
         }
 
         /// <summary>Road surface plus a sidewalk on both sides (#106), all
@@ -1278,7 +1265,7 @@ namespace Doggiehood.Unity
 
         /// <summary>
         /// Renders a freshly unlocked frontier tile into the live world
-        /// (#373/#453): regrows the base grass plane to cover the newly extended
+        /// (#373/#453): regrows the lawns (#808) to cover the newly extended
         /// map extent, renders the tile's road surfaces from the tile catalog
         /// geometry, drops its buildable empty-lot markers, pre-bakes every one of
         /// its lots' yard trees, and renders its open-space trees. The single entry point
@@ -1289,7 +1276,7 @@ namespace Doggiehood.Unity
         /// </summary>
         public static void RenderUnlockedTile(Transform root, GameState state, TileCoordinate coordinate)
         {
-            ResizeGroundToMap(root, state.Map);
+            ResizeGroundToMap(root, state);
 
             var tileType = state.Map.GetTileAt(coordinate);
             BuildTileRoads(root, coordinate, tileType);
