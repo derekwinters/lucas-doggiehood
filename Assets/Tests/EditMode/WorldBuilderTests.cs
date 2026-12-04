@@ -413,8 +413,8 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(MeshNamesOf(vacantModel.gameObject),
                 Is.EquivalentTo(MeshNamesOf(Resources.Load<GameObject>(part.FramingModelName))),
                 "a vacant house draws its base's framing model");
-            Assert.That(MeshNamesOf(vacantModel.gameObject),
-                Has.None.AnyOf(MeshNamesOf(Resources.Load<GameObject>(part.FinishedModelName)).ToArray()),
+            var finishedMeshNames = MeshNamesOf(Resources.Load<GameObject>(part.FinishedModelName));
+            Assert.That(MeshNamesOf(vacantModel.gameObject).Intersect(finishedMeshNames).ToList(), Is.Empty,
                 "a vacant house draws none of the finished model");
             var vacantColors = BaseColours(vacantVisual);
             Assert.That(vacantColors, Is.Not.Empty);
