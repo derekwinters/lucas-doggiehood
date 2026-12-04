@@ -774,10 +774,15 @@ namespace Doggiehood.Core.Tests.World
                 Assert.DoesNotThrow(() => layout = LotLayout.Compute(LotKind.Starter, baseId, false, seed), at);
 
                 var kinds = layout.Reservations.Select(r => r.Kind).ToList();
+                // #812: only the lot at its intersection's bench corner reserves the bench
+                // (StreetPropBenchTests), so it is not one of every lot's slots.
                 foreach (LotReservationKind kind in Enum.GetValues(typeof(LotReservationKind)))
                 {
+                    if (kind == LotReservationKind.Bench) continue;
                     CollectionAssert.Contains(kinds, kind, at);
                 }
+
+                CollectionAssert.DoesNotContain(kinds, LotReservationKind.Bench, at);
 
                 Assert.AreEqual(LotLayout.ToySlotCount, kinds.Count(k => k == LotReservationKind.ToySlot), at);
                 Assert.IsTrue(layout.Trees.Any(t => t.IsFront), at);
