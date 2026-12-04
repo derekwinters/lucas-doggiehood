@@ -1,3 +1,4 @@
+using System.Linq;
 using Doggiehood.Core.Art;
 using Doggiehood.Core.Expansion;
 using NUnit.Framework;
@@ -70,6 +71,45 @@ namespace Doggiehood.Core.Tests.Art
 
             Assert.That(HouseModelResolver.ResolveModelName(house), Is.EqualTo(
                 Doggiehood.Core.World.HouseBases.Get(house.BaseId).FinishedModelName));
+        }
+
+        [Test]
+        public void AHouse_ResolvesEachInstalledPiecesFittedModel_AtItsAttachPoint_InTheBasesModelFrame()
+        {
+            // #783: each installed piece draws its per-base fitted model with its origin
+            // on its attach point, in the imported base model's local ground frame (the
+            // frame the base is yawed and mirrored in, so the pieces follow it).
+            for (var baseId = Doggiehood.Core.World.HouseBases.FirstBaseId;
+                 baseId <= Doggiehood.Core.World.HouseBases.Count; baseId++)
+            {
+                for (var level = Doggiehood.Core.World.House.InitialLevel;
+                     level <= HouseUpgradeNumbers.MaxLevel; level++)
+                {
+                    var house = new Doggiehood.Core.World.House(HouseVariantAssignment.FirstZoneHouseId,
+                        Doggiehood.Core.World.Quadrant.NorthEast, isVacant: false, level: level, baseId: baseId);
+                    var pieces = HouseModelResolver.ResolvePieceModels(house);
+                    var installed = Doggiehood.Core.World.HousePieces.InstalledAt(baseId, level);
+                    Assert.That(pieces.Count, Is.EqualTo(installed.Count), $"base {baseId} level {level}: one model per piece");
+                    for (var i = 0; i < installed.Count; i++)
+                    {
+                        var what = $"base {baseId} level {level} {installed[i].Type}";
+                        var attach = Doggiehood.Core.World.HousePieces.AttachPoint(baseId, installed[i].Attach);
+                        var expected = BlenderModelAxes.BlenderToModelLocal(attach);
+                        Assert.That(pieces[i].ModelName, Is.EqualTo($"piece-{installed[i].Type.ToString().ToLowerInvariant()}-base-{baseId:00}"), what);
+                        Assert.That(pieces[i].ModelLocal, Is.EqualTo(expected), what + ": on its attach point");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void ALevelThreeHouse_DrawsItsDeck_AtItsBasesBackAttachPoint()
+        {
+            var house = new Doggiehood.Core.World.House(1, Doggiehood.Core.World.Quadrant.NorthEast,
+                isVacant: false, level: 3, baseId: 4);
+            var deck = HouseModelResolver.ResolvePieceModels(house).Single(p => p.ModelName == "piece-deck-base-04");
+            var back = Doggiehood.Core.World.HouseBases.Get(4).Back;
+            Assert.That(deck.ModelLocal, Is.EqualTo(new Doggiehood.Core.World.GridPoint(-back.X, -back.Y)));
         }
     }
 }

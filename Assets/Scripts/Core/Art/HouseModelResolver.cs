@@ -24,5 +24,24 @@ namespace Doggiehood.Core.Art
             if (house == null) throw new System.ArgumentNullException(nameof(house));
             return World.HouseAppearance.Resolve(house).ModelName;
         }
+
+        /// <summary>
+        /// #783: the installed pieces a house draws beside its base, in path order:
+        /// each piece's fitted model at its attach point, in the base model's local
+        /// ground frame (unmirrored; the view mirrors the frame with the base). The
+        /// world and the house-profile thumbnail both draw these.
+        /// </summary>
+        public static System.Collections.Generic.IReadOnlyList<HousePieceModel> ResolvePieceModels(World.House house)
+        {
+            if (house == null) throw new System.ArgumentNullException(nameof(house));
+            var models = new System.Collections.Generic.List<HousePieceModel>();
+            foreach (var piece in World.HouseAppearance.Resolve(house).InstalledPieces)
+            {
+                var attach = World.HousePieces.AttachPoint(piece.BaseId, piece.Attach);
+                models.Add(new HousePieceModel(piece.ModelName, BlenderModelAxes.BlenderToModelLocal(attach)));
+            }
+
+            return models;
+        }
     }
 }
