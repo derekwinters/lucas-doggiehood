@@ -86,6 +86,25 @@ namespace Doggiehood.Core.Tests.Art
         }
 
         [Test]
+        public void EveryVariantsMaterial_IsItsOwn_SoTheShownModelIdentifiesIt()
+        {
+            // The game renames the imported node, so a shown model is told
+            // apart by its material: no two designs or colours may share it.
+            var variants = PlayItemModels.ToyDesigns.Concat(PlayItemModels.BallColours).ToList();
+            Assert.That(variants.Select(v => v.MaterialName), Is.Unique);
+            foreach (var variant in variants)
+            {
+                foreach (var other in variants.Where(o => o != variant))
+                {
+                    var materials = Gltf(other.AssetPath).GetProperty("materials").EnumerateArray()
+                        .Select(m => m.GetProperty("name").GetString());
+                    Assert.That(materials, Does.Not.Contain(variant.MaterialName),
+                        variant.Id + "'s material is not in " + other.AssetPath);
+                }
+            }
+        }
+
+        [Test]
         public void EveryModel_IsCommitted_WithItsNamedNode_AndItsTexturesResolve()
         {
             foreach (var variant in PlayItemModels.ToyDesigns.Concat(PlayItemModels.BallColours))

@@ -135,8 +135,9 @@ namespace Doggiehood.Unity.EditModeTests
                 var model = view.transform.Find(LostItemView.ModelChildName);
                 Assert.That(model, Is.Not.Null, itemName + " carries its model");
                 Assert.That(view.GetComponent<MeshFilter>(), Is.Null, itemName + ": no graybox sphere");
-                Assert.That(model.GetComponentsInChildren<Transform>(true).Select(t => t.name),
-                    Does.Contain(variant.NodeName), itemName);
+                // The export's one node is the imported root, renamed to
+                // ModelChildName, so the design or colour is identified by its
+                // material: each variant's is unique (PlayItemModelsTests).
                 Assert.That(model.GetComponentsInChildren<Renderer>().SelectMany(r => r.sharedMaterials)
                         .Select(m => m.name),
                     Has.Some.StartsWith(variant.MaterialName),
