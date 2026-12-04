@@ -586,6 +586,29 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
+        public void ThePoolSlot_SkipsASpotThatWouldLeaveFewerThanSixReachableToySlots()
+        {
+            // #926: with the oval's real footprint as the walk obstacle, its best spot on these
+            // lots leaves room for only 4-5 reachable toy slots; the layout takes the next best.
+            var tight = new[]
+            {
+                (LotKind.Starter, 7, LotSideStreet.None, 0),
+                (LotKind.Starter, 7, LotSideStreet.NegativeX, 2),
+                (LotKind.Zone, 7, LotSideStreet.PositiveX, 7),
+                (LotKind.Zone, 10, LotSideStreet.PositiveX, 10),
+                (LotKind.Zone, 4, LotSideStreet.PositiveX, 5),
+            };
+            foreach (var lot in tight)
+            {
+                LotLayout layout = null;
+                Assert.DoesNotThrow(() => layout = Layout(lot), Describe(lot));
+                Assert.AreEqual(PoolShape.Oval, layout.PoolSlot.Shape, Describe(lot));
+                Assert.AreEqual(LotLayout.ToySlotCount,
+                    layout.Reservations.Count(r => r.Kind == LotReservationKind.ToySlot), Describe(lot));
+            }
+        }
+
+        [Test]
         public void ThePoolsSteps_FaceTheStreetSideAtYawZero_AndTheHouseInAQuarterTurnedSlot()
         {
             foreach (var lot in EveryLot())

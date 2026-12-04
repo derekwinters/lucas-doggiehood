@@ -323,7 +323,8 @@ namespace Doggiehood.Core.World
             var pool = PlacePool(shape, yard, blockers, baseRect.CenterX, rearOfHouse, openSideX, envelope.RearDepth, slot =>
             {
                 var reach = walk.With(NoTrees, new[] { slot.Footprint });
-                return reach.CanSwim(slot, backDoor) && reach.CanReachAny(comfortApproaches);
+                return reach.CanSwim(slot, backDoor) && reach.CanReachAny(comfortApproaches)
+                    && LeavesRoomForToys(yard, blockers, slot, seed, reach, describe);
             }, describe);
             Reserve(LotReservationKind.PoolSlot, LotShape.Rect(pool.Footprint));
             // #926: the dog keeps off the pool model's whole footprint, steps included.
@@ -351,6 +352,23 @@ namespace Doggiehood.Core.World
             var planted = PlantTrees(envelope, yard, frontLineY, reservations, seed, KeepsTheWayOpen, describe);
             return new LotLayout(kind, envelope, placement, baseId, mirrored, seed, frontLineY, backDoor,
                 reservations, pool, planted, comfortApproaches);
+        }
+
+        /// <summary>#926: whether a pool in <paramref name="slot"/> still leaves room for all
+        /// <see cref="ToySlotCount"/> toy slots the dog can walk to, placed as they will be.</summary>
+        private static bool LeavesRoomForToys(HouseRect yard, List<LotShape> blockers, PoolSlot slot, int seed,
+            LotWalkCheck.Reach reach, string describe)
+        {
+            try
+            {
+                PlaceToys(yard, blockers.Append(LotShape.Rect(slot.Footprint)).ToList(), Mix(seed, ToySalt),
+                    toy => reach.CanReach(new GridPoint(toy.CenterX, toy.CenterY)), describe);
+                return true;
+            }
+            catch (LotLayoutMisfitException)
+            {
+                return false;
+            }
         }
 
         /// <summary>No round yard objects: the pool's footprint is passed as a rectangle (#926).</summary>
