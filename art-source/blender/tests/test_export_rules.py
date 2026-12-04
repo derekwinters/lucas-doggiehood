@@ -550,8 +550,9 @@ class PlayItemCopyList(unittest.TestCase):
     TOYS = ("disc", "chew_cone", "hotdog", "rubber_chicken", "rope_knot")
     BALLS = ("blue", "orange", "red", "magenta", "purple", "navy")
 
-    def test_the_toy_and_ball_are_copied_into_their_own_resources_folders(self):
-        self.assertEqual(sorted(R.PLAY_ITEMS), ["ball", "toy"])
+    def test_the_toy_ball_and_chew_bone_are_copied_into_their_own_resources_folders(self):
+        self.assertEqual(sorted(R.PLAY_ITEMS), ["ball", "chew-bone", "toy"])
+        self.assertEqual(R.item_dest("chew-bone"), "Assets/Art/Items/chew-bone/Resources")
         self.assertEqual(R.item_src("toy"), "art-source/blender/items/toy")
         self.assertEqual(R.item_dest("ball"), "Assets/Art/Items/ball/Resources")
 
@@ -566,6 +567,12 @@ class PlayItemCopyList(unittest.TestCase):
             balls += ["exports/ball_%s.gltf" % c, "exports/ball_%s.bin" % c,
                       "textures/ball_felt_%s_color.png" % c]
         self.assertEqual(sorted(R.item_copy_list("ball")), sorted(balls))
+
+    def test_the_chew_bone_copies_its_one_model_with_its_textures(self):
+        """#929: the approved chew bone (#923) is shown in the back yard."""
+        self.assertEqual(sorted(R.item_copy_list("chew-bone")),
+                         sorted(["exports/chew_bone.gltf", "exports/chew_bone.bin",
+                                 "textures/chew_bone_color.png", "textures/chew_bone_normal.png"]))
 
     def test_every_texture_a_copied_model_references_is_copied_too(self):
         import json

@@ -3,7 +3,7 @@
 The chew bone is one of the three toys a dog can ask you to buy (with the toy and the ball). It is
 a `Gift` item in `ItemCatalog` (35 coins). This folder holds its Blender source: a generator
 script, the export, the review renders and the tests. It is **source art only**. Nothing here is
-imported by Unity (the folder is outside `Assets/`). Showing it in the game is #929.
+imported by Unity directly (the folder is outside `Assets/`); the one export command copies the model and its textures into `Assets/Art/Items/chew-bone/Resources/`, and #929 shows it in the back yard of a dog that was given one.
 
 **Status: approved.** Derek approved the 300-triangle renders on 2026-11-27 (#923).
 
