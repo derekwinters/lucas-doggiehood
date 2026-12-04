@@ -259,6 +259,10 @@ namespace Doggiehood.Core.World
         /// (SaveCodec) for unbuilt lots; a built lot's variant lives on its
         /// <see cref="House"/> instead. Empty for a game with no tile
         /// unlocked.</summary>
+        private readonly Dictionary<int, HouseDesign> assignedLotDesigns = new Dictionary<int, HouseDesign>();
+
+        public IReadOnlyDictionary<int, HouseDesign> AssignedLotDesigns => assignedLotDesigns;
+
         public IReadOnlyDictionary<int, HouseVariant> AssignedLotVariants
         {
             get { return assignedLotVariants; }
@@ -299,11 +303,15 @@ namespace Doggiehood.Core.World
             // living in them (#63) — never vacant, unlike a house #57 will
             // eventually build (#58).
             var houses = NeighborhoodLayout.HouseLots
-                .Select(lot => new House(lot.HouseId, lot.Quadrant, isVacant: false))
+                .Select(lot => NewHouse(lot.HouseId, lot.Quadrant, HouseDesignAssignment.For(lot.HouseId), isVacant: false))
                 .ToList();
 
             return new GameState(houses, DogRoster.CreateStartingDogs());
         }
+
+        private static House NewHouse(int houseId, Quadrant quadrant, HouseDesign design,
+            bool isVacant = true, HouseVariant? variant = null) =>
+            new House(houseId, quadrant, isVacant, House.InitialLevel, variant, design.BaseId, design.SchemeId);
 
         public void AddPlacedItem(int houseId, string itemName)
         {
@@ -532,6 +540,21 @@ namespace Doggiehood.Core.World
             {
                 assignedLotVariants[lot.HouseId] = HouseVariantAssignment.ForHouse(lot.HouseId);
             }
+
+            AssignFrontierLotDesigns(coordinate);
+        }
+
+        /// <summary>#1110: rolls each lot's base and colour scheme when its tile
+        /// unlocks, so an empty lot already knows its house's footprint. The roll
+        /// is a pure function of the house id (<see cref="HouseDesignAssignment.For"/>),
+        /// so re-deriving it when a saved tile is restored gives the same pick
+        /// without a save line of its own.</summary>
+        private void AssignFrontierLotDesigns(TileCoordinate coordinate)
+        {
+            foreach (var lot in LotsForUnlockedTile(coordinate))
+            {
+                assignedLotDesigns[lot.HouseId] = HouseDesignAssignment.For(lot.HouseId);
+            }
         }
 
         /// <summary>
@@ -554,6 +577,9 @@ namespace Doggiehood.Core.World
             // variant is restored from its lotvariant= line (RestoreAssignedLotVariant),
             // and an unpersisted one falls back to the deterministic roll at build
             // (TryBuildHouse), exactly as the retired zone-restore path did.
+            // #1110: the lot designs ARE re-derived — the roll is a pure function
+            // of the house id, so this is the same pick the unlock made.
+            AssignFrontierLotDesigns(coordinate);
             InvalidateWalkNetwork();
         }
 
@@ -769,7 +795,11 @@ namespace Doggiehood.Core.World
             var variant = assignedLotVariants.TryGetValue(houseId, out var assigned)
                 ? assigned
                 : HouseVariantAssignment.ForHouse(houseId);
-            houses.Add(new House(houseId, lot.Quadrant, variant: variant));
+            // #1110: the base and scheme rolled at tile unlock become the house's.
+            var design = assignedLotDesigns.TryGetValue(houseId, out var assignedDesign)
+                ? assignedDesign
+                : HouseDesignAssignment.For(houseId);
+            houses.Add(NewHouse(houseId, lot.Quadrant, design, variant: variant));
             InvalidateWalkNetwork();
             AdvanceRewardChain(OnboardingRewardStep.BuildHouse);
             return true;
@@ -961,6 +991,15 @@ namespace Doggiehood.Core.World
             }
 
             var old = houses[index];
+            if (HouseDesignAssignment.IsStarter(houseId))
+            {
+                // #1110: a starter keeps its fixed base and approved scheme, even
+                // when an older save carries a migrated one.
+                var starter = HouseDesignAssignment.For(houseId);
+                baseId = starter.BaseId;
+                schemeId = starter.SchemeId;
+            }
+
             houses[index] = new House(old.Id, old.Quadrant, old.IsVacant, old.Level, old.Variant,
                 HouseDesignMigration.IsKnownBase(baseId) ? baseId : HouseDesignMigration.BaseForHouse(old),
                 HouseDesignMigration.IsKnownScheme(schemeId) ? schemeId : HouseDesignMigration.SchemeForHouse(old.Id));

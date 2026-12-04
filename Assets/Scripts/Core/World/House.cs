@@ -48,12 +48,13 @@ namespace Doggiehood.Core.World
         public HouseVariant? Variant { get; }
 
         /// <summary>Which of the 10 bases (<see cref="HouseBases"/>) this house
-        /// is built on (#777). Defaults to the first base until #789 decides
-        /// which base each house gets and #779 saves it.</summary>
+        /// is built on (#777). GameState sets it from
+        /// <see cref="HouseDesignAssignment"/> (#1110) and #779 saves it; the
+        /// constructor's default only serves callers that don't care.</summary>
         public int BaseId { get; }
 
-        /// <summary>This house's colour scheme id (#777). Defaults to the first
-        /// scheme until #789 decides which scheme each house gets.</summary>
+        /// <summary>This house's colour scheme id (#777), set alongside
+        /// <see cref="BaseId"/> by <see cref="HouseDesignAssignment"/> (#1110).</summary>
         public int SchemeId { get; }
 
         public House(int id, Quadrant quadrant, bool isVacant = true, int level = InitialLevel,

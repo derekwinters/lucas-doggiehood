@@ -43,7 +43,6 @@ namespace Doggiehood.Core.Tests.World
             var state = FrontierTestWorld.WithFirstTileUnlocked(extraCoins: 1000);
             Assert.That(state.TryBuildHouse(FrontierTestWorld.FirstLotId), Is.True);
             state.RestoreHouseDesign(FrontierTestWorld.FirstLotId, StarterBase, StarterScheme);
-            state.RestoreHouseDesign(StarterHouseId, 4, 11);
             HouseById(state, FrontierTestWorld.FirstLotId).RaiseLevel();
             HouseById(state, FrontierTestWorld.FirstLotId).RaiseLevel();
 
@@ -52,8 +51,9 @@ namespace Doggiehood.Core.Tests.World
             var zone = HouseById(loaded, FrontierTestWorld.FirstLotId);
             Assert.That(zone.BaseId, Is.EqualTo(StarterBase));
             Assert.That(zone.SchemeId, Is.EqualTo(StarterScheme));
-            Assert.That(HouseById(loaded, StarterHouseId).BaseId, Is.EqualTo(4));
-            Assert.That(HouseById(loaded, StarterHouseId).SchemeId, Is.EqualTo(11));
+            // #1110: a starter's design is fixed, so it round-trips unchanged.
+            Assert.That(HouseById(loaded, StarterHouseId).BaseId, Is.EqualTo(HouseDesignAssignment.For(StarterHouseId).BaseId));
+            Assert.That(HouseById(loaded, StarterHouseId).SchemeId, Is.EqualTo(HouseDesignAssignment.DoveGraySchemeId));
             Assert.That(SaveCodec.Save(loaded), Is.EqualTo(SaveCodec.Save(state)));
             Assert.That(HouseAppearance.Resolve(zone).InstalledPieces.Select(p => p.Type),
                 Is.EqualTo(HousePieces.InstalledAt(StarterBase, zone.Level).Select(p => p.Type)));
@@ -64,11 +64,11 @@ namespace Doggiehood.Core.Tests.World
         public void TheSaveWritesOneGoldenDesignLinePerHouse()
         {
             var state = GameState.CreateNew();
-            state.RestoreHouseDesign(StarterHouseId, StarterBase, StarterScheme);
 
             var lines = SaveCodec.Save(state).Split('\n');
 
-            Assert.That(lines, Does.Contain("housedesign=2|7|9"));
+            // #1110: starter 2 is base 2 in Dove Gray (scheme 5).
+            Assert.That(lines, Does.Contain("housedesign=2|2|5"));
             Assert.That(lines.Count(l => l.StartsWith("housedesign=")), Is.EqualTo(state.Houses.Count));
         }
 
