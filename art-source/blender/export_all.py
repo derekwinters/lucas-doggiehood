@@ -21,7 +21,10 @@ bed, cushion and blanket into Assets/Art/Items/<item>/Resources/ (export_rules.i
 #932; rebuilt with items/<item>/export_<item>.py), and the approved toy designs and ball colours the
 same way (#928; rebuilt with items/toy/export_toy.py and items/ball/export_ball.py), and the
 approved round and oval pools with their LOD1/LOD2 into Assets/Art/Items/pool/Resources/
-(export_rules.pool_copy_list(), #926; rebuilt with items/pool/export_pool.py).
+(export_rules.pool_copy_list(), #926; rebuilt with items/pool/export_pool.py), and the four
+approved fence styles' in-use pieces, the board panels' LOD1/LOD2 and their textures into
+Assets/Art/World/fences/Resources/ (export_rules.fence_copy_list(), #813; the gate stays in
+art-source).
 
 Every step runs even if an earlier one fails, so one pass reports everything; the command then
 exits non-zero naming each failed step and copies nothing. The house export checks each part
@@ -71,15 +74,16 @@ def main(argv=None):
         items = R.copy_items(REPO_ROOT)
         pools = R.copy_listed(os.path.join(REPO_ROOT, R.POOL_SRC), os.path.join(REPO_ROOT, R.POOL_DEST),
                               R.pool_copy_list(), "pool")
+        fences = R.copy_fences(os.path.join(REPO_ROOT, R.FENCE_SRC), os.path.join(REPO_ROOT, R.FENCE_DEST))
     except R.CheckFailed as e:
         print("EXPORT FAILED: %s" % e, file=sys.stderr)
         return 1
     print("exported %d steps; copied %d house models into %s, %d road files into %s, %d dog files into %s"
           ", %d pest files into %s, %d delivery models into %s and %s, %d item files into %s"
-          " and %d pool models into %s"
+          ", %d pool models into %s and %d fence files into %s"
           % (len(steps), len(copied), R.HOUSE_DEST, len(roads), R.ROAD_DEST, dogs, R.DOG_DEST_ROOT,
              len(pests), R.PEST_DEST, len(delivery), R.TRUCK_DEST, R.PACKAGE_DEST, items, R.ITEM_DEST_ROOT,
-             len(pools), R.POOL_DEST))
+             len(pools), R.POOL_DEST, len(fences), R.FENCE_DEST))
     return 0
 
 
