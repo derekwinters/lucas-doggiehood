@@ -525,6 +525,7 @@ namespace Doggiehood.Core.Tests.Quests
             // Decoration-eligible catalog slice, no second parallel list.
             var state = NewState();
             var expected = ItemCatalog.NamesEligibleFor(ItemEligibility.Decoration);
+            Doggiehood.Core.Tests.Decorations.PatioTestSupport.GivePatio(state, state.Dogs[0].HouseId);
 
             var quest = state.Quests.GiveQuestTo(state.Dogs[0], QuestType.DecorationRequest, new Random(1));
 

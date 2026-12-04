@@ -18,6 +18,7 @@ namespace Doggiehood.Core.Tests.Decorations
             state = GameState.CreateNew();
             state.Wallet.Deposit(100);
             var dog = state.Dogs[0];
+            PatioTestSupport.GivePatio(state, dog.HouseId);
             var manager = new QuestManager(state, new Random(seed));
             var quest = manager.GiveQuestTo(dog, QuestType.DecorationRequest, new Random(1));
             Assert.That(quest.Options, Does.Contain(itemName));

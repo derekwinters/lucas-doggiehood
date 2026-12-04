@@ -115,6 +115,7 @@ namespace Doggiehood.Core.Tests.Decorations
         {
             // #50: generic request, player chooses.
             var state = GameState.CreateNew();
+            PatioTestSupport.GivePatio(state, state.Dogs[0].HouseId);
             var quest = state.Quests.GiveQuestTo(state.Dogs[0], QuestType.DecorationRequest, new System.Random(1));
 
             Assert.That(quest.Options.Count, Is.GreaterThanOrEqualTo(2));
@@ -129,6 +130,7 @@ namespace Doggiehood.Core.Tests.Decorations
             var state = GameState.CreateNew();
             state.Wallet.Deposit(100);
             var dog = state.Dogs[0];
+            PatioTestSupport.GivePatio(state, dog.HouseId);
             var quest = state.Quests.GiveQuestTo(dog, QuestType.DecorationRequest, new System.Random(1));
             var choice = quest.Options[1];
             var expectedCost = ItemCatalog.Get(choice).Cost;
@@ -189,6 +191,7 @@ namespace Doggiehood.Core.Tests.Decorations
             var state = GameState.CreateNew();
             state.Wallet.Deposit(100);
             var dog = state.Dogs[0];
+            PatioTestSupport.GivePatio(state, dog.HouseId);
             var before = dog.Happiness;
 
             var quest = state.Quests.GiveQuestTo(dog, QuestType.DecorationRequest, new System.Random(1));

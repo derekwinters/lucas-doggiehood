@@ -864,13 +864,16 @@ namespace Doggiehood.Core.Quests
         }
 
         /// <summary>#968: whether <paramref name="houseId"/> may be offered a
-        /// decoration request — it has no comfort item placed and none on the way
+        /// decoration request — #967: it has its patio, and it has no comfort item placed and none on the way
         /// (a decoration request on any of its dogs, offered or accepted but not
         /// yet delivered; housemates share one yard).
         /// <b>Invariant — a house never holds more than one comfort item.</b></summary>
         private bool HouseMayBeOfferedComfortItem(int houseId)
         {
-            return !state.HouseHasComfortItem(houseId)
+            // #967: only a house with its patio (level 4) is asked; below that the
+            // request is declined the same way, with nothing substituted.
+            return state.HouseHasPatio(houseId)
+                && !state.HouseHasComfortItem(houseId)
                 && !ActiveQuests.Any(quest => quest.Type == QuestType.DecorationRequest
                     && HouseOf(quest) == houseId);
         }

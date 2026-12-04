@@ -93,6 +93,7 @@ namespace Doggiehood.Core.Tests.Decorations
             var dog = new Doggiehood.Core.Dogs.Dog("Pebble", Doggiehood.Core.Dogs.Breed.Beagle,
                 Doggiehood.Core.Dogs.Personality.Brave, lotId, isPuppy: false);
             state.AddDog(dog);
+            PatioTestSupport.GivePatio(state, lotId);
             var quest = state.Quests.GiveQuestTo(dog, Doggiehood.Core.Quests.QuestType.DecorationRequest, new Random(1));
             Assert.That(state.Quests.AcceptWithChoice(quest, quest.Options[0]), Is.True, "precondition: accepted");
 

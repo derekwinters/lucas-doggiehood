@@ -370,6 +370,15 @@ namespace Doggiehood.Core.World
             return GetHouseLevel(houseId) >= HousePieces.LevelAddingPiece(HousePieceType.Garage);
         }
 
+        /// <summary>#967: whether <paramref name="houseId"/> has its patio — it
+        /// stands at or above the level that installs the patio on the fixed path
+        /// (#778). Only such a house is offered a comfort item.
+        /// <b>Invariant — a house with a comfort item is always at least level 4.</b></summary>
+        public bool HouseHasPatio(int houseId)
+        {
+            return GetHouseLevel(houseId) >= HousePieces.LevelAddingPiece(HousePieceType.Patio);
+        }
+
         /// <summary>#968: whether <paramref name="houseId"/> already holds its
         /// comfort item.</summary>
         public bool HouseHasComfortItem(int houseId)

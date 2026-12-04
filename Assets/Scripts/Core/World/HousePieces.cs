@@ -28,6 +28,16 @@ namespace Doggiehood.Core.World
         public const float PatioWidth = 3.5f;
         public const float PatioDepth = 5.5f;
 
+        /// <summary>#967: the patio's paver top above the grass (piece_patio height).</summary>
+        public const float PatioHeight = 0.08f;
+
+        /// <summary>#967: how wide the deck's stairs are (piece_deck stair_width).</summary>
+        public const float DeckStairWidth = 1.6f;
+
+        /// <summary>#967: how far each end of the stairs is kept in from the
+        /// deck's and patio's shared depth range (dh_scene.fit_pieces).</summary>
+        public const float DeckStairEndClearance = 0.15f;
+
         private readonly struct BaseData
         {
             public readonly HouseRect Finished;
@@ -153,6 +163,27 @@ namespace Doggiehood.Core.World
             }
 
             return new HousePiece(baseId, type, mirrored ? r.MirroredX() : r);
+        }
+
+        /// <summary>
+        /// #967: the deck-stair landing on the patio, house-local: the band the
+        /// stairs come down in (<see cref="DeckStairWidth"/> wide, centred where
+        /// dh_scene.fit_pieces solves them, midway between the deck's and patio's
+        /// shared depth range with each end inset by half the stair width plus
+        /// <see cref="DeckStairEndClearance"/>), taken across the whole patio.
+        /// <b>Invariant — a comfort item never overlaps the house, its pieces, or
+        /// the deck-stair landing.</b>
+        /// </summary>
+        public static HouseRect StairLanding(int baseId, bool mirrored = false)
+        {
+            var deck = Get(baseId, HousePieceType.Deck).Footprint;
+            var patio = Get(baseId, HousePieceType.Patio).Footprint;
+            var inset = DeckStairWidth / 2f + DeckStairEndClearance;
+            var low = Math.Max(patio.MinY, deck.MinY) + inset;
+            var high = Math.Min(patio.MaxY, deck.MaxY) - inset;
+            var centre = (low + high) / 2f;
+            var r = new HouseRect(patio.MinX, patio.MaxX, centre - DeckStairWidth / 2f, centre + DeckStairWidth / 2f);
+            return mirrored ? r.MirroredX() : r;
         }
 
         /// <summary>The pieces a house of this level has: the first level-1 of the path.</summary>

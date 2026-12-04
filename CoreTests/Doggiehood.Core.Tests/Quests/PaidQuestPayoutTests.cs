@@ -60,6 +60,7 @@ namespace Doggiehood.Core.Tests.Quests
         {
             var state = NewState();
             state.Wallet.Deposit(1000);
+            Doggiehood.Core.Tests.Decorations.PatioTestSupport.GivePatio(state, state.Dogs[2].HouseId);
             var deco = state.Quests.GiveQuestTo(state.Dogs[2], QuestType.DecorationRequest, new Random(7));
             var chosen = deco.Options.First();
             var cost = ItemCatalog.Get(chosen).Cost.Value;

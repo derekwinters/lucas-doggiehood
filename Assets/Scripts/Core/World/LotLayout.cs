@@ -94,8 +94,13 @@ namespace Doggiehood.Core.World
         /// <summary>Width of the strip along the backyard fence that stays clear of every slot and tree.</summary>
         public const float FenceLineClearance = 0.5f;
 
-        /// <summary>Radius of the comfort spot in the patio corner (#967).</summary>
-        public const float ComfortSpotRadius = 0.5f;
+        /// <summary>#967: the comfort spot's width across the patio (lot X): the largest
+        /// comfort item's long side, since every item is turned with its house.</summary>
+        public static readonly float ComfortReserveWidth = Art.ComfortItemModels.All.Max(m => m.FootprintX);
+
+        /// <summary>#967: the comfort spot's depth along the patio (lot Y): the largest
+        /// comfort item's short side.</summary>
+        public static readonly float ComfortReserveDepth = Art.ComfortItemModels.All.Max(m => m.FootprintZ);
 
         /// <summary>Radius of the clear circle reserved at the back-door spot (#1116): the yard
         /// path's cell clearance plus half a cell diagonal, so the grid cell a dog starts its yard
@@ -138,10 +143,11 @@ namespace Doggiehood.Core.World
 
         private LotLayout(LotKind kind, LotEnvelope envelope, HouseLotPlacement placement, int baseId, bool mirrored,
             int seed, float backYardMinY, GridPoint backDoorSpot, List<LotReservation> reservations, PoolSlot poolSlot,
-            List<LotTree> trees, IReadOnlyList<GridPoint> comfortApproaches)
+            List<LotTree> trees, ComfortCorner comfort)
         {
             BackDoorSpot = backDoorSpot;
-            ComfortApproaches = comfortApproaches;
+            ComfortApproaches = comfort.Approaches;
+            comfortCorner = comfort;
             Kind = kind;
             Envelope = envelope;
             Placement = placement;
@@ -189,6 +195,55 @@ namespace Doggiehood.Core.World
         /// <see cref="ComfortApproachGap"/> off the patio. The dog can walk from the back door
         /// to at least one of them.</summary>
         public IReadOnlyList<GridPoint> ComfortApproaches { get; }
+
+        private readonly ComfortCorner comfortCorner;
+
+        /// <summary>
+        /// #967: where <paramref name="itemName"/> lies on the patio, in lot space: its own
+        /// footprint (long side across the patio, the item turned with its house) flush in the
+        /// reserved patio corner next to the house. An item with no model takes the whole
+        /// reserved spot. <b>Invariant — a comfort item is only ever placed on its own house's
+        /// patio</b>, and it never overlaps the house, its pieces, or the deck-stair landing.
+        /// </summary>
+        public HouseRect ComfortSpotFor(string itemName)
+        {
+            var width = ComfortReserveWidth;
+            var depth = ComfortReserveDepth;
+            if (Art.ComfortItemModels.TryGet(itemName, out var model))
+            {
+                width = model.FootprintX;
+                depth = model.FootprintZ;
+            }
+
+            return comfortCorner.Rect(width, depth);
+        }
+
+        /// <summary>#967: the patio corner the comfort spot is flush in, the way into the
+        /// patio from it, and where the dog stands to reach it.</summary>
+        private readonly struct ComfortCorner
+        {
+            public ComfortCorner(float x, float y, float inwardX, float inwardY, IReadOnlyList<GridPoint> approaches)
+            {
+                X = x;
+                Y = y;
+                InwardX = inwardX;
+                InwardY = inwardY;
+                Approaches = approaches;
+            }
+
+            public float X { get; }
+            public float Y { get; }
+            public float InwardX { get; }
+            public float InwardY { get; }
+            public IReadOnlyList<GridPoint> Approaches { get; }
+
+            public HouseRect Rect(float width, float depth)
+            {
+                var farX = X + InwardX * width;
+                var farY = Y + InwardY * depth;
+                return new HouseRect(Math.Min(X, farX), Math.Max(X, farX), Math.Min(Y, farY), Math.Max(Y, farY));
+            }
+        }
 
         /// <summary>The seed a lot's layout uses, derived from its house id.</summary>
         public static int SeedFor(int houseId) => unchecked(houseId * SeedMultiplier + SeedSalt);
@@ -307,11 +362,14 @@ namespace Doggiehood.Core.World
                 (new GridPoint(half, midDepth), new GridPoint(fenceOutline.MaxX, midDepth)),
             }, backDoor);
 
-            // 3. The comfort spot, in the patio corner next to the house, where the dog can reach it.
+            // 3. The comfort spot, in the patio corner next to the house, where the dog can reach it,
+            // sized to the largest comfort item and clear of the deck-stair landing (#967).
             var bare = walk.With(Enumerable.Empty<YardObstacle>());
-            var (comfort, comfortApproaches) = ComfortSpot(patio, baseRect,
-                new[] { baseRect, garage, deck }.Select(LotShape.Rect).Append(backDoorSpot).Concat(connectors).ToArray(),
+            var landing = placement.ToLot(HousePieces.StairLanding(baseId, mirrored));
+            var (comfort, comfortCorner) = ComfortSpot(patio, baseRect,
+                new[] { baseRect, garage, deck, landing }.Select(LotShape.Rect).Append(backDoorSpot).Concat(connectors).ToArray(),
                 bare, describe);
+            var comfortApproaches = comfortCorner.Approaches;
             Reserve(LotReservationKind.ComfortSpot, comfort);
 
             // 4. The pool slot: the shape is decided here, from the seed.
@@ -351,7 +409,7 @@ namespace Doggiehood.Core.World
 
             var planted = PlantTrees(envelope, yard, frontLineY, reservations, seed, KeepsTheWayOpen, describe);
             return new LotLayout(kind, envelope, placement, baseId, mirrored, seed, frontLineY, backDoor,
-                reservations, pool, planted, comfortApproaches);
+                reservations, pool, planted, comfortCorner);
         }
 
         /// <summary>#926: whether a pool in <paramref name="slot"/> still leaves room for all
@@ -374,28 +432,35 @@ namespace Doggiehood.Core.World
         /// <summary>No round yard objects: the pool's footprint is passed as a rectangle (#926).</summary>
         private static readonly YardObstacle[] NoTrees = new YardObstacle[0];
 
-        private static (LotShape Spot, IReadOnlyList<GridPoint> Approaches) ComfortSpot(HouseRect patio,
+        private static (LotShape Spot, ComfortCorner Corner) ComfortSpot(HouseRect patio,
             HouseRect baseRect, LotShape[] clearOf, LotWalkCheck.Reach reach, string describe)
         {
-            var corners = new List<(LotShape Spot, IReadOnlyList<GridPoint> Approaches)>();
-            var outX = ComfortSpotRadius + ComfortApproachGap;
-            foreach (var (x, sideX) in new[] { (patio.MinX + ComfortSpotRadius, -1f), (patio.MaxX - ComfortSpotRadius, 1f) })
-            foreach (var (y, sideY) in new[] { (patio.MinY + ComfortSpotRadius, -1f), (patio.MaxY - ComfortSpotRadius, 1f) })
+            var corners = new List<(LotShape Spot, ComfortCorner Corner)>();
+            foreach (var (x, inwardX) in new[] { (patio.MinX, 1f), (patio.MaxX, -1f) })
+            foreach (var (y, inwardY) in new[] { (patio.MinY, 1f), (patio.MaxY, -1f) })
             {
-                // The dog stands off the patio, straight out across either edge the spot touches.
-                var approaches = new[] { new GridPoint(x + sideX * outX, y), new GridPoint(x, y + sideY * outX) };
-                corners.Add((LotShape.Circle(x, y, ComfortSpotRadius), approaches));
+                // #967: the largest comfort item, flush in this corner. The dog stands off the
+                // patio, straight out from the spot's centre across either edge it touches.
+                var probe = new ComfortCorner(x, y, inwardX, inwardY, new GridPoint[0]);
+                var rect = probe.Rect(ComfortReserveWidth, ComfortReserveDepth);
+                var approaches = new[]
+                {
+                    new GridPoint(x - inwardX * ComfortApproachGap, (rect.MinY + rect.MaxY) / 2f),
+                    new GridPoint(rect.CenterX, y - inwardY * ComfortApproachGap),
+                };
+                corners.Add((LotShape.Rect(rect), new ComfortCorner(x, y, inwardX, inwardY, approaches)));
             }
 
-            // Next to the house: the corner nearest the base's wall that no other house part covers
-            // and the dog can walk up to.
+            // Next to the house: the corner nearest the base's wall that no other house part, nor
+            // the stair landing, covers and the dog can walk up to.
             var chosen = corners
-                .Where(c => clearOf.All(r => !c.Spot.Overlaps(r)) && reach.CanReachAny(c.Approaches))
+                .Where(c => clearOf.All(r => !c.Spot.Overlaps(r)) && reach.CanReachAny(c.Corner.Approaches))
                 .OrderBy(c => Math.Abs(c.Spot.CenterX - baseRect.CenterX) + Math.Abs(c.Spot.CenterY - baseRect.MaxY))
-                .Cast<(LotShape, IReadOnlyList<GridPoint>)?>().FirstOrDefault();
+                .Cast<(LotShape, ComfortCorner)?>().FirstOrDefault();
             if (chosen == null)
             {
-                throw new LotLayoutMisfitException($"No patio corner is free for the comfort spot ({describe}).");
+                throw new LotLayoutMisfitException(
+                    $"No patio corner is free for the comfort spot ({describe}). Nothing was shrunk or moved; flag to Derek.");
             }
 
             return chosen.Value;

@@ -124,6 +124,16 @@ A raised wooden deck at the back door: 6.0 × 4.0 m on every base, surface 0.60 
 
 Pavers 8 cm tall, directly behind the garage at the garage's patio attach point. It takes the garage's width and keeps its 5.5 m depth: **3.5 × 5.5 m** ([#817](https://github.com/derekwinters/lucas-doggiehood/issues/817)).
 
+**The patio holds the house's comfort item ([#967](https://github.com/derekwinters/lucas-doggiehood/issues/967)).** A delivered bed, cushion or blanket stands in the patio corner next to the house, on the paver top (`HousePieces.PatioHeight`), turned with the house; see [Decorations → Placement](../decorations.md#placement). Only a house at level 4 is offered one, and an older save with a comfort item at a lower level loads that house at level 4 for free, as a fenced house gets its garage ([#907](https://github.com/derekwinters/lucas-doggiehood/issues/907)).
+
+**The stair landing.** The deck's stairs come down onto the patio's house-side edge, `HousePieces.DeckStairWidth` (1.6 m) wide, centred where `dh_scene.fit_pieces` solves them: midway between the deck's and patio's shared depth range, each end inset by half the stair width plus `HousePieces.DeckStairEndClearance` (0.15 m). Core's `HousePieces.StairLanding` is that band taken across the whole patio, and a Core test pins its centre to each base's `stair_y` in `bases_stats.json`.
+
+**Invariant — a house with a comfort item is always at least level 4.**
+
+**Invariant — a comfort item never overlaps the house, its pieces, or the deck-stair landing.**
+
+> **How the spec is changing (#967).** The patio used to be only pavers the deck's stairs land on → it now also holds the house's comfort item, clear of the stair landing, and a house with a comfort item is always at level 4 → because Derek decided comfort items belong on the patio.
+
 > **How the spec is changing ([#817](https://github.com/derekwinters/lucas-doggiehood/issues/817)).** This page used to list the garage model, the ranch rebuild and the patio's size with the garage as Open, and its clearances used the concept addition → it now says the garage and the garage-less ranch are built as reference assets, the patio is as wide as the garage (3.5 × 5.5 m), and the clearances below are measured with the garage → because Derek approved the garage concept as shown.
 
 **Pieces are fitted per base.** The garage's roof pitch and wall height and the deck's stair position are solved for each base, so each piece is exported once per base (`piece-garage-base-NN.glb` and the same for the deck and patio) rather than as one shared model ([#780](https://github.com/derekwinters/lucas-doggiehood/issues/780)).
