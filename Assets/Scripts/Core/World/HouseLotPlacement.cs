@@ -53,9 +53,13 @@ namespace Doggiehood.Core.World
 
         public bool Fits => Clearances.AllNonNegative;
 
-        public static HouseLotPlacement Compute(int baseId, bool mirrored, LotKind kind)
+        public static HouseLotPlacement Compute(int baseId, bool mirrored, LotKind kind) =>
+            Compute(baseId, mirrored, kind, LotEnvelopes.For(kind));
+
+        /// <summary>The placement on a lot's real <paramref name="envelope"/> (#1111),
+        /// read from its own roads and fences (<see cref="LotFrame"/>).</summary>
+        public static HouseLotPlacement Compute(int baseId, bool mirrored, LotKind kind, LotEnvelope envelope)
         {
-            var envelope = LotEnvelopes.For(kind);
             var footprint = HousePieces.Level4Footprint(baseId, mirrored);
             var halfWidth = envelope.Width / 2f;
             var across = mirrored

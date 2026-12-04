@@ -422,6 +422,36 @@ namespace Doggiehood.Core.Tests.World
             }
         }
 
+        [Test]
+        public void OnARealWiderLot_TheLayoutUsesThatLotsWidth_AndKeepsTheOneMetreGarageSide()
+        {
+            // #1111: a zone lot between two neighbours is 26 m wide, not the 20.25 m worst case.
+            var wide = new LotEnvelope(26f, LotBounds.StreetCorridorInset, LotEnvelopes.RearFenceDepth);
+            foreach (var baseId in AllBases)
+            foreach (var side in new[] { LotSideStreet.NegativeX, LotSideStreet.PositiveX })
+            {
+                var layout = LotLayout.Compute(LotKind.Zone, wide, baseId, side, 0);
+                Assert.That(layout.Envelope.Width, Is.EqualTo(wide.Width));
+                var parts = layout.Reservations.Where(r => IsHousePart(r.Kind)).Select(r => r.Shape.Bounds).ToList();
+                var clearance = layout.Mirrored
+                    ? parts.Min(p => p.MinX) + wide.Width / 2f
+                    : wide.Width / 2f - parts.Max(p => p.MaxX);
+                Assert.AreEqual(HouseLotPlacement.GarageSideFenceClearance, clearance, 0.0001f, $"base {baseId} side {side}");
+                Assert.That(layout.Reservations.Where(r => r.Kind == LotReservationKind.FenceLine)
+                    .Max(r => r.Shape.Bounds.MaxX), Is.EqualTo(wide.Width / 2f).Within(0.0001f), "the fence line is the real side fence");
+            }
+        }
+
+        [Test]
+        public void OnTheKindsOwnEnvelope_TheLayoutIsTheKindsLayout()
+        {
+            foreach (var lot in EveryLot().Where(l => l.seed < 2))
+            {
+                var byEnvelope = LotLayout.Compute(lot.kind, LotEnvelopes.For(lot.kind), lot.baseId, lot.side, lot.seed);
+                Assert.AreEqual(Signature(Layout(lot)), Signature(byEnvelope), Describe(lot));
+            }
+        }
+
         // ---- limits and saves -------------------------------------------
 
         [Test]
