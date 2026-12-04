@@ -26,9 +26,10 @@ namespace Doggiehood.Core.Tests.World
         {
             var network = NeighborhoodLayout.WalkNetwork;
 
-            // Mid-way along the west sidewalk arm north of the intersection: on an
-            // edge, but far from either of that edge's nodes.
-            var standing = new GridPoint(-4.75f, 22f);
+            // Mid-way along the west sidewalk arm north of the intersection, between
+            // house 2's walkway attach (just below z = 18 since #1111) and the
+            // street's north tip: on an edge, but far from either of its nodes.
+            var standing = new GridPoint(-4.75f, 24f);
 
             Assert.That(network.TryProjectOntoNearestEdge(standing, out var foot, out var edge), Is.True);
             Assert.That(Distance(standing, foot), Is.LessThan(Tolerance),
@@ -43,12 +44,13 @@ namespace Doggiehood.Core.Tests.World
         {
             var network = NeighborhoodLayout.WalkNetwork;
 
-            // Out in a yard, 5m east of the west sidewalk arm.
-            var standing = new GridPoint(-9.75f, 22f);
+            // Out in a yard, 5m west of the west sidewalk arm, clear of house 2's
+            // walkway (which runs at z ≈ 17.7 since #1111).
+            var standing = new GridPoint(-9.75f, 24f);
 
             Assert.That(network.TryProjectOntoNearestEdge(standing, out var foot, out _), Is.True);
             Assert.That(foot.X, Is.EqualTo(-4.75f).Within(Tolerance));
-            Assert.That(foot.Z, Is.EqualTo(22f).Within(Tolerance),
+            Assert.That(foot.Z, Is.EqualTo(24f).Within(Tolerance),
                 "the projection is perpendicular — the shortest possible step back onto the pavement");
         }
 
@@ -66,8 +68,8 @@ namespace Doggiehood.Core.Tests.World
             var network = NeighborhoodLayout.WalkNetwork;
 
             // Both ends on the west sidewalk arm running from house 2's walkway
-            // attach (-4.75, 14) up to the street's north tip (-4.75, 30).
-            Assert.That(network.SegmentStaysOnPavement(new GridPoint(-4.75f, 16f), new GridPoint(-4.75f, 28f)),
+            // attach (just below z = 18 since #1111) up to the street's north tip (-4.75, 30).
+            Assert.That(network.SegmentStaysOnPavement(new GridPoint(-4.75f, 19f), new GridPoint(-4.75f, 28f)),
                 Is.True, "a hop along one sidewalk edge stays on the pavement");
 
             // The diagonal a beelining dog cut: from the north-west sidewalk

@@ -30,15 +30,12 @@ namespace Doggiehood.Core.Tests.World
         }
 
         /// <summary>The lot's front-door position, derived only from public
-        /// placement/catalog APIs — the same chain WorldBuilder and the #126
-        /// gallery use — so the walkway tests can't drift from reality.</summary>
+        /// placement APIs — since #1111 the Blender site's door, the same one
+        /// WorldBuilder draws the house around — so the walkway tests can't
+        /// drift from reality.</summary>
         private static GridPoint ExpectedDoor(HouseLot lot)
         {
-            var model = HouseModelCatalog.ForHouse(lot.HouseId);
-            return model.FrontDoorWorldPosition(
-                HousePlacement.Position(lot, HousePlacement.KitScale),
-                HousePlacement.ModelYawDegrees(HousePlacement.FrontFacing(lot)),
-                HousePlacement.KitScale);
+            return HouseSite.For(lot).FrontDoor;
         }
 
         [Test]
@@ -152,29 +149,33 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void FrontWalkways_LengthsVaryPerHouse_ByTheDoorsRecessBehindTheFacade()
+        public void FrontWalkways_LengthsVaryPerHouse_ByHowFarTheStepsStandForwardOfTheFrontLine()
         {
-            // Gallery pass 1 (2026-07-14): the authored doors are recessed
-            // behind the front facade (porches), so walkway lengths are no
-            // longer a uniform 3.75m — each runs FrontSetback +
-            // SidewalkWidth/2 (facade to sidewalk centerline) PLUS the
-            // model's scaled door recess depth. Guards against anything
-            // quietly re-pinning the old uniform length.
+            // #1111 (was the Kenney door recess of gallery pass 1): each base's
+            // front line sits HouseLotPlacement.FrontSetback from the sidewalk's
+            // outer edge, and its walkway ends at the front-most step, which stands
+            // forward of that line by a per-base amount — the "Front → sidewalk"
+            // column of house-design.md. So the walkway runs SidewalkWidth/2 (to the
+            // sidewalk centerline) plus that per-base distance. Guards against
+            // anything quietly re-pinning one uniform length.
             var network = BuildStartingNetwork();
-            var baseLength = HousePlacement.FrontSetback + WorldDimensions.SidewalkWidth / 2f;
+            var lengths = new List<float>();
 
             foreach (var lot in NeighborhoodLayout.HouseLots)
             {
                 Assert.That(network.TryGetFrontWalkway(lot.HouseId, out var walkway), Is.True);
 
-                var model = HouseModelCatalog.ForHouse(lot.HouseId);
-                var recess = HousePlacement.KitScale * (model.FrontDoorLocalZ + model.FootprintZ / 2f);
-
-                Assert.That(recess, Is.GreaterThan(0f),
-                    $"house {lot.HouseId}'s authored door should be recessed behind the facade");
-                Assert.That(walkway.Length, Is.EqualTo(baseLength + recess).Within(0.001f),
+                var baseId = HouseDesignAssignment.For(lot.HouseId).BaseId;
+                var stepsForward = HouseBases.Get(baseId).FrontLineY - HousePieces.BaseFootprint(baseId).MinY;
+                Assert.That(stepsForward, Is.GreaterThan(0f),
+                    $"house {lot.HouseId}'s steps stand forward of its front line");
+                var expected = WorldDimensions.SidewalkWidth / 2f + HouseLotPlacement.FrontSetback - stepsForward;
+                Assert.That(walkway.Length, Is.EqualTo(expected).Within(0.001f),
                     $"house {lot.HouseId} walkway length");
+                lengths.Add(walkway.Length);
             }
+
+            Assert.That(lengths.Distinct().Count(), Is.GreaterThan(1), "not one uniform length");
         }
 
         [Test]
@@ -269,48 +270,27 @@ namespace Doggiehood.Core.Tests.World
             Assert.That(path.Any(otherDoors.Contains), Is.False);
         }
 
-        /// <summary>The lot's front-door position at a given level, via the
-        /// same level-aware placement/catalog chain WorldBuilder uses (#454).</summary>
-        private static GridPoint DoorAt(HouseLot lot, int level)
-        {
-            var model = HouseModelCatalog.ForHouse(lot.HouseId, level);
-            return model.FrontDoorWorldPosition(
-                HousePlacement.Position(lot, HousePlacement.KitScale, level),
-                HousePlacement.ModelYawDegrees(HousePlacement.FrontFacing(lot)),
-                HousePlacement.KitScale);
-        }
-
         [Test]
-        public void RefreshFrontWalkway_AfterALevelChange_MovesTheDoorNode_AndReProjectsTheAttach()
+        public void RefreshFrontWalkway_AfterALevelChange_KeepsTheDoorNode_AndTheAttach()
         {
-            // #454: the front-walkway edge is baked once at build time from the
-            // level-1 door and never recomputed, so an upgraded house's walkway
-            // still ran to the stale level-1 door. RefreshFrontWalkway recomputes
-            // the door-side node from the level-aware door position and
-            // re-projects the sidewalk attach point.
+            // #454 re-aligned the walkway to each Kenney level's door. Since #1111
+            // the door comes from the Blender placement, which no upgrade moves
+            // (house-design.md: "Nothing moves when a piece is added"), so a
+            // refresh at a new level must leave the walkway exactly where it was.
             var network = BuildStartingNetwork();
-            var lot = NeighborhoodLayout.GetHouseLot(1); // r -> c: door moves L1->L2
+            var lot = NeighborhoodLayout.GetHouseLot(1);
             Assert.That(network.TryGetFrontWalkway(lot.HouseId, out var before), Is.True);
 
             const int newLevel = 2;
-            var l1Door = DoorAt(lot, 1);
-            var l2Door = DoorAt(lot, newLevel);
-            Assert.That(l2Door, Is.Not.EqualTo(l1Door),
-                "sanity: house 1's level-2 door differs from level 1");
-
             Assert.That(network.RefreshFrontWalkway(lot, newLevel), Is.True);
             Assert.That(network.TryGetFrontWalkway(lot.HouseId, out var after), Is.True);
 
-            // The door-side node A moved to the level-2 door.
-            Assert.That(after.A.X, Is.EqualTo(l2Door.X).Within(0.001f),
-                "walkway door node must move to the level-2 door (X)");
-            Assert.That(after.A.Z, Is.EqualTo(l2Door.Z).Within(0.001f),
-                "walkway door node must move to the level-2 door (Z)");
-            Assert.That(after.A, Is.Not.EqualTo(before.A),
-                "the door node must actually move on a level change");
+            Assert.That(after.A, Is.EqualTo(before.A), "the door node stays at the Blender door");
+            Assert.That(after.B, Is.EqualTo(before.B), "the attach stays on the sidewalk where it was");
+            Assert.That(after.A.X, Is.EqualTo(ExpectedDoor(lot).X).Within(0.001f));
+            Assert.That(after.A.Z, Is.EqualTo(ExpectedDoor(lot).Z).Within(0.001f));
 
-            // The attach point re-projects onto the sidewalk, perpendicular to
-            // the street (this map is axis-aligned).
+            // The walkway stays perpendicular to the street (this map is axis-aligned).
             var facing = HousePlacement.FrontFacing(lot);
             if (facing.X != 0f)
             {
@@ -337,50 +317,35 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void RefreshFrontWalkway_WhenTheDoorShiftsLaterally_SlidesTheAttach_AndStaysConnected()
+        public void RefreshFrontWalkway_AtTheTopLevel_KeepsTheAttach_AndStaysConnected()
         {
-            // #454: house 1's level-4 mesh (building-type-b) has an off-centre
-            // door, so the perpendicular attach slides ALONG the sidewalk from
-            // the level-1 attach. The refresh must move that sidewalk split node
-            // (not orphan the door) and keep the graph fully connected.
+            // #454 slid the attach along the sidewalk when a Kenney level's door
+            // sat off-centre. Since #1111 the door is fixed by the Blender
+            // placement, so even at the top level the attach stays put and the
+            // graph stays fully connected with the door reachable.
             var network = BuildStartingNetwork();
             var lot = NeighborhoodLayout.GetHouseLot(1);
             Assert.That(network.TryGetFrontWalkway(lot.HouseId, out var before), Is.True);
 
             const int topLevel = 4;
-            var l4Door = DoorAt(lot, topLevel);
-            var facing = HousePlacement.FrontFacing(lot);
-            // The off-centre door genuinely shifts the attach laterally.
-            var attachMovesAlong = facing.X != 0f
-                ? Math.Abs(l4Door.Z - before.B.Z) > 0.01f
-                : Math.Abs(l4Door.X - before.B.X) > 0.01f;
-            Assert.That(attachMovesAlong, Is.True,
-                "sanity: house 1's level-4 door sits off-centre, sliding the attach");
-
             Assert.That(network.RefreshFrontWalkway(lot, topLevel), Is.True);
             Assert.That(network.TryGetFrontWalkway(lot.HouseId, out var after), Is.True);
 
-            Assert.That(after.A.X, Is.EqualTo(l4Door.X).Within(0.001f));
-            Assert.That(after.A.Z, Is.EqualTo(l4Door.Z).Within(0.001f));
+            Assert.That(after, Is.EqualTo(before), "the walkway does not move at the top level");
+            var facing = HousePlacement.FrontFacing(lot);
             if (facing.X != 0f)
             {
-                Assert.That(after.B.Z, Is.EqualTo(after.A.Z).Within(0.001f),
-                    "attach re-projects perpendicular after sliding along the sidewalk");
-                Assert.That(after.B.Z, Is.Not.EqualTo(before.B.Z).Within(0.001f),
-                    "the attach actually slid along the sidewalk");
+                Assert.That(after.B.Z, Is.EqualTo(after.A.Z).Within(0.001f), "still perpendicular");
             }
             else
             {
-                Assert.That(after.B.X, Is.EqualTo(after.A.X).Within(0.001f),
-                    "attach re-projects perpendicular after sliding along the sidewalk");
-                Assert.That(after.B.X, Is.Not.EqualTo(before.B.X).Within(0.001f),
-                    "the attach actually slid along the sidewalk");
+                Assert.That(after.B.X, Is.EqualTo(after.A.X).Within(0.001f), "still perpendicular");
             }
 
             Assert.That(network.IsFullyConnected(), Is.True,
-                "moving the sidewalk split node keeps the network fully connected");
+                "the network stays fully connected");
 
-            // A dog can still path from across the network to the upgraded door.
+            // A dog can still path from across the network to the door.
             var start = new GridPoint(-SidewalkOffsetMagnitude(), 20f);
             var path = network.FindPath(start, after.A);
             Assert.That(path.Count, Is.GreaterThan(1));

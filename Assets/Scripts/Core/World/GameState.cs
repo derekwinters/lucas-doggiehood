@@ -235,7 +235,8 @@ namespace Doggiehood.Core.World
                 .Where(house => Art.HouseStyleTable.HasStyle(house.Id) || house.Variant.HasValue)
                 .Select(house => GetHouseLot(house.Id))
                 .ToList();
-            return MapWalkNetwork.BuildFrom(Map, builtLots);
+            // #1111: each walkway meets its house's door at its stored base's placement.
+            return MapWalkNetwork.BuildFrom(Map, builtLots, (lot, facing) => HouseSite.For(lot, this, facing).FrontDoor);
         }
 
         // Drops the cached network so the next read rebuilds it from the
