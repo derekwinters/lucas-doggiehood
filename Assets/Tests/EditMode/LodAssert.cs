@@ -72,6 +72,11 @@ namespace Doggiehood.Unity.EditModeTests
         /// same collider whichever level <paramref name="group"/> shows.</summary>
         public static void TapHitsTheSameObjectAtEveryLevel(LODGroup group, Collider collider, string what)
         {
+            // Sync first: a collider's bounds come from its physics pose, which in EditMode is
+            // stale for a model moved since the last sync (the package hops from the truck to
+            // the door), so the ray would aim at where it used to be.
+            Assert.That(collider.enabled, Is.True, what + ": the tap collider is live");
+            Physics.SyncTransforms();
             var origin = collider.bounds.center + Vector3.up * TapRayHeight;
             for (var level = 0; level < group.lodCount; level++)
             {
