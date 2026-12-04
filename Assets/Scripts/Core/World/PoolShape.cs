@@ -9,37 +9,88 @@ namespace Doggiehood.Core.World
         Oval,
     }
 
-    /// <summary>A pool model's real ground footprint at yaw 0, metres (#741,
-    /// docs/specs/world/world-art.md): width across X, depth along Z.</summary>
+    /// <summary>
+    /// A pool model's real figures, metres (#741, #926; art-source/blender/items/pool/README.md).
+    /// In the model's own plan its long axis is X and its steps stand out on its front (-Y)
+    /// side; its pivot is on the ground at the centre of the water. The water is a rounded
+    /// rectangle (half-extents and a corner radius); the round pool is the case whose
+    /// half-extents both equal its corner radius. The wall and rim outline is the water
+    /// outline pushed out by <see cref="PoolModels.RimWidth"/>.
+    /// </summary>
     public readonly struct PoolModel
     {
         public PoolShape Shape { get; }
-        public float FootprintWidth { get; }
-        public float FootprintDepth { get; }
 
-        public PoolModel(PoolShape shape, float footprintWidth, float footprintDepth)
+        /// <summary>Half the water's length, along the model's long axis.</summary>
+        public float WaterHalfLength { get; }
+
+        /// <summary>Half the water's width, across the long axis.</summary>
+        public float WaterHalfWidth { get; }
+
+        public float WaterCornerRadius { get; }
+
+        /// <summary>How far the footprint reaches from the pivot on the steps' side.</summary>
+        public float StepsReach { get; }
+
+        /// <summary>The model's <c>Resources.Load</c> path.</summary>
+        public string ResourcePath { get; }
+
+        public PoolModel(PoolShape shape, float waterHalfLength, float waterHalfWidth, float waterCornerRadius,
+            float stepsReach, string resourcePath)
         {
             Shape = shape;
-            FootprintWidth = footprintWidth;
-            FootprintDepth = footprintDepth;
+            WaterHalfLength = waterHalfLength;
+            WaterHalfWidth = waterHalfWidth;
+            WaterCornerRadius = waterCornerRadius;
+            StepsReach = stepsReach;
+            ResourcePath = resourcePath;
         }
+
+        /// <summary>How far the footprint reaches from the pivot on the side away from the
+        /// steps: the rim's outside.</summary>
+        public float BackReach => WaterHalfWidth + PoolModels.RimWidth;
+
+        /// <summary>The footprint along the long axis: the rim's outside, end to end.</summary>
+        public float FootprintWidth => 2f * (WaterHalfLength + PoolModels.RimWidth);
+
+        /// <summary>The footprint across the long axis, steps included.</summary>
+        public float FootprintDepth => StepsReach + BackReach;
+
+        /// <summary>How far the pivot sits from the footprint's centre, away from the steps.</summary>
+        public float PivotOffsetFromCentre => (StepsReach - BackReach) / 2f;
+
+        /// <summary>The model's asset path, under the items model root.</summary>
+        public string AssetPath => PoolModels.ResourcesFolder + ResourcePath + PoolModels.ModelExtension;
     }
 
     public static class PoolModels
     {
-        public const float RoundFootprintWidth = 5.21f;
-        public const float RoundFootprintDepth = 5.99f;
-        public const float OvalFootprintWidth = 6.21f;
-        public const float OvalFootprintDepth = 3.97f;
+        /// <summary>The wall (8 cm) and the rim's lip (2.5 cm): how far the rim's outside
+        /// stands out from the water's edge, all round.</summary>
+        public const float RimWidth = 0.105f;
+
+        public const float RoundWaterRadius = 2.5f;
+        public const float RoundStepsReach = 3.3871f;
+        public const float OvalWaterHalfLength = 3.0f;
+        public const float OvalWaterHalfWidth = 1.5f;
+        public const float OvalWaterCornerRadius = 0.45f;
+        public const float OvalStepsReach = 2.36f;
+
+        public const string RoundResourcePath = "pool_circle";
+        public const string OvalResourcePath = "pool_oval";
+        public const string ResourcesFolder = "Assets/Art/Items/pool/Resources/";
+        public const string ModelExtension = ".glb";
 
         public static PoolModel For(PoolShape shape)
         {
             switch (shape)
             {
                 case PoolShape.Round:
-                    return new PoolModel(shape, RoundFootprintWidth, RoundFootprintDepth);
+                    return new PoolModel(shape, RoundWaterRadius, RoundWaterRadius, RoundWaterRadius,
+                        RoundStepsReach, RoundResourcePath);
                 case PoolShape.Oval:
-                    return new PoolModel(shape, OvalFootprintWidth, OvalFootprintDepth);
+                    return new PoolModel(shape, OvalWaterHalfLength, OvalWaterHalfWidth, OvalWaterCornerRadius,
+                        OvalStepsReach, OvalResourcePath);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(shape), shape, "Unknown pool shape.");
             }
@@ -47,9 +98,15 @@ namespace Doggiehood.Core.World
     }
 
     /// <summary>The pool's reserved slot on a lot (#978): its shape, centre, yaw and the
-    /// rectangle its real footprint covers at that yaw. Lot space (see <see cref="LotShape"/>).</summary>
+    /// rectangle its real footprint covers at that yaw. Lot space (see <see cref="LotShape"/>).
+    ///
+    /// #926: the model is drawn with its footprint centred on the slot. At yaw 0 it is drawn
+    /// as authored, its steps toward the lot's street side (lot −Y); yaw +90 turns the steps
+    /// to lot +X and −90 to lot −X, so a quarter-turned pool's steps face the house.</summary>
     public readonly struct PoolSlot
     {
+        private const double DegreesToRadians = Math.PI / 180.0;
+
         public PoolShape Shape { get; }
         public float CenterX { get; }
         public float CenterY { get; }
@@ -64,5 +121,31 @@ namespace Doggiehood.Core.World
             YawDegrees = yawDegrees;
             Footprint = footprint;
         }
+
+        /// <summary>The way the model's steps face, in lot space (X across, Z the lot's Y).</summary>
+        public GridPoint StepsDirection
+        {
+            get
+            {
+                var yaw = YawDegrees * DegreesToRadians;
+                return new GridPoint((float)Math.Round(Math.Sin(yaw), RoundingDigits),
+                    -(float)Math.Round(Math.Cos(yaw), RoundingDigits));
+            }
+        }
+
+        /// <summary>The model's pivot (the centre of its water, on the ground), in lot space:
+        /// off the slot's centre by <see cref="PoolModel.PivotOffsetFromCentre"/>, away from the steps.</summary>
+        public GridPoint Pivot
+        {
+            get
+            {
+                var steps = StepsDirection;
+                var offset = PoolModels.For(Shape).PivotOffsetFromCentre;
+                return new GridPoint(CenterX - steps.X * offset, CenterY - steps.Z * offset);
+            }
+        }
+
+        /// <summary>Digits the yaw's sine and cosine are rounded to, so a quarter turn is exact.</summary>
+        private const int RoundingDigits = 6;
     }
 }

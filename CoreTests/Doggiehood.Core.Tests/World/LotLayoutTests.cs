@@ -511,9 +511,10 @@ namespace Doggiehood.Core.Tests.World
         public void PoolModels_HaveTheApprovedFootprints()
         {
             Assert.AreEqual(5.21f, PoolModels.For(PoolShape.Round).FootprintWidth, 0.0001f);
-            Assert.AreEqual(5.99f, PoolModels.For(PoolShape.Round).FootprintDepth, 0.0001f);
+            // #926: the exports' own figures (pool_<shape>_stats.json), not rounded.
+            Assert.AreEqual(5.9921f, PoolModels.For(PoolShape.Round).FootprintDepth, 0.0001f);
             Assert.AreEqual(6.21f, PoolModels.For(PoolShape.Oval).FootprintWidth, 0.0001f);
-            Assert.AreEqual(3.97f, PoolModels.For(PoolShape.Oval).FootprintDepth, 0.0001f);
+            Assert.AreEqual(3.965f, PoolModels.For(PoolShape.Oval).FootprintDepth, 0.0001f);
         }
 
         [Test]
@@ -540,6 +541,66 @@ namespace Doggiehood.Core.Tests.World
                 Assert.AreEqual(layout.PoolSlot.CenterX, placement.CenterX, 0.0001f, Describe(lot));
                 Assert.AreEqual(layout.PoolSlot.CenterY, placement.CenterY, 0.0001f, Describe(lot));
                 Assert.AreEqual(layout.PoolSlot.YawDegrees, placement.YawDegrees, 0.0001f, Describe(lot));
+            }
+        }
+
+        // ---- the pool model in its slot (#926) ---------------------------
+
+        [Test]
+        public void ThePoolModel_IsDrawnInsideItsSlot_ItsFootprintCentredOnIt()
+        {
+            // Invariant (#926): the drawn pool stays inside its reserved slot. The model's
+            // footprint, steps included, measured from its pivot and the way its steps face,
+            // is exactly the slot's footprint.
+            var turnedSeen = false;
+            foreach (var lot in EveryLot())
+            {
+                var slot = Layout(lot).PoolSlot;
+                var model = PoolModels.For(slot.Shape);
+                var steps = slot.StepsDirection;
+                var across = new GridPoint(-steps.Z, steps.X);
+                var corners = new List<GridPoint>();
+                foreach (var along in new[] { model.StepsReach, -model.BackReach })
+                foreach (var side in new[] { model.FootprintWidth / 2f, -model.FootprintWidth / 2f })
+                {
+                    corners.Add(new GridPoint(
+                        slot.Pivot.X + steps.X * along + across.X * side,
+                        slot.Pivot.Z + steps.Z * along + across.Z * side));
+                }
+
+                Assert.AreEqual(slot.Footprint.MinX, corners.Min(c => c.X), 0.0005f, Describe(lot));
+                Assert.AreEqual(slot.Footprint.MaxX, corners.Max(c => c.X), 0.0005f, Describe(lot));
+                Assert.AreEqual(slot.Footprint.MinY, corners.Min(c => c.Z), 0.0005f, Describe(lot));
+                Assert.AreEqual(slot.Footprint.MaxY, corners.Max(c => c.Z), 0.0005f, Describe(lot));
+                Assert.AreEqual(model.PivotOffsetFromCentre,
+                    (float)Math.Sqrt(Math.Pow(slot.Pivot.X - slot.CenterX, 2) + Math.Pow(slot.Pivot.Z - slot.CenterY, 2)),
+                    0.0005f, $"{Describe(lot)}: the pivot is off the slot's centre by the steps' overhang");
+                turnedSeen |= Math.Abs(slot.YawDegrees) > 1f;
+            }
+
+            Assert.IsTrue(turnedSeen, "some lot turns its pool a quarter");
+        }
+
+        [Test]
+        public void ThePoolsSteps_FaceTheStreetSideAtYawZero_AndTheHouseInAQuarterTurnedSlot()
+        {
+            foreach (var lot in EveryLot())
+            {
+                var layout = Layout(lot);
+                var slot = layout.PoolSlot;
+                var steps = slot.StepsDirection;
+                if (Math.Abs(slot.YawDegrees) < 1f)
+                {
+                    Assert.AreEqual(0f, steps.X, 0.0001f, Describe(lot));
+                    Assert.AreEqual(-1f, steps.Z, 0.0001f, $"{Describe(lot)}: drawn as authored, steps toward the street side");
+                    continue;
+                }
+
+                var house = layout.Reservations.First(r => r.Kind == LotReservationKind.HouseBase).Shape.Bounds;
+                Assert.AreEqual(0f, steps.Z, 0.0001f, Describe(lot));
+                Assert.AreEqual(Math.Sign(house.CenterX - slot.CenterX) >= 0 ? 1f : -1f, steps.X, 0.0001f,
+                    $"{Describe(lot)}: a quarter-turned pool's steps face the house");
+                Assert.AreEqual(steps.X > 0f ? 90f : -90f, slot.YawDegrees, 0.0001f, Describe(lot));
             }
         }
 

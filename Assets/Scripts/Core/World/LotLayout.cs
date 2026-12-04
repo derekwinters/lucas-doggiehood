@@ -320,7 +320,7 @@ namespace Doggiehood.Core.World
             var openSideX = mirrored ? half : -half;
             var blockers = houseParts.Concat(new[] { backDoorSpot, comfort, LotShape.Rect(walkway), LotShape.Rect(driveway) })
                 .Concat(connectors).ToList();
-            var pool = PlacePool(shape, yard, blockers, rearOfHouse, openSideX, envelope.RearDepth, centre =>
+            var pool = PlacePool(shape, yard, blockers, baseRect.CenterX, rearOfHouse, openSideX, envelope.RearDepth, centre =>
             {
                 var reach = walk.With(new[] { PoolObstacle(centre) });
                 return reach.CanSwim(centre, backDoor) && reach.CanReachAny(comfortApproaches);
@@ -384,7 +384,7 @@ namespace Doggiehood.Core.World
         }
 
         private static PoolSlot PlacePool(PoolShape shape, HouseRect yard, List<LotShape> blockers,
-            float rearOfHouse, float openSideX, float rearFenceY, Func<GridPoint, bool> walkable, string describe)
+            float houseCentreX, float rearOfHouse, float openSideX, float rearFenceY, Func<GridPoint, bool> walkable, string describe)
         {
             var model = PoolModels.For(shape);
             var candidates = new List<(PoolSlot Slot, int Rank, float Distance)>();
@@ -406,7 +406,9 @@ namespace Doggiehood.Core.World
                     var dx = cx - openSideX;
                     var dy = cy - rearFenceY;
                     var distance = dx * dx + dy * dy;
-                    candidates.Add((new PoolSlot(shape, cx, cy, yaw, footprint), rank, distance));
+                    // #926: a quarter-turned pool's steps face the house.
+                    var slotYaw = turned && houseCentreX < cx ? -yaw : yaw;
+                    candidates.Add((new PoolSlot(shape, cx, cy, slotYaw, footprint), rank, distance));
                 }
             }
 
