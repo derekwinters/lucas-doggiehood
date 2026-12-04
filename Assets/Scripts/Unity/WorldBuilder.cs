@@ -129,12 +129,9 @@ namespace Doggiehood.Unity
         /// and thickness are drawn at scale 1 (only a panel's length compresses).</summary>
         public const float FenceModelScale = 1f;
 
-        /// <summary>Resources key for the large yard tree kit piece (#170),
-        /// staged alongside the houses.</summary>
-        public const string TreeLargeResource = "tree-large";
-
-        /// <summary>Resources key for the small yard tree kit piece (#170).</summary>
-        public const string TreeSmallResource = "tree-small";
+        /// <summary>#811: the textured tree models are in metres, so each tree is
+        /// drawn at scale 1 × its #458 size (<see cref="YardTreePlacement.Scale"/>).</summary>
+        public const float TreeModelScale = 1f;
 
         /// <summary>Container name prefix for a lot's procedural yard
         /// landscaping (#170) — one per lot, holding its selected front and
@@ -1104,33 +1101,21 @@ namespace Doggiehood.Unity
             }
         }
 
-        /// <summary>Resources load key for a YardTreeKind's kit model.</summary>
-        public static string YardTreeResourceName(YardTreeKind kind)
-        {
-            switch (kind)
-            {
-                case YardTreeKind.TreeLarge:
-                    return TreeLargeResource;
-                case YardTreeKind.TreeSmall:
-                    return TreeSmallResource;
-                default:
-                    throw new System.ArgumentOutOfRangeException(nameof(kind), kind, null);
-            }
-        }
-
+        /// <summary>#811: one tree draws Core's chosen textured model (its species at
+        /// its large/young size, <see cref="TreeModels.ResourceKey"/>) at scale 1 × its
+        /// #458 size, ground-pivoted with no yaw.</summary>
         private static void BuildYardTree(Transform container, YardTreePlacement placement, int index)
         {
-            var piece = ForcePrimitiveFallback
-                ? null
-                : Resources.Load<GameObject>(YardTreeResourceName(placement.Kind));
+            var key = TreeModels.ResourceKey(placement.Species, placement.Kind);
+            var piece = ForcePrimitiveFallback ? null : Resources.Load<GameObject>(key);
 
             if (piece != null)
             {
                 var tree = Object.Instantiate(piece, container);
-                tree.name = placement.Kind + " " + index;
+                tree.name = TreeModels.ModelName(placement.Species, placement.Kind) + " " + index;
                 tree.transform.position = new Vector3(placement.Position.X, 0f, placement.Position.Z);
                 tree.transform.rotation = Quaternion.identity;
-                tree.transform.localScale = Vector3.one * YardLandscaping.UniformScale * placement.Scale;
+                tree.transform.localScale = Vector3.one * TreeModelScale * placement.Scale;
             }
             else
             {

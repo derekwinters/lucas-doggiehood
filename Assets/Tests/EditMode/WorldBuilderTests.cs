@@ -1023,12 +1023,12 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void BuildYardTree_ScalesEachYardTree_ByItsPlacementScale_NotTheFlatUniformScale()
+        public void BuildYardTree_ScalesEachYardTree_ByItsPlacementScale_NotAFlatScale()
         {
-            // #458: yard trees vary in size — each rendered tree's localScale is
-            // YardLandscaping.UniformScale * placement.Scale (Scale drawn per
-            // tree in [1.0, 1.25]), not a single flat UniformScale for every
-            // tree. Kit path (SetUp staged the real City Kit tree models).
+            // #458, #811: yard trees vary in size — each rendered tree's
+            // localScale is WorldBuilder.TreeModelScale (1: the textured models
+            // are real metres) * placement.Scale (drawn per tree in [1.0, 1.25]),
+            // not one flat scale for every tree.
             var host = new GameObject("yard-scale-host");
             var sawVariation = false;
             try
@@ -1048,15 +1048,15 @@ namespace Doggiehood.Unity.EditModeTests
 
                     for (var i = 0; i < trees.Count; i++)
                     {
-                        var expected = YardLandscaping.UniformScale * picks[i].Scale;
+                        var expected = WorldBuilder.TreeModelScale * picks[i].Scale;
                         Assert.That(trees[i].localScale.x, Is.EqualTo(expected).Within(0.001f),
-                            $"lot {lot.HouseId} tree {i}: X = UniformScale * placement.Scale");
+                            $"lot {lot.HouseId} tree {i}: X = TreeModelScale * placement.Scale");
                         Assert.That(trees[i].localScale.y, Is.EqualTo(expected).Within(0.001f),
-                            $"lot {lot.HouseId} tree {i}: Y = UniformScale * placement.Scale");
+                            $"lot {lot.HouseId} tree {i}: Y = TreeModelScale * placement.Scale");
                         Assert.That(trees[i].localScale.z, Is.EqualTo(expected).Within(0.001f),
-                            $"lot {lot.HouseId} tree {i}: Z = UniformScale * placement.Scale");
+                            $"lot {lot.HouseId} tree {i}: Z = TreeModelScale * placement.Scale");
 
-                        if (Mathf.Abs(trees[i].localScale.x - YardLandscaping.UniformScale) > 0.001f)
+                        if (Mathf.Abs(trees[i].localScale.x - WorldBuilder.TreeModelScale) > 0.001f)
                         {
                             sawVariation = true;
                         }
@@ -1093,15 +1093,32 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(container.childCount, Is.EqualTo(placements.Count), "one rendered tree per Core placement");
 
             var trees = container.Cast<Transform>().ToList();
+            var kenneyTreeMeshes = new[] { "tree-large", "tree-small" }
+                .Select(k => Resources.Load<GameObject>(k))
+                .Where(g => g != null)
+                .SelectMany(g => g.GetComponentsInChildren<MeshFilter>())
+                .Select(f => f.sharedMesh)
+                .Where(m => m != null)
+                .ToList();
             for (var i = 0; i < trees.Count; i++)
             {
-                var expected = YardLandscaping.UniformScale * placements[i].Scale;
+                var expected = WorldBuilder.TreeModelScale * placements[i].Scale;
                 Assert.That(trees[i].localScale.x, Is.EqualTo(expected).Within(0.001f),
-                    $"open-space tree {i}: X = UniformScale * placement.Scale");
+                    $"open-space tree {i}: X = TreeModelScale * placement.Scale");
                 Assert.That(trees[i].localScale.y, Is.EqualTo(expected).Within(0.001f),
-                    $"open-space tree {i}: Y = UniformScale * placement.Scale");
+                    $"open-space tree {i}: Y = TreeModelScale * placement.Scale");
                 Assert.That(trees[i].localScale.z, Is.EqualTo(expected).Within(0.001f),
-                    $"open-space tree {i}: Z = UniformScale * placement.Scale");
+                    $"open-space tree {i}: Z = TreeModelScale * placement.Scale");
+
+                // #811: the open-space tree draws its own textured model, never a Kenney tree.
+                var key = TreeModels.ResourceKey(placements[i].Species, placements[i].Kind);
+                var sourceMeshes = Resources.Load<GameObject>(key).GetComponentsInChildren<MeshFilter>()
+                    .Select(f => f.sharedMesh).Where(m => m != null).ToList();
+                var drawn = trees[i].GetComponentsInChildren<MeshFilter>()
+                    .Select(f => f.sharedMesh).Where(m => m != null).ToList();
+                Assert.That(drawn, Is.Not.Empty, $"open-space tree {i} renders a mesh");
+                Assert.That(drawn, Is.SubsetOf(sourceMeshes), $"open-space tree {i} draws {key}");
+                Assert.That(drawn.Intersect(kenneyTreeMeshes), Is.Empty, $"open-space tree {i} draws no Kenney tree");
             }
 
             Assert.That(

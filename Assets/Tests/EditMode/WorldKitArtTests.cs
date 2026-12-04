@@ -96,15 +96,16 @@ namespace Doggiehood.Unity.EditModeTests
                 }
             }
 
-            // #170: the two yard landscaping tree pieces, from the same kit
-            // (the planter piece was removed in #243).
-            foreach (var key in new[]
-                     {
-                         WorldBuilder.TreeLargeResource, WorldBuilder.TreeSmallResource,
-                     })
+            // #811: the 8 in-use textured trees (maple, cherry, spruce and
+            // columnar, each large and young), each with meshes.
+            foreach (var species in TreeModels.InUseSpecies)
+            foreach (var size in new[] { YardTreeKind.TreeLarge, YardTreeKind.TreeSmall })
             {
-                Assert.That(Resources.Load<GameObject>(key), Is.Not.Null,
-                    $"City Kit Suburban piece '{key}' must be loadable from Resources");
+                var key = TreeModels.ResourceKey(species, size);
+                var model = Resources.Load<GameObject>(key);
+                Assert.That(model, Is.Not.Null, $"textured tree '{key}' must be loadable from Resources");
+                Assert.That(model.GetComponentsInChildren<MeshFilter>().Any(f => f.sharedMesh != null), Is.True,
+                    $"textured tree '{key}' must carry meshes");
             }
         }
 
@@ -461,26 +462,36 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void YardLandscaping_IsBuiltFromKitTreeModels_AtCoreSelectedPositions()
+        public void YardLandscaping_IsBuiltFromTheTexturedTreeModels_AtCoreSelectedPositions()
         {
-            // #170: each lot gets a "Yard - N" container whose children are
-            // instantiated tree-large/tree-small kit models, one per pick
-            // from Core's YardLandscaping.FrontTreesFor/BackTreesFor (front
-            // trees first, then back), ground-pivoted with no yaw (the
-            // pieces have no meaningful facing) and scaled uniformly. (#243
-            // removed the planter kind — only the two trees remain.)
-            var sourceMeshesByKind = new Dictionary<YardTreeKind, List<Mesh>>();
-            foreach (var kind in new[] { YardTreeKind.TreeLarge, YardTreeKind.TreeSmall })
+            // #170, #811: each lot gets a "Yard - N" container whose children
+            // are instantiated textured tree models, one per pick from Core's
+            // YardLandscaping.FrontTreesFor/BackTreesFor (front trees first,
+            // then back): the pick's species at its size (large or young),
+            // ground-pivoted with no yaw, at scale 1 (the models are real
+            // metres) × its #458 size. No Kenney tree mesh is ever drawn.
+            var sourceMeshesByModel = new Dictionary<string, List<Mesh>>();
+            foreach (var species in TreeModels.InUseSpecies)
+            foreach (var size in new[] { YardTreeKind.TreeLarge, YardTreeKind.TreeSmall })
             {
-                var source = Resources.Load<GameObject>(WorldBuilder.YardTreeResourceName(kind));
-                Assert.That(source, Is.Not.Null, $"sanity: {kind} kit piece staged");
+                var key = TreeModels.ResourceKey(species, size);
+                var source = Resources.Load<GameObject>(key);
+                Assert.That(source, Is.Not.Null, $"sanity: {key} staged");
                 var meshes = source.GetComponentsInChildren<MeshFilter>()
                     .Select(f => f.sharedMesh)
                     .Where(m => m != null)
                     .ToList();
-                Assert.That(meshes, Is.Not.Empty, $"sanity: {kind} kit piece has meshes");
-                sourceMeshesByKind[kind] = meshes;
+                Assert.That(meshes, Is.Not.Empty, $"sanity: {key} has meshes");
+                sourceMeshesByModel[key] = meshes;
             }
+
+            var kenneyTreeMeshes = KenneyTreeResources
+                .Select(k => Resources.Load<GameObject>(k))
+                .Where(g => g != null)
+                .SelectMany(g => g.GetComponentsInChildren<MeshFilter>())
+                .Select(f => f.sharedMesh)
+                .Where(m => m != null)
+                .ToList();
 
             foreach (var lot in NeighborhoodLayout.HouseLots)
             {
@@ -503,23 +514,30 @@ namespace Doggiehood.Unity.EditModeTests
                     Assert.That(piece.position.y, Is.EqualTo(0f).Within(0.001f),
                         $"lot {lot.HouseId} yard piece {i} must sit on the ground");
 
-                    // #458: each yard tree renders at UniformScale * its
-                    // Core-selected per-tree size multiplier (placement.Scale in
-                    // [1.0, MaxTreeScaleVariance]), not a single flat UniformScale.
-                    Assert.That(piece.localScale.x,
-                        Is.EqualTo(YardLandscaping.UniformScale * expected[i].Scale).Within(0.001f),
-                        $"lot {lot.HouseId} yard piece {i} scale");
+                    // #458, #811: scale 1 (real metres) × the Core-selected
+                    // per-tree size (placement.Scale in [1.0, MaxTreeScaleVariance]).
+                    foreach (var axis in new[] { piece.localScale.x, piece.localScale.y, piece.localScale.z })
+                    {
+                        Assert.That(axis, Is.EqualTo(WorldBuilder.TreeModelScale * expected[i].Scale).Within(0.001f),
+                            $"lot {lot.HouseId} yard piece {i} scale");
+                    }
 
+                    var key = TreeModels.ResourceKey(expected[i].Species, expected[i].Kind);
                     var pieceMeshes = piece.GetComponentsInChildren<MeshFilter>()
                         .Select(f => f.sharedMesh)
                         .Where(m => m != null)
                         .ToList();
                     Assert.That(pieceMeshes, Is.Not.Empty, $"lot {lot.HouseId} yard piece {i} renders no mesh");
-                    Assert.That(pieceMeshes, Is.SubsetOf(sourceMeshesByKind[expected[i].Kind]),
-                        $"lot {lot.HouseId} yard piece {i} must render its selected kit model ({expected[i].Kind})");
+                    Assert.That(pieceMeshes, Is.SubsetOf(sourceMeshesByModel[key]),
+                        $"lot {lot.HouseId} yard piece {i} must render its selected model ({key})");
+                    Assert.That(pieceMeshes.Intersect(kenneyTreeMeshes), Is.Empty,
+                        $"lot {lot.HouseId} yard piece {i} must not render a Kenney tree mesh");
                 }
             }
         }
+
+        /// <summary>The retired Kenney City Kit tree pieces (#170), which no tree may draw (#811).</summary>
+        private static readonly string[] KenneyTreeResources = { "tree-large", "tree-small" };
 
         [Test]
         public void Houses_KeepATapCollider_CoveringTheCameraRigTapPoint()
