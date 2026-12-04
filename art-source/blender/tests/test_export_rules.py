@@ -305,6 +305,86 @@ class RoadCopyList(unittest.TestCase):
         self.assertIn("export:roads", names)
 
 
+class FenceCopyList(unittest.TestCase):
+    """#813: the four approved fence styles' in-use pieces (panel, line, corner and end post; the
+    privacy and picket panels with their LOD1/LOD2) and the textures they point at go into Assets,
+    exports/ and textures/ side by side. The gate leaf is reference only and stays in art-source."""
+
+    REPO = os.path.normpath(os.path.join(TESTS, "..", "..", ".."))
+    STYLES = ("privacy", "picket", "splitrail", "chainlink")
+    KINDS = ("panel", "line_post", "corner_post", "end_post")
+
+    def test_the_fences_go_into_the_world_fences_resources_folder(self):
+        self.assertEqual(R.FENCE_SRC, "art-source/blender/environment/fences")
+        self.assertEqual(R.FENCE_DEST, "Assets/Art/World/fences/Resources")
+
+    def test_every_style_contributes_its_four_in_use_pieces(self):
+        files = R.fence_copy_list()
+        for style in self.STYLES:
+            for kind in self.KINDS:
+                for ext in ("gltf", "bin"):
+                    self.assertIn("exports/fence_%s_%s.%s" % (style, kind, ext), files)
+
+    def test_the_board_panels_bring_their_levels(self):
+        files = R.fence_copy_list()
+        for style in ("privacy", "picket"):
+            for lod in (1, 2):
+                for ext in ("gltf", "bin"):
+                    self.assertIn("exports/fence_%s_panel_lod%d.%s" % (style, lod, ext), files)
+
+    def test_the_gate_is_reference_only_and_never_copied(self):
+        self.assertFalse([f for f in R.fence_copy_list() if "gate" in f])
+
+    def test_stats_and_review_renders_stay_in_art_source(self):
+        for f in R.fence_copy_list():
+            self.assertTrue(f.startswith(("exports/", "textures/")), f)
+            self.assertFalse(f.endswith(".json"), f)
+
+    def test_every_texture_a_copied_model_references_is_copied_and_nothing_else(self):
+        import json
+        files = set(R.fence_copy_list())
+        src = os.path.join(self.REPO, R.FENCE_SRC)
+        referenced = set()
+        for f in files:
+            if not f.endswith(".gltf"):
+                continue
+            with open(os.path.join(src, f)) as h:
+                gltf = json.load(h)
+            for image in gltf.get("images", []):
+                referenced.add(os.path.normpath(os.path.join(os.path.dirname(f), image["uri"])).replace(os.sep, "/"))
+        self.assertEqual(referenced, {f for f in files if f.startswith("textures/")})
+
+    def test_every_listed_file_exists_in_the_set(self):
+        for f in R.fence_copy_list():
+            self.assertTrue(os.path.isfile(os.path.join(self.REPO, R.FENCE_SRC, f)), f)
+
+    def test_copy_fences_copies_the_list_and_removes_stale_files_but_keeps_meta(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            for f in R.fence_copy_list() + ["exports/fence_privacy_gate.gltf", "exports/fences_stats.json"]:
+                os.makedirs(os.path.join(src, os.path.dirname(f)), exist_ok=True)
+                with open(os.path.join(src, f), "wb") as h:
+                    h.write(f.encode())
+            os.makedirs(os.path.join(dst, "exports"))
+            open(os.path.join(dst, "exports", "fence_old.gltf"), "wb").close()
+            open(os.path.join(dst, "exports", "fence_picket_panel.gltf.meta"), "wb").close()
+            copied = R.copy_fences(src, dst)
+            self.assertEqual(sorted(copied), sorted(R.fence_copy_list()))
+            got = sorted("%s/%s" % (d, f) for d in ("exports", "textures")
+                         for f in os.listdir(os.path.join(dst, d)))
+            self.assertEqual(got, sorted(R.fence_copy_list() + ["exports/fence_picket_panel.gltf.meta"]))
+
+    def test_copy_fences_fails_loudly_when_an_export_is_missing(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            with self.assertRaises(R.CheckFailed):
+                R.copy_fences(src, dst)
+
+    def test_the_plan_exports_the_fences(self):
+        steps = R.plan("/repo", "/repo/out", renders=False)
+        fences = [s for s in steps if s.name == "export:fences"]
+        self.assertEqual(len(fences), 1)
+        self.assertEqual(fences[0].argv[1], "/repo/art-source/blender/environment/fences/export_fences.py")
+
+
 class DogCopyList(unittest.TestCase):
     """#922: each breed's in-use models, motion clips and textures go into its own Resources
     subfolder (every breed's textures share file names), keeping the kit's relative layout so

@@ -85,9 +85,16 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(Resources.Load<GameObject>(WorldBuilder.WalkwayPieceResource), Is.Not.Null,
                 $"City Kit Suburban piece '{WorldBuilder.WalkwayPieceResource}' must be loadable from Resources");
 
-            // #129: the lot-fence piece, from the same kit.
-            Assert.That(Resources.Load<GameObject>(WorldBuilder.FencePieceResource), Is.Not.Null,
-                $"City Kit Suburban piece '{WorldBuilder.FencePieceResource}' must be loadable from Resources");
+            // #813: every fence style's in-use Blender pieces.
+            foreach (var style in FenceStyles.All)
+            {
+                foreach (var kind in FenceKinds)
+                {
+                    var key = FenceStyles.ResourcePath(style, kind);
+                    Assert.That(Resources.Load<GameObject>(key), Is.Not.Null,
+                        $"Blender fence piece '{key}' must be loadable from Resources");
+                }
+            }
 
             // #170: the two yard landscaping tree pieces, from the same kit
             // (the planter piece was removed in #243).
@@ -301,74 +308,190 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void LotFences_WhenForcedVisible_AreTiledFromKitFencePieces_AlongTheCoreGeometry()
+        public void LotFences_WhenForcedVisible_DrawTheLotsStyleFromTheBlenderPieces_AlongTheCoreGeometry()
         {
-            // #146: with fences force-enabled (the Editor-check/test seam —
-            // the same geometry a purchased fence would build), each lot
-            // gets a "Fence - N" container whose children are instantiated
-            // City Kit Suburban fence pieces, placed exactly where Core's
-            // LotFence + FenceTiling say — ground pivots at y=0, yawed down
-            // each run, length compressed so runs end precisely on the
-            // side-wall anchors and back-yard corners.
+            // #813: with fences force-enabled (the Editor-check/test seam — the
+            // same geometry a purchased fence would build), each lot gets a
+            // "Fence - N" container whose children are the lot's style's Blender
+            // pieces (FenceStyles.ForHouse), every one loaded (no graybox rail),
+            // exactly where Core's FenceTiling.LayOut puts them: ground pivots at
+            // y=0, Core's yaw, scale 1 but for a panel's compressed length.
             Object.DestroyImmediate(root);
             WorldBuilder.ForceFencesVisible = true;
             var state = StateWithEveryHouseGaraged();
             root = WorldBuilder.Build(state);
 
-            var source = Resources.Load<GameObject>(WorldBuilder.FencePieceResource);
-            Assert.That(source, Is.Not.Null, "sanity: fence piece staged");
-            var sourceMeshes = source.GetComponentsInChildren<MeshFilter>()
-                .Select(f => f.sharedMesh)
-                .Where(m => m != null)
-                .ToList();
-            Assert.That(sourceMeshes, Is.Not.Empty, "sanity: fence piece has meshes");
+            foreach (var lot in NeighborhoodLayout.HouseLots)
+            {
+                var runs = LotFence.GeometryFor(lot, state);
+                AssertFenceDrawsCoreLayOut(lot.HouseId, runs, FenceStyles.ForHouse(lot.HouseId));
+            }
+        }
+
+        [Test]
+        public void LotFences_PanelEnds_MatchTheCoreRunEnds()
+        {
+            // #813: the drawn panels of each run span exactly from its A end to its
+            // B end (measured on the panels' rendered bounds, along the run), so the
+            // fence meets the house and its own corners with no gap or overhang.
+            Object.DestroyImmediate(root);
+            WorldBuilder.ForceFencesVisible = true;
+            var state = StateWithEveryHouseGaraged();
+            root = WorldBuilder.Build(state);
 
             foreach (var lot in NeighborhoodLayout.HouseLots)
             {
-                var expected = LotFence.GeometryFor(lot, state)
-                    .SelectMany(run => FenceTiling.PiecesAlong(run))
-                    .ToList();
-                Assert.That(expected, Is.Not.Empty, $"sanity: lot {lot.HouseId} has fence pieces");
-
                 var container = root.transform.Find(WorldBuilder.FenceNamePrefix + lot.HouseId);
                 Assert.That(container, Is.Not.Null, $"missing fence container for lot {lot.HouseId}");
+                AssertPanelsSpanEveryRun(lot.HouseId, container, LotFence.GeometryFor(lot, state));
+            }
+        }
 
-                var pieces = container.Cast<Transform>().ToList();
-                Assert.That(pieces.Count, Is.EqualTo(expected.Count),
-                    $"lot {lot.HouseId} fence piece count");
+        [Test]
+        public void RebuildFences_AfterAnUpgrade_KeepsTheLotsStyle_AndReLaysThePiecesAlongTheNewRuns()
+        {
+            // #813: an upgrade rebuilds the fence (RebuildFences) along the house's
+            // current connector ends (#783); the style comes from the lot's seed, so
+            // it never changes (world-art.md invariant).
+            Object.DestroyImmediate(root);
+            WorldBuilder.ForceFencesVisible = true;
+            var state = StateWithEveryHouseGaraged();
+            root = WorldBuilder.Build(state);
+            var lot = state.GetHouseLot(state.Houses.First().Id);
+            var style = FenceStyles.ForHouse(lot.HouseId);
+            AssertFenceDrawsCoreLayOut(lot.HouseId, LotFence.GeometryFor(lot, state), style);
 
-                for (var i = 0; i < pieces.Count; i++)
+            state.Wallet.Deposit(Doggiehood.Core.Expansion.HouseUpgradeNumbers.CostToReach(
+                state.GetHouseLevel(lot.HouseId) + 1));
+            Assert.That(state.TryUpgradeHouse(lot.HouseId), Is.True, $"sanity: house {lot.HouseId} upgrades again");
+            WorldBuilder.RebuildFences(root.transform, state);
+
+            Assert.That(FenceStyles.ForHouse(lot.HouseId), Is.EqualTo(style), "the lot keeps its style");
+            var runs = LotFence.GeometryFor(lot, state);
+            AssertFenceDrawsCoreLayOut(lot.HouseId, runs, style);
+            AssertPanelsSpanEveryRun(lot.HouseId, root.transform.Find(WorldBuilder.FenceNamePrefix + lot.HouseId), runs);
+        }
+
+        [Test]
+        public void LotFences_WhenAPieceCantLoad_FallBackToOneGrayboxRailPerRun_AtTheStylesHeight()
+        {
+            // #813: the graybox-rail fallback stays for a missing piece.
+            Object.DestroyImmediate(root);
+            WorldBuilder.ForceFencesVisible = true;
+            WorldBuilder.ForcePrimitiveFallback = true;
+            var state = StateWithEveryHouseGaraged();
+            root = WorldBuilder.Build(state);
+
+            foreach (var lot in NeighborhoodLayout.HouseLots)
+            {
+                var container = root.transform.Find(WorldBuilder.FenceNamePrefix + lot.HouseId);
+                Assert.That(container, Is.Not.Null, $"missing fence container for lot {lot.HouseId}");
+                var rails = container.Cast<Transform>().ToList();
+                Assert.That(rails.Count, Is.EqualTo(LotFence.GeometryFor(lot, state).Count), $"lot {lot.HouseId}: one rail per run");
+                foreach (var rail in rails)
                 {
-                    var piece = pieces[i];
-                    Assert.That(piece.position.x, Is.EqualTo(expected[i].Position.X).Within(0.001f),
-                        $"lot {lot.HouseId} fence piece {i} X");
-                    Assert.That(piece.position.z, Is.EqualTo(expected[i].Position.Z).Within(0.001f),
-                        $"lot {lot.HouseId} fence piece {i} Z");
-                    Assert.That(piece.position.y, Is.EqualTo(0f).Within(0.001f),
-                        $"lot {lot.HouseId} fence piece {i} must sit on the ground");
-
-                    Assert.That(Quaternion.Angle(piece.rotation,
-                            Quaternion.Euler(0f, expected[i].YawDegrees, 0f)),
-                        Is.LessThan(0.1f), $"lot {lot.HouseId} fence piece {i} yaw");
-
-                    // Length (local X) compressed per Core; height and
-                    // thickness at the uniform fence scale.
-                    Assert.That(piece.localScale.x, Is.EqualTo(expected[i].LengthScale).Within(0.001f),
-                        $"lot {lot.HouseId} fence piece {i} length scale");
-                    Assert.That(piece.localScale.y, Is.EqualTo(FenceTiling.Scale).Within(0.001f),
-                        $"lot {lot.HouseId} fence piece {i} height scale");
-                    Assert.That(piece.localScale.z, Is.EqualTo(FenceTiling.Scale).Within(0.001f),
-                        $"lot {lot.HouseId} fence piece {i} thickness scale");
-
-                    var pieceMeshes = piece.GetComponentsInChildren<MeshFilter>()
-                        .Select(f => f.sharedMesh)
-                        .Where(m => m != null)
-                        .ToList();
-                    Assert.That(pieceMeshes, Is.Not.Empty, $"lot {lot.HouseId} fence piece {i} renders no mesh");
-                    Assert.That(pieceMeshes, Is.SubsetOf(sourceMeshes),
-                        $"lot {lot.HouseId} fence piece {i} must render the kit fence piece");
+                    Assert.That(rail.name, Does.StartWith(WorldBuilder.FenceRailNamePrefix));
+                    Assert.That(rail.localScale.y, Is.EqualTo(FenceStyles.Height(FenceStyles.ForHouse(lot.HouseId))).Within(0.001f),
+                        $"lot {lot.HouseId}: rail height");
                 }
             }
+        }
+
+        private static readonly FencePieceKind[] FenceKinds =
+        {
+            FencePieceKind.Panel, FencePieceKind.LinePost, FencePieceKind.CornerPost, FencePieceKind.EndPost,
+        };
+
+        private static List<Mesh> MeshesOf(GameObject go)
+        {
+            return go.GetComponentsInChildren<MeshFilter>()
+                .Select(f => f.sharedMesh)
+                .Where(m => m != null)
+                .ToList();
+        }
+
+        private void AssertFenceDrawsCoreLayOut(int houseId, IReadOnlyList<FenceRun> runs, FenceStyle style)
+        {
+            var expected = FenceTiling.LayOut(runs);
+            Assert.That(expected, Is.Not.Empty, $"sanity: lot {houseId} has fence pieces");
+
+            var sources = new Dictionary<FencePieceKind, List<Mesh>>();
+            foreach (var kind in FenceKinds)
+            {
+                var source = Resources.Load<GameObject>(FenceStyles.ResourcePath(style, kind));
+                Assert.That(source, Is.Not.Null, $"sanity: {style} {kind} staged");
+                sources[kind] = MeshesOf(source);
+                Assert.That(sources[kind], Is.Not.Empty, $"sanity: {style} {kind} has meshes");
+            }
+
+            var container = root.transform.Find(WorldBuilder.FenceNamePrefix + houseId);
+            Assert.That(container, Is.Not.Null, $"missing fence container for lot {houseId}");
+
+            var pieces = container.Cast<Transform>().ToList();
+            Assert.That(pieces.Count, Is.EqualTo(expected.Count), $"lot {houseId} fence piece count");
+            Assert.That(pieces.Any(p => p.name.StartsWith(WorldBuilder.FenceRailNamePrefix)), Is.False,
+                $"lot {houseId}: no graybox rail when every piece loads");
+
+            for (var i = 0; i < pieces.Count; i++)
+            {
+                var piece = pieces[i];
+                var want = expected[i];
+                var label = $"lot {houseId} fence piece {i} ({want.Kind})";
+                Assert.That(piece.position.x, Is.EqualTo(want.Position.X).Within(0.001f), label + " X");
+                Assert.That(piece.position.z, Is.EqualTo(want.Position.Z).Within(0.001f), label + " Z");
+                Assert.That(piece.position.y, Is.EqualTo(0f).Within(0.001f), label + " must sit on the ground");
+                Assert.That(Quaternion.Angle(piece.rotation, Quaternion.Euler(0f, want.YawDegrees, 0f)),
+                    Is.LessThan(0.1f), label + " yaw");
+
+                // Scale 1 (the models are in metres); only a panel's length compresses.
+                Assert.That(piece.localScale.x, Is.EqualTo(want.LengthScale).Within(0.001f), label + " length scale");
+                Assert.That(piece.localScale.y, Is.EqualTo(WorldBuilder.FenceModelScale).Within(0.001f), label + " height scale");
+                Assert.That(piece.localScale.z, Is.EqualTo(WorldBuilder.FenceModelScale).Within(0.001f), label + " thickness scale");
+
+                var pieceMeshes = MeshesOf(piece.gameObject);
+                Assert.That(pieceMeshes, Is.Not.Empty, label + " renders no mesh");
+                Assert.That(pieceMeshes, Is.SubsetOf(sources[want.Kind]), label + $" must render the {style} {want.Kind}");
+            }
+        }
+
+        private static void AssertPanelsSpanEveryRun(int houseId, Transform container, IReadOnlyList<FenceRun> runs)
+        {
+            const float endTolerance = 0.005f;
+            var panels = FenceTiling.LayOut(runs)
+                .Select((p, i) => (Placement: p, Piece: container.GetChild(i)))
+                .Where(x => x.Placement.Kind == FencePieceKind.Panel)
+                .ToList();
+
+            foreach (var run in runs)
+            {
+                // Fence runs are axis-aligned (houses face a cardinal street direction).
+                var alongX = Mathf.Abs(run.A.Z - run.B.Z) < 0.01f;
+                var onRun = panels.Where(x => OnRun(run, x.Placement.Position)).ToList();
+                Assert.That(onRun, Is.Not.Empty, $"lot {houseId}: a run has no panels");
+
+                var min = float.PositiveInfinity;
+                var max = float.NegativeInfinity;
+                foreach (var renderer in onRun.SelectMany(x => x.Piece.GetComponentsInChildren<Renderer>()))
+                {
+                    min = Mathf.Min(min, alongX ? renderer.bounds.min.x : renderer.bounds.min.z);
+                    max = Mathf.Max(max, alongX ? renderer.bounds.max.x : renderer.bounds.max.z);
+                }
+
+                var a = alongX ? run.A.X : run.A.Z;
+                var b = alongX ? run.B.X : run.B.Z;
+                Assert.That(min, Is.EqualTo(Mathf.Min(a, b)).Within(endTolerance), $"lot {houseId}: panels start at the run's end");
+                Assert.That(max, Is.EqualTo(Mathf.Max(a, b)).Within(endTolerance), $"lot {houseId}: panels stop at the run's end");
+            }
+        }
+
+        private static bool OnRun(FenceRun run, GridPoint point)
+        {
+            const float onLine = 0.01f;
+            var dirX = (run.B.X - run.A.X) / run.Length;
+            var dirZ = (run.B.Z - run.A.Z) / run.Length;
+            var along = (point.X - run.A.X) * dirX + (point.Z - run.A.Z) * dirZ;
+            var off = (point.X - run.A.X) * dirZ - (point.Z - run.A.Z) * dirX;
+            return Mathf.Abs(off) < onLine && along > 0f && along < run.Length;
         }
 
         [Test]

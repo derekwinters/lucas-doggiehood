@@ -8,6 +8,7 @@ export_all.py and export_houses.py apply these to the real models:
     here (the budget check belongs to #799),
   - the list of house files copied into Assets/Art/Houses/Doggiehood/Resources/,
   - the list of road-kit files copied into Assets/Art/World/roads/Resources/ (#809),
+  - the list of fence files copied into Assets/Art/World/fences/Resources/ (#813),
   - the list of each dog breed's files copied into Assets/Art/Dogs/<breed>/Resources/<breed>/ (#922),
   - the plan of export and review-render steps the single command runs,
   - the material names a house or piece export may use (#906): DH_<slot> for a colour-scheme
@@ -41,6 +42,20 @@ ROAD_TYPES = ("FourWay", "StraightNS", "StraightEW", "TurnNE", "TurnNW", "TurnSE
 ROAD_TEXTURES = ("asphalt_fresh_color.png", "asphalt_fresh_normal.png",
                  "road_markings_clean_color.png", "road_markings_clean_normal.png")
 UNITY_META = ".meta"
+
+# The approved backyard fences (#806/#830, style D #986), #813: each style's in-use pieces (the
+# gate leaf is reference only) and the privacy and picket panels' LOD1/LOD2 (#1033), copied with
+# the textures they point at so each .gltf's ../textures/ URIs still resolve under Assets.
+# Loaded by name (Core: FenceStyles). Stats and review renders stay in art-source.
+FENCE_SRC = "art-source/blender/environment/fences"
+FENCE_DEST = "Assets/Art/World/fences/Resources"
+FENCE_STYLES = ("privacy", "picket", "splitrail", "chainlink")
+FENCE_KINDS = ("panel", "line_post", "corner_post", "end_post")
+FENCE_PANEL_LEVEL_STYLES = ("privacy", "picket")
+FENCE_LEVELS = ("_lod1", "_lod2")
+FENCE_TEXTURES = tuple("fence_%s_%s.png" % (t, m)
+                       for t in ("cedar", "paintwood", "rail", "wire", "chainlink", "metal")
+                       for m in ("color", "normal"))
 
 # Colour schemes (#906): the data Unity repaints house materials from, and its Resources copy.
 COLOUR_SCHEMES_PATH = "art-source/blender/colour-schemes.json"
@@ -234,6 +249,39 @@ def copy_roads(src_dir, dest_dir):
     for f in wanted:
         shutil.copyfile(os.path.join(src_dir, f), os.path.join(dest_dir, f))
     return wanted
+
+
+def fence_copy_list():
+    """#813: the fence files copied into FENCE_DEST, as paths relative to the set's folder."""
+    stems = ["fence_%s_%s" % (s, k) for s in FENCE_STYLES for k in FENCE_KINDS]
+    stems += ["fence_%s_panel%s" % (s, lod) for s in FENCE_PANEL_LEVEL_STYLES for lod in FENCE_LEVELS]
+    files = ["exports/%s.%s" % (stem, ext) for stem in stems for ext in ("gltf", "bin")]
+    return files + ["textures/" + t for t in FENCE_TEXTURES]
+
+
+def copy_fences(src_dir, dest_dir):
+    """Copy exactly the listed fence files from the set folder src_dir, keeping exports/ and
+    textures/ side by side; remove any other file (except Unity .meta files). Returns the names."""
+    return copy_layout(src_dir, dest_dir, fence_copy_list(), "fence")
+
+
+def copy_layout(src_dir, dest_dir, wanted, what):
+    """Copy exactly the listed files (paths relative to src_dir) keeping their relative layout;
+    remove any other file (except Unity .meta files) from dest_dir's subfolders. Returns the names."""
+    missing = [f for f in wanted if not os.path.isfile(os.path.join(src_dir, f))]
+    if missing:
+        raise CheckFailed("%d %s export(s) missing from %s: %s" % (len(missing), what, src_dir,
+                                                                  ", ".join(missing)))
+    for sub in sorted({os.path.dirname(f) for f in wanted}):
+        d = os.path.join(dest_dir, sub)
+        os.makedirs(d, exist_ok=True)
+        for f in os.listdir(d):
+            path = os.path.join(d, f)
+            if os.path.isfile(path) and not f.endswith(UNITY_META) and "%s/%s" % (sub, f) not in wanted:
+                os.remove(path)
+    for f in wanted:
+        shutil.copyfile(os.path.join(src_dir, f), os.path.join(dest_dir, f))
+    return list(wanted)
 
 
 # The approved dog breeds (#922): kit folder -> (file stem, coats, default first). Each breed's
@@ -478,6 +526,7 @@ def plan(root, review_dir, renders=True):
         step("export:trees", os.path.join(trees, "export_trees_tex.py"), os.path.join(trees, "exports")),
         step("export:street-props", os.path.join(props, "export_props.py")),
         step("export:roads", os.path.join(root, ROAD_SRC, "export_roads.py")),
+        step("export:fences", os.path.join(root, FENCE_SRC, "export_fences.py")),
     ]
     if renders:
         steps += [

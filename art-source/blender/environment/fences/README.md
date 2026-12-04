@@ -5,13 +5,16 @@ the five runs `LotFence` traces today without changing that geometry. Derek revi
 three concepts on 2026-11-23 (#806) and approved all three for style and size, and #830 locked them in
 here as **source assets only**. Style D, black chain link, was added by
 [#986](https://github.com/derekwinters/lucas-doggiehood/issues/986) at the height and top rail
-Derek chose on 2026-11-28 (1.22 m, plain top rail). Nothing in this folder is imported by Unity (it is outside
-`Assets/`), so the game still draws today's Kenney fence.
+Derek chose on 2026-11-28 (1.22 m, plain top rail). Since [#813](https://github.com/derekwinters/lucas-doggiehood/issues/813)
+the game draws these pieces: the one-command export (`art-source/blender/export_all.py`) re-exports
+this set and copies each style's panel, line post, corner post and end post (and the privacy and picket
+panels' LOD1/LOD2) with the textures they use into `Assets/Art/World/fences/Resources/`
+(`export_rules.fence_copy_list()`). The gate leaf is reference only and stays here.
 
 **Which style a lot uses is decided** ([#831](https://github.com/derekwinters/lucas-doggiehood/issues/831)): each
 fenced lot picks one of the four styles at random from its seed. The rule is in
-[World Art → Fences](../../../../docs/specs/world/world-art.md#fences). Nothing here picks one. Exporting the chosen pieces into `Assets/` for the game is #806's remaining work, and
-building fences from them in Unity is #813.
+[World Art → Fences](../../../../docs/specs/world/world-art.md#fences). Nothing here picks one; Core's
+`FenceStyles` does, and Core's `FenceTiling.LayOut` lays the pieces along the runs (#813).
 
 ## Files
 
@@ -197,8 +200,8 @@ shows LOD0, LOD1 and LOD2 of each panel between two line posts, close up, for ch
 the real pixel size of zoom 54 and the full-map zoom-out, with every panel at the level the game
 would draw there (privacy LOD1 at zoom 54, 20 px tall; picket LOD2, 11.9 px; both LOD2 at 400),
 each with a nearest-neighbour enlargement (`-x4`, `-x8`). No render shows a gap between panels
-and posts. The levels stay here in `art-source/` until #975 wires the LODGroup and #813 builds
-fences in Unity.
+and posts. #813 copies the levels into `Assets/` beside LOD0; the game draws LOD0 until #975
+wires the LODGroup.
 
 ## Regenerating
 
@@ -219,13 +222,12 @@ and its half-depth (0.034 m) is thinner than A–C's.
 
 ## Still open
 
-- **The no-garage connector at a porch or a chimney** ([#829](https://github.com/derekwinters/lucas-doggiehood/issues/829), [#783](https://github.com/derekwinters/lucas-doggiehood/issues/783); problems 2 and 3 above).
-- **Bay length**: keep 2.375 m (today's FenceTiling count) or use a real 8 ft (2.44 m) bay. The
-  second changes FenceTiling's nominal length.
-- **Gates**: whether a fence has one, and where. The front is open today.
 - **Wire visibility (C and D)**: at game distance the alpha-masked meshes mostly mip away. Keeping it
   visible needs coverage-preserving mipmaps or a coarser texture, the same Unity import question
-  the tree leaves have (#776).
-- **For the Unity models (#806, #813)**: the models are 1 m units with the good face on −Y, so
-  FenceTiling's × 5 height scale and its 0.475 m model length don't apply as they are. Posts must
-  also be placed separately from panels, at every piece joint.
+  the tree leaves have (#776). Not settled by #813: the game imports the textures with Unity's
+  default texture settings, like the road kit's.
+
+Settled since the fit check: the connector at a porch or a chimney (#979, #829); the bay stays
+**2.375 m**, so FenceTiling's panel count per run is unchanged (#813); the gate is reference only,
+since no spec places one and the front stays open (#813); and the game draws the models at scale 1
+with a post at every joint, panels and posts placed separately (#813).

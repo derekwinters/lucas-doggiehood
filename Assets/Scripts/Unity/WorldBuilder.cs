@@ -106,12 +106,19 @@ namespace Doggiehood.Unity
         /// kit as the houses, staged alongside them.</summary>
         public const string WalkwayPieceResource = "path-short";
 
-        /// <summary>Resources key for the lot-fence piece (#129) — the
-        /// straight City Kit Suburban fence segment, staged alongside the
-        /// houses. (The kit's fence-low.fbx is an L-shaped low-wall corner
-        /// piece, not a straight run — plain fence segments tile every run
-        /// and meet at the corners on their own.)</summary>
-        public const string FencePieceResource = "fence";
+        /// <summary>#813: child-name prefix of each drawn fence piece, followed by
+        /// its kind and its index in Core's lay-out.</summary>
+        public const string FencePieceNamePrefix = "Fence ";
+
+        /// <summary>#813: child-name prefix of a graybox fallback rail, one per run.</summary>
+        public const string FenceRailNamePrefix = "Rail ";
+
+        /// <summary>Thickness of a graybox fallback fence rail.</summary>
+        private const float FenceRailThickness = 0.3f;
+
+        /// <summary>#813: the Blender fence pieces are in metres, so their height
+        /// and thickness are drawn at scale 1 (only a panel's length compresses).</summary>
+        public const float FenceModelScale = 1f;
 
         /// <summary>Resources key for the large yard tree kit piece (#170),
         /// staged alongside the houses.</summary>
@@ -558,12 +565,13 @@ namespace Doggiehood.Unity
         /// walkway). Lots are UNFENCED by default (HouseLot.HasFence off
         /// until a future quest purchases fences, #147), so the default
         /// world renders no fences; ForceFencesVisible is the
-        /// Editor-check/test seam that builds them anyway. In the kit path
-        /// it's tiled City Kit Suburban fence pieces at the exact
-        /// positions/yaws/scales Core's FenceTiling computes; when the
-        /// piece can't be loaded it falls back to one thin graybox rail
-        /// per run (same pattern as the walkways). All geometry comes from
-        /// Core either way — nothing here decides where a fence goes.
+        /// Editor-check/test seam that builds them anyway. Since #813 it's
+        /// the lot's style (Core's FenceStyles) drawn from the Blender fence
+        /// pieces at the exact positions/yaws/scales Core's FenceTiling.LayOut
+        /// computes; when a piece can't be loaded it falls back to one thin
+        /// graybox rail per run at the style's height (same pattern as the
+        /// walkways). All geometry comes from Core either way — nothing here
+        /// decides where a fence goes or which style it is.
         /// </summary>
         /// <summary>
         /// Rebuilds only the backyard fences on an already-built world
@@ -697,54 +705,74 @@ namespace Doggiehood.Unity
                 return;
             }
 
-            var piece = ForcePrimitiveFallback
-                ? null
-                : Resources.Load<GameObject>(FencePieceResource);
+            // #813: the lot's style comes from its seed (#831), so it is the same
+            // every session and after every upgrade.
+            var style = FenceStyles.ForHouse(lot.HouseId);
+            var pieces = ForcePrimitiveFallback ? null : LoadFencePieces(style);
 
             var container = new GameObject(FenceNamePrefix + lot.HouseId);
             container.transform.SetParent(parent);
             container.transform.position = Vector3.zero;
 
-            if (piece != null)
+            if (pieces != null)
             {
-                BuildKitFence(container.transform, runs, piece);
+                BuildBlenderFence(container.transform, runs, pieces);
             }
             else
             {
-                BuildPrimitiveFence(container.transform, runs);
+                BuildPrimitiveFence(container.transform, runs, FenceStyles.Height(style));
             }
         }
 
-        private static void BuildKitFence(Transform container, IReadOnlyList<FenceRun> runs, GameObject piece)
+        /// <summary>#813: the style's four in-use pieces, or null when any of
+        /// them can't load (the whole fence then falls back to graybox rails).</summary>
+        private static Dictionary<FencePieceKind, GameObject> LoadFencePieces(FenceStyle style)
         {
-            var index = 0;
-            foreach (var run in runs)
+            var pieces = new Dictionary<FencePieceKind, GameObject>();
+            foreach (var kind in new[]
+                     {
+                         FencePieceKind.Panel, FencePieceKind.LinePost, FencePieceKind.CornerPost,
+                         FencePieceKind.EndPost,
+                     })
             {
-                foreach (var placement in FenceTiling.PiecesAlong(run))
+                var model = Resources.Load<GameObject>(FenceStyles.ResourcePath(style, kind));
+                if (model == null)
                 {
-                    var segment = Object.Instantiate(piece, container);
-                    segment.name = "Fence " + index++;
-                    segment.transform.position = new Vector3(placement.Position.X, 0f, placement.Position.Z);
-                    segment.transform.rotation = Quaternion.Euler(0f, placement.YawDegrees, 0f);
-                    // Height (y) and thickness (z) at the uniform fence
-                    // scale; the length axis (local x) compressed so the
-                    // pieces cover the run exactly.
-                    segment.transform.localScale = new Vector3(
-                        placement.LengthScale, FenceTiling.Scale, FenceTiling.Scale);
+                    return null;
                 }
+
+                pieces[kind] = model;
+            }
+
+            return pieces;
+        }
+
+        /// <summary>#813: every piece Core lays out (<see cref="FenceTiling.LayOut"/>),
+        /// at its position and yaw, at scale 1 but for a panel's compressed length.</summary>
+        private static void BuildBlenderFence(Transform container, IReadOnlyList<FenceRun> runs,
+            IReadOnlyDictionary<FencePieceKind, GameObject> models)
+        {
+            var layOut = FenceTiling.LayOut(runs);
+            for (var i = 0; i < layOut.Count; i++)
+            {
+                var placement = layOut[i];
+                var piece = Object.Instantiate(models[placement.Kind], container);
+                piece.name = FencePieceNamePrefix + placement.Kind + " " + i;
+                piece.transform.position = new Vector3(placement.Position.X, 0f, placement.Position.Z);
+                piece.transform.rotation = Quaternion.Euler(0f, placement.YawDegrees, 0f);
+                piece.transform.localScale = new Vector3(placement.LengthScale, FenceModelScale, FenceModelScale);
             }
         }
 
-        private static void BuildPrimitiveFence(Transform container, IReadOnlyList<FenceRun> runs)
+        private static void BuildPrimitiveFence(Transform container, IReadOnlyList<FenceRun> runs, float height)
         {
-            var height = FenceTiling.Scale * FenceTiling.PieceModelHeight;
-            const float thickness = 0.3f;
+            var thickness = FenceRailThickness;
 
             for (var i = 0; i < runs.Count; i++)
             {
                 var run = runs[i];
                 var rail = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                rail.name = "Rail " + i;
+                rail.name = FenceRailNamePrefix + i;
                 rail.transform.SetParent(container);
                 rail.transform.position = new Vector3(
                     (run.A.X + run.B.X) / 2f, height / 2f, (run.A.Z + run.B.Z) / 2f);

@@ -623,6 +623,7 @@ namespace Doggiehood.Core.World
             }
         }
 
-        private static int Mix(int seed, int salt) => unchecked(seed * SeedMultiplier + salt);
+        /// <summary>A sub-seed for one per-lot pick (#813 shares it for the fence style).</summary>
+        internal static int Mix(int seed, int salt) => unchecked(seed * SeedMultiplier + salt);
     }
 }

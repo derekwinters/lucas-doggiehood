@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Doggiehood.Core.World;
 using NUnit.Framework;
@@ -6,74 +7,73 @@ using NUnit.Framework;
 namespace Doggiehood.Core.Tests.World
 {
     /// <summary>
-    /// #129: layout math for rendering LotFence runs as tiled City Kit
-    /// Suburban fence pieces (fence.fbx: 0.475 long x 0.075 thick x 0.27
-    /// high model-local, centered ground pivot, length along local +X —
-    /// parsed from the kit GLB geometry, the same source as the #125 house
-    /// footprints). Same Core-computes/Unity-instantiates pattern as
-    /// WalkwayTiling: a whole number of pieces per run, compressed (never
-    /// stretched past a full piece) to cover the run exactly, so fence
-    /// ends land precisely on the back-yard corners and the side-wall
-    /// anchors (#146 — lots are unfenced by default, so the tiling math is
-    /// exercised on LotFence.GeometryFor, which stays queryable while a
-    /// lot's fence is hidden).
+    /// #129/#813: layout math for drawing LotFence runs from the approved
+    /// Blender fence pieces. Panels follow the compress-to-fit rule (as the
+    /// walkway pavers do): a whole number of nominal 2.375 m bays per run, each
+    /// shrunk to exactly length/count, never stretched past a full bay, so the
+    /// panels' ends land precisely on the run's ends. Panels contain no posts,
+    /// so posts are placed separately at every joint: a line post between two
+    /// panels, a corner post where two runs meet, and an end post where a
+    /// connector meets the house (world-art.md → Fences).
+    ///
+    /// Model axes (BlenderModelAxes, #776): a fence piece's run follows
+    /// Blender +X, which imports as Unity model-local -X; its finished face is
+    /// Blender -Y, which imports as Unity +Z. Under Unity's yaw (clockwise from
+    /// above) local +X lands on world (cos yaw, -sin yaw), local +Z on
+    /// (sin yaw, cos yaw).
     /// </summary>
     public class FenceTilingTests
     {
+        private const float Tolerance = 0.001f;
+
         [Test]
-        public void Scale_LandsTheFenceAtSuburbanFenceHeight()
+        public void TheNominalPanel_IsTheKenneyPieceAtItsScale_SoThePieceCountPerRunIsUnchanged()
         {
-            // Decision (#129): uniform scale 5 — half the walkway/road
-            // ground-tile scale (x10) — lands the 0.27 model height on
-            // 1.35m, a believable suburban fence against the 8m houses.
-            Assert.That(FenceTiling.Scale * FenceTiling.PieceModelHeight,
-                Is.EqualTo(1.35f).Within(0.0001f));
+            Assert.That(FenceTiling.NominalPanelLength, Is.EqualTo(2.375f).Within(0.0001f));
+            Assert.That(FenceTiling.NominalPanelLength,
+                Is.EqualTo(FenceTiling.PieceModelLength * FenceTiling.Scale).Within(0.0001f));
         }
 
         [Test]
         public void PiecesAlong_CoverEachFenceRunExactly_WithoutGapsOrStretching()
         {
-            var nominal = FenceTiling.PieceModelLength * FenceTiling.Scale;
-
-            foreach (var lot in NeighborhoodLayout.HouseLots)
+            foreach (var (lot, runs) in RealFences())
             {
-                var runs = LotFence.GeometryFor(lot);
-                Assert.That(runs, Is.Not.Empty, $"lot {lot.HouseId} has no fence runs");
-
                 foreach (var run in runs)
                 {
                     var pieces = FenceTiling.PiecesAlong(run);
-                    Assert.That(pieces, Is.Not.Empty, $"lot {lot.HouseId}: run has no pieces");
+                    Assert.That(pieces, Is.Not.Empty, $"lot {lot}: run has no pieces");
 
-                    // Pieces compress to fit, never stretch past a piece.
+                    // Today's piece count: enough whole nominal bays to cover the run.
+                    var expectedCount = Math.Max(1, (int)Math.Ceiling(run.Length / FenceTiling.NominalPanelLength - 0.0001f));
+                    Assert.That(pieces.Count, Is.EqualTo(expectedCount), $"lot {lot}: panel count");
+
+                    // Panels compress to fit, never stretch past a bay.
                     foreach (var piece in pieces)
                     {
-                        Assert.That(piece.LengthScale * FenceTiling.PieceModelLength,
-                            Is.LessThanOrEqualTo(nominal + 0.0001f),
-                            $"lot {lot.HouseId}: a fence piece is stretched past a full piece");
+                        Assert.That(piece.Kind, Is.EqualTo(FencePieceKind.Panel));
+                        Assert.That(piece.LengthScale, Is.LessThanOrEqualTo(1f + 0.0001f),
+                            $"lot {lot}: a panel is stretched past a full bay");
                     }
 
-                    // Together the pieces span exactly the run's length.
-                    var totalLength = pieces.Sum(p => p.LengthScale * FenceTiling.PieceModelLength);
-                    Assert.That(totalLength, Is.EqualTo(run.Length).Within(0.001f),
-                        $"lot {lot.HouseId}: pieces must cover the run exactly");
+                    // Together the panels span exactly the run's length.
+                    var totalLength = pieces.Sum(p => p.LengthScale * FenceTiling.NominalPanelLength);
+                    Assert.That(totalLength, Is.EqualTo(run.Length).Within(Tolerance),
+                        $"lot {lot}: panels must cover the run exactly");
 
-                    // Contiguous, end to end: first piece's near edge on A,
-                    // last piece's far edge on B (the pieces have centered
-                    // pivots), consecutive centers one piece length apart.
-                    var pieceLength = pieces[0].LengthScale * FenceTiling.PieceModelLength;
+                    // Contiguous, end to end (panels are centred on their pivot).
+                    var pieceLength = pieces[0].LengthScale * FenceTiling.NominalPanelLength;
                     AssertAtDistanceAlongRun(run, pieces[0].Position, pieceLength / 2f,
-                        $"lot {lot.HouseId}: first piece must start at the run's A end");
+                        $"lot {lot}: first panel must start at the run's A end");
                     AssertAtDistanceAlongRun(run, pieces[pieces.Count - 1].Position,
                         run.Length - pieceLength / 2f,
-                        $"lot {lot.HouseId}: last piece must end at the run's B end");
+                        $"lot {lot}: last panel must end at the run's B end");
 
                     for (var i = 0; i + 1 < pieces.Count; i++)
                     {
-                        var dx = pieces[i + 1].Position.X - pieces[i].Position.X;
-                        var dz = pieces[i + 1].Position.Z - pieces[i].Position.Z;
-                        Assert.That(Math.Sqrt(dx * dx + dz * dz), Is.EqualTo(pieceLength).Within(0.001f),
-                            $"lot {lot.HouseId}: pieces {i} and {i + 1} are not contiguous");
+                        Assert.That(Distance(pieces[i].Position, pieces[i + 1].Position),
+                            Is.EqualTo(pieceLength).Within(Tolerance),
+                            $"lot {lot}: panels {i} and {i + 1} are not contiguous");
                     }
                 }
             }
@@ -82,24 +82,16 @@ namespace Doggiehood.Core.Tests.World
         [Test]
         public void PiecesAlong_YawPointsTheModelLengthAxisAlongTheRun()
         {
-            // The fence model's length runs along model-local +X. Under
-            // Unity's yaw convention (clockwise from above, +Z rotates
-            // toward +X) local +X maps to world (cos yaw, -sin yaw) — that
-            // must equal the run's A → B direction.
-            foreach (var lot in NeighborhoodLayout.HouseLots)
+            foreach (var (lot, runs) in RealFences())
             {
-                foreach (var run in LotFence.GeometryFor(lot))
+                foreach (var run in runs)
                 {
-                    var dirX = (run.B.X - run.A.X) / run.Length;
-                    var dirZ = (run.B.Z - run.A.Z) / run.Length;
-
+                    var (dirX, dirZ) = Direction(run);
                     foreach (var piece in FenceTiling.PiecesAlong(run))
                     {
                         var radians = piece.YawDegrees * Math.PI / 180.0;
-                        Assert.That(Math.Cos(radians), Is.EqualTo(dirX).Within(0.001f),
-                            $"lot {lot.HouseId}: piece yaw X component");
-                        Assert.That(-Math.Sin(radians), Is.EqualTo(dirZ).Within(0.001f),
-                            $"lot {lot.HouseId}: piece yaw Z component");
+                        Assert.That(Math.Cos(radians), Is.EqualTo(dirX).Within(Tolerance), $"lot {lot}: yaw X");
+                        Assert.That(-Math.Sin(radians), Is.EqualTo(dirZ).Within(Tolerance), $"lot {lot}: yaw Z");
                     }
                 }
             }
@@ -112,17 +104,244 @@ namespace Doggiehood.Core.Tests.World
             Assert.That(FenceTiling.PiecesAlong(new FenceRun(point, point)), Is.Empty);
         }
 
+        [Test]
+        public void LayOut_PutsTheSamePanelsAsPiecesAlong_OnEveryRun()
+        {
+            foreach (var (lot, runs) in RealFences())
+            {
+                var panels = FenceTiling.LayOut(runs).Where(p => p.Kind == FencePieceKind.Panel).ToList();
+                var expected = runs.SelectMany(FenceTiling.PiecesAlong).ToList();
+                Assert.That(panels.Count, Is.EqualTo(expected.Count), $"lot {lot}: panel count");
+                for (var i = 0; i < panels.Count; i++)
+                {
+                    Assert.That(Distance(panels[i].Position, expected[i].Position), Is.LessThan(Tolerance), $"lot {lot}: panel {i}");
+                    Assert.That(panels[i].LengthScale, Is.EqualTo(expected[i].LengthScale).Within(Tolerance));
+                    Assert.That(panels[i].YawDegrees, Is.EqualTo(expected[i].YawDegrees).Within(Tolerance));
+                }
+            }
+        }
+
+        [Test]
+        public void LayOut_PutsALinePostBetweenEveryTwoPanelsOfARun()
+        {
+            foreach (var (lot, runs) in RealFences())
+            {
+                var linePosts = FenceTiling.LayOut(runs).Where(p => p.Kind == FencePieceKind.LinePost).ToList();
+                var expected = new List<GridPoint>();
+                foreach (var run in runs)
+                {
+                    var panels = FenceTiling.PiecesAlong(run);
+                    for (var i = 0; i + 1 < panels.Count; i++)
+                    {
+                        expected.Add(Midpoint(panels[i].Position, panels[i + 1].Position));
+                    }
+                }
+
+                Assert.That(linePosts.Count, Is.EqualTo(expected.Count), $"lot {lot}: one line post per inner joint");
+                AssertSamePoints(linePosts.Select(p => p.Position), expected, $"lot {lot}: line posts");
+            }
+        }
+
+        [Test]
+        public void LayOut_PutsACornerPostWhereTwoRunsMeet_AndAnEndPostWhereAConnectorMeetsTheHouse()
+        {
+            foreach (var (lot, runs) in RealFences())
+            {
+                Assert.That(runs.Count, Is.EqualTo(5), $"sanity: lot {lot} has the five-run fence");
+                var pieces = FenceTiling.LayOut(runs);
+                var corners = pieces.Where(p => p.Kind == FencePieceKind.CornerPost).Select(p => p.Position);
+                var ends = pieces.Where(p => p.Kind == FencePieceKind.EndPost).Select(p => p.Position);
+
+                // The four joints between consecutive runs (the side runs' front ends,
+                // where the connectors turn in, and the two rear corners).
+                AssertSamePoints(corners, runs.Take(runs.Count - 1).Select(r => r.B).ToList(), $"lot {lot}: corner posts");
+
+                // The two connector ends on the house (#783/#979/#829 own where those are).
+                AssertSamePoints(ends, new[] { runs[0].A, runs[runs.Count - 1].B }, $"lot {lot}: end posts");
+            }
+        }
+
+        [Test]
+        public void LayOut_StandsExactlyOnePostOnEveryJoint()
+        {
+            foreach (var (lot, runs) in RealFences())
+            {
+                var posts = FenceTiling.LayOut(runs).Where(p => p.Kind != FencePieceKind.Panel).ToList();
+                var panelCount = runs.Sum(r => FenceTiling.PiecesAlong(r).Count);
+                // An open chain of panels has one more joint than it has panels.
+                Assert.That(posts.Count, Is.EqualTo(panelCount + 1), $"lot {lot}: posts");
+                for (var i = 0; i < posts.Count; i++)
+                {
+                    for (var j = i + 1; j < posts.Count; j++)
+                    {
+                        Assert.That(Distance(posts[i].Position, posts[j].Position), Is.GreaterThan(Tolerance),
+                            $"lot {lot}: posts {i} and {j} stand on the same spot");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void LayOut_NeverScalesAPost()
+        {
+            foreach (var (lot, runs) in RealFences())
+            {
+                foreach (var post in FenceTiling.LayOut(runs).Where(p => p.Kind != FencePieceKind.Panel))
+                {
+                    Assert.That(post.LengthScale, Is.EqualTo(1f), $"lot {lot}: {post.Kind} is scaled");
+                }
+            }
+        }
+
+        [Test]
+        public void LayOut_TurnsEveryPanelAndLinePostsFinishedFaceOutOfTheYard()
+        {
+            // The finished face (Blender -Y) imports as model-local +Z, which yaw
+            // turns to world (sin yaw, cos yaw). "Out of the yard" is away from the
+            // middle of the fence's own corners.
+            foreach (var (lot, runs) in RealFences())
+            {
+                var centre = Centroid(runs.SelectMany(r => new[] { r.A, r.B }).ToList());
+                foreach (var piece in FenceTiling.LayOut(runs)
+                             .Where(p => p.Kind == FencePieceKind.Panel || p.Kind == FencePieceKind.LinePost))
+                {
+                    var (faceX, faceZ) = LocalPlusZ(piece.YawDegrees);
+                    var outward = (piece.Position.X - centre.X) * faceX + (piece.Position.Z - centre.Z) * faceZ;
+                    Assert.That(outward, Is.GreaterThan(0f), $"lot {lot}: a {piece.Kind} faces into the yard");
+                }
+            }
+        }
+
+        [Test]
+        public void LayOut_PointsEachEndPostsBodyDownItsConnector_AwayFromTheHouse()
+        {
+            // The end post's body runs along Blender +X from the wall, which imports
+            // as model-local -X: world (-cos yaw, sin yaw).
+            foreach (var (lot, runs) in RealFences())
+            {
+                var pieces = FenceTiling.LayOut(runs).Where(p => p.Kind == FencePieceKind.EndPost).ToList();
+                var first = runs[0];
+                var last = runs[runs.Count - 1];
+                foreach (var (end, along) in new[] { (first.A, Direction(first)), (last.B, Negate(Direction(last))) })
+                {
+                    var post = pieces.Single(p => Distance(p.Position, end) < Tolerance);
+                    var (bodyX, bodyZ) = LocalMinusX(post.YawDegrees);
+                    Assert.That(bodyX, Is.EqualTo(along.X).Within(Tolerance), $"lot {lot}: end post body X");
+                    Assert.That(bodyZ, Is.EqualTo(along.Z).Within(Tolerance), $"lot {lot}: end post body Z");
+                }
+            }
+        }
+
+        [Test]
+        public void LayOut_TurnsEachCornerPostWithTheRunThatArrivesAtIt()
+        {
+            // As the Blender lay-out (dh_fences.lay_runs) does: a corner post keeps its
+            // front flush with the line posts of the run that ends at it.
+            foreach (var (lot, runs) in RealFences())
+            {
+                var corners = FenceTiling.LayOut(runs).Where(p => p.Kind == FencePieceKind.CornerPost).ToList();
+                for (var i = 0; i + 1 < runs.Count; i++)
+                {
+                    var post = corners.Single(p => Distance(p.Position, runs[i].B) < Tolerance);
+                    Assert.That(post.YawDegrees, Is.EqualTo(FenceTiling.PiecesAlong(runs[i])[0].YawDegrees).Within(Tolerance),
+                        $"lot {lot}: corner {i}");
+                }
+            }
+        }
+
+        [Test]
+        public void LayOut_OfAnL_HasTwoPanelsPerLegAndPostsAtEveryJoint()
+        {
+            // A hand-checked case: two 4 m legs meeting at the origin.
+            var runs = new[]
+            {
+                new FenceRun(new GridPoint(0f, 4f), new GridPoint(0f, 0f)),
+                new FenceRun(new GridPoint(0f, 0f), new GridPoint(4f, 0f)),
+            };
+            var pieces = FenceTiling.LayOut(runs);
+            Assert.That(pieces.Count(p => p.Kind == FencePieceKind.Panel), Is.EqualTo(4));
+            AssertSamePoints(pieces.Where(p => p.Kind == FencePieceKind.LinePost).Select(p => p.Position),
+                new[] { new GridPoint(0f, 2f), new GridPoint(2f, 0f) }, "line posts");
+            AssertSamePoints(pieces.Where(p => p.Kind == FencePieceKind.CornerPost).Select(p => p.Position),
+                new[] { new GridPoint(0f, 0f) }, "corner post");
+            AssertSamePoints(pieces.Where(p => p.Kind == FencePieceKind.EndPost).Select(p => p.Position),
+                new[] { new GridPoint(0f, 4f), new GridPoint(4f, 0f) }, "end posts");
+        }
+
+        [Test]
+        public void LayOut_OfNoRuns_IsEmpty()
+        {
+            Assert.That(FenceTiling.LayOut(Array.Empty<FenceRun>()), Is.Empty);
+        }
+
+        /// <summary>Every starting lot's fence, plus every lot at the level that
+        /// installs its garage (#783: the garage-side connector ends at the garage).</summary>
+        private static IEnumerable<(int Lot, IReadOnlyList<FenceRun> Runs)> RealFences()
+        {
+            foreach (var lot in NeighborhoodLayout.HouseLots)
+            {
+                yield return (lot.HouseId, LotFence.GeometryFor(lot));
+            }
+
+            var state = GameState.CreateNew();
+            foreach (var house in state.Houses.ToList())
+            {
+                state.Wallet.Deposit(Doggiehood.Core.Expansion.HouseUpgradeNumbers.CostToReach(
+                    HousePieces.LevelAddingPiece(HousePieceType.Garage)));
+                Assert.That(state.TryUpgradeHouse(house.Id), Is.True, $"sanity: house {house.Id} gets its garage");
+                yield return (house.Id, LotFence.GeometryFor(state.GetHouseLot(house.Id), state));
+            }
+        }
+
+        private static (float X, float Z) Direction(FenceRun run) =>
+            ((run.B.X - run.A.X) / run.Length, (run.B.Z - run.A.Z) / run.Length);
+
+        private static (float X, float Z) Negate((float X, float Z) v) => (-v.X, -v.Z);
+
+        private static (float X, float Z) LocalPlusZ(float yawDegrees)
+        {
+            var radians = yawDegrees * Math.PI / 180.0;
+            return ((float)Math.Sin(radians), (float)Math.Cos(radians));
+        }
+
+        private static (float X, float Z) LocalMinusX(float yawDegrees)
+        {
+            var radians = yawDegrees * Math.PI / 180.0;
+            return (-(float)Math.Cos(radians), (float)Math.Sin(radians));
+        }
+
+        private static float Distance(GridPoint a, GridPoint b)
+        {
+            var dx = a.X - b.X;
+            var dz = a.Z - b.Z;
+            return (float)Math.Sqrt(dx * dx + dz * dz);
+        }
+
+        private static GridPoint Midpoint(GridPoint a, GridPoint b) => new GridPoint((a.X + b.X) / 2f, (a.Z + b.Z) / 2f);
+
+        private static GridPoint Centroid(IReadOnlyList<GridPoint> points) =>
+            new GridPoint(points.Average(p => p.X), points.Average(p => p.Z));
+
+        private static void AssertSamePoints(IEnumerable<GridPoint> actual, IReadOnlyList<GridPoint> expected, string message)
+        {
+            var got = actual.ToList();
+            Assert.That(got.Count, Is.EqualTo(expected.Count), message + " (count)");
+            foreach (var point in expected)
+            {
+                Assert.That(got.Any(p => Distance(p, point) < Tolerance), Is.True,
+                    $"{message}: nothing at ({point.X}, {point.Z})");
+            }
+        }
+
         private static void AssertAtDistanceAlongRun(FenceRun run, GridPoint point, float expectedDistance,
             string message)
         {
-            var dirX = (run.B.X - run.A.X) / run.Length;
-            var dirZ = (run.B.Z - run.A.Z) / run.Length;
-
+            var (dirX, dirZ) = Direction(run);
             var alongDistance = (point.X - run.A.X) * dirX + (point.Z - run.A.Z) * dirZ;
-            Assert.That(alongDistance, Is.EqualTo(expectedDistance).Within(0.001f), message + " (along)");
+            Assert.That(alongDistance, Is.EqualTo(expectedDistance).Within(Tolerance), message + " (along)");
 
             var offAxis = (point.X - run.A.X) * dirZ - (point.Z - run.A.Z) * dirX;
-            Assert.That(offAxis, Is.EqualTo(0f).Within(0.001f), message + " (must lie on the fence line)");
+            Assert.That(offAxis, Is.EqualTo(0f).Within(Tolerance), message + " (must lie on the fence line)");
         }
     }
 }
