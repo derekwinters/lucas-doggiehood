@@ -113,7 +113,12 @@ namespace Doggiehood.Unity
                 DestroyView(existing.gameObject);
             }
 
-            WorldBuilder.BuildWalkway(worldRoot, lot, State.WalkNetwork);
+            WorldBuilder.BuildWalkway(worldRoot, lot, State);
+
+            // #810: a garage installed by this upgrade draws its driveway, and the
+            // sidewalk it crosses moves its joints to the driveway's edges.
+            WorldBuilder.RebuildDriveway(worldRoot, State, lot.HouseId);
+            WorldBuilder.RefreshTilePaving(worldRoot, State);
         }
 
         private static HouseView FindHouseView(int houseId)
