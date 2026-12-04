@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Doggiehood.Core.Economy;
+using Doggiehood.Core.World;
 
 namespace Doggiehood.Core.Art
 {
@@ -134,6 +136,45 @@ namespace Doggiehood.Core.Art
                 ? new[] { LodSwitch.Lod1ScreenFraction, LodSwitch.Lod2ScreenFraction }
                 : new[] { LodSwitch.Lod1ScreenFraction, LodSwitch.Lod2ScreenFraction, NeverHidden };
         }
+
+        private static readonly Dictionary<StreetPropKind, LodFamily> StreetProps = new Dictionary<StreetPropKind, LodFamily>
+        {
+            { StreetPropKind.LampPost, LodFamily.LampPost },
+            { StreetPropKind.FireHydrant, LodFamily.FireHydrant },
+            { StreetPropKind.StopSign, LodFamily.StopSign },
+            { StreetPropKind.Mailbox, LodFamily.Mailbox },
+            { StreetPropKind.Bench, LodFamily.Bench },
+            { StreetPropKind.NewspaperBox, LodFamily.NewspaperBox },
+        };
+
+        private static readonly Dictionary<string, LodFamily> Items = new Dictionary<string, LodFamily>
+        {
+            { ItemCatalog.ToyItemName, LodFamily.Toy },
+            { ItemCatalog.BallItemName, LodFamily.Ball },
+            { ItemCatalog.ChewBoneItemName, LodFamily.ChewBone },
+            { ComfortItemModels.BedItemName, LodFamily.Bed },
+            { ComfortItemModels.CushionItemName, LodFamily.Cushion },
+            { ComfortItemModels.BlanketItemName, LodFamily.Blanket },
+        };
+
+        /// <summary>The family of an in-use street prop's model.</summary>
+        public static LodFamily ForStreetProp(StreetPropKind kind) =>
+            StreetProps.TryGetValue(kind, out var family)
+                ? family
+                : throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
+
+        /// <summary>The family of a fence piece: the privacy and picket panels have levels (#1033);
+        /// every post, and every split-rail and chain-link piece, is exempt.</summary>
+        public static LodFamily ForFencePiece(FenceStyle style, FencePieceKind kind) =>
+            kind == FencePieceKind.Panel && (style == FenceStyle.Privacy || style == FenceStyle.Picket)
+                ? LodFamily.FenceBoardPanel
+                : LodFamily.FencePiece;
+
+        /// <summary>The family of a yard item's model, by its <see cref="ItemCatalog"/> name.</summary>
+        public static LodFamily ForItem(string itemName) =>
+            itemName != null && Items.TryGetValue(itemName, out var family)
+                ? family
+                : throw new ArgumentOutOfRangeException(nameof(itemName), itemName, null);
 
         /// <summary>The Resources path of a model's <paramref name="level"/> (0 is the model itself),
         /// in its set's naming. Dogs name theirs per breed (<see cref="DogModelCatalog.LevelResourcePath"/>).</summary>

@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 using Doggiehood.Core.Art;
+using Doggiehood.Core.Economy;
+using Doggiehood.Core.World;
 using NUnit.Framework;
 
 namespace Doggiehood.Core.Tests.Art
@@ -152,6 +154,46 @@ namespace Doggiehood.Core.Tests.Art
                 Assert.That(ModelLod.ScreenTransitions(family).Count, Is.EqualTo(ModelLod.MeshLevelCount(family)),
                     family.ToString());
             }
+        }
+
+        [Test]
+        public void EachInUseStreetProp_HasItsOwnFamily()
+        {
+            Assert.That(ModelLod.ForStreetProp(StreetPropKind.LampPost), Is.EqualTo(LodFamily.LampPost));
+            Assert.That(ModelLod.ForStreetProp(StreetPropKind.FireHydrant), Is.EqualTo(LodFamily.FireHydrant));
+            Assert.That(ModelLod.ForStreetProp(StreetPropKind.StopSign), Is.EqualTo(LodFamily.StopSign));
+            Assert.That(ModelLod.ForStreetProp(StreetPropKind.Mailbox), Is.EqualTo(LodFamily.Mailbox));
+            Assert.That(ModelLod.ForStreetProp(StreetPropKind.Bench), Is.EqualTo(LodFamily.Bench));
+            Assert.That(ModelLod.ForStreetProp(StreetPropKind.NewspaperBox), Is.EqualTo(LodFamily.NewspaperBox));
+        }
+
+        [Test]
+        public void OnlyThePrivacyAndPicketPanels_AreBoardPanelsWithLevels()
+        {
+            // #1033: the privacy and picket panels have levels; every post, and every split-rail
+            // and chain-link piece, is exempt.
+            foreach (var style in FenceStyles.All)
+            {
+                foreach (FencePieceKind kind in Enum.GetValues(typeof(FencePieceKind)))
+                {
+                    var boardPanel = kind == FencePieceKind.Panel
+                                     && (style == FenceStyle.Privacy || style == FenceStyle.Picket);
+                    Assert.That(ModelLod.ForFencePiece(style, kind),
+                        Is.EqualTo(boardPanel ? LodFamily.FenceBoardPanel : LodFamily.FencePiece), style + " " + kind);
+                }
+            }
+        }
+
+        [Test]
+        public void EachYardItemWithAModel_HasItsOwnFamily()
+        {
+            Assert.That(ModelLod.ForItem(ItemCatalog.ToyItemName), Is.EqualTo(LodFamily.Toy));
+            Assert.That(ModelLod.ForItem(ItemCatalog.BallItemName), Is.EqualTo(LodFamily.Ball));
+            Assert.That(ModelLod.ForItem(ItemCatalog.ChewBoneItemName), Is.EqualTo(LodFamily.ChewBone));
+            Assert.That(ModelLod.ForItem(ComfortItemModels.BedItemName), Is.EqualTo(LodFamily.Bed));
+            Assert.That(ModelLod.ForItem(ComfortItemModels.CushionItemName), Is.EqualTo(LodFamily.Cushion));
+            Assert.That(ModelLod.ForItem(ComfortItemModels.BlanketItemName), Is.EqualTo(LodFamily.Blanket));
+            Assert.That(() => ModelLod.ForItem(ItemCatalog.PuppyItemName), Throws.TypeOf<ArgumentOutOfRangeException>());
         }
 
         [Test]
