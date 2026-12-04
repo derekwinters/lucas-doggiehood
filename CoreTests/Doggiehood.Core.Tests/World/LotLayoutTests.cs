@@ -347,9 +347,9 @@ namespace Doggiehood.Core.Tests.World
                 }
 
                 var midDepth = (baseRect.MinY + baseRect.MaxY) / 2f;
-                if (!HousePieces.SidePorch(layout.BaseId).HasValue)
+                if (!HousePieces.SidePorch(layout.BaseId).HasValue && !HousePieces.SideChimney(layout.BaseId).HasValue)
                 {
-                    Assert.AreEqual(midDepth, placement.PivotDepth + lowEnd.Y, 0.0001f, Describe(lot) + ": unchanged by #979");
+                    Assert.AreEqual(midDepth, placement.PivotDepth + lowEnd.Y, 0.0001f, Describe(lot) + ": unchanged by #979 and #829");
                 }
 
                 foreach (var connector in connectors)

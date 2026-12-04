@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Doggiehood.Core.World;
 using NUnit.Framework;
 
@@ -15,16 +18,81 @@ namespace Doggiehood.Core.Tests.World
     /// line they used before #783 (the middle of the base's finished outline),
     /// except that #979 moves a connector back to the side wall just behind a side
     /// porch, so it never ends partway along one (the farmhouse's wrap porch).
-    /// Expected numbers come from art-source/blender/bases_stats.json so Core and
-    /// Blender cannot drift.
+    /// #829 widens that to an outside chimney: on the Colonial (base 3) and the
+    /// Dutch colonial (base 5) the connector meets the side wall just behind the
+    /// chimney, so the chimney sits outside the back yard.
+    /// Expected numbers come from art-source/blender/bases_stats.json and the base
+    /// scripts so Core and Blender cannot drift.
     /// </summary>
     public class FenceConnectorOutlineTests
     {
         private const float JsonTolerance = 0.011f; // the JSON rounds to 0.01 m
         private const float Epsilon = 0.001f;
         private const int GarageLevel = 2;
+        private const int CottageBaseId = 1;
         private const int FarmhouseBaseId = 7;
         private static readonly int[] AllBases = Enumerable.Range(HouseBases.FirstBaseId, HouseBases.Count).ToArray();
+
+        /// <summary>#829 (Derek, 2026-11-29): the bases whose non-piece-side connector
+        /// would land on the outside chimney, the Colonial and the Dutch colonial.</summary>
+        private static readonly int[] ChimneyConnectorBases = { 3, 5 };
+
+        // An outside chimney's footing in a base script: a concrete box from the -X
+        // wall (x0) out, at ground level. Its depth ends are numbers or cy +/- n.
+        private static readonly Regex ChimneyFooting = new Regex(
+            @"m\.box\(\(x0 - (?<out>[\d.]+), (?<front>[^,]+), 0\), \(x0, (?<rear>[^,]+), K\.SLAB_TOP\)");
+
+        private static readonly Regex ChimneyYDim = new Regex(@"""chimney_y"":\s*(?<y>-?[\d.]+)");
+
+        /// <summary>The outside-chimney footings a base's Blender script builds,
+        /// house-local and unmirrored (all on the −X wall).</summary>
+        private static List<HouseRect> ChimneyFootingsFromSource(int baseId)
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "art-source")))
+            {
+                dir = dir.Parent;
+            }
+
+            Assert.IsNotNull(dir, "art-source/ not found above the test binaries");
+            var source = File.ReadAllText(Path.Combine(dir.FullName, "art-source", "blender", $"base_house_{baseId}.py"));
+            var cy = ChimneyYDim.Match(source);
+            float Eval(string expr)
+            {
+                expr = expr.Trim();
+                if (expr.StartsWith("cy", StringComparison.Ordinal))
+                {
+                    Assert.That(cy.Success, Is.True, $"base {baseId}: the footing uses cy, so DIMS declares chimney_y");
+                    var y = float.Parse(cy.Groups["y"].Value, CultureInfo.InvariantCulture);
+                    var rest = expr.Substring(2).Replace(" ", "");
+                    return rest.Length == 0 ? y : y + float.Parse(rest, CultureInfo.InvariantCulture);
+                }
+
+                return float.Parse(expr, CultureInfo.InvariantCulture);
+            }
+
+            var halfWidth = HouseBases.Get(baseId).FootprintWidth / 2f;
+            return ChimneyFooting.Matches(source).Cast<Match>().Select(m => new HouseRect(
+                -halfWidth - float.Parse(m.Groups["out"].Value, CultureInfo.InvariantCulture), -halfWidth,
+                Eval(m.Groups["front"].Value), Eval(m.Groups["rear"].Value))).ToList();
+        }
+
+        /// <summary>What the connector must end behind on the non-piece side, from the
+        /// Blender source: the farmhouse's side porch (#979) or, on the bases Derek
+        /// named, the outside chimney's footing (#829); null elsewhere.</summary>
+        private static HouseRect? SideObstructionFromSource(JsonElement stats, int baseId)
+        {
+            var porch = SidePorchFromStats(stats, baseId);
+            if (!ChimneyConnectorBases.Contains(baseId))
+            {
+                return porch;
+            }
+
+            Assert.That(porch.HasValue, Is.False, $"base {baseId}: a chimney base has no side porch");
+            var footings = ChimneyFootingsFromSource(baseId);
+            Assert.That(footings.Count, Is.EqualTo(1), $"base {baseId}: builds one outside chimney");
+            return footings[0];
+        }
 
         /// <summary>What the stats say the connectors meet on one base, house-local and unmirrored.</summary>
         private readonly struct Expected
@@ -79,14 +147,20 @@ namespace Doggiehood.Core.Tests.World
             Assert.That(depthLine, Is.InRange(-halfDepth, halfDepth), $"base {baseId}: the depth line meets the side wall");
 
             var otherEndY = depthLine;
-            var porch = SidePorchFromStats(stats, baseId);
-            if (porch.HasValue)
+            var obstruction = SideObstructionFromSource(stats, baseId);
+            if (obstruction.HasValue)
             {
-                // #979: the side porch covers the depth line on that side, so the
-                // connector moves back to the side wall just behind the porch.
-                Assert.That(depthLine, Is.InRange(porch.Value.MinY, porch.Value.MaxY),
-                    $"base {baseId}: the depth line would cross the side porch");
-                otherEndY = porch.Value.MaxY;
+                // #979 / #829: a side porch or outside chimney stands in the connector's
+                // way, so the connector moves back to the side wall just behind it.
+                Assert.That(depthLine, Is.LessThan(obstruction.Value.MaxY),
+                    $"base {baseId}: the depth line is not already behind the obstruction");
+                if (SidePorchFromStats(stats, baseId).HasValue)
+                {
+                    Assert.That(depthLine, Is.InRange(obstruction.Value.MinY, obstruction.Value.MaxY),
+                        $"base {baseId}: the depth line would cross the side porch");
+                }
+
+                otherEndY = obstruction.Value.MaxY;
             }
 
             return new Expected(side[0].GetSingle() + garage.GetProperty("width").GetSingle(), halfWidth, -halfWidth,
@@ -123,6 +197,49 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
+        public void TheBaseCatalog_DeclaresTheOutsideChimney_TheConnectorMeets_AsTheBlenderSourceBuildsIt()
+        {
+            // #829: the Colonial and the Dutch colonial declare their outside chimney's
+            // footing (its rear end is where the connector meets the side wall).
+            foreach (var baseId in AllBases)
+            foreach (var mirrored in new[] { false, true })
+            {
+                var what = $"base {baseId} mirrored {mirrored}";
+                var chimney = HousePieces.SideChimney(baseId, mirrored);
+                Assert.That(chimney.HasValue, Is.EqualTo(ChimneyConnectorBases.Contains(baseId)),
+                    what + ": declares the chimney the connector meets iff it is base 3 or 5");
+                if (!chimney.HasValue)
+                {
+                    continue;
+                }
+
+                var footings = ChimneyFootingsFromSource(baseId);
+                Assert.That(footings.Count, Is.EqualTo(1), what + ": builds one outside chimney");
+                var e = mirrored ? footings[0].MirroredX() : footings[0];
+                Assert.That(chimney.Value.MinX, Is.EqualTo(e.MinX).Within(Epsilon), what + ": footing X");
+                Assert.That(chimney.Value.MaxX, Is.EqualTo(e.MaxX).Within(Epsilon), what + ": footing X");
+                Assert.That(chimney.Value.MinY, Is.EqualTo(e.MinY).Within(Epsilon), what + ": footing front end");
+                Assert.That(chimney.Value.MaxY, Is.EqualTo(e.MaxY).Within(Epsilon), what + ": footing rear end");
+            }
+        }
+
+        [Test]
+        public void EveryOutsideChimney_StandsOnTheNonPieceSide_OfItsBase()
+        {
+            // #829 diagnosis: the models put the garage on +X, so an outside chimney is
+            // always on the connector's non-piece side (and mirrors with it).
+            var withChimneys = AllBases.Where(id => ChimneyFootingsFromSource(id).Count > 0).ToList();
+            Assert.That(withChimneys, Is.SupersetOf(ChimneyConnectorBases));
+            Assert.That(withChimneys, Does.Contain(CottageBaseId));
+            foreach (var baseId in withChimneys)
+            foreach (var footing in ChimneyFootingsFromSource(baseId))
+            {
+                Assert.That(footing.MaxX, Is.LessThanOrEqualTo(-HouseBases.Get(baseId).FootprintWidth / 2f + Epsilon),
+                    $"base {baseId}: the chimney is on the -X wall");
+            }
+        }
+
+        [Test]
         public void TheConnectorEnds_AtEveryLevel_MatchTheStats_OnEveryBase_MirroredOrNot()
         {
             var stats = HousePieceFootprintTests.LoadStats();
@@ -151,9 +268,12 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void EveryBaseWithoutASidePorch_KeepsBothConnectorsOnTheMiddleOfItsFinishedOutline()
+        public void EveryBaseWithoutASidePorchOrAChimneyInTheWay_KeepsBothConnectorsOnTheMiddleOfItsFinishedOutline()
         {
-            foreach (var baseId in AllBases.Where(id => !HousePieces.SidePorch(id).HasValue))
+            // #829: the cottage's chimney stands behind its connector, so it keeps its depth.
+            var unchanged = AllBases.Where(id => id != FarmhouseBaseId && !ChimneyConnectorBases.Contains(id)).ToList();
+            Assert.That(unchanged, Does.Contain(CottageBaseId));
+            foreach (var baseId in unchanged)
             {
                 var finished = HousePieces.BaseFootprint(baseId);
                 var middle = (finished.MinY + finished.MaxY) / 2f;
@@ -162,7 +282,7 @@ namespace Doggiehood.Core.Tests.World
                 {
                     var (low, high) = HousePieces.FenceConnectorEnds(baseId, level, mirrored);
                     Assert.That(new[] { low.Y, high.Y }, Has.All.EqualTo(middle).Within(Epsilon),
-                        $"base {baseId} level {level} mirrored {mirrored}: unchanged by #979");
+                        $"base {baseId} level {level} mirrored {mirrored}: unchanged by #979 and #829");
                 }
             }
         }
@@ -199,42 +319,139 @@ namespace Doggiehood.Core.Tests.World
         [Test]
         public void OnTheFarmhouse_ThePorchSideConnector_EndsAtTheSideWallBehindThePorch_AndThePorchIsOutsideTheBackyard()
         {
-            var porchLocal = HousePieces.SidePorch(FarmhouseBaseId);
-            Assert.That(porchLocal.HasValue, Is.True, "the farmhouse declares its side porch");
+            Assert.That(HousePieces.SidePorch(FarmhouseBaseId).HasValue, Is.True, "the farmhouse declares its side porch");
+            AssertEndsBehind_AndOutsideTheBackyard(FarmhouseBaseId, m => HousePieces.SidePorch(FarmhouseBaseId, m).Value,
+                "side porch");
+        }
+
+        [Test]
+        public void OnTheColonialAndDutchColonial_TheChimneySideConnector_EndsAtTheSideWallBehindTheChimney_AndTheChimneyIsOutsideTheBackyard()
+        {
+            // #829 (Derek, 2026-11-29): the connector moves back and meets the side wall at
+            // the chimney's back edge, so the chimney sits outside the back yard. The
+            // chimney is taken from the Blender source, not the catalog.
+            foreach (var baseId in ChimneyConnectorBases)
+            {
+                var footing = ChimneyFootingsFromSource(baseId).Single();
+                AssertEndsBehind_AndOutsideTheBackyard(baseId, m => m ? footing.MirroredX() : footing, "outside chimney");
+            }
+        }
+
+        [Test]
+        public void NoFenceRun_CrossesTheHouse_ItsPieces_APorch_OrAChimney_OnEveryBase_MirroredOrNot()
+        {
+            // #829 invariant: a fence never passes through the house, its installed pieces,
+            // a side porch or an outside chimney (touching an edge, where a connector meets
+            // a wall, is fine). Chimneys come from the Blender source for every base.
+            var stats = HousePieceFootprintTests.LoadStats();
+            foreach (var baseId in AllBases)
+            {
+                var part = HouseBases.Get(baseId);
+                var walls = new HouseRect(-part.FootprintWidth / 2f, part.FootprintWidth / 2f,
+                    -part.FootprintDepth / 2f, part.FootprintDepth / 2f);
+                var side = HousePieces.AttachPoint(baseId, HouseAttachKind.Side);
+                var garageWalls = new HouseRect(side.X, side.X + HousePieces.GarageWidth,
+                    side.Y - HousePieces.GarageDepth / 2f, side.Y + HousePieces.GarageDepth / 2f);
+                var obstacles = new List<(string Name, HouseRect Rect, int FromLevel)> { ("house walls", walls, House.InitialLevel) };
+                obstacles.Add(("garage walls", garageWalls, HousePieces.LevelAddingPiece(HousePieceType.Garage)));
+                obstacles.Add(("deck", HousePieces.Get(baseId, HousePieceType.Deck).Footprint,
+                    HousePieces.LevelAddingPiece(HousePieceType.Deck)));
+                obstacles.Add(("patio", HousePieces.Get(baseId, HousePieceType.Patio).Footprint,
+                    HousePieces.LevelAddingPiece(HousePieceType.Patio)));
+                var porch = SidePorchFromStats(stats, baseId);
+                if (porch.HasValue)
+                {
+                    obstacles.Add(("side porch", porch.Value, House.InitialLevel));
+                }
+
+                obstacles.AddRange(ChimneyFootingsFromSource(baseId).Select(c => ("outside chimney", c, House.InitialLevel)));
+
+                foreach (var lot in NeighborhoodLayout.HouseLots)
+                foreach (var (kind, mirrored) in new[] { (LotKind.Starter, false), (LotKind.Zone, false), (LotKind.Zone, true) })
+                {
+                    var site = HouseSite.Resolve(lot, baseId, mirrored, kind, NeighborhoodLayout.Roads,
+                        HousePlacement.FrontFacing(lot));
+                    var placement = site.Layout.Placement;
+                    for (var level = HousePieces.FirstPieceLevel; level <= HousePieces.LastPieceLevel; level++)
+                    {
+                        var (low, high) = site.FenceConnectorEnds(level);
+                        var runs = LotFence.BackyardRuns(LotBounds.QuadrantBounds(lot), low, high, site.Frame.Facing,
+                            NeighborhoodLayout.Roads);
+                        foreach (var (name, rect, fromLevel) in obstacles.Where(o => o.FromLevel <= level))
+                        {
+                            var world = site.Frame.ToWorld(placement.ToLot(site.Mirrored ? rect.MirroredX() : rect));
+                            foreach (var run in runs)
+                            {
+                                Assert.That(CrossesInterior(run, world), Is.False,
+                                    $"base {baseId} on lot {lot.HouseId} ({kind}, mirrored {site.Mirrored}) level {level}: " +
+                                    $"the run ({run.A}) -> ({run.B}) passes through the {name}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>On every lot, mirrored or not, one connector ends exactly at the side
+        /// wall at the obstruction's rear end, and the whole obstruction lies on the
+        /// street side of that connector, outside the backyard.</summary>
+        private static void AssertEndsBehind_AndOutsideTheBackyard(int baseId, Func<bool, HouseRect> obstructionLocal,
+            string name)
+        {
             foreach (var lot in NeighborhoodLayout.HouseLots)
             foreach (var (kind, mirrored) in new[] { (LotKind.Starter, false), (LotKind.Zone, false), (LotKind.Zone, true) })
             {
-                var site = HouseSite.Resolve(lot, FarmhouseBaseId, mirrored, kind, NeighborhoodLayout.Roads,
+                var site = HouseSite.Resolve(lot, baseId, mirrored, kind, NeighborhoodLayout.Roads,
                     HousePlacement.FrontFacing(lot));
-                var what = $"farmhouse on lot {lot.HouseId} ({kind}, mirrored {site.Mirrored})";
+                var what = $"base {baseId} on lot {lot.HouseId} ({kind}, mirrored {site.Mirrored})";
                 var placement = site.Layout.Placement;
-                var porch = site.Frame.ToWorld(placement.ToLot(HousePieces.SidePorch(FarmhouseBaseId, site.Mirrored).Value));
-                var sideWallX = site.Mirrored ? HouseBases.Get(FarmhouseBaseId).FootprintWidth / 2f
-                    : -HouseBases.Get(FarmhouseBaseId).FootprintWidth / 2f;
-                var expectedEnd = site.Frame.ToWorld(placement.PivotAcross + sideWallX,
-                    placement.PivotDepth + porchLocal.Value.MaxY);
+                var local = obstructionLocal(site.Mirrored);
+                var obstruction = site.Frame.ToWorld(placement.ToLot(local));
+                var sideWallX = site.Mirrored ? HouseBases.Get(baseId).FootprintWidth / 2f
+                    : -HouseBases.Get(baseId).FootprintWidth / 2f;
+                var expectedEnd = site.Frame.ToWorld(placement.PivotAcross + sideWallX, placement.PivotDepth + local.MaxY);
 
                 var (low, high) = site.FenceConnectorEnds(GarageLevel);
                 var runs = LotFence.BackyardRuns(LotBounds.QuadrantBounds(lot), low, high, site.Frame.Facing,
                     NeighborhoodLayout.Roads);
-                var porchEnd = new[] { runs[0].A, runs[4].B }.Where(e => Near(e, expectedEnd)).ToList();
-                Assert.That(porchEnd.Count, Is.EqualTo(1),
-                    $"{what}: one connector ends exactly at the side wall, at the side porch's rear end");
+                var end = new[] { runs[0].A, runs[4].B }.Where(e => Near(e, expectedEnd)).ToList();
+                Assert.That(end.Count, Is.EqualTo(1),
+                    $"{what}: one connector ends exactly at the side wall, at the {name}'s rear end");
 
                 // The backyard lies behind the connector (away from the street): every
-                // porch corner is on the street side of it, so the whole porch is outside.
+                // corner is on the street side of it, so the whole obstruction is outside.
                 var facing = site.Frame.Facing;
-                var connectorAlong = Dot(porchEnd[0], facing);
+                var connectorAlong = Dot(end[0], facing);
                 foreach (var corner in new[]
                          {
-                             new GridPoint(porch.MinX, porch.MinZ), new GridPoint(porch.MinX, porch.MaxZ),
-                             new GridPoint(porch.MaxX, porch.MinZ), new GridPoint(porch.MaxX, porch.MaxZ),
+                             new GridPoint(obstruction.MinX, obstruction.MinZ), new GridPoint(obstruction.MinX, obstruction.MaxZ),
+                             new GridPoint(obstruction.MaxX, obstruction.MinZ), new GridPoint(obstruction.MaxX, obstruction.MaxZ),
                          })
                 {
                     Assert.That(Dot(corner, facing), Is.GreaterThanOrEqualTo(connectorAlong - Epsilon),
-                        $"{what}: porch corner {corner} is outside the backyard");
+                        $"{what}: {name} corner {corner} is outside the backyard");
                 }
             }
+        }
+
+        /// <summary>Whether an axis-aligned run passes through the inside of a rectangle
+        /// (running along or ending on its edge does not count).</summary>
+        private static bool CrossesInterior(FenceRun run, LotRect rect)
+        {
+            float lo, hi, at, min, max, acrossMin, acrossMax;
+            if (Math.Abs(run.A.Z - run.B.Z) < Epsilon)
+            {
+                (lo, hi, at) = (Math.Min(run.A.X, run.B.X), Math.Max(run.A.X, run.B.X), run.A.Z);
+                (min, max, acrossMin, acrossMax) = (rect.MinX, rect.MaxX, rect.MinZ, rect.MaxZ);
+            }
+            else
+            {
+                Assert.That(Math.Abs(run.A.X - run.B.X), Is.LessThan(Epsilon), "fence runs are axis-aligned");
+                (lo, hi, at) = (Math.Min(run.A.Z, run.B.Z), Math.Max(run.A.Z, run.B.Z), run.A.X);
+                (min, max, acrossMin, acrossMax) = (rect.MinZ, rect.MaxZ, rect.MinX, rect.MaxX);
+            }
+
+            return at > acrossMin + Epsilon && at < acrossMax - Epsilon && hi > min + Epsilon && lo < max - Epsilon;
         }
 
         [Test]

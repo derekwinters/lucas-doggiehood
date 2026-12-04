@@ -302,7 +302,8 @@ namespace Doggiehood.Core.World
         /// <paramref name="connectorEndA"/> and <paramref name="connectorEndB"/> on the
         /// house (<see cref="HouseSite.FenceConnectorEnds"/>), in either order. Each
         /// connector runs straight across from its side run, at its own end's depth, so
-        /// the two may sit at different depths (behind a side porch, #979); each side run
+        /// the two may sit at different depths (behind a side porch, #979, or an outside
+        /// chimney, #829); each side run
         /// runs from the rear run to its own connector.
         /// </summary>
         public static IReadOnlyList<FenceRun> BackyardRuns(LotRect quadrantBounds, GridPoint connectorEndA,
