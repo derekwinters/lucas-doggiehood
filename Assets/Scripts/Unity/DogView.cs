@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Doggiehood.Core.Art;
 using Doggiehood.Core.Cameras;
 using Doggiehood.Core.Decorations;
@@ -154,6 +155,12 @@ namespace Doggiehood.Unity
 
         // #921: whether the coat is showing wet now.
         private bool showingWet;
+
+        // #929: the in-progress visit to one of the house's delivered toys — a
+        // back-yard trip to a spot beside it, the play, and the trip home.
+        // Core owns every step; this view mirrors position, heading and
+        // visibility and plays the play clips. Null when not on a visit.
+        private ToyVisit toyVisit;
 
         /// <summary>#937: how long the debug hook leaves the dog in its back
         /// yard before it heads back in.</summary>
@@ -532,6 +539,10 @@ namespace Doggiehood.Unity
             {
                 moving = TickPoolVisit(Time.deltaTime);
             }
+            else if (toyVisit != null)
+            {
+                moving = TickToyVisit(Time.deltaTime);
+            }
             else if (backYardTrip != null)
             {
                 moving = TickBackYardTrip(Time.deltaTime);
@@ -894,8 +905,89 @@ namespace Doggiehood.Unity
         }
 
         /// <summary>Already moved by something other than wander: a back-yard
-        /// trip, a pool visit, a walk over to rest, or a delivery.</summary>
-        private bool IsBusy => backYardTrip != null || poolVisit != null || restApproach != null || !Dog.WantsToWander;
+        /// trip, a pool visit, a toy visit, a walk over to rest, or a delivery.</summary>
+        private bool IsBusy => backYardTrip != null || poolVisit != null || toyVisit != null || restApproach != null
+            || !Dog.WantsToWander;
+
+        /// <summary>#929: true while the dog is on its way to, at, or back from a toy.</summary>
+        public bool IsOnToyVisit => toyVisit != null;
+
+        /// <summary>#929: true while the dog is playing beside the toy.</summary>
+        public bool IsPlayingWithToy => toyVisit != null && toyVisit.IsPlaying;
+
+        /// <summary>
+        /// #929: sends the dog to play with one of <paramref name="toys"/> (its
+        /// house's showing toys). Core plans the whole visit
+        /// (<see cref="ToyVisit.TryPlan"/>); false when the dog may not play,
+        /// is busy, or can't get there.
+        /// </summary>
+        public bool TryBeginToyVisit(GameState state, IReadOnlyList<DeliveredToy> toys, System.Random rng)
+        {
+            if (IsBusy)
+            {
+                return false;
+            }
+
+            var position = new GridPoint(transform.position.x, transform.position.z);
+            if (!ToyVisit.TryPlan(state, Dog, position, toys, rng, out var visit))
+            {
+                return false;
+            }
+
+            toyVisit = visit;
+            Dog.BeginBackYardTrip();
+            hasTarget = false;
+            AbandonCrossing();
+            return true;
+        }
+
+        /// <summary>
+        /// #929: one step of the toy visit — mirrors Core's position, heading
+        /// and visibility onto the dog, and on the visit's end hands the dog
+        /// back to the street at its front door. Returns whether the dog
+        /// walked. Called by Update, and directly by EditMode tests.
+        /// </summary>
+        public bool TickToyVisit(float deltaTime)
+        {
+            if (toyVisit == null)
+            {
+                return false;
+            }
+
+            var before = transform.position;
+            toyVisit.Advance(deltaTime, profile.Speed);
+
+            var groundY = toyVisit.IsInBackYard ? YardGroundHeight : before.y;
+            transform.position = new Vector3(toyVisit.Position.X, groundY, toyVisit.Position.Z);
+
+            var heading = toyVisit.Heading;
+            var walked = false;
+            if (heading.HasValue)
+            {
+                transform.rotation = Quaternion.LookRotation(new Vector3(heading.Value.X, 0f, heading.Value.Z), Vector3.up);
+            }
+            else
+            {
+                var toward = transform.position - before;
+                toward.y = 0f;
+                walked = toward.sqrMagnitude > FacingThresholdSqr;
+                if (walked)
+                {
+                    transform.rotation = Quaternion.LookRotation(toward.normalized, Vector3.up);
+                }
+            }
+
+            ApplyVisibility(toyVisit.Visibility);
+
+            if (toyVisit.IsFinished)
+            {
+                toyVisit = null;
+                ApplyVisibility(FullyVisible);
+                Dog.PlaceOnStreet();
+            }
+
+            return walked;
+        }
 
         /// <summary>#921: true while the dog is on its way to, in, or back from its pool.</summary>
         public bool IsOnPoolVisit => poolVisit != null;
@@ -1086,10 +1178,22 @@ namespace Doggiehood.Unity
 
             // #921: at its pool the swim picks the clip (Swim, Shake, or Idle
             // through the hops); otherwise the dog's state does.
+            // #929: beside a toy the play picks it (PlayBow then TailWag, or
+            // sitting by the chew bone).
             var swimPhase = PoolSwimPhase;
-            var desired = swimPhase.HasValue
-                ? DogClips.ForPoolSwim(swimPhase.Value)
-                : DogClips.Select(Dog.State, isMoving, rig.CurrentClip, rig.CurrentClipFinished);
+            DogClip desired;
+            if (swimPhase.HasValue)
+            {
+                desired = DogClips.ForPoolSwim(swimPhase.Value);
+            }
+            else if (IsPlayingWithToy)
+            {
+                desired = DogClips.ForToyPlay(toyVisit.Toy.ItemName, rig.CurrentClip, rig.CurrentClipFinished);
+            }
+            else
+            {
+                desired = DogClips.Select(Dog.State, isMoving, rig.CurrentClip, rig.CurrentClipFinished);
+            }
             if (desired != rig.CurrentClip)
             {
                 rig.Play(desired);

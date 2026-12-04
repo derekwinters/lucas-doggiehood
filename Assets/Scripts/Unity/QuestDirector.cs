@@ -35,6 +35,9 @@ namespace Doggiehood.Unity
         private Transform worldRoot;
         private HouseUpgradeDirector houseRefresher;
         private readonly System.Random restRng = new System.Random();
+
+        // #929: delivered toys waiting out their parcel's beat at the door.
+        private readonly ToyArrivals toyArrivals = new ToyArrivals();
         private float restTickTimer;
 
         // #704: the recurring quest-pacing re-check (its own RNG, like the rest
@@ -76,6 +79,8 @@ namespace Doggiehood.Unity
             // the persisted PlacedItem, so a relaunch puts it back the same way
             // the decorations above are re-derived.
             RefreshPools();
+            // #929: delivered toys are re-derived from the saved items too.
+            RefreshToys();
             RefreshBugSwarms();
             // #704: quests now survive a relaunch, so an accepted find-it quest
             // needs its hidden item put back in the world — the swarms and
@@ -380,7 +385,8 @@ namespace Doggiehood.Unity
                 try
                 {
                     // #921: one roll for resting and swimming alike; Core picks.
-                    var activity = Doggiehood.Core.Dogs.AutonomousActivities.Choose(view.Dog, State, restRng);
+                    var activity = Doggiehood.Core.Dogs.AutonomousActivities.Choose(
+                        view.Dog, State, restRng, toyArrivals);
                     if (activity == Doggiehood.Core.Dogs.AutonomousActivity.Rest)
                     {
                         var position = new GridPoint(view.transform.position.x, view.transform.position.z);
@@ -390,6 +396,12 @@ namespace Doggiehood.Unity
                     else if (activity == Doggiehood.Core.Dogs.AutonomousActivity.Swim)
                     {
                         view.TryBeginPoolVisit(State);
+                    }
+                    else if (activity == Doggiehood.Core.Dogs.AutonomousActivity.Play)
+                    {
+                        // #929: one of the house's toys that is showing in its yard.
+                        view.TryBeginToyVisit(State,
+                            ToyPlacement.ToysFor(State.GetHouseLot(view.Dog.HouseId), State, toyArrivals), restRng);
                     }
                 }
                 catch (System.Exception failure)
@@ -430,6 +442,44 @@ namespace Doggiehood.Unity
             }
 
             TickTrucks(deltaTime);
+            TickToyArrivals(deltaTime);
+        }
+
+        /// <summary>#929: delivered toys still waiting out their parcel's beat at
+        /// the front door; each appears in its back yard when its beat ends.</summary>
+        public ToyArrivals ToyArrivals => toyArrivals;
+
+        /// <summary>#929: advances the toys' parcel beats and puts each toy whose
+        /// beat just ended into its yard. Called by <see cref="Tick"/>, and
+        /// directly by EditMode tests.</summary>
+        public void TickToyArrivals(float deltaTime)
+        {
+            if (toyArrivals.Advance(deltaTime))
+            {
+                RefreshToys();
+            }
+        }
+
+        /// <summary>#929: ensures every delivered toy that is showing (not still
+        /// waiting out its parcel's beat) stands in its yard. Idempotent, like
+        /// <see cref="RefreshPools"/>: a toy already drawn is skipped. Where it
+        /// stands is Core's (<see cref="ToyPlacement.ToysFor"/>).</summary>
+        public void RefreshToys()
+        {
+            var existing = Object.FindObjectsByType<ToyView>(FindObjectsSortMode.None)
+                .Select(view => (view.HouseId, view.ItemName))
+                .ToHashSet();
+
+            foreach (var house in State.Houses)
+            {
+                foreach (var toy in ToyPlacement.ToysFor(State.GetHouseLot(house.Id), State, toyArrivals))
+                {
+                    if (existing.Add((toy.HouseId, toy.ItemName)))
+                    {
+                        ToyView.Spawn(toy, worldRoot);
+                    }
+                }
+            }
         }
 
         /// <summary>#677: this quest's delivery can't be carried out — the walk
@@ -446,6 +496,8 @@ namespace Doggiehood.Unity
             State.Quests.FailDelivery(quest);
             RefreshDecorations();
             RefreshPools();
+            // #929: no parcel was dropped, so a toy shows straight away.
+            RefreshToys();
             SaveStore.Save(State);
         }
 
@@ -543,10 +595,29 @@ namespace Doggiehood.Unity
             Dispatch(target, () =>
             {
                 State.Quests.DeliverPackage(quest);
+                // #929: a delivered toy shows in the back yard once its
+                // parcel's beat at the door has ended, not before.
+                BeginToyArrival(quest);
                 RefreshDecorations();
                 RefreshPools();
                 SaveStore.Save(State);
             });
+        }
+
+        /// <summary>#929: starts the parcel beat of a delivered toy, so it
+        /// appears in its yard only when the parcel at the door is gone.</summary>
+        private void BeginToyArrival(Quest quest)
+        {
+            if (!ToyPlacement.SlotIndexFor(quest.ItemName).HasValue)
+            {
+                return;
+            }
+
+            var dog = State.Dogs.FirstOrDefault(d => d.Name == quest.DogName);
+            if (dog != null)
+            {
+                toyArrivals.Begin(dog.HouseId, quest.ItemName);
+            }
         }
 
         /// <summary>#677: how a delivery is dispatched once its dog is at its

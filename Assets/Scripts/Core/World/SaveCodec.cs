@@ -54,6 +54,11 @@ namespace Doggiehood.Core.World
         /// second appends its field after the other's.</summary>
         private const int DecorationColourField = 4;
 
+        // #929: a placed line is houseId|itemName|ownerDogName; the owner is
+        // the last field (missing in an older save) and keeps any character.
+        private const int PlacedFieldCount = 3;
+        private const int PlacedOwnerField = 2;
+
         /// <summary>An optional integer field: its value, or an empty field for
         /// null (how the codec spells "this quest has no cost / no target
         /// house / nothing hidden").</summary>
@@ -288,8 +293,14 @@ namespace Doggiehood.Core.World
                 builder.Append("placed=")
                     .Append(item.HouseId.ToString(CultureInfo.InvariantCulture))
                     .Append('|')
-                    .Append(item.ItemName)
-                    .Append('\n');
+                    .Append(item.ItemName);
+                if (item.OwnerDogName != null)
+                {
+                    // #929: the dog that asked for it, escaped like a dog line's name.
+                    builder.Append('|').Append(SaveFieldCodec.Escape(item.OwnerDogName));
+                }
+
+                builder.Append('\n');
             }
 
             foreach (var decoration in state.Decorations)
@@ -535,9 +546,12 @@ namespace Doggiehood.Core.World
                 }
                 else if (key == "placed")
                 {
-                    var pipe = value.IndexOf('|');
-                    var houseId = int.Parse(value.Substring(0, pipe), CultureInfo.InvariantCulture);
-                    state.AddPlacedItem(houseId, value.Substring(pipe + 1));
+                    // houseId|itemName[|ownerDogName]. #929: an older save has no
+                    // owner; AssignItemOwners gives it one once every dog is loaded.
+                    var parts = value.Split(new[] { '|' }, PlacedFieldCount);
+                    var houseId = int.Parse(parts[0], CultureInfo.InvariantCulture);
+                    var owner = parts.Length > PlacedOwnerField ? SaveFieldCodec.Unescape(parts[PlacedOwnerField]) : null;
+                    state.AddPlacedItem(houseId, parts[1], owner);
                 }
                 else if (key == "deco")
                 {
@@ -564,6 +578,10 @@ namespace Doggiehood.Core.World
 
             // #949: the same for pools, fences and toys.
             state.TrimItemsOverCategoryLimits();
+
+            // #929 legacy migration: an item saved without the dog that asked
+            // for it goes to its house's first adult, else its first dog.
+            state.AssignItemOwners();
 
             // #779 legacy migration: a house with no saved design line comes from a
             // level-only save. Its Kenney ladder becomes its base, its scheme is

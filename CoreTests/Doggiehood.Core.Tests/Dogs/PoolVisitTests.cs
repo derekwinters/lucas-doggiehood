@@ -46,8 +46,10 @@ namespace Doggiehood.Core.Tests.Dogs
         private static Dog AdultAt(GameState state, int houseId) =>
             state.Dogs.First(d => d.HouseId == houseId && !d.IsPuppy && d.State == DogState.IdleWander);
 
+        // #929: a delivered pool is saved with the dog that asked for it.
         private static void GivePool(GameState state, int houseId) =>
-            state.AddPlacedItem(houseId, ItemCatalog.PoolItemName);
+            state.AddPlacedItem(houseId, ItemCatalog.PoolItemName,
+                state.Dogs.First(d => d.HouseId == houseId && !d.IsPuppy).Name);
 
         private static void GiveComfortItem(GameState state, int houseId) =>
             state.AddDecoration(new Decoration("bed", houseId, YardPlacement.PositionFor(houseId, 0)));

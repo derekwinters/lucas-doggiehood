@@ -314,9 +314,30 @@ namespace Doggiehood.Core.World
             bool isVacant = true, HouseVariant? variant = null) =>
             new House(houseId, quadrant, isVacant, House.InitialLevel, variant, design.BaseId, design.SchemeId);
 
-        public void AddPlacedItem(int houseId, string itemName)
+        /// <summary>Records a permanently placed item (#27); #929: with the
+        /// name of the dog that asked for it, when known.</summary>
+        public void AddPlacedItem(int houseId, string itemName, string ownerDogName = null)
         {
-            placedItems.Add(new PlacedItem(houseId, itemName));
+            placedItems.Add(new PlacedItem(houseId, itemName, ownerDogName));
+        }
+
+        /// <summary>#929 legacy migration: an older save's placed item has no
+        /// dog. Each such item is given its house's default owner
+        /// (<see cref="PlacedItemOwnership.DefaultOwner"/>), keeping its place
+        /// in the list. Items that already have a dog are untouched.</summary>
+        public void AssignItemOwners()
+        {
+            for (var i = 0; i < placedItems.Count; i++)
+            {
+                var item = placedItems[i];
+                if (item.OwnerDogName != null)
+                {
+                    continue;
+                }
+
+                var owner = PlacedItemOwnership.DefaultOwner(dogs.Where(d => d.HouseId == item.HouseId));
+                placedItems[i] = new PlacedItem(item.HouseId, item.ItemName, owner);
+            }
         }
 
         /// <summary>#968: how many comfort items a house may hold, at any level.

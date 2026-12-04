@@ -244,6 +244,7 @@ namespace Doggiehood.Unity
             BuildFences(root.transform, state);
             BuildYardLandscaping(root.transform, state);
             BuildPools(root.transform, state);
+            BuildToys(root.transform, state);
             BuildEmptyLots(root.transform, state);
             BuildUnlockedTileRoads(root.transform, state);
             BuildOpenSpaceTrees(root.transform, state);
@@ -641,6 +642,28 @@ namespace Doggiehood.Unity
             }
 
             PoolView.Spawn(lot.HouseId, pose, parent);
+        }
+
+        /// <summary>#929: every built house's delivered toys, from the saved
+        /// placed items (the same shape <see cref="BuildPools"/> takes).</summary>
+        private static void BuildToys(Transform parent, GameState state)
+        {
+            foreach (var house in state.Houses)
+            {
+                BuildToys(parent, state.GetHouseLot(house.Id), state);
+            }
+        }
+
+        /// <summary>#929: one lot's delivered toys, each in its kind's toy slot
+        /// (Core: <see cref="ToyPlacement.ToysFor"/>), shared with
+        /// <see cref="QuestDirector.RefreshToys"/>. A toy still waiting out its
+        /// parcel's beat (<paramref name="arrivals"/>) is left for later.</summary>
+        public static void BuildToys(Transform parent, HouseLot lot, GameState state, ToyArrivals arrivals = null)
+        {
+            foreach (var toy in ToyPlacement.ToysFor(lot, state, arrivals))
+            {
+                ToyView.Spawn(toy, parent);
+            }
         }
 
         /// <summary>

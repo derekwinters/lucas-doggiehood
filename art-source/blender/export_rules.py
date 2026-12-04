@@ -405,6 +405,9 @@ PLAY_ITEMS = {
     + ["textures/toy_fleece_color.png", "textures/toy_fleece_normal.png"],
     "ball": ["exports/ball_%s.%s" % (c, ext) for c in BALL_COLOURS for ext in ("gltf", "bin")]
     + ["textures/ball_felt_%s_color.png" % c for c in BALL_COLOURS] + ["textures/ball_felt_normal.png"],
+    # #929: the approved chew bone (#923), one design, shown in the back yard once delivered.
+    "chew-bone": ["exports/chew_bone.gltf", "exports/chew_bone.bin",
+                  "textures/chew_bone_color.png", "textures/chew_bone_normal.png"],
 }
 ITEMS = dict(COMFORT_ITEMS, **PLAY_ITEMS)
 

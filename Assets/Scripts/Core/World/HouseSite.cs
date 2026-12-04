@@ -66,6 +66,10 @@ namespace Doggiehood.Core.World
                 frame.ToWorld(slot.Footprint));
             PoolPosition = pivot;
             BackDoorSpot = frame.ToWorld(layout.BackDoorSpot.X, layout.BackDoorSpot.Z);
+            ToySlots = layout.Reservations
+                .Where(r => r.Kind == LotReservationKind.ToySlot)
+                .Select(r => frame.ToWorld(r.Shape.CenterX, r.Shape.CenterY))
+                .ToList();
 
             var half = frame.Envelope.Width / 2f;
             BackYard = frame.ToWorld(new HouseRect(
@@ -120,6 +124,11 @@ namespace Doggiehood.Core.World
         public PoolPose PoolPose { get; }
 
         public GridPoint BackDoorSpot { get; }
+
+        /// <summary>#929: the centres of the lot's reserved toy slots, in the world, in the
+        /// order the layout placed them. Each toy kind takes its own one
+        /// (<see cref="ToyPlacement.SlotIndexFor"/>).</summary>
+        public IReadOnlyList<GridPoint> ToySlots { get; }
 
         /// <summary>The back yard a dog may walk in: behind the front line, inside the fence line.</summary>
         public LotRect BackYard { get; }

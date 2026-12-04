@@ -129,6 +129,49 @@ namespace Doggiehood.Core.Tests.Art
             }
         }
 
+        [Test]
+        public void TheChewBone_IsItsOneApprovedModel_Committed_WithItsTexturesResolving()
+        {
+            // #929: the chew bone (#923) has one design, copied into its own
+            // folder by the export command.
+            var bone = PlayItemModels.ChewBone;
+            Assert.That(bone.ItemName, Is.EqualTo(ItemCatalog.ChewBoneItemName));
+            Assert.That(bone.NodeName, Is.EqualTo("chew_bone"));
+            Assert.That(bone.MaterialName, Is.EqualTo("DH_Item_ChewBone"));
+            Assert.That(bone.ResourcePath, Is.EqualTo("exports/chew_bone"));
+            Assert.That(bone.AssetPath, Is.EqualTo("Assets/Art/Items/chew-bone/Resources/exports/chew_bone.gltf"));
+
+            var path = Path.Combine(RepoRoot(), bone.AssetPath);
+            Assert.That(File.Exists(path), Is.True, bone.AssetPath + " is committed");
+            var gltf = Gltf(bone.AssetPath);
+            Assert.That(gltf.GetProperty("nodes").EnumerateArray().Select(n => n.GetProperty("name").GetString()),
+                Is.EqualTo(new[] { bone.NodeName }));
+            foreach (var uri in UrisOf(gltf, "images").Concat(UrisOf(gltf, "buffers")))
+            {
+                Assert.That(File.Exists(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path), uri))), Is.True,
+                    bone.AssetPath + " -> " + uri);
+            }
+        }
+
+        [Test]
+        public void ADeliveredToy_ShowsItsOwnersDesignOrColour_AndTheChewBoneItsOneDesign()
+        {
+            // #929: a delivered toy shows the pick of the dog that asked for it.
+            foreach (var dogName in EveryDogName())
+            {
+                Assert.That(PlayItemModels.DeliveredModelFor(ItemCatalog.ToyItemName, dogName),
+                    Is.SameAs(PlayItemModels.ToyDesignOf(dogName)), dogName);
+                Assert.That(PlayItemModels.DeliveredModelFor(ItemCatalog.BallItemName, dogName),
+                    Is.SameAs(PlayItemModels.BallColourOf(dogName)), dogName);
+                Assert.That(PlayItemModels.DeliveredModelFor(ItemCatalog.ChewBoneItemName, dogName),
+                    Is.SameAs(PlayItemModels.ChewBone), dogName);
+            }
+
+            Assert.That(PlayItemModels.DeliveredModelFor(ItemCatalog.PoolItemName, "Zeus"), Is.Null);
+            Assert.That(PlayItemModels.HasModel(ItemCatalog.ChewBoneItemName), Is.False,
+                "the chew bone is never lost, so the lost-item lookup is unchanged");
+        }
+
         private static IEnumerable<string> UrisOf(JsonElement gltf, string property) =>
             gltf.TryGetProperty(property, out var list)
                 ? list.EnumerateArray().Select(e => e.GetProperty("uri").GetString()).ToArray()
