@@ -59,7 +59,8 @@ namespace Doggiehood.Unity.EditModeTests
         public void BuildHouse_AtEveryLevel_RendersItsBaseModel()
         {
             // #1111: levels 1..4 all render the house's base-NN-level1 model —
-            // never the graybox "Walls" fallback, and never a different mesh.
+            // never the graybox "Walls" fallback, and never a different base mesh.
+            // #783: beside it, exactly the pieces the level has installed.
             var lot = NeighborhoodLayout.HouseLots.First();
             string[] levelOneMeshes = null;
 
@@ -75,7 +76,10 @@ namespace Doggiehood.Unity.EditModeTests
                 Assert.That(childNames, Does.Contain(WorldBuilder.HouseModelChildName), $"level {level} renders its model");
                 Assert.That(childNames, Has.No.Member("Walls"), $"level {level} should not use the graybox fallback");
 
-                var meshes = houseRoot.GetComponentsInChildren<MeshFilter>()
+                // #783: the base model is the same at every level; the pieces an
+                // upgrade adds draw beside it under their own child, checked below.
+                var model = houseRoot.transform.Find(WorldBuilder.HouseModelChildName);
+                var meshes = model.GetComponentsInChildren<MeshFilter>()
                     .Where(f => f.sharedMesh != null).Select(f => f.sharedMesh.name).OrderBy(n => n).ToArray();
                 if (levelOneMeshes == null)
                 {
@@ -83,6 +87,19 @@ namespace Doggiehood.Unity.EditModeTests
                 }
 
                 Assert.That(meshes, Is.EqualTo(levelOneMeshes), $"level {level} draws the same base as level 1");
+
+                var expectedPieces = HouseModelResolver.ResolvePieceModels(house).Select(p => p.ModelName).ToArray();
+                var pieces = houseRoot.transform.Find(WorldBuilder.HousePiecesChildName);
+                var drawnPieces = pieces == null
+                    ? new string[0]
+                    : pieces.Cast<Transform>().Select(t => t.name).ToArray();
+                Assert.That(drawnPieces, Is.EqualTo(expectedPieces), $"level {level} draws its installed pieces");
+                if (level >= HousePieces.LevelAddingPiece(HousePieceType.Garage))
+                {
+                    Assert.That(drawnPieces,
+                        Does.Contain(HousePieces.Get(house.BaseId, HousePieceType.Garage).ModelName),
+                        $"level {level} adds the garage");
+                }
 
                 Object.DestroyImmediate(houseRoot);
             }
