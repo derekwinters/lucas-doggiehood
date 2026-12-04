@@ -114,7 +114,9 @@ Decided on [#817](https://github.com/derekwinters/lucas-doggiehood/issues/817):
 
 **Built:** the garage model is in `art-source/blender/` as a reference asset (`piece_garage.py`, exported as `piece-garage.glb` and as level 2–4 of every base; [#780](https://github.com/derekwinters/lucas-doggiehood/issues/780), [#817](https://github.com/derekwinters/lucas-doggiehood/issues/817)). It is 3.5 m out × 6.0 m along the wall, with a 2.6 × 2.3 m sectional door, a short sloped apron and a back door onto the patio. Its roof keeps each base's tie-in, with its pitch lowered so its ridge matches the concept addition's. It attaches at the existing side attach point, so it sits 0.25–4.25 m behind the front line rather than flush with it.
 
-**Open:** the exact driveway geometry ([#803](https://github.com/derekwinters/lucas-doggiehood/issues/803)). The reference assets carry a proposal as a separate object (`driveway-base-NN.glb`): a plain 3.0 m concrete slab from the garage apron to the curb that skips the sidewalk.
+**Driveway ([#803](https://github.com/derekwinters/lucas-doggiehood/issues/803), [#810](https://github.com/derekwinters/lucas-doggiehood/issues/810)):** straight, 3.0 m wide (two 1.5 m concrete slabs), centred on the garage, from the garage apron to the sidewalk's outer edge, with an apron of the same width across the verge to the road edge. The sidewalk runs straight across it, and its two edges and centre joint fall on sidewalk joints. It appears when the garage is installed, and the sidewalk's joints move to meet it. See [World Art](world-art.md#sidewalks-front-walkways-and-driveways). The reference assets' separate `driveway-base-NN.glb` proposal stays in `art-source/` as reference.
+
+> **How the spec is changing ([#810](https://github.com/derekwinters/lucas-doggiehood/issues/810)).** The driveway geometry used to be **Open**, with a reference proposal that skipped the sidewalk → it is now a straight 3.0 m concrete driveway the sidewalk runs across, its edges and centre on sidewalk joints → because Derek approved paving option P1 with aligned joints on #803 (2026-11-23).
 
 ### Deck (level 3)
 
