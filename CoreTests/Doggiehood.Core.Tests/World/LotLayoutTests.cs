@@ -125,8 +125,8 @@ namespace Doggiehood.Core.Tests.World
                     // The three fence strips meet at the back corners, and the connectors (#1116) meet
                     // the side strips; they are one fence line.
                     if (IsFence(a.Kind) && IsFence(b.Kind)) continue;
-                    // A connector runs from the base's side wall, so it may cross the garage or
-                    // patio outline beside it (as the world's fence does until #783), never a yard slot.
+                    // A connector ends at a wall or porch edge (#783), so it runs under the roof
+                    // overhang that the house part outlines include, never over a yard slot.
                     if (a.Kind == LotReservationKind.FenceConnector || b.Kind == LotReservationKind.FenceConnector)
                     {
                         var other = a.Kind == LotReservationKind.FenceConnector ? b : a;
@@ -148,6 +148,31 @@ namespace Doggiehood.Core.Tests.World
                         || (b.Kind == LotReservationKind.ComfortSpot && a.Kind == LotReservationKind.Patio);
                     if (!mustBeClear || comfortOnPatio) continue;
                     Assert.IsFalse(a.Shape.Overlaps(b.Shape), $"{Describe(lot)}: {a.Kind}[{i}] overlaps {b.Kind}[{j}]");
+                }
+            }
+        }
+
+        [Test]
+        public void YardTrees_NeverOverlapAnyInstallablePiece_AndTheFrontWalkwayNeverCrossesOne()
+        {
+            // #783: the pieces are drawn, so whatever level a house is at, its trees and
+            // its front walkway already keep clear of every piece it can ever have.
+            var pieceTypes = new[] { HousePieceType.Garage, HousePieceType.Deck, HousePieceType.Patio };
+            foreach (var lot in EveryLot())
+            {
+                var layout = Layout(lot);
+                var pieces = pieceTypes
+                    .Select(t => LotShape.Rect(layout.Placement.ToLot(HousePieces.Get(layout.BaseId, t, layout.Mirrored).Footprint)))
+                    .ToList();
+                var walkway = layout.Reservations.Single(r => r.Kind == LotReservationKind.Walkway).Shape;
+                foreach (var piece in pieces)
+                {
+                    Assert.IsFalse(walkway.Overlaps(piece), $"{Describe(lot)}: the front walkway crosses a piece at {piece}");
+                    foreach (var tree in layout.Trees)
+                    {
+                        Assert.IsFalse(LotShape.Circle(tree.X, tree.Y, YardLandscaping.TreeFootprintRadius).Overlaps(piece),
+                            $"{Describe(lot)}: tree at ({tree.X},{tree.Y}) overlaps a piece at {piece}");
+                    }
                 }
             }
         }
@@ -218,7 +243,7 @@ namespace Doggiehood.Core.Tests.World
         // ---- the fence connectors (#1116) ----------------------------------
 
         [Test]
-        public void FenceConnectors_AreReservedFromTheBaseSideWallsToTheSideFences_AndNoTreeOrSlotOverlapsThem()
+        public void FenceConnectors_AreReservedFromTheFencedHousesOutlineToTheSideFences_AndNoTreeOrSlotOverlapsThem()
         {
             foreach (var lot in EveryLot())
             {
@@ -229,12 +254,16 @@ namespace Doggiehood.Core.Tests.World
                     .Select(r => r.Shape).OrderBy(s => s.CenterX).ToList();
                 Assert.AreEqual(2, connectors.Count, Describe(lot));
 
-                // Low side: the side fence to the base's -X wall; high side: the +X wall to the side fence.
+                // #783: a fenced house always has its garage, so the connectors run from the side
+                // fences to its level-4 fence outline: the garage's outer wall and the far side
+                // wall or porch edge.
+                var outline = layout.Placement.ToLot(
+                    HousePieces.FenceOutline(layout.BaseId, HousePieces.LastPieceLevel, layout.Mirrored));
                 var low = connectors[0].Bounds;
                 var high = connectors[1].Bounds;
                 Assert.AreEqual(-half, low.MinX, 0.0001f, Describe(lot));
-                Assert.AreEqual(baseRect.MinX, low.MaxX, 0.0001f, Describe(lot));
-                Assert.AreEqual(baseRect.MaxX, high.MinX, 0.0001f, Describe(lot));
+                Assert.AreEqual(outline.MinX, low.MaxX, 0.0001f, Describe(lot));
+                Assert.AreEqual(outline.MaxX, high.MinX, 0.0001f, Describe(lot));
                 Assert.AreEqual(half, high.MaxX, 0.0001f, Describe(lot));
                 foreach (var c in new[] { low, high })
                 {
