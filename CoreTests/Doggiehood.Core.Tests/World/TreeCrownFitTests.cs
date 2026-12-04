@@ -78,21 +78,99 @@ namespace Doggiehood.Core.Tests.World
             Assert.AreEqual(TreeSpecies.Maple, tree.Species, "the rolled model is tried at every spot before a fallback");
         }
 
+        // ---- a yard steps its earlier trees down -----------------------------
+
+        /// <summary>Each tree may stand only at its own spots; a crown fits when it overlaps no
+        /// crown already planted.</summary>
+        private static bool ClearOfPlanted(GridPoint trunk, float radius, IReadOnlyList<CrownedTree> planted) =>
+            planted.All(t => Distance(t.Trunk, trunk) >= t.CrownRadius + radius - Rounding);
+
+        [Test]
+        public void WhenALaterTreeFitsNowhere_TheEarlierTreeStepsDown_AndTheYardRetries()
+        {
+            // Tree 0 (a large maple) takes the only spot near tree 1's, whose crown then fits
+            // nowhere, even as a young columnar. Tree 0 steps down to a large columnar, and then
+            // tree 1 fits as a large columnar.
+            const float gap = 3f;
+            var spots = new[] { new[] { new GridPoint(0f, 0f) }, new[] { new GridPoint(gap, 0f) } };
+            var rolls = new[]
+            {
+                new TreeRoll(TreeSpecies.Maple, YardTreeKind.TreeLarge, YardTreePlacement.BaselineScale),
+                new TreeRoll(TreeSpecies.Maple, YardTreeKind.TreeLarge, YardTreePlacement.BaselineScale),
+            };
+
+            Assert.IsTrue(TreeCrownFit.TryPlantYard(rolls, i => spots[i], (i, p, r, placed) => ClearOfPlanted(p, r, placed),
+                out var planted));
+            Assert.AreEqual((TreeSpecies.Columnar, YardTreeKind.TreeLarge), (planted[0].Species, planted[0].Size));
+            Assert.AreEqual((TreeSpecies.Columnar, YardTreeKind.TreeLarge), (planted[1].Species, planted[1].Size));
+        }
+
+        [Test]
+        public void TheEarlierTreeWithTheLargestCrown_StepsDownFirst()
+        {
+            const float gap = 3f;
+            const float farAway = -20f;
+            var spots = new[]
+            {
+                new[] { new GridPoint(farAway, 0f) },
+                new[] { new GridPoint(0f, 0f) },
+                new[] { new GridPoint(gap, 0f) },
+            };
+            var rolls = new[]
+            {
+                new TreeRoll(TreeSpecies.Spruce, YardTreeKind.TreeSmall, YardTreePlacement.BaselineScale),
+                new TreeRoll(TreeSpecies.Maple, YardTreeKind.TreeLarge, YardTreePlacement.BaselineScale),
+                new TreeRoll(TreeSpecies.Maple, YardTreeKind.TreeSmall, YardTreePlacement.BaselineScale),
+            };
+
+            Assert.IsTrue(TreeCrownFit.TryPlantYard(rolls, i => spots[i], (i, p, r, placed) => ClearOfPlanted(p, r, placed),
+                out var planted));
+            Assert.AreEqual((TreeSpecies.Spruce, YardTreeKind.TreeSmall), (planted[0].Species, planted[0].Size),
+                "the smaller earlier tree keeps its model");
+            Assert.AreEqual((TreeSpecies.Columnar, YardTreeKind.TreeLarge), (planted[1].Species, planted[1].Size));
+            Assert.AreEqual((TreeSpecies.Columnar, YardTreeKind.TreeSmall), (planted[2].Species, planted[2].Size));
+            Assert.AreEqual(YardTreePlacement.BaselineScale, planted[1].Scale, "never smaller than drawn");
+        }
+
+        [Test]
+        public void AYardWhoseEarlierTreesCannotStepDownFurther_DoesNotFit()
+        {
+            var spots = new[] { new[] { new GridPoint(0f, 0f) }, new[] { new GridPoint(0f, 0f) } };
+            var rolls = new[]
+            {
+                new TreeRoll(TreeSpecies.Maple, YardTreeKind.TreeLarge, YardTreePlacement.BaselineScale),
+                new TreeRoll(TreeSpecies.Cherry, YardTreeKind.TreeSmall, YardTreePlacement.BaselineScale),
+            };
+
+            Assert.IsFalse(TreeCrownFit.TryPlantYard(rolls, i => spots[i], (i, p, r, placed) => ClearOfPlanted(p, r, placed),
+                out _));
+        }
+
         // ---- yard trees: the invariants over every lot ---------------------
 
-        private static IEnumerable<(LotKind kind, int baseId, LotSideStreet side, int seed)> EveryLot()
+        private static readonly bool[] BothMirrors = { false, true };
+
+        /// <summary>Every base × lot kind × mirror state × side street (the side whose sidewalk
+        /// the lot's intersection bench stands behind, #812; a cul-de-sac has none) × seed. A
+        /// starter house is never mirrored (#1034).</summary>
+        private static IEnumerable<(LotKind kind, int baseId, bool mirrored, LotSideStreet side, int seed)> EveryLot()
         {
             foreach (var kind in AllKinds)
             foreach (var baseId in AllBases)
+            foreach (var mirrored in BothMirrors)
             foreach (var side in AllSides)
             {
+                if (kind == LotKind.Starter && mirrored) continue;
                 if (kind == LotKind.CulDeSac && side != LotSideStreet.None) continue;
-                for (var seed = 0; seed < SweepSeeds; seed++) yield return (kind, baseId, side, seed);
+                for (var seed = 0; seed < SweepSeeds; seed++) yield return (kind, baseId, mirrored, side, seed);
             }
         }
 
-        private static string Describe((LotKind kind, int baseId, LotSideStreet side, int seed) lot) =>
-            $"{lot.kind} base {lot.baseId} side {lot.side} seed {lot.seed}";
+        private static string Describe((LotKind kind, int baseId, bool mirrored, LotSideStreet side, int seed) lot) =>
+            $"{lot.kind} base {lot.baseId} mirrored {lot.mirrored} side {lot.side} seed {lot.seed}";
+
+        private static LotLayout Compute((LotKind kind, int baseId, bool mirrored, LotSideStreet side, int seed) lot) =>
+            LotLayout.Compute(lot.kind, LotEnvelopes.For(lot.kind), lot.baseId, lot.mirrored, lot.seed, lot.side);
 
         private static bool IsHousePart(LotReservationKind kind) =>
             kind == LotReservationKind.HouseBase || kind == LotReservationKind.Garage
@@ -106,18 +184,40 @@ namespace Doggiehood.Core.Tests.World
         {
             var speciesSeen = new HashSet<TreeSpecies>();
             var mixedYards = 0;
-            foreach (var lot in EveryLot())
+            var misfits = new List<string>();
+            int layouts = 0, trees = 0, columnar = 0, reRolled = 0;
+
+            // Layouts are pure and planned under a lock, so the sweep plans them in parallel.
+            var lots = EveryLot().ToArray();
+            var planned = new (LotLayout Layout, string Misfit)[lots.Length];
+            System.Threading.Tasks.Parallel.For(0, lots.Length, i =>
             {
-                LotLayout layout;
                 try
                 {
-                    layout = LotLayout.Compute(lot.kind, lot.baseId, lot.side, lot.seed);
+                    planned[i] = (Compute(lots[i]), null);
                 }
                 catch (LotLayoutMisfitException e)
                 {
-                    Assert.Fail($"{Describe(lot)}: layout misfit, flag to Derek: {e.Message}");
-                    return;
+                    planned[i] = (null, $"{Describe(lots[i])}: {e.Message}");
                 }
+            });
+
+            for (var n = 0; n < lots.Length; n++)
+            {
+                var lot = lots[n];
+                layouts++;
+                var layout = planned[n].Layout;
+                if (layout == null)
+                {
+                    misfits.Add(planned[n].Misfit);
+                    continue;
+                }
+
+                trees += layout.Trees.Count;
+                columnar += layout.Trees.Count(t => t.Species == TreeSpecies.Columnar);
+                if (layout.TreeSeed != layout.Seed) reRolled++;
+                Assert.That(layout.TreeSeed - layout.Seed, Is.InRange(0, LotLayout.TreeSeedAttempts - 1),
+                    $"{Describe(lot)}: the trees use the lot's seed or one of its next {LotLayout.TreeSeedAttempts - 1}");
 
                 var envelope = layout.Envelope;
                 var front = layout.Trees.Count(t => t.IsFront);
@@ -162,6 +262,11 @@ namespace Doggiehood.Core.Tests.World
                 if (layout.Trees.Select(t => t.Species).Distinct().Count() > 1) mixedYards++;
             }
 
+            TestContext.Out.WriteLine(
+                $"#811 sweep: {layouts} layouts, {misfits.Count} misfits, {trees} trees, "
+                + $"{columnar} columnar ({100.0 * columnar / Math.Max(1, trees):0.0}%), {reRolled} yards re-rolled");
+            Assert.That(misfits, Is.Empty,
+                $"{misfits.Count} of {layouts} layouts misfit; flag to Derek:\n" + string.Join("\n", misfits.Take(20)));
             CollectionAssert.AreEquivalent(TreeModels.InUseSpecies, speciesSeen, "every in-use species appears in some yard");
             Assert.That(mixedYards, Is.GreaterThan(0), "one yard can mix species");
         }

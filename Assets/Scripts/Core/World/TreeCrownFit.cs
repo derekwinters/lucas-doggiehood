@@ -23,6 +23,22 @@ namespace Doggiehood.Core.World
         }
     }
 
+    /// <summary>What a tree rolled before it looks for a spot (#811): its species, its
+    /// large/small size and its #458 drawn scale.</summary>
+    public readonly struct TreeRoll
+    {
+        public TreeSpecies Species { get; }
+        public YardTreeKind Size { get; }
+        public float Scale { get; }
+
+        public TreeRoll(TreeSpecies species, YardTreeKind size, float scale)
+        {
+            Species = species;
+            Size = size;
+            Scale = scale;
+        }
+    }
+
     /// <summary>
     /// How one tree finds a spot for its crown (#811, docs/specs/world/world.md#yard-landscaping):
     /// the rolled model searches every candidate spot, in order, for one where its crown fits;
@@ -55,6 +71,67 @@ namespace Doggiehood.Core.World
 
             tree = default;
             return false;
+        }
+
+        /// <summary>
+        /// Plants a whole yard's trees in order (#811, Derek's 2026-12-04 decision). Each tree
+        /// searches its own spots (<paramref name="spotsFor"/>) with
+        /// <see cref="TryPlace"/>; <paramref name="fits"/>(tree index, trunk, crown radius, the
+        /// trees planted before it) says whether a crown fits. When a later tree fits nowhere,
+        /// the earlier tree with the largest crown that can still step down moves one step down
+        /// its fallback chain, and the yard is planted again from the start. False when a tree
+        /// fits nowhere and no earlier tree can step down any further.
+        /// </summary>
+        public static bool TryPlantYard(IReadOnlyList<TreeRoll> rolls, Func<int, IReadOnlyList<GridPoint>> spotsFor,
+            Func<int, GridPoint, float, IReadOnlyList<CrownedTree>, bool> fits, out IReadOnlyList<CrownedTree> planted)
+        {
+            if (rolls == null) throw new ArgumentNullException(nameof(rolls));
+            if (spotsFor == null) throw new ArgumentNullException(nameof(spotsFor));
+            if (fits == null) throw new ArgumentNullException(nameof(fits));
+
+            var models = new (TreeSpecies Species, YardTreeKind Size)[rolls.Count];
+            for (var i = 0; i < rolls.Count; i++) models[i] = (rolls[i].Species, rolls[i].Size);
+
+            while (true)
+            {
+                var placed = new List<CrownedTree>(rolls.Count);
+                var failed = false;
+                for (var i = 0; i < rolls.Count && !failed; i++)
+                {
+                    var index = i;
+                    if (TryPlace(spotsFor(i), models[i].Species, models[i].Size, rolls[i].Scale,
+                            (spot, radius) => fits(index, spot, radius, placed), out var tree))
+                    {
+                        placed.Add(tree);
+                    }
+                    else
+                    {
+                        failed = true;
+                    }
+                }
+
+                if (!failed)
+                {
+                    planted = placed;
+                    return true;
+                }
+
+                // The earlier tree with the largest crown that can still step down does so.
+                var step = -1;
+                for (var j = 0; j < placed.Count; j++)
+                {
+                    if (TreeModels.FallbackChain(placed[j].Species, placed[j].Size).Count < 2) continue;
+                    if (step < 0 || placed[j].CrownRadius > placed[step].CrownRadius) step = j;
+                }
+
+                if (step < 0)
+                {
+                    planted = placed;
+                    return false;
+                }
+
+                models[step] = TreeModels.FallbackChain(placed[step].Species, placed[step].Size)[1];
+            }
         }
     }
 }
