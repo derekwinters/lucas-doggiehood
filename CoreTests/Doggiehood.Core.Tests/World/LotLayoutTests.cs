@@ -153,6 +153,31 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
+        public void YardTrees_NeverOverlapAnyInstallablePiece_AndTheFrontWalkwayNeverCrossesOne()
+        {
+            // #783: the pieces are drawn, so whatever level a house is at, its trees and
+            // its front walkway already keep clear of every piece it can ever have.
+            var pieceTypes = new[] { HousePieceType.Garage, HousePieceType.Deck, HousePieceType.Patio };
+            foreach (var lot in EveryLot())
+            {
+                var layout = Layout(lot);
+                var pieces = pieceTypes
+                    .Select(t => LotShape.Rect(layout.Placement.ToLot(HousePieces.Get(layout.BaseId, t, layout.Mirrored).Footprint)))
+                    .ToList();
+                var walkway = layout.Reservations.Single(r => r.Kind == LotReservationKind.Walkway).Shape;
+                foreach (var piece in pieces)
+                {
+                    Assert.IsFalse(walkway.Overlaps(piece), $"{Describe(lot)}: the front walkway crosses a piece at {piece}");
+                    foreach (var tree in layout.Trees)
+                    {
+                        Assert.IsFalse(LotShape.Circle(tree.X, tree.Y, YardLandscaping.TreeFootprintRadius).Overlaps(piece),
+                            $"{Describe(lot)}: tree at ({tree.X},{tree.Y}) overlaps a piece at {piece}");
+                    }
+                }
+            }
+        }
+
+        [Test]
         public void ComfortSpot_SitsInsideThePatio()
         {
             foreach (var lot in EveryLot())
