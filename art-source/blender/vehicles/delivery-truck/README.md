@@ -39,8 +39,8 @@ delivery-truck/
 
 | | Value | Where it comes from |
 |---|---|---|
-| Length | **4.875 m** | `DeliveryTruckFootprint.ModelLengthAtImportScale` 3.25 × `ModelScale` 1.5 (#547, #660) |
-| Width | **2.25 m** | `DeliveryTruckFootprint.ModelWidthAtImportScale` 1.5 × `ModelScale` 1.5 (#672) |
+| Length | **4.875 m** | `DeliveryTruckFootprint.BodyLength` (#547, #660) |
+| Width | **2.25 m** | `DeliveryTruckFootprint.BodyWidth` (#672) |
 | Height | 2.475 m | the Kenney `delivery.fbx` body top (1.65 at import) × 1.5, measured in Blender |
 
 `truck_dims.py` reads the length and width out of `DeliveryTruckFootprint.cs` when the

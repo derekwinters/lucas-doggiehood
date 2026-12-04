@@ -90,21 +90,31 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void NominalBodyLength_IsTheImportedModelLengthTimesTheConfiguredScale()
+        public void NominalBodyLength_IsTheBlenderTrucksBodyLength()
         {
+            // #1027: the footprint is the Blender truck's own body (#930), whose
+            // export DeliveryModelCatalogTests measures against it.
             Assert.That(DeliveryTruckFootprint.NominalBodyLength,
-                Is.EqualTo(DeliveryTruckFootprint.ModelLengthAtImportScale
-                           * DeliveryTruckFootprint.ModelScale).Within(Tolerance));
+                Is.EqualTo(DeliveryTruckFootprint.BodyLength).Within(Tolerance));
         }
 
         [Test]
-        public void NominalBodyWidth_IsTheImportedModelWidthTimesTheConfiguredScale()
+        public void NominalBodyWidth_IsTheBlenderTrucksBodyWidth()
         {
             // #672: the lane offset spends half the roadway's half-width, so the
             // truck's WIDTH is now a budgeted dimension too — not just its length.
             Assert.That(DeliveryTruckFootprint.NominalBodyWidth,
-                Is.EqualTo(DeliveryTruckFootprint.ModelWidthAtImportScale
-                           * DeliveryTruckFootprint.ModelScale).Within(Tolerance));
+                Is.EqualTo(DeliveryTruckFootprint.BodyWidth).Within(Tolerance));
+        }
+
+        [TestCase("ModelLengthAtImportScale")]
+        [TestCase("ModelWidthAtImportScale")]
+        [TestCase("ModelScale")]
+        public void TheRetiredKitModelMeasurements_AreGone(string retiredField)
+        {
+            // #1027: these were the retired third-party "delivery" model's import
+            // size and scale; nothing is measured from that model any more.
+            Assert.That(typeof(DeliveryTruckFootprint).GetField(retiredField), Is.Null, retiredField);
         }
 
         [Test]

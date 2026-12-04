@@ -25,47 +25,28 @@ namespace Doggiehood.Core.World
     public static class DeliveryTruckFootprint
     {
         /// <summary>
-        /// Length of the staged Kenney Car Kit "delivery" model along its own
-        /// forward axis, as imported and BEFORE <see cref="ModelScale"/>.
-        /// Measured from the mesh the same documented way
-        /// the Kenney-era sidewalk height (0.2m, retired by #839) was measured
-        /// from road-straight.fbx: delivery.fbx's body vertices span Z = -162.5..162.5
-        /// in FBX internal units (the file's own UnitScaleFactor is 1, i.e. cm),
-        /// so 325 raw units become 3.25m on Unity's default cm-to-m FBX import.
+        /// Bumper-to-bumper length of the Blender delivery truck's body (#924,
+        /// #930), in metres — the Z size of its export
+        /// (art-source/blender/vehicles/delivery-truck/exports/delivery_truck_stats.json),
+        /// which a Core test checks against this figure. Bounded above by
+        /// <see cref="MaxBodyLength"/>: the truck has to fit between an
+        /// intersection's crosswalk bands, so this is not a free visual dial. A
+        /// 9.75m body — half again longer than the 6.5m gap — is what deadlocked
+        /// #658. At 4.875m the two setbacks total 5.375m against the 6.5m gap:
+        /// 1.125m of margin, enough to absorb a later road-geometry change.
         /// </summary>
-        public const float ModelLengthAtImportScale = 3.25f;
+        public const float BodyLength = 4.875f;
 
         /// <summary>
-        /// Width of the same staged "delivery" model across its own lateral axis,
-        /// as imported and BEFORE <see cref="ModelScale"/>. Measured from the mesh
-        /// the same documented way <see cref="ModelLengthAtImportScale"/> was:
-        /// delivery.fbx's body vertices span X = -75..75 in FBX internal units
-        /// (the file's own UnitScaleFactor is 1, i.e. cm), so 150 raw units become
-        /// 1.5m on Unity's default cm-to-m FBX import. The body is the widest
-        /// part — the four wheel meshes reach X = +/-60 once their model
-        /// translations are applied, and the door mesh X = +/-55, both inside the
-        /// body's own span — so this figure bounds the whole model.
+        /// Side-to-side width of the Blender delivery truck's body (#924, #930),
+        /// in metres — the X size of the same export, mirrors included.
         ///
         /// #672 is what makes the width a budgeted dimension rather than a
         /// rendering detail: once the truck sits a lane offset off the centerline,
         /// its outer side is what decides whether "keep right" put a bumper over
         /// the curb. See <see cref="FitsInsideItsLane"/>.
         /// </summary>
-        public const float ModelWidthAtImportScale = 1.5f;
-
-        /// <summary>
-        /// Uniform scale the kit model is instantiated at (#547). Bounded above
-        /// by <see cref="MaxBodyLength"/>: the truck has to fit between an
-        /// intersection's crosswalk bands, so this is not a free visual dial.
-        /// The previous value of 3 put the body at 9.75m — half again longer
-        /// than the 6.5m gap — which is what deadlocked #658. At 1.5 the body is
-        /// 4.875m, so the two setbacks total 5.375m against the 6.5m gap: 1.125m
-        /// of margin — the same headroom the front setback had on its own. (1.75
-        /// also satisfies the bound but leaves only 0.31m — too little to absorb
-        /// any later road-geometry change.) #547 already flags this figure as
-        /// needing an on-device look, so it was always provisional.
-        /// </summary>
-        public const float ModelScale = 1.5f;
+        public const float BodyWidth = 2.25f;
 
         /// <summary>
         /// #639: the daylight left between the truck's front bumper and a
@@ -100,15 +81,13 @@ namespace Doggiehood.Core.World
         /// reduces to <c>L &lt; gapBetweenBands - stopGap</c>.</summary>
         public const float MaxBodyLength = ClearGapBetweenCrosswalkBands - CrosswalkStopGap;
 
-        /// <summary>The truck body's length along its travel axis at the
-        /// configured <see cref="ModelScale"/> — what the view should measure on
-        /// the kit-model path.</summary>
-        public static float NominalBodyLength => ModelLengthAtImportScale * ModelScale;
+        /// <summary>The truck body's length along its travel axis — what the view
+        /// should measure on the model path.</summary>
+        public static float NominalBodyLength => BodyLength;
 
-        /// <summary>#672: the truck body's width across its travel axis at the
-        /// configured <see cref="ModelScale"/> — the dimension the lane budget
-        /// below is spent on.</summary>
-        public static float NominalBodyWidth => ModelWidthAtImportScale * ModelScale;
+        /// <summary>#672: the truck body's width across its travel axis — the
+        /// dimension the lane budget below is spent on.</summary>
+        public static float NominalBodyWidth => BodyWidth;
 
         /// <summary>
         /// #672: the widest body that still fits in its lane. The vehicle's centre

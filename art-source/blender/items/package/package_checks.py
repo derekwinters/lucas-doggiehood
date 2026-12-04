@@ -15,8 +15,8 @@ import argparse
 import os
 import sys
 
-# DeliveryTruckFootprint.ModelLengthAtImportScale / ModelWidthAtImportScale * ModelScale
-TRUCK_FOOTPRINT = (3.25 * 1.5, 1.5 * 1.5)
+# DeliveryTruckFootprint.BodyLength / BodyWidth
+TRUCK_FOOTPRINT = (4.875, 2.25)
 
 # Provisional per-mesh backstop (#799); the per-scene limits come later from phone measurements.
 ART_BUDGET_TRIS = 6000
