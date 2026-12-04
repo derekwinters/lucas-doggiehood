@@ -18,6 +18,10 @@ namespace Doggiehood.Core.Tests.World
     /// </summary>
     public class YardLandscapingTests
     {
+        /// <summary>#1111: a layout tree may sit exactly its footprint radius off the fence
+        /// line; lot-to-world float rounding can shave a few millionths off that.</summary>
+        private const float FloatRounding = 0.0001f;
+
         private static LotRect UnobstructedRegion => new LotRect(-50f, 50f, -50f, 50f);
         private static LotRect NoHouse => new LotRect(1000f, 1001f, 1000f, 1001f);
 
@@ -210,7 +214,10 @@ namespace Doggiehood.Core.Tests.World
                     $"lot {lot.HouseId}: the back yard must still fit its full 3-5 tree selection "
                     + "against the wider/deeper fence");
 
-                var backYard = LotBounds.BackYard(lot);
+                // #1111: the back yard is the house site's (the layout's back yard on
+                // the real lot), not the old Kenney half-lot split; a tree may just
+                // touch the fence line, so the clearance allows float rounding.
+                var backYard = HouseSite.For(lot).BackYard;
                 foreach (var tree in backTrees)
                 {
                     Assert.That(backYard.Contains(tree.Position), Is.True,
@@ -218,7 +225,7 @@ namespace Doggiehood.Core.Tests.World
                     foreach (var run in fenceRuns)
                     {
                         Assert.That(DistanceToSegment(tree.Position, run.A, run.B),
-                            Is.GreaterThanOrEqualTo(YardLandscaping.TreeFootprintRadius),
+                            Is.GreaterThanOrEqualTo(YardLandscaping.TreeFootprintRadius - FloatRounding),
                             $"lot {lot.HouseId}: back tree {tree.Position} must clear the wider/deeper fence line");
                     }
                 }
@@ -407,15 +414,19 @@ namespace Doggiehood.Core.Tests.World
                 var all = front.Select(p => p.Position).Concat(back.Select(p => p.Position)).ToList();
                 AssertMutuallySpaced(all, lot.HouseId, "combined");
 
-                var footprint = HouseFootprintOf(lot);
+                // #1111: the house is the drawn Blender base's level-4 outline.
+                var level4Parts = HouseSite.For(lot).Level4Parts;
                 NeighborhoodLayout.WalkNetwork.TryGetFrontWalkway(lot.HouseId, out var walkway);
                 var fenceRuns = LotFence.GeometryFor(lot);
 
                 foreach (var position in all)
                 {
-                    Assert.That(DistanceToRect(position, footprint),
-                        Is.GreaterThanOrEqualTo(YardLandscaping.TreeFootprintRadius),
-                        $"lot {lot.HouseId}: {position} must clear the house");
+                    foreach (var part in level4Parts)
+                    {
+                        Assert.That(part.DistanceTo(position),
+                            Is.GreaterThanOrEqualTo(YardLandscaping.TreeFootprintRadius - FloatRounding),
+                            $"lot {lot.HouseId}: {position} must clear the level-4 house");
+                    }
 
                     Assert.That(DistanceToSegment(position, walkway.A, walkway.B),
                         Is.GreaterThanOrEqualTo(YardLandscaping.TreeFootprintRadius + walkway.Width / 2f),
@@ -424,7 +435,7 @@ namespace Doggiehood.Core.Tests.World
                     foreach (var run in fenceRuns)
                     {
                         Assert.That(DistanceToSegment(position, run.A, run.B),
-                            Is.GreaterThanOrEqualTo(YardLandscaping.TreeFootprintRadius),
+                            Is.GreaterThanOrEqualTo(YardLandscaping.TreeFootprintRadius - FloatRounding),
                             $"lot {lot.HouseId}: {position} must clear the fence line");
                     }
                 }
