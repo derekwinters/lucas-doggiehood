@@ -93,6 +93,15 @@ namespace Doggiehood.Core.Tests.World
             {
                 var model = PoolModels.For(shape);
                 Assert.AreEqual("Assets/Art/Items/pool/Resources/" + model.ResourcePath + ".glb", model.AssetPath);
+                foreach (var level in new[] { "", "_lod1", "_lod2" })
+                {
+                    var path = "Assets/Art/Items/pool/Resources/" + model.ResourcePath + level + ".glb";
+                    Assert.IsTrue(File.Exists(Path.Combine(RepoRoot(), path)), path + " is committed");
+                    Assert.AreEqual(
+                        File.ReadAllBytes(Path.Combine(RepoRoot(), "art-source", "blender", "items", "pool", "exports",
+                            model.ResourcePath + level + ".glb")),
+                        File.ReadAllBytes(Path.Combine(RepoRoot(), path)), path + " is the approved export, unchanged");
+                }
             }
         }
     }

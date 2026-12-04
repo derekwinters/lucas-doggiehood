@@ -19,7 +19,9 @@ Assets/Art/Vehicles/delivery-truck/Resources/ and Assets/Art/Items/package/Resou
 vehicles/delivery-truck/export_truck.py and items/package/export_package.py), and the approved
 bed, cushion and blanket into Assets/Art/Items/<item>/Resources/ (export_rules.item_copy_list(),
 #932; rebuilt with items/<item>/export_<item>.py), and the approved toy designs and ball colours the
-same way (#928; rebuilt with items/toy/export_toy.py and items/ball/export_ball.py).
+same way (#928; rebuilt with items/toy/export_toy.py and items/ball/export_ball.py), and the
+approved round and oval pools with their LOD1/LOD2 into Assets/Art/Items/pool/Resources/
+(export_rules.pool_copy_list(), #926; rebuilt with items/pool/export_pool.py).
 
 Every step runs even if an earlier one fails, so one pass reports everything; the command then
 exits non-zero naming each failed step and copies nothing. The house export checks each part
@@ -67,13 +69,17 @@ def main(argv=None):
                     + R.copy_listed(os.path.join(REPO_ROOT, R.PACKAGE_SRC),
                                     os.path.join(REPO_ROOT, R.PACKAGE_DEST), R.package_copy_list(), "package"))
         items = R.copy_items(REPO_ROOT)
+        pools = R.copy_listed(os.path.join(REPO_ROOT, R.POOL_SRC), os.path.join(REPO_ROOT, R.POOL_DEST),
+                              R.pool_copy_list(), "pool")
     except R.CheckFailed as e:
         print("EXPORT FAILED: %s" % e, file=sys.stderr)
         return 1
     print("exported %d steps; copied %d house models into %s, %d road files into %s, %d dog files into %s"
-          ", %d pest files into %s, %d delivery models into %s and %s and %d item files into %s"
+          ", %d pest files into %s, %d delivery models into %s and %s, %d item files into %s"
+          " and %d pool models into %s"
           % (len(steps), len(copied), R.HOUSE_DEST, len(roads), R.ROAD_DEST, dogs, R.DOG_DEST_ROOT,
-             len(pests), R.PEST_DEST, len(delivery), R.TRUCK_DEST, R.PACKAGE_DEST, items, R.ITEM_DEST_ROOT))
+             len(pests), R.PEST_DEST, len(delivery), R.TRUCK_DEST, R.PACKAGE_DEST, items, R.ITEM_DEST_ROOT,
+             len(pools), R.POOL_DEST))
     return 0
 
 

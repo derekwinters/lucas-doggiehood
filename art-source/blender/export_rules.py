@@ -343,6 +343,13 @@ TRUCK_DEST = "Assets/Art/Vehicles/delivery-truck/Resources"
 PACKAGE_SRC = "art-source/blender/items/package/exports"
 PACKAGE_DEST = "Assets/Art/Items/package/Resources"
 
+# The approved round and oval backyard pools (#741), #926: each a self-contained .glb with its
+# LOD1 and LOD2 beside it, loaded by name (Core: PoolModels). Stats and review renders stay in
+# art-source; the pools are rebuilt with items/pool/export_pool.py.
+POOL_SRC = "art-source/blender/items/pool/exports"
+POOL_DEST = "Assets/Art/Items/pool/Resources"
+POOL_SHAPES = ("pool_circle", "pool_oval")
+
 
 def truck_copy_list():
     return ["delivery_truck.glb"]
@@ -350,6 +357,11 @@ def truck_copy_list():
 
 def package_copy_list():
     return ["package.glb"]
+
+
+def pool_copy_list():
+    """#926: both approved pools (#741) and their LOD1/LOD2 levels (#1032), self-contained .glb."""
+    return ["%s%s.glb" % (shape, level) for shape in POOL_SHAPES for level in ("", "_lod1", "_lod2")]
 
 
 def copy_listed(src_dir, dest_dir, wanted, what):

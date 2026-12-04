@@ -451,6 +451,36 @@ class DeliveryCopyList(unittest.TestCase):
                 R.copy_listed(src, dst, R.package_copy_list(), "package")
 
 
+class PoolCopyList(unittest.TestCase):
+    """#926: the approved round and oval pools (#741), each a self-contained .glb with its LOD1 and
+    LOD2 files beside it (#1032), go into Assets/Art/Items/pool/Resources/; stats and review
+    renders stay in art-source."""
+
+    REPO = os.path.normpath(os.path.join(TESTS, "..", "..", ".."))
+
+    def test_the_pools_go_into_the_items_pool_resources_folder(self):
+        self.assertEqual(R.POOL_SRC, "art-source/blender/items/pool/exports")
+        self.assertEqual(R.POOL_DEST, "Assets/Art/Items/pool/Resources")
+
+    def test_both_shapes_and_their_levels_are_copied_and_nothing_else(self):
+        self.assertEqual(R.pool_copy_list(), [
+            "pool_circle.glb", "pool_circle_lod1.glb", "pool_circle_lod2.glb",
+            "pool_oval.glb", "pool_oval_lod1.glb", "pool_oval_lod2.glb"])
+        for f in R.pool_copy_list():
+            self.assertTrue(os.path.isfile(os.path.join(self.REPO, R.POOL_SRC, f)), f)
+
+    def test_copy_pools_copies_the_list_and_removes_stale_files_but_keeps_meta(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            for f in R.pool_copy_list() + ["pool_circle_stats.json"]:
+                with open(os.path.join(src, f), "wb") as h:
+                    h.write(f.encode())
+            open(os.path.join(dst, "old_pool.glb"), "wb").close()
+            open(os.path.join(dst, "pool_oval.glb.meta"), "wb").close()
+            copied = R.copy_listed(src, dst, R.pool_copy_list(), "pool")
+            self.assertEqual(copied, R.pool_copy_list())
+            self.assertEqual(sorted(os.listdir(dst)), sorted(R.pool_copy_list() + ["pool_oval.glb.meta"]))
+
+
 class ComfortItemCopyList(unittest.TestCase):
     """#932: the approved bed (#411), cushion (#412) and blanket (#413) go into
     Assets/Art/Items/<item>/Resources/, keeping the kit's exports/ + textures/ layout so the bed's
