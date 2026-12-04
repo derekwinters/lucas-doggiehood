@@ -335,13 +335,15 @@ namespace Doggiehood.Core.World
             // #1116: the fence connectors, from the house's outline (at the base's middle depth) to
             // the side fences, kept clear like the fence line whether or not a fence was bought.
             // #783: a fenced house always has a garage, so they run from the garage's outer wall
-            // and the far side wall or porch edge, the runs the world's fence draws.
-            var fenceOutline = placement.ToLot(HousePieces.FenceOutline(baseId, HousePieces.LastPieceLevel, mirrored));
-            var midDepth = (baseRect.MinY + baseRect.MaxY) / 2f;
+            // and the far side wall, the runs the world's fence draws. #979: each at its own
+            // end's depth, since a side porch moves its connector back behind it.
+            var (lowEnd, highEnd) = HousePieces.FenceConnectorEnds(baseId, HousePieces.LastPieceLevel, mirrored);
+            var low = new GridPoint(placement.PivotAcross + lowEnd.X, placement.PivotDepth + lowEnd.Y);
+            var high = new GridPoint(placement.PivotAcross + highEnd.X, placement.PivotDepth + highEnd.Y);
             var connectors = new[]
             {
-                LotShape.Rect(new HouseRect(-half, fenceOutline.MinX, midDepth - FenceLineClearance, midDepth + FenceLineClearance)),
-                LotShape.Rect(new HouseRect(fenceOutline.MaxX, half, midDepth - FenceLineClearance, midDepth + FenceLineClearance)),
+                LotShape.Rect(new HouseRect(-half, low.X, low.Z - FenceLineClearance, low.Z + FenceLineClearance)),
+                LotShape.Rect(new HouseRect(high.X, half, high.Z - FenceLineClearance, high.Z + FenceLineClearance)),
             };
             foreach (var connector in connectors) Reserve(LotReservationKind.FenceConnector, connector);
 
@@ -356,11 +358,11 @@ namespace Doggiehood.Core.World
             // and the fence the world draws (its side runs behind the connectors, the rear run).
             var walk = new LotWalkCheck(yard, new[] { baseRect, garage, deck, patio }, new[]
             {
-                (new GridPoint(fenceOutline.MinX, midDepth), new GridPoint(-half, midDepth)),
-                (new GridPoint(-half, midDepth), new GridPoint(-half, envelope.RearDepth)),
+                (low, new GridPoint(-half, low.Z)),
+                (new GridPoint(-half, low.Z), new GridPoint(-half, envelope.RearDepth)),
                 (new GridPoint(-half, envelope.RearDepth), new GridPoint(half, envelope.RearDepth)),
-                (new GridPoint(half, envelope.RearDepth), new GridPoint(half, midDepth)),
-                (new GridPoint(half, midDepth), new GridPoint(fenceOutline.MaxX, midDepth)),
+                (new GridPoint(half, envelope.RearDepth), new GridPoint(half, high.Z)),
+                (new GridPoint(half, high.Z), high),
             }, backDoor);
 
             // 3. The comfort spot, in the patio corner next to the house, where the dog can reach it,
