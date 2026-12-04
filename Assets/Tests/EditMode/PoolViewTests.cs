@@ -66,6 +66,22 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
+        public void EveryPool_CarriesItsCoreLevelsOfDetail()
+        {
+            // #975: LOD0 → LOD1 → LOD2 (#1032); a pool is always drawn.
+            foreach (var house in state.Houses)
+            {
+                if (!PoolPlacement.TryPoseFor(state.GetHouseLot(house.Id), state, out var pose))
+                {
+                    continue;
+                }
+
+                var view = PoolView.Spawn(house.Id, pose, parent.transform);
+                LodAssert.MatchesCore(view.GetComponent<LODGroup>(), LodFamily.Pool, pose.Shape + " pool");
+            }
+        }
+
+        [Test]
         public void Spawn_DrawsTheBlenderPoolModel_NotTheGraybox()
         {
             var view = Spawn(HouseId);

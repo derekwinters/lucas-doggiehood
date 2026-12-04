@@ -57,6 +57,19 @@ namespace Doggiehood.Unity.EditModeTests
             ToyPlacement.ToysFor(state.GetHouseLot(HouseId), state).Single(t => t.ItemName == itemName);
 
         [Test]
+        public void EveryToyKind_HasTheLodGroupItsCoreFamilyGives()
+        {
+            // #975: a toy or ball LOD0 → LOD1 → hidden below 12 px; the chew bone (exempt)
+            // LOD0 → hidden.
+            GiveAllToys();
+            foreach (var itemName in AllToys)
+            {
+                var view = ToyView.Spawn(ToyOf(itemName), parent.transform);
+                LodAssert.MatchesCore(view.GetComponent<LODGroup>(), ModelLod.ForItem(itemName), itemName);
+            }
+        }
+
+        [Test]
         public void EveryToyKind_DrawsItsModel_InItsOwnersDesign_AtItsSlot_WithNoCollider()
         {
             GiveAllToys();

@@ -61,6 +61,12 @@ namespace Doggiehood.Unity
                 model.name = ModelName;
                 model.transform.localPosition = Vector3.zero;
                 model.transform.localRotation = Quaternion.identity;
+
+                // #975: as its Core family gives it: a toy or ball LOD0 → LOD1 → hidden, the
+                // chew bone LOD0 → hidden.
+                var family = ModelLod.ForItem(variant.ItemName);
+                LodGroups.Wire(go, model, family,
+                    level => ModelLod.LevelResourcePath(family, variant.ResourcePath, level), nestUnderLod0: false);
             }
             else
             {

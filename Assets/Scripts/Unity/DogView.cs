@@ -16,8 +16,8 @@ namespace Doggiehood.Unity
     /// primitives tinted to the breed coat color when the model can't load.
     /// The breed model plays the clip Core's <see cref="DogClips"/> picks for
     /// the dog's state (Walk at the dog's own speed, SitDown then SitIdle,
-    /// LieDown then LieIdle, Idle; Swim and Shake at its pool, #921), and swaps to its low-detail model when
-    /// the camera zooms out (<see cref="DogModelLod"/>); the primitive
+    /// LieDown then LieIdle, Idle; Swim and Shake at its pool, #921), and shows its levels of detail
+    /// by height on screen through the body's LODGroup (#975, Core's <see cref="LodSwitch"/>); the primitive
     /// fallback stays animation-free. Also owns the speech bubble bound to
     /// HasActiveQuest, wander movement driven by Core's
     /// WanderBehavior/MovementProfile, and pose application per DogState
@@ -214,7 +214,8 @@ namespace Doggiehood.Unity
                 // without this fitted box TapRouter's raycast passes straight
                 // through the dog and taps never register. Added while the
                 // root still has identity rotation — ApplyPose runs later.
-                TapColliders.AddFitted(gameObject, body.gameObject);
+                // #975: fitted to LOD0 alone, the one collider every level shares.
+                TapColliders.AddFitted(gameObject, rig.Detail(0));
             }
             else
             {
@@ -238,8 +239,8 @@ namespace Doggiehood.Unity
             // (bubble not created yet, so only body/head renderers count).
             // The root still has identity rotation and unit scale here, so
             // world bounds convert to local by subtracting the position.
-            // includeInactive: the breed model's low-detail child (#922) is
-            // the same dog, so it counts too.
+            // includeInactive: the breed model's level-of-detail children
+            // (#922, #975) are the same dog, so they count too.
             var dogTopLocalY = 0f;
             foreach (var bodyRenderer in GetComponentsInChildren<Renderer>(true))
             {
@@ -327,19 +328,6 @@ namespace Doggiehood.Unity
             if (sprite != null)
             {
                 bubbleSpriteRenderer.sprite = sprite;
-            }
-        }
-
-        /// <summary>#922: shows the breed's low-detail model while the camera
-        /// is zoomed out past the default view (Core's
-        /// <see cref="DogModelLod"/>), the full model otherwise. Called every
-        /// frame with the live camera zoom; public so EditMode tests can drive
-        /// it without a camera.</summary>
-        public void ApplyCameraZoom(float zoom)
-        {
-            if (rig != null)
-            {
-                rig.SetLowDetail(DogModelLod.UsesLowDetail(zoom));
             }
         }
 
@@ -564,12 +552,6 @@ namespace Doggiehood.Unity
             lastPosition = transform.position;
             var speed = Time.deltaTime > 0f ? travelled.magnitude / Time.deltaTime : 0f;
             moving = moving || speed > MovingSpeedThreshold;
-
-            var liveCamera = ResolveCameraRig();
-            if (liveCamera != null)
-            {
-                ApplyCameraZoom(liveCamera.Controller.Zoom);
-            }
 
             TickAnimation(Time.deltaTime, moving, speed > MovingSpeedThreshold ? speed : profile.Speed);
             FaceBubbleToCamera();

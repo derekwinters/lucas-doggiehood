@@ -227,6 +227,11 @@ namespace Doggiehood.Unity
                 instance.transform.localPosition = Vector3.zero;
                 instance.transform.localRotation = Quaternion.identity;
                 RemoveColliders(instance);
+
+                // #975: the package is exempt (no levels) and may hide: LOD0 → hidden below 12 px.
+                LodGroups.Wire(package.gameObject, instance, LodFamily.Package,
+                    level => ModelLod.LevelResourcePath(LodFamily.Package, DeliveryPackageModel.ResourcePath, level),
+                    nestUnderLod0: false);
                 return instance;
             }
 

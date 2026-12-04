@@ -59,9 +59,15 @@ namespace Doggiehood.Unity
                 {
                     var instance = Object.Instantiate(model, view, false);
                     instance.name = ModelChildName;
+
+                    // #975: the prop's levels beside its model, as its Core family gives them.
+                    var family = ModelLod.ForStreetProp(prop.Kind);
+                    var lod0Path = StreetPropModels.ResourcePath(prop.Kind);
+                    LodGroups.Wire(view.gameObject, instance, family,
+                        level => ModelLod.LevelResourcePath(family, lod0Path, level), nestUnderLod0: false);
                     if (prop.Kind == StreetPropKind.LampPost)
                     {
-                        unlitGlass = TurnOffGlass(instance, unlitGlass);
+                        unlitGlass = TurnOffGlass(view.gameObject, unlitGlass);
                     }
                 }
                 else

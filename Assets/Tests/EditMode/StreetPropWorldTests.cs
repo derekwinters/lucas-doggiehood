@@ -122,6 +122,24 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
+        public void EveryProp_HasTheLodGroupItsCoreFamilyGives()
+        {
+            // #975: the lamp LOD0 → LOD1 → LOD2, never hidden; the hydrant LOD0 → LOD1 → hidden;
+            // the stop sign, mailbox, bench and newspaper box LOD0 → hidden (Core's ModelLod).
+            var state = WithTeeTileUnlockedAndBuilt();
+            root = WorldBuilder.Build(state);
+            var props = StreetPropLayout.For(state);
+            var drawn = Container(root).Cast<Transform>().ToList();
+            Assert.That(props, Is.Not.Empty, "sanity: props are laid out");
+            for (var i = 0; i < props.Count; i++)
+            {
+                var family = ModelLod.ForStreetProp(props[i].Kind);
+                LodAssert.MatchesCore(drawn[i].GetComponent<LODGroup>(), family, drawn[i].name);
+                Assert.That(drawn[i].GetComponentsInChildren<LODGroup>(true).Length, Is.EqualTo(1), drawn[i].name);
+            }
+        }
+
+        [Test]
         public void TheForcedFallback_DrawsAGrayboxBlockPerProp_WithNoCollider()
         {
             WorldBuilder.ForcePrimitiveFallback = true;

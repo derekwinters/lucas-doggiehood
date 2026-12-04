@@ -1114,7 +1114,9 @@ namespace Doggiehood.Unity.EditModeTests
                 var key = TreeModels.ResourceKey(placements[i].Species, placements[i].Kind);
                 var sourceMeshes = Resources.Load<GameObject>(key).GetComponentsInChildren<MeshFilter>()
                     .Select(f => f.sharedMesh).Where(m => m != null).ToList();
+                // LOD0's meshes; its LOD1 and LOD2 are checked by LodWorldTests (#975).
                 var drawn = trees[i].GetComponentsInChildren<MeshFilter>()
+                    .Where(f => !LodGroups.IsAboveLod0(f.transform))
                     .Select(f => f.sharedMesh).Where(m => m != null).ToList();
                 Assert.That(drawn, Is.Not.Empty, $"open-space tree {i} renders a mesh");
                 Assert.That(drawn, Is.SubsetOf(sourceMeshes), $"open-space tree {i} draws {key}");

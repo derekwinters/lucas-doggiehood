@@ -128,6 +128,12 @@ namespace Doggiehood.Unity
             model.transform.localRotation = Quaternion.identity;
 
             TapColliders.AddFitted(go, model);
+
+            // #975: LOD0 → LOD1 → hidden, as a toy's or ball's Core family gives it; the tap
+            // collider above stays on the root, fitted to LOD0.
+            var family = ModelLod.ForItem(variant.ItemName);
+            LodGroups.Wire(go, model, family,
+                level => ModelLod.LevelResourcePath(family, variant.ResourcePath, level), nestUnderLod0: false);
             return Attach(go, state, quest, looksAround: false);
         }
 

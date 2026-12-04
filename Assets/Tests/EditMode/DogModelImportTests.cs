@@ -59,8 +59,14 @@ namespace Doggiehood.Unity.EditModeTests
                     Assert.That(furNames, Is.Not.Empty, path + " has no fur material");
                 }
 
-                var lod = DogModelCatalog.LodResourcePath(breed);
-                Assert.That(Resources.Load<GameObject>(lod), Is.Not.Null, lod + " does not load");
+                foreach (var level in new[] { 1, 2 })
+                {
+                    // #975: LOD2 (#971) loads beside LOD1, skinned like it.
+                    var lod = DogModelCatalog.LevelResourcePath(breed, CoatColor.Default, level);
+                    var prefab = Resources.Load<GameObject>(lod);
+                    Assert.That(prefab, Is.Not.Null, lod + " does not load");
+                    Assert.That(prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true), Is.Not.Empty, lod);
+                }
             }
         }
 
@@ -83,18 +89,27 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void TheWalkClip_MovesTheBones_OnTheFullAndTheLowDetailModel()
+        public void TheWalkClip_MovesTheBones_OnEveryLevel()
         {
             foreach (var breed in AllBreeds)
             {
                 var rig = DogModelRig.TryCreate(breed, CoatColor.Default, false, host.transform, "import-test");
                 Assert.That(rig, Is.Not.Null, breed + ": rig did not build");
+                // This checks the clips' curves bind to each level's bones, not culling: the
+                // camera-free EditMode world has every renderer off screen, so let every level's
+                // Animator write its pose here (#975 culls them off screen in the game).
+                foreach (var animator in rig.Root.GetComponentsInChildren<Animator>(true))
+                {
+                    animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                }
+
                 try
                 {
-                    foreach (var lowDetail in new[] { false, true })
+                    Assert.That(rig.LevelCount, Is.EqualTo(3), breed + ": LOD0, LOD1 and LOD2");
+                    for (var level = 0; level < rig.LevelCount; level++)
                     {
-                        rig.SetLowDetail(lowDetail);
-                        var bone = rig.ActiveModel.GetComponentsInChildren<Transform>(true)
+                        var lowDetail = level > 0;
+                        var bone = rig.Model(level).GetComponentsInChildren<Transform>(true)
                             .First(t => t.name == MovingBoneName);
 
                         rig.Play(DogClip.Idle);
@@ -104,7 +119,7 @@ namespace Doggiehood.Unity.EditModeTests
                         rig.Play(DogClip.Walk);
                         rig.Tick(WalkSampleSeconds, 1f);
                         Assert.That(Quaternion.Angle(idle, bone.localRotation), Is.GreaterThan(BoneMovedDegrees),
-                            breed + (lowDetail ? " LOD" : " full") + ": Walk did not move " + MovingBoneName
+                            breed + (lowDetail ? " LOD" + level : " full") + ": Walk did not move " + MovingBoneName
                             + " (clip curve paths do not bind to the model)");
                     }
                 }
@@ -123,7 +138,7 @@ namespace Doggiehood.Unity.EditModeTests
                 var rig = DogModelRig.TryCreate(breed, CoatColor.Default, false, host.transform, "facing-test");
                 try
                 {
-                    var nose = rig.ActiveModel.GetComponentsInChildren<Transform>(true)
+                    var nose = rig.Model(0).GetComponentsInChildren<Transform>(true)
                         .First(t => t.name == DogModelCatalog.FileStem(breed) + "_nose");
                     Assert.That(rig.Root.transform.InverseTransformPoint(nose.position).z, Is.GreaterThan(0f),
                         breed + "'s nose must point along +Z, the way DogView turns a dog to walk");
@@ -157,18 +172,23 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void ACoatsLowDetailModel_WearsThatCoatsLowDetailTexture()
+        public void ACoatsLowDetailModels_WearThatCoatsOwnLevelTextures()
         {
             var rig = DogModelRig.TryCreate(Breed.Labrador, CoatColor.Black, false, host.transform, "coat-test");
             try
             {
-                rig.SetLowDetail(true);
-                var textures = rig.ActiveModel.GetComponentsInChildren<Renderer>(true)
-                    .SelectMany(r => r.sharedMaterials).Where(m => m != null)
-                    .SelectMany(m => m.GetTexturePropertyNames().Select(m.GetTexture))
-                    .Where(t => t != null).Select(t => t.name).ToList();
-                Assert.That(textures, Does.Contain(DogModelCatalog.LodColorTextureName(Breed.Labrador, CoatColor.Black)));
-                Assert.That(textures, Does.Not.Contain(DogModelCatalog.LodColorTextureName(Breed.Labrador, CoatColor.Default)));
+                foreach (var level in new[] { 1, 2 })
+                {
+                    var textures = rig.Model(level).GetComponentsInChildren<Renderer>(true)
+                        .SelectMany(r => r.sharedMaterials).Where(m => m != null)
+                        .SelectMany(m => m.GetTexturePropertyNames().Select(m.GetTexture))
+                        .Where(t => t != null).Select(t => t.name).ToList();
+                    Assert.That(textures, Does.Contain(DogModelCatalog.LevelColorTextureName(Breed.Labrador, CoatColor.Black, level)),
+                        "LOD" + level);
+                    Assert.That(textures,
+                        Does.Not.Contain(DogModelCatalog.LevelColorTextureName(Breed.Labrador, CoatColor.Default, level)),
+                        "LOD" + level);
+                }
             }
             finally
             {

@@ -898,7 +898,7 @@ namespace Doggiehood.Unity
 
             if (pieces != null)
             {
-                BuildBlenderFence(container.transform, runs, pieces);
+                BuildBlenderFence(container.transform, runs, pieces, style);
             }
             else
             {
@@ -930,9 +930,11 @@ namespace Doggiehood.Unity
         }
 
         /// <summary>#813: every piece Core lays out (<see cref="FenceTiling.LayOut"/>),
-        /// at its position and yaw, at scale 1 but for a panel's compressed length.</summary>
+        /// at its position and yaw, at scale 1 but for a panel's compressed length. A piece
+        /// whose Core family has levels (the privacy and picket panels, #1033) carries its
+        /// LOD1 and LOD2 under it, at the same length (#975).</summary>
         private static void BuildBlenderFence(Transform container, IReadOnlyList<FenceRun> runs,
-            IReadOnlyDictionary<FencePieceKind, GameObject> models)
+            IReadOnlyDictionary<FencePieceKind, GameObject> models, FenceStyle style)
         {
             var layOut = FenceTiling.LayOut(runs);
             for (var i = 0; i < layOut.Count; i++)
@@ -943,6 +945,11 @@ namespace Doggiehood.Unity
                 piece.transform.position = new Vector3(placement.Position.X, 0f, placement.Position.Z);
                 piece.transform.rotation = Quaternion.Euler(0f, placement.YawDegrees, 0f);
                 piece.transform.localScale = new Vector3(placement.LengthScale, FenceModelScale, FenceModelScale);
+
+                var family = ModelLod.ForFencePiece(style, placement.Kind);
+                var lod0Path = FenceStyles.ResourcePath(style, placement.Kind);
+                LodGroups.Wire(piece, piece, family, level => ModelLod.LevelResourcePath(family, lod0Path, level),
+                    nestUnderLod0: true);
             }
         }
 
@@ -1102,7 +1109,7 @@ namespace Doggiehood.Unity
 
         /// <summary>#811: one tree draws Core's chosen textured model (its species at
         /// its large/young size, <see cref="TreeModels.ResourceKey"/>) at scale 1 × its
-        /// #458 size, ground-pivoted with no yaw.</summary>
+        /// #458 size, ground-pivoted with no yaw, with its levels of detail (#975).</summary>
         private static void BuildYardTree(Transform container, YardTreePlacement placement, int index)
         {
             var key = TreeModels.ResourceKey(placement.Species, placement.Kind);
@@ -1115,6 +1122,10 @@ namespace Doggiehood.Unity
                 tree.transform.position = new Vector3(placement.Position.X, 0f, placement.Position.Z);
                 tree.transform.rotation = Quaternion.identity;
                 tree.transform.localScale = Vector3.one * TreeModelScale * placement.Scale;
+
+                // #975: its LOD1 and LOD2 (#973) under it, so the container keeps one child per tree.
+                LodGroups.Wire(tree, tree, LodFamily.Tree,
+                    level => ModelLod.LevelResourcePath(LodFamily.Tree, key, level), nestUnderLod0: true);
             }
             else
             {
@@ -1636,7 +1647,7 @@ namespace Doggiehood.Unity
             foreach (var child in houseRoot.transform.Cast<Transform>().ToList())
             {
                 if (child.name == HouseModelChildName || child.name == HouseFallbackWallsName
-                    || child.name == HousePiecesChildName)
+                    || child.name == HousePiecesChildName || LodGroups.IsAboveLod0(child))
                 {
                     // Detach first so a play-mode Destroy (end of frame) never
                     // leaves the old model findable beside the new one.
@@ -1677,8 +1688,12 @@ namespace Doggiehood.Unity
             {
                 BuildHouseModel(houseRoot, model, site, house);
                 BuildHousePieces(houseRoot, site, house);
+                BuildHouseLevels(houseRoot, site, house, modelName);
                 return;
             }
+
+            // The graybox has no levels: drop a group left by an earlier model.
+            DestroyLodGroup(houseRoot);
 
             // Graybox fallback (only reached when the house model itself
             // can't load): a single plain box, so a house — vacant or not —
@@ -1739,6 +1754,98 @@ namespace Doggiehood.Unity
             frame.transform.localRotation = Quaternion.Euler(0f, site.YawDegrees, 0f);
             frame.transform.localScale = HouseModelScaleFor(site.Mirrored);
             AddHousePieceModels(frame.transform, house);
+        }
+
+        /// <summary>
+        /// #975: the house's LOD1 and LOD2 (#972), each under its own child of the house root
+        /// (<see cref="LodGroups.LevelName"/>) posed like LOD0: the base's level, and beside it a
+        /// pieces frame holding each installed piece's level at its attach point, painted in the
+        /// house's scheme. One LODGroup on the house root switches the base and every piece
+        /// together (Derek, 2026-12-04), so the house keeps its one root tap collider. If any level
+        /// can't load, the house keeps LOD0 at every zoom.
+        /// </summary>
+        private static void BuildHouseLevels(GameObject houseRoot, HouseSite site, House house, string modelName)
+        {
+            var pieces = HouseModelResolver.ResolvePieceModels(house);
+            var levelRoots = new List<GameObject>();
+            var rendererLevels = new List<IReadOnlyList<Renderer>> { HouseLod0Renderers(houseRoot) };
+            for (var level = 1; level < ModelLod.MeshLevelCount(LodFamily.House); level++)
+            {
+                var baseLevel = Resources.Load<GameObject>(ModelLod.LevelResourcePath(LodFamily.House, modelName, level));
+                var pieceLevels = pieces
+                    .Select(p => Resources.Load<GameObject>(ModelLod.LevelResourcePath(LodFamily.House, p.ModelName, level)))
+                    .ToList();
+                if (baseLevel == null || pieceLevels.Any(p => p == null))
+                {
+                    foreach (var made in levelRoots)
+                    {
+                        DestroyObject(made);
+                    }
+
+                    DestroyLodGroup(houseRoot);
+                    return;
+                }
+
+                var levelRoot = new GameObject(LodGroups.LevelName(level));
+                levelRoot.transform.SetParent(houseRoot.transform, false);
+                levelRoots.Add(levelRoot);
+
+                var visual = Object.Instantiate(baseLevel, levelRoot.transform);
+                visual.name = HouseModelChildName;
+                visual.transform.localPosition = Vector3.zero;
+                visual.transform.localRotation = Quaternion.Euler(0f, site.YawDegrees, 0f);
+                visual.transform.localScale = HouseModelScaleFor(site.Mirrored);
+                ApplyHouseTints(visual, house);
+
+                if (pieces.Count > 0)
+                {
+                    var frame = new GameObject(HousePiecesChildName);
+                    frame.transform.SetParent(levelRoot.transform, false);
+                    frame.transform.localPosition = Vector3.zero;
+                    frame.transform.localRotation = Quaternion.Euler(0f, site.YawDegrees, 0f);
+                    frame.transform.localScale = HouseModelScaleFor(site.Mirrored);
+                    for (var i = 0; i < pieces.Count; i++)
+                    {
+                        var piece = Object.Instantiate(pieceLevels[i], frame.transform);
+                        piece.name = pieces[i].ModelName;
+                        piece.transform.localPosition = new Vector3(pieces[i].ModelLocal.X, 0f, pieces[i].ModelLocal.Z);
+                        piece.transform.localRotation = Quaternion.identity;
+                        piece.transform.localScale = Vector3.one;
+                        ApplyHouseTints(piece, house);
+                    }
+                }
+
+                rendererLevels.Add(levelRoot.GetComponentsInChildren<Renderer>(true));
+            }
+
+            LodGroups.Build(houseRoot, LodFamily.House, rendererLevels);
+        }
+
+        /// <summary>#975: LOD0 of a house: its base model and its pieces.</summary>
+        private static Renderer[] HouseLod0Renderers(GameObject houseRoot)
+        {
+            return houseRoot.transform.Cast<Transform>()
+                .Where(c => c.name == HouseModelChildName || c.name == HousePiecesChildName)
+                .SelectMany(c => c.GetComponentsInChildren<Renderer>(true))
+                .ToArray();
+        }
+
+        private static void DestroyLodGroup(GameObject target)
+        {
+            var group = target.GetComponent<LODGroup>();
+            if (group == null)
+            {
+                return;
+            }
+
+            if (Application.isPlaying)
+            {
+                Object.Destroy(group);
+            }
+            else
+            {
+                Object.DestroyImmediate(group);
+            }
         }
 
         /// <summary>

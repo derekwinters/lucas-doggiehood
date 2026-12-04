@@ -52,7 +52,44 @@ namespace Doggiehood.Unity
             instance.transform.localPosition = Vector3.zero;
             instance.transform.localRotation = Quaternion.identity;
             instance.transform.localScale = Vector3.one * BugSwarmFlight.BugModelScale;
+            Rig(instance);
 
+            // #975: LOD1 and LOD2 (#1032) beside it, each keeping both wing nodes at LOD0's
+            // pivots and carrying its own Animator, so WingFlap beats on every level. The bug is
+            // always drawn; if a level can't load it keeps LOD0 at every zoom.
+            var levels = new List<GameObject> { instance };
+            for (var level = 1; level < ModelLod.MeshLevelCount(LodFamily.PestBug); level++)
+            {
+                var levelModel = Resources.Load<GameObject>(
+                    ModelLod.LevelResourcePath(LodFamily.PestBug, PestModelCatalog.BugResourcePath, level));
+                if (levelModel == null)
+                {
+                    for (var i = 1; i < levels.Count; i++)
+                    {
+                        Object.DestroyImmediate(levels[i]);
+                    }
+
+                    return true;
+                }
+
+                var wrapper = new GameObject(LodGroups.LevelName(level));
+                wrapper.transform.SetParent(holder, false);
+                wrapper.transform.localScale = instance.transform.localScale;
+                var levelInstance = Object.Instantiate(levelModel, wrapper.transform);
+                levelInstance.transform.localPosition = Vector3.zero;
+                levelInstance.transform.localRotation = Quaternion.identity;
+                Rig(levelInstance);
+                levels.Add(wrapper);
+            }
+
+            LodGroups.Build(holder.gameObject, LodFamily.PestBug, LodGroups.RenderersOf(levels));
+            return true;
+        }
+
+        /// <summary>Readies one imported bug model for WingFlap: no import Animator, Animation
+        /// or collider, and one Animator on its root node's parent.</summary>
+        private static void Rig(GameObject instance)
+        {
             // Replace whatever Animator the import put on the instance with
             // the one placed below; two would only compete.
             foreach (var nested in instance.GetComponentsInChildren<Animator>(true))
@@ -79,7 +116,6 @@ namespace Doggiehood.Unity
             var rootNode = FindRootNode(instance.transform);
             var animator = rootNode.parent.gameObject.AddComponent<Animator>();
             animator.Rebind();
-            return true;
         }
 
         private static Transform FindRootNode(Transform instance)
@@ -110,17 +146,15 @@ namespace Doggiehood.Unity
             var flap = new BugWingFlap(clip, graphName);
             for (var i = 0; i < holders.Count; i++)
             {
-                var animator = holders[i].GetComponentInChildren<Animator>(true);
-                if (animator == null)
+                // #975: one Animator per level of detail, all on the bug's own beat.
+                foreach (var animator in holders[i].GetComponentsInChildren<Animator>(true))
                 {
-                    continue;
+                    var output = AnimationPlayableOutput.Create(flap.graph, holders[i].name, animator);
+                    var playable = AnimationClipPlayable.Create(flap.graph, clip);
+                    output.SetSourcePlayable(playable);
+                    flap.playables.Add(playable);
+                    flap.startOffsets.Add(BugSwarmFlight.WingFlapStartFraction(i) * (double)clip.length);
                 }
-
-                var output = AnimationPlayableOutput.Create(flap.graph, holders[i].name, animator);
-                var playable = AnimationClipPlayable.Create(flap.graph, clip);
-                output.SetSourcePlayable(playable);
-                flap.playables.Add(playable);
-                flap.startOffsets.Add(BugSwarmFlight.WingFlapStartFraction(i) * (double)clip.length);
             }
 
             flap.graph.Play();

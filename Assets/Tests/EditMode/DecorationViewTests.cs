@@ -61,6 +61,41 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
+        public void EachDecoration_InEveryColour_IsLod0ThenLod1ThenHidden()
+        {
+            // #975: the bed, cushion and blanket may hide (#1032): LOD0 → LOD1 → hidden below
+            // 12 px, the LOD1 wearing the same colour as LOD0.
+            foreach (var model in ComfortItemModels.All)
+            {
+                foreach (var colour in model.Colours)
+                {
+                    var view = DecorationView.Spawn(new Decoration(model.ItemName, HouseId, Spot, colour.Id), root.transform);
+                    var what = model.ItemName + " " + colour.Id;
+                    var group = view.GetComponent<LODGroup>();
+                    LodAssert.MatchesCore(group, ModelLod.ForItem(model.ItemName), what);
+                    var tinted = group.GetLODs()[1].renderers.SelectMany(r => r.sharedMaterials)
+                        .Where(m => m != null && colour.MaterialTints.ContainsKey(m.name)).ToList();
+                    if (colour.MaterialTints.Count > 0)
+                    {
+                        Assert.That(tinted, Is.Not.Empty, what + ": LOD1 carries the tinted materials");
+                    }
+
+                    foreach (var material in tinted)
+                    {
+                        var tint = CoreColors.FromHex(colour.MaterialTints[material.name]);
+                        foreach (var property in HouseSchemePainter.ColourProperties.Where(material.HasProperty))
+                        {
+                            Assert.That(material.GetColor(property), Is.EqualTo(tint),
+                                what + ": LOD1's " + material.name + " wears the colour");
+                        }
+                    }
+
+                    Object.DestroyImmediate(view.gameObject);
+                }
+            }
+        }
+
+        [Test]
         public void EachDeliveredDecoration_RendersItsModel_AtItsPlacedPosition()
         {
             foreach (var model in ComfortItemModels.All)

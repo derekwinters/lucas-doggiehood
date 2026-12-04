@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Doggiehood.Core.Art;
 using Doggiehood.Core.Dogs;
 using UnityEngine;
@@ -17,10 +18,12 @@ namespace Doggiehood.Unity
     /// only does it with Unity APIs.
     ///
     /// Layout: a "Body" root scaled to the breed's game scale, holding a
-    /// full-detail and a low-detail child. Each child carries an Animator with
-    /// the model instance under it, renamed to the breed's armature name: the
-    /// motion file's clips are generic (Mecanim) clips whose curve paths start
-    /// at that node, so the same clips drive both models. Clips play through a
+    /// full-detail (LOD0), a low-detail (LOD1) and a LOD2 child (#975), with the
+    /// Body's LODGroup choosing between them from Core's switch points
+    /// (<see cref="LodGroups"/>). Each child carries an Animator, culled when off
+    /// screen, with the model instance under it, renamed to the breed's armature
+    /// name: the motion file's clips are generic (Mecanim) clips whose curve
+    /// paths start at that node, so the same clips drive every level. Clips play through a
     /// manually evaluated PlayableGraph (one clip playable per Animator, kept on
     /// the same time), because glTFast's import makes no AnimatorController.
     /// Time is kept here: a looping clip wraps, a one-shot clip holds its last
@@ -31,6 +34,13 @@ namespace Doggiehood.Unity
         public const string BodyName = "Body";
         public const string FullDetailName = "FullDetail";
         public const string LowDetailName = "LowDetail";
+        public const string Lod2DetailName = "Lod2Detail";
+
+        /// <summary>#975 (Derek, 2026-11-30): far-away dogs use Unity's standard
+        /// off-screen Animator culling only; on screen they animate at full rate.
+        /// The clip's time is kept here, never read back from an Animator, so a
+        /// culled dog still finishes its clips on time.</summary>
+        public const AnimatorCullingMode CullingMode = AnimatorCullingMode.CullCompletely;
 
         private const string PreviewClipPrefix = "__preview__";
 
@@ -38,8 +48,9 @@ namespace Doggiehood.Unity
         /// (seconds): well under one 30 fps frame.</summary>
         private const double OneShotHoldSeconds = 1e-3;
 
-        private readonly GameObject fullDetail;
-        private readonly GameObject lowDetail;
+        private static readonly string[] DetailNames = { FullDetailName, LowDetailName, Lod2DetailName };
+
+        private readonly List<GameObject> details;
         private readonly Dictionary<DogClip, AnimationClip> clips = new Dictionary<DogClip, AnimationClip>();
         private readonly List<Animator> animators = new List<Animator>();
         private readonly List<AnimationPlayableOutput> outputs = new List<AnimationPlayableOutput>();
@@ -50,10 +61,15 @@ namespace Doggiehood.Unity
         /// <summary>The "Body" root, scaled to the breed's game scale.</summary>
         public GameObject Root { get; }
 
-        /// <summary>The model instance currently shown (full or low detail).</summary>
-        public GameObject ActiveModel => (IsLowDetail && lowDetail != null ? lowDetail : fullDetail).transform.GetChild(0).gameObject;
+        /// <summary>How many levels of detail the rig built: 3, or 1 when a level
+        /// can't load (the dog then shows LOD0 at every zoom).</summary>
+        public int LevelCount => details.Count;
 
-        public bool IsLowDetail { get; private set; }
+        /// <summary>The model instance of <paramref name="level"/> (0 is full detail).</summary>
+        public GameObject Model(int level) => details[level].transform.GetChild(0).gameObject;
+
+        /// <summary>The detail root of <paramref name="level"/>: its Animator and model.</summary>
+        public GameObject Detail(int level) => details[level];
 
         /// <summary>True when the breed's motion clips loaded.</summary>
         public bool HasAnimation => graph.IsValid();
@@ -72,11 +88,10 @@ namespace Doggiehood.Unity
         /// <summary>The name of the clip playing, or null with no animation.</summary>
         public string CurrentClipName => currentClip != null ? currentClip.name : null;
 
-        private DogModelRig(GameObject root, GameObject fullDetail, GameObject lowDetail)
+        private DogModelRig(GameObject root, List<GameObject> details)
         {
             Root = root;
-            this.fullDetail = fullDetail;
-            this.lowDetail = lowDetail;
+            this.details = details;
         }
 
         /// <summary>Builds the breed's model under <paramref name="parent"/>, or
@@ -94,18 +109,34 @@ namespace Doggiehood.Unity
             root.transform.SetParent(parent, false);
             root.transform.localScale = Vector3.one * DogSizes.Scale(breed, isPuppy);
 
-            var full = AddDetail(root.transform, FullDetailName, model, DogModelCatalog.ArmatureName(breed));
-
-            GameObject low = null;
-            var lodModel = Resources.Load<GameObject>(DogModelCatalog.LodResourcePath(breed));
-            if (lodModel != null)
+            var details = new List<GameObject>
             {
-                low = AddDetail(root.transform, LowDetailName, lodModel, DogModelCatalog.ArmatureName(breed));
-                WearLowDetailCoat(low, breed, coat);
-                low.SetActive(false);
+                AddDetail(root.transform, FullDetailName, model, DogModelCatalog.ArmatureName(breed)),
+            };
+
+            // #975: LOD1 and LOD2 (#971), each exported in the default coat, wear
+            // the dog's own coat; if either can't load the dog keeps LOD0 only.
+            var levelModels = new List<GameObject>();
+            for (var level = 1; level < ModelLod.MeshLevelCount(LodFamily.Dog); level++)
+            {
+                levelModels.Add(Resources.Load<GameObject>(DogModelCatalog.LevelResourcePath(breed, coat, level)));
             }
 
-            var rig = new DogModelRig(root, full, low);
+            if (levelModels.All(m => m != null))
+            {
+                for (var i = 0; i < levelModels.Count; i++)
+                {
+                    var level = i + 1;
+                    var detail = AddDetail(root.transform, DetailNames[level], levelModels[i], DogModelCatalog.ArmatureName(breed));
+                    WearLevelCoat(detail, breed, coat, level);
+                    details.Add(detail);
+                }
+
+                LodGroups.Build(root, LodFamily.Dog,
+                    details.Select(d => (IReadOnlyList<Renderer>)d.GetComponentsInChildren<Renderer>(true)).ToList());
+            }
+
+            var rig = new DogModelRig(root, details);
             rig.SetupAnimation(breed, graphName);
             return rig;
         }
@@ -115,6 +146,7 @@ namespace Doggiehood.Unity
             var detail = new GameObject(name);
             detail.transform.SetParent(root, false);
             var animator = detail.AddComponent<Animator>();
+            animator.cullingMode = CullingMode;
             var instance = Object.Instantiate(model, detail.transform);
             instance.name = armatureName;
             instance.transform.localPosition = Vector3.zero;
@@ -124,22 +156,22 @@ namespace Doggiehood.Unity
             return detail;
         }
 
-        /// <summary>The LOD file is exported in the default coat only; another
-        /// coat swaps in its own low-detail colour texture on cloned materials.</summary>
-        private static void WearLowDetailCoat(GameObject low, Breed breed, CoatColor coat)
+        /// <summary>Each LOD file is exported in the default coat only; another
+        /// coat swaps in that level's own colour texture on cloned materials.</summary>
+        private static void WearLevelCoat(GameObject low, Breed breed, CoatColor coat, int level)
         {
             if (DogModelCatalog.ModelCoat(breed, coat) == CoatColor.Default)
             {
                 return;
             }
 
-            var texture = Resources.Load<Texture2D>(DogModelCatalog.LodColorTextureResourcePath(breed, coat));
+            var texture = Resources.Load<Texture2D>(DogModelCatalog.LevelColorTextureResourcePath(breed, coat, level));
             if (texture == null)
             {
                 return;
             }
 
-            var defaultName = DogModelCatalog.LodColorTextureName(breed, CoatColor.Default);
+            var defaultName = DogModelCatalog.LevelColorTextureName(breed, CoatColor.Default, level);
             foreach (var renderer in low.GetComponentsInChildren<Renderer>(true))
             {
                 var materials = renderer.sharedMaterials;
@@ -198,11 +230,7 @@ namespace Doggiehood.Unity
                 return;
             }
 
-            animators.Add(fullDetail.GetComponent<Animator>());
-            if (lowDetail != null)
-            {
-                animators.Add(lowDetail.GetComponent<Animator>());
-            }
+            animators.AddRange(details.Select(d => d.GetComponent<Animator>()));
 
             graph = PlayableGraph.Create(graphName);
             // Manual: the owner advances time through Tick, identically in
@@ -281,24 +309,6 @@ namespace Doggiehood.Unity
             }
 
             graph.Evaluate(0f);
-        }
-
-        /// <summary>Shows the low-detail model instead of the full one (and
-        /// back). Both stay on the same clip and time.</summary>
-        public void SetLowDetail(bool low)
-        {
-            if (lowDetail == null || low == IsLowDetail)
-            {
-                return;
-            }
-
-            IsLowDetail = low;
-            fullDetail.SetActive(!low);
-            lowDetail.SetActive(low);
-            if (graph.IsValid())
-            {
-                Apply();
-            }
         }
 
         public void Dispose()
