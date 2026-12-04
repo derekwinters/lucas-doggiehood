@@ -667,10 +667,14 @@ namespace Doggiehood.Core.Tests.Quests
                     .GiveQuestTo(dog, QuestType.LostItem, new Random(seed))
                     .HiddenItemPosition.Value;
 
-                var footprint = HousePlacement.HouseFootprint(state.GetHouseLot(dog.HouseId));
-                Assert.That(footprint.DistanceTo(pos),
-                    Is.GreaterThanOrEqualTo(QuestManager.HouseClearanceBuffer),
-                    $"seed {seed}: lost item {pos} too close to the dog's house footprint");
+                // #1111: the house is the drawn base's level-4 outline (base,
+                // garage, deck, patio), not the Kenney mesh footprint.
+                foreach (var part in HouseSite.For(state.GetHouseLot(dog.HouseId), state).Level4Parts)
+                {
+                    Assert.That(part.DistanceTo(pos),
+                        Is.GreaterThanOrEqualTo(QuestManager.HouseClearanceBuffer),
+                        $"seed {seed}: lost item {pos} too close to the dog's level-4 house");
+                }
             }
         }
 
@@ -708,7 +712,7 @@ namespace Doggiehood.Core.Tests.Quests
                 Doggiehood.Core.Tests.World.FrontierTestWorld.FirstTile)[0];
             var dog = new Dog("Rover", Breed.Beagle, Personality.Brave, lot.HouseId, isPuppy: false);
             var bounds = LotBounds.QuadrantBounds(lot);
-            var footprint = HousePlacement.HouseFootprint(lot);
+            var level4Parts = HouseSite.For(lot, state).Level4Parts;
 
             for (var seed = 0; seed < 200; seed++)
             {
@@ -719,9 +723,12 @@ namespace Doggiehood.Core.Tests.Quests
                 Assert.That(bounds.Contains(pos), Is.True,
                     $"seed {seed}: lost item {pos} landed outside the quest dog's "
                     + $"tile bounds [{bounds.MinX}..{bounds.MaxX}]x[{bounds.MinZ}..{bounds.MaxZ}]");
-                Assert.That(footprint.DistanceTo(pos),
-                    Is.GreaterThanOrEqualTo(QuestManager.HouseClearanceBuffer),
-                    $"seed {seed}: lost item {pos} too close to the dog's house footprint");
+                foreach (var part in level4Parts)
+                {
+                    Assert.That(part.DistanceTo(pos),
+                        Is.GreaterThanOrEqualTo(QuestManager.HouseClearanceBuffer),
+                        $"seed {seed}: lost item {pos} too close to the dog's level-4 house");
+                }
             }
         }
 
