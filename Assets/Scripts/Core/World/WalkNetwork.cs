@@ -534,6 +534,26 @@ namespace Doggiehood.Core.World
         public static WalkNetwork BuildFrom(IReadOnlyList<Road> roads, IReadOnlyList<HouseLot> houseLots,
             IReadOnlyList<CulDeSacTurnaround> culDeSacTurnarounds)
         {
+            return BuildFrom(roads, houseLots, culDeSacTurnarounds, null);
+        }
+
+        /// <summary>
+        /// #1111: as <see cref="BuildFrom(IReadOnlyList{Road}, IReadOnlyList{HouseLot}, IReadOnlyList{CulDeSacTurnaround})"/>,
+        /// with each house's front door given by <paramref name="frontDoorFor"/> (the lot and its
+        /// street-ward facing → the walkway's house end, <see cref="HouseSite.FrontDoor"/>).
+        /// GameState passes one that reads each house's stored base. Null uses the base each lot
+        /// rolls (<see cref="HouseDesignAssignment"/>, exact for the starting lots) against
+        /// <paramref name="roads"/>.
+        /// </summary>
+        public static WalkNetwork BuildFrom(IReadOnlyList<Road> roads, IReadOnlyList<HouseLot> houseLots,
+            IReadOnlyList<CulDeSacTurnaround> culDeSacTurnarounds, Func<HouseLot, GridPoint, GridPoint> frontDoorFor)
+        {
+            if (frontDoorFor == null)
+            {
+                frontDoorFor = (lot, facing) => HouseSite.Resolve(lot, HouseDesignAssignment.For(lot.HouseId).BaseId,
+                    HouseSite.KindFor(lot, TileType.FourWay), roads, facing).FrontDoor;
+            }
+
             var edges = new List<WalkEdge>();
 
             foreach (var road in roads)
@@ -553,7 +573,7 @@ namespace Doggiehood.Core.World
             var frontWalkways = new Dictionary<int, WalkEdge>();
             foreach (var lot in houseLots)
             {
-                var walkway = AttachFrontWalkway(lot, edges);
+                var walkway = AttachFrontWalkway(lot, edges, frontDoorFor);
                 if (walkway.HasValue)
                 {
                     frontWalkways[lot.HouseId] = walkway.Value;
@@ -564,102 +584,25 @@ namespace Doggiehood.Core.World
         }
 
         /// <summary>
-        /// Re-aligns one lot's front-walkway edge to the house's current
-        /// <paramref name="level"/> (#454). <see cref="BuildFrom"/> bakes each
-        /// walkway once from the level-1 door and never recomputes it, so an
-        /// upgraded house's walkway kept running to its stale level-1 door. This
-        /// removes the lot's existing FrontWalkway edge and re-attaches it from
-        /// the level-aware door position (<see cref="HouseModelCatalog.ForHouse(int, int)"/>
-        /// + <see cref="HousePlacement.PositionFor(HouseLot, float, GridPoint, int)"/>),
-        /// re-projecting the sidewalk attach point and re-splitting the sidewalk
-        /// as needed, then rebuilds the adjacency index. Returns whether a
-        /// walkway now exists for the lot (false only if no sidewalk was found).
-        /// Called by <c>HouseUpgradeDirector.RefreshHouse</c> alongside the mesh
-        /// rebuild so mesh, visible door, and walkway all agree at the new level.
+        /// Keeps one lot's front walkway in step with an upgrade (#454). Since
+        /// #1111 the door comes from the house's Blender placement, which never
+        /// moves when a piece is added, so the walkway baked by
+        /// <see cref="BuildFrom"/> already meets the door at every
+        /// <paramref name="level"/> and nothing changes. Returns whether the lot
+        /// has a walkway. Called by <c>HouseUpgradeDirector.RefreshHouse</c>.
         /// </summary>
         public bool RefreshFrontWalkway(HouseLot lot, int level)
         {
-            if (!frontWalkways.TryGetValue(lot.HouseId, out var old))
+            if (!frontWalkways.ContainsKey(lot.HouseId))
             {
                 // No baked walkway for this lot (e.g. a lot with no reachable
                 // sidewalk) — nothing to re-align.
                 return false;
             }
 
-            // Reuse the baked walkway's known sidewalk placement rather than
-            // re-running the nearest-sidewalk search over the now-fragmented
-            // edge set: the facing and the sidewalk line the lot attaches to are
-            // fixed by leveling (leveling never moves the lot center), so only
-            // the door and its perpendicular attach point move.
-            var facing = HousePlacement.FacingToward(lot.Position, old.B);
-            var housePosition = HousePlacement.PositionFor(lot, HousePlacement.KitScale, old.B, level);
-            var model = HouseModelCatalog.ForHouse(lot.HouseId, level);
-            var door = model.FrontDoorWorldPosition(
-                housePosition, HousePlacement.ModelYawDegrees(facing), HousePlacement.KitScale);
-
-            // Re-project the new door perpendicular onto the sidewalk centerline
-            // line the old walkway attached to. This map is axis-aligned, so the
-            // sidewalk runs along the lateral axis at the fixed offset old.B
-            // already carries; only the door's lateral coordinate can shift it.
-            var attach = facing.X != 0f
-                ? new GridPoint(old.B.X, door.Z)
-                : new GridPoint(door.X, old.B.Z);
-
-            edges.Remove(old);
-            if (!PointsNearlyEqual(attach, old.B))
-            {
-                // The door shifted laterally (a level whose door sits off-centre),
-                // so the attach slides along the sidewalk: move the split node the
-                // old walkway created from old.B to the new attach, keeping the
-                // two collinear sidewalk halves connected.
-                MoveSidewalkNode(old.B, attach);
-            }
-
-            var walkway = new WalkEdge(door, attach, WalkEdgeKind.FrontWalkway, WorldDimensions.SidewalkWidth);
-            edges.Add(walkway);
-            frontWalkways[lot.HouseId] = walkway;
-
-            RebuildAdjacency();
+            // #1111: a house's door is fixed by its Blender placement, which no
+            // upgrade moves, so the baked walkway already meets it at every level.
             return true;
-        }
-
-        /// <summary>Slides a sidewalk split node from <paramref name="from"/> to
-        /// <paramref name="to"/> (#454): rewrites every Sidewalk edge endpoint at
-        /// <paramref name="from"/> to <paramref name="to"/>. Used when a refreshed
-        /// front walkway's attach point moves along the same sidewalk line, so the
-        /// two collinear sidewalk halves that met at the old split stay joined at
-        /// the new one.</summary>
-        private void MoveSidewalkNode(GridPoint from, GridPoint to)
-        {
-            for (var i = 0; i < edges.Count; i++)
-            {
-                var edge = edges[i];
-                if (edge.Kind != WalkEdgeKind.Sidewalk)
-                {
-                    continue;
-                }
-
-                var a = PointsNearlyEqual(edge.A, from) ? to : edge.A;
-                var b = PointsNearlyEqual(edge.B, from) ? to : edge.B;
-                if (!a.Equals(edge.A) || !b.Equals(edge.B))
-                {
-                    edges[i] = new WalkEdge(a, b, edge.Kind, edge.Width);
-                }
-            }
-        }
-
-        /// <summary>Rebuilds the node/adjacency index from the current
-        /// <see cref="edges"/> list — used after
-        /// <see cref="RefreshFrontWalkway"/> mutates the edge set (#454).</summary>
-        private void RebuildAdjacency()
-        {
-            adjacency.Clear();
-            nodeOrder.Clear();
-            foreach (var edge in edges)
-            {
-                AddAdjacency(edge.A, edge);
-                AddAdjacency(edge.B, edge);
-            }
         }
 
         private readonly struct Crossing
@@ -964,7 +907,8 @@ namespace Doggiehood.Core.World
         /// <see cref="RefreshFrontWalkway"/> re-aligns a single lot's edge to
         /// an upgraded level afterward (#454).
         /// </summary>
-        private static WalkEdge? AttachFrontWalkway(HouseLot lot, List<WalkEdge> edges)
+        private static WalkEdge? AttachFrontWalkway(HouseLot lot, List<WalkEdge> edges,
+            Func<HouseLot, GridPoint, GridPoint> frontDoorFor)
         {
             var bestDistance = float.MaxValue;
             var bestIndex = -1;
@@ -995,11 +939,29 @@ namespace Doggiehood.Core.World
                 return null;
             }
 
+            // #1111: the walkway's house end is the Blender site's front door.
             var facing = HousePlacement.FacingToward(lot.Position, bestPoint);
-            var housePosition = HousePlacement.PositionFor(lot, HousePlacement.KitScale, bestPoint);
-            var model = HouseModelCatalog.ForHouse(lot.HouseId);
-            var door = model.FrontDoorWorldPosition(
-                housePosition, HousePlacement.ModelYawDegrees(facing), HousePlacement.KitScale);
+            var door = frontDoorFor(lot, facing);
+
+            // The door can stand off the lot centre's line, so attach to the sidewalk nearest the door.
+            bestDistance = float.MaxValue;
+            for (var i = 0; i < edges.Count; i++)
+            {
+                if (edges[i].Kind != WalkEdgeKind.Sidewalk)
+                {
+                    continue;
+                }
+
+                var projected = ProjectOntoSegment(door, edges[i].A, edges[i].B);
+                var dx = projected.X - door.X;
+                var dz = projected.Z - door.Z;
+                var distance = dx * dx + dz * dz;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    bestIndex = i;
+                }
+            }
 
             var original = edges[bestIndex];
             var attach = ProjectOntoSegment(door, original.A, original.B);

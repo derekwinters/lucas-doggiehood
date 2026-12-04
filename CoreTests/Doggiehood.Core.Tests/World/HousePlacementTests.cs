@@ -193,13 +193,10 @@ namespace Doggiehood.Core.Tests.World
                 Assert.That(Math.Abs(lot.Position.Z),
                     Is.EqualTo(NeighborhoodLayout.LotDistanceFromCenter).Within(0.0001f));
 
+                // #1111: the door the walkway meets is the drawn Blender base's,
+                // not the Kenney model's.
                 var walkway = FrontWalkwayFor(lot);
-                var model = HouseModelCatalog.ForHouse(lot.HouseId);
-                var scale = KitScale;
-                var door = model.FrontDoorWorldPosition(
-                    HousePlacement.Position(lot, KitScale),
-                    HousePlacement.ModelYawDegrees(HousePlacement.FrontFacing(lot)),
-                    scale);
+                var door = HouseSite.For(lot).FrontDoor;
 
                 Assert.That(walkway.A.X, Is.EqualTo(door.X).Within(0.001f),
                     $"house {lot.HouseId}'s walkway lot-side node must be its front door (X)");

@@ -29,6 +29,49 @@ namespace Doggiehood.Core.Tests.World
     {
         private const float Epsilon = 0.001f;
 
+        /// <summary>#1111 temporary invariant (until #783): a connector ends exactly on the
+        /// drawn house outline, at the outline's depth midpoint, from its side fence.</summary>
+        private static void AssertConnectorsEndAtTheDrawnOutline(IReadOnlyList<FenceRun> runs, HouseSite site, string what)
+        {
+            var outline = site.DrawnOutline;
+            var facing = site.Frame.Facing;
+            var alongMid = facing.X != 0f ? outline.Center.X : outline.Center.Z;
+            foreach (var end in new[] { runs[0].A, runs[4].B })
+            {
+                var along = facing.X != 0f ? end.X : end.Z;
+                var across = facing.X != 0f ? end.Z : end.X;
+                var acrossMin = facing.X != 0f ? outline.MinZ : outline.MinX;
+                var acrossMax = facing.X != 0f ? outline.MaxZ : outline.MaxX;
+                Assert.That(along, Is.EqualTo(alongMid).Within(Epsilon), $"{what}: at the outline's depth midpoint");
+                Assert.That(Math.Min(Math.Abs(across - acrossMin), Math.Abs(across - acrossMax)), Is.LessThan(Epsilon),
+                    $"{what}: on the drawn outline's side, never inside it nor short of it");
+            }
+
+            Assert.That(outline.DistanceTo(runs[0].B), Is.GreaterThan(Epsilon), $"{what}: the connector runs out to its side fence");
+        }
+
+        [Test]
+        public void Connectors_EndAtTheDrawnHouseOutline_OnEveryStartingLot()
+        {
+            foreach (var lot in NeighborhoodLayout.HouseLots)
+            {
+                AssertConnectorsEndAtTheDrawnOutline(LotFence.GeometryFor(lot), HouseSite.For(lot), $"lot {lot.HouseId}");
+            }
+        }
+
+        [Test]
+        public void Connectors_EndAtTheDrawnHouseOutline_OfABuiltZoneHousesStoredBase()
+        {
+            var state = FrontierTestWorld.WithFirstTileUnlocked(Doggiehood.Core.Expansion.HouseBuildNumbers.Cost(0));
+            var lot = state.LotsForUnlockedTile(FrontierTestWorld.FirstTile)[0];
+            Assert.That(state.TryBuildHouse(lot.HouseId), Is.True);
+            var rolled = HouseDesignAssignment.For(lot.HouseId).BaseId;
+            state.RestoreHouseDesign(lot.HouseId, rolled == HouseBases.Count ? HouseBases.FirstBaseId : rolled + 1,
+                HouseBases.FirstSchemeId);
+
+            AssertConnectorsEndAtTheDrawnOutline(LotFence.GeometryFor(lot, state), HouseSite.For(lot, state), "zone house");
+        }
+
         [Test]
         public void HouseLots_AllHaveFencesHiddenByDefault()
         {
@@ -370,7 +413,7 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void Fence_IsFiveRuns_TwoConnectorsToTheSideWallMidpoints_FrontOpen()
+        public void Fence_IsFiveRuns_TwoConnectorsToTheDrawnOutlinesSideMidpoints_FrontOpen()
         {
             foreach (var lot in NeighborhoodLayout.HouseLots)
             {
@@ -378,14 +421,16 @@ namespace Doggiehood.Core.Tests.World
                 Assert.That(runs.Count, Is.EqualTo(5),
                     $"lot {lot.HouseId}: two side runs + one rear run + two connectors");
 
-                var facing = HousePlacement.FrontFacing(lot);
-                var house = HousePlacement.Position(lot, HousePlacement.KitScale);
-                var model = HouseModelCatalog.ForHouse(lot.HouseId);
-                var halfWidth = HousePlacement.KitScale * model.FootprintX / 2f;
+                // #1111: the drawn house is the Blender base; its outline's centre
+                // and half-width replace the Kenney model's pivot and footprint.
+                var site = HouseSite.For(lot);
+                var facing = site.Frame.Facing;
+                var house = site.DrawnOutline.Center;
+                var halfWidth = facing.X != 0f ? site.DrawnOutline.Depth / 2f : site.DrawnOutline.Width / 2f;
 
-                // The two open ends of the polyline are the house side-wall
+                // The two open ends of the polyline are the drawn outline's side
                 // midpoints (the connectors reach perpendicular-inward to
-                // them), sitting at the house center depth-wise.
+                // them), sitting at the outline's centre depth-wise.
                 var perp = new GridPoint(-facing.Z, facing.X);
                 var expectedAnchors = new[]
                 {
@@ -612,12 +657,14 @@ namespace Doggiehood.Core.Tests.World
                 Assert.That(runs.Count, Is.EqualTo(5),
                     $"zone lot {lot.HouseId}: two side runs + one rear run + two connectors");
 
-                var facing = HousePlacement.FrontFacing(lot);
-                var house = HousePlacement.Position(lot, HousePlacement.KitScale);
-                var model = HouseModelCatalog.ForHouse(lot.HouseId);
-                var halfWidth = HousePlacement.KitScale * model.FootprintX / 2f;
+                // #1111: the drawn Blender base's outline, from the same lot-only site
+                // the level-blind GeometryFor resolves.
+                var site = HouseSite.For(lot);
+                var facing = site.Frame.Facing;
+                var house = site.DrawnOutline.Center;
+                var halfWidth = facing.X != 0f ? site.DrawnOutline.Depth / 2f : site.DrawnOutline.Width / 2f;
 
-                // The two open ends are the house side-wall midpoints.
+                // The two open ends are the drawn outline's side midpoints.
                 var perp = new GridPoint(-facing.Z, facing.X);
                 var expectedAnchors = new[]
                 {
@@ -819,85 +866,54 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
-        public void ConnectorTerminationPoints_DeriveFromTheHousesCurrentLevelFootprint_NotAlwaysLevelOne()
+        public void ConnectorTerminationPoints_AtLevelFour_EndAtTheDrawnBaseOutline()
         {
-            // #460: once a house upgrades its rendered mesh grows, so the two
-            // connectors must reach the CURRENT level's side-wall midpoints, not
-            // stay pinned to the level-1 half-width (which would land inside the
-            // wider upgraded house).
+            // #460 asked the connectors to reach the house the player sees at its
+            // CURRENT level. Since #1111 every level draws the same Blender base
+            // (base-NN-level1), so at level 4 the connectors still end on that
+            // drawn outline — temporary until #783 draws the level pieces.
             var state = GameState.CreateNew();
             state.SetTargetMap(FrontierTestWorld.LoadAuthoredTargetMap());
             var lot = NeighborhoodLayout.HouseLots.Single(l => l.HouseId == 1);
 
-            UpgradeTo(state, 1, 4); // r -> c -> s -> b, footprint grows every rung
+            UpgradeTo(state, 1, 4);
             Assert.That(state.Houses.Single(h => h.Id == 1).Level, Is.EqualTo(4));
 
-            var runs = LotFence.RunsFor(FencedCloneOf(lot), state);
-            var facing = HousePlacement.FrontFacing(lot);
-            var house = HousePlacement.Position(lot, HousePlacement.KitScale);
-            var perp = new GridPoint(-facing.Z, facing.X);
-
-            var level4HalfWidth = HousePlacement.KitScale
-                * HouseModelCatalog.ForHouse(1, 4).FootprintX / 2f;
-            var level1HalfWidth = HousePlacement.KitScale
-                * HouseModelCatalog.ForHouse(1).FootprintX / 2f;
-            Assert.That(level4HalfWidth, Is.GreaterThan(level1HalfWidth),
-                "sanity: house 1's ladder widens from level 1 to level 4");
-
-            var openEnds = OpenEndsOf(runs);
-            var level4Anchors = new[]
-            {
-                new GridPoint(house.X + perp.X * level4HalfWidth, house.Z + perp.Z * level4HalfWidth),
-                new GridPoint(house.X - perp.X * level4HalfWidth, house.Z - perp.Z * level4HalfWidth),
-            };
-            foreach (var anchor in level4Anchors)
-            {
-                Assert.That(openEnds.Any(e => PointsNearlyEqual(e, anchor)), Is.True,
-                    $"a connector must reach the LEVEL-4 side-wall midpoint {anchor}");
-            }
-
-            var level1Anchors = new[]
-            {
-                new GridPoint(house.X + perp.X * level1HalfWidth, house.Z + perp.Z * level1HalfWidth),
-                new GridPoint(house.X - perp.X * level1HalfWidth, house.Z - perp.Z * level1HalfWidth),
-            };
-            foreach (var stale in level1Anchors)
-            {
-                Assert.That(openEnds.Any(e => PointsNearlyEqual(e, stale)), Is.False,
-                    $"the connector must NOT stay pinned to the stale level-1 midpoint {stale}");
-            }
+            AssertConnectorsEndAtTheDrawnOutline(LotFence.RunsFor(FencedCloneOf(lot), state),
+                HouseSite.For(lot, state), "level-4 house 1");
         }
 
         [Test]
-        public void UpgradingAHouse_MovesTheConnectorEndpoints_WheneverTheLaddersFootprintChanges()
+        public void UpgradingAHouse_LeavesTheConnectorEndpointsOnTheDrawnOutline()
         {
-            // #460 no-op guard: upgrading a starter house through TryUpgradeHouse
-            // and re-querying RunsFor(lot, state) must move the connector open
-            // ends whenever the ladder's footprint changes, so the fix can't
-            // silently no-op.
+            // #460 moved the connectors with the Kenney ladder's footprint. Since
+            // #1111 an upgrade does not change the drawn Blender base, so the
+            // connector open ends stay exactly where they were (and on the drawn
+            // outline) — nothing moves when a level is added.
             var state = GameState.CreateNew();
             state.SetTargetMap(FrontierTestWorld.LoadAuthoredTargetMap());
-            var fencedLot = FencedCloneOf(NeighborhoodLayout.HouseLots.Single(l => l.HouseId == 1));
-
-            Assert.That(HouseModelCatalog.ForHouse(1, 2).FootprintX,
-                Is.Not.EqualTo(HouseModelCatalog.ForHouse(1, 1).FootprintX),
-                "sanity: house 1's level 1 -> 2 footprint changes (r -> c)");
+            var lot = NeighborhoodLayout.HouseLots.Single(l => l.HouseId == 1);
+            var fencedLot = FencedCloneOf(lot);
 
             // #907: a level-1 house shows no fence, so its "before" is the
             // level-aware geometry RunsFor would render there.
             var before = OpenEndsOf(LotFence.GeometryFor(fencedLot, state));
             UpgradeTo(state, 1, 2);
-            var after = OpenEndsOf(LotFence.RunsFor(fencedLot, state));
+            var runs = LotFence.RunsFor(fencedLot, state);
+            var after = OpenEndsOf(runs);
 
-            Assert.That(after.Any(a => !before.Any(b => PointsNearlyEqual(a, b))), Is.True,
-                "the connector open ends must move after an upgrade that changes the footprint");
+            Assert.That(after.Count, Is.EqualTo(before.Count));
+            Assert.That(after.All(a => before.Any(b => PointsNearlyEqual(a, b))), Is.True,
+                "an upgrade leaves the connector open ends where they were");
+            AssertConnectorsEndAtTheDrawnOutline(runs, HouseSite.For(lot, state), "upgraded house 1");
         }
 
         [Test]
-        public void ZoneHouse_ConnectorTerminationPoints_TrackItsRolledLadderLevel()
+        public void ZoneHouse_ConnectorTerminationPoints_StayOnItsDrawnBase_AcrossAnUpgrade()
         {
-            // #460: the level-aware resolution covers a ZONE house (id >= 5)
-            // upgrading through its rolled ladder, not just a starter house.
+            // #460 covered a ZONE house (id >= 5) upgrading through its rolled
+            // ladder. Since #1111 the zone house draws its stored Blender base at
+            // every level, so its connectors stay on that outline after upgrading.
             var state = GameState.CreateNew();
             state.SetTargetMap(FrontierTestWorld.LoadAuthoredTargetMap());
             state.Wallet.Deposit(100000);
@@ -906,39 +922,20 @@ namespace Doggiehood.Core.Tests.World
             Assert.That(state.TryBuildHouse(lot.HouseId), Is.True, "the zone house builds at level 1");
             var fencedLot = FencedCloneOf(lot);
 
-            Assert.That(HouseModelCatalog.ForHouse(lot.HouseId, 2).FootprintX,
-                Is.Not.EqualTo(HouseModelCatalog.ForHouse(lot.HouseId, 1).FootprintX),
-                "sanity: the zone house's rolled ladder footprint changes level 1 -> 2");
-
             // #907: a level-1 house shows no fence, so its "before" is the
             // level-aware geometry RunsFor would render there.
             var before = OpenEndsOf(LotFence.GeometryFor(fencedLot, state));
             state.Wallet.Deposit(Doggiehood.Core.Expansion.HouseUpgradeNumbers.CostToReach(2));
             Assert.That(state.TryUpgradeHouse(lot.HouseId), Is.True, "the zone house upgrades to level 2");
-            var after = OpenEndsOf(LotFence.RunsFor(fencedLot, state));
+            var runs = LotFence.RunsFor(fencedLot, state);
+            var after = OpenEndsOf(runs);
 
-            Assert.That(after.Any(a => !before.Any(b => PointsNearlyEqual(a, b))), Is.True,
-                "a zone house's connector endpoints must track its rolled ladder's per-level footprint");
+            Assert.That(after.All(a => before.Any(b => PointsNearlyEqual(a, b))), Is.True,
+                "a zone house's connector endpoints stay put across an upgrade");
 
-            // #461: the zone fence now orients to the lot's REAL walk-network
-            // facing/position (state.WalkNetwork), not the pre-rotation single-arg
-            // Z-sign fallback — so the expected side-wall midpoints are computed
-            // from that same live resolution.
-            var facing = HousePlacement.FrontFacing(lot, state.WalkNetwork);
-            var house = HousePlacement.Position(lot, HousePlacement.KitScale, state.WalkNetwork);
-            var perp = new GridPoint(-facing.Z, facing.X);
-            var halfWidth = HousePlacement.KitScale
-                * HouseModelCatalog.ForHouse(lot.HouseId, 2).FootprintX / 2f;
-            var expected = new[]
-            {
-                new GridPoint(house.X + perp.X * halfWidth, house.Z + perp.Z * halfWidth),
-                new GridPoint(house.X - perp.X * halfWidth, house.Z - perp.Z * halfWidth),
-            };
-            foreach (var anchor in expected)
-            {
-                Assert.That(after.Any(e => PointsNearlyEqual(e, anchor)), Is.True,
-                    $"a zone connector must reach its LEVEL-2 side-wall midpoint {anchor}");
-            }
+            // #461: the zone fence orients to the lot's REAL facing (its own tile's
+            // roads), so the expected outline is the site resolved from the state.
+            AssertConnectorsEndAtTheDrawnOutline(runs, HouseSite.For(lot, state), "upgraded zone house");
         }
 
         // ---- #461: zone-lot fence orients to the REAL walk-network facing ----
@@ -959,7 +956,10 @@ namespace Doggiehood.Core.Tests.World
             var lot = FrontierTestWorld.FirstTileLots()[0];
             Assert.That(state.TryBuildHouse(lot.HouseId), Is.True, "the zone house builds");
 
-            var realFacing = HousePlacement.FrontFacing(lot, state.WalkNetwork);
+            // #1111: the real facing and the drawn outline come from the house's
+            // site, resolved from its own tile's roads and its stored base.
+            var site = HouseSite.For(lot, state);
+            var realFacing = site.Frame.Facing;
             var zSignFacing = HousePlacement.FrontFacing(lot); // singleton -> Z-sign fallback
             Assert.That(realFacing, Is.Not.EqualTo(zSignFacing),
                 "sanity: this zone lot's real facing differs from the Z-sign fallback");
@@ -967,9 +967,8 @@ namespace Doggiehood.Core.Tests.World
             var runs = LotFence.GeometryFor(FencedCloneOf(lot), state);
             Assert.That(runs.Count, Is.EqualTo(5), "the five-run backyard shape");
 
-            var house = HousePlacement.Position(lot, HousePlacement.KitScale, state.WalkNetwork);
-            var model = HouseModelCatalog.ForHouse(lot.HouseId);
-            var halfWidth = HousePlacement.KitScale * model.FootprintX / 2f;
+            var house = site.DrawnOutline.Center;
+            var halfWidth = realFacing.X != 0f ? site.DrawnOutline.Depth / 2f : site.DrawnOutline.Width / 2f;
             var realPerp = new GridPoint(-realFacing.Z, realFacing.X);
             var realAnchors = new[]
             {

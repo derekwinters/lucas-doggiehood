@@ -553,7 +553,10 @@ namespace Doggiehood.Core.Quests
                     // borders its own tile's road, not only the origin streets.
                     var lostTileType = state.Map.GetTileAt(
                         LotBounds.NearestTileCoordinate(lostLot.Position));
-                    hidden = GenerateHiddenItemPosition(rng, lostLot, lostTileType);
+                    // #1111: the house it keeps clear of is the drawn base's
+                    // level-4 outline on its real lot.
+                    hidden = GenerateHiddenItemPosition(rng, lostLot, lostTileType,
+                        HouseSite.For(lostLot, state).Level4Parts);
                     break;
                 case QuestType.BuyGift:
                     // #317: the purchasable subject pool is population-gated
@@ -1002,13 +1005,17 @@ namespace Doggiehood.Core.Quests
         /// Deterministic per <paramref name="rng"/>: the draw count is bounded
         /// and the last candidate is returned if the (practically unreachable)
         /// attempt budget is exhausted, so the result stays within the cleared
-        /// region and reproducible per seed.</summary>
+        /// region and reproducible per seed.
+        ///
+        /// #1111: the house is the drawn base's level-4 outline
+        /// (<paramref name="houseParts"/>: base, garage, deck and patio, from
+        /// <see cref="HouseSite.Level4Parts"/>), so the spot stays clear of every
+        /// piece whether or not it is built yet.</summary>
         private static GridPoint GenerateHiddenItemPosition(
-            Random rng, HouseLot lot, TileType tileType)
+            Random rng, HouseLot lot, TileType tileType, IReadOnlyList<LotRect> houseParts)
         {
             var bounds = LotBounds.ClearRoadCorridors(
                 LotBounds.QuadrantBounds(lot), LotBounds.RoadsFor(lot, tileType));
-            var footprint = HousePlacement.HouseFootprint(lot);
             var candidate = default(GridPoint);
             for (var attempt = 0; attempt < MaxHiddenItemPlacementAttempts; attempt++)
             {
@@ -1016,7 +1023,7 @@ namespace Doggiehood.Core.Quests
                     (float)(bounds.MinX + rng.NextDouble() * bounds.Width),
                     (float)(bounds.MinZ + rng.NextDouble() * bounds.Depth));
 
-                if (footprint.DistanceTo(candidate) >= HouseClearanceBuffer)
+                if (houseParts.All(part => part.DistanceTo(candidate) >= HouseClearanceBuffer))
                 {
                     return candidate;
                 }

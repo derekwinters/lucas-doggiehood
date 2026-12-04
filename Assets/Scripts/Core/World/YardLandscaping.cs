@@ -495,46 +495,42 @@ namespace Doggiehood.Core.World
             return Select(candidates, Math.Min(desired, candidates.Count), rng);
         }
 
-        /// <summary>The lot's selected front trees: candidates plus
-        /// selection, both seeded from the lot's own HouseId.</summary>
+        // #1111: every lot's trees are its layout's trees (LotLayout places them last,
+        // clear of every reservation), read through the house's site so they land on
+        // the real lot around the drawn Blender house. The candidate generators above
+        // stay for the legacy sampler until #789 retires the Kenney placement.
+
+        /// <summary>The lot's front trees: its site's layout front trees.</summary>
         public static IReadOnlyList<YardTreePlacement> FrontTreesFor(HouseLot lot)
         {
-            return SelectFront(FrontCandidatesFor(lot), SeedFor(lot, FrontSelectionSeedSalt));
+            return HouseSite.For(lot).FrontTrees;
         }
 
-        /// <summary>The lot's selected front trees, clipped against the lot's
-        /// own tile's road (#455) — the tile-aware companion of
-        /// <see cref="FrontTreesFor(HouseLot)"/>. Same per-lot seed, so a
-        /// starting FourWay lot's picks are byte-identical.</summary>
+        /// <summary>The lot's front trees on its own tile's real lot (#455), facing its
+        /// singleton-network street.</summary>
         public static IReadOnlyList<YardTreePlacement> FrontTreesFor(HouseLot lot, TileType tileType)
         {
-            return SelectFront(FrontCandidatesFor(lot, tileType), SeedFor(lot, FrontSelectionSeedSalt));
+            return TileSiteFor(lot, tileType).FrontTrees;
         }
 
-        /// <summary>The lot's selected back trees: candidates plus
-        /// selection, both seeded from the lot's own HouseId.</summary>
+        /// <summary>The lot's back trees: its site's layout back trees.</summary>
         public static IReadOnlyList<YardTreePlacement> BackTreesFor(HouseLot lot)
         {
-            return SelectBack(BackCandidatesFor(lot), SeedFor(lot, BackSelectionSeedSalt));
+            return HouseSite.For(lot).BackTrees;
         }
 
-        /// <summary>The lot's selected back trees, clipped against the lot's own
-        /// tile's road (#455) — the tile-aware companion of
-        /// <see cref="BackTreesFor(HouseLot)"/>.</summary>
+        /// <summary>The tile-aware companion of <see cref="BackTreesFor(HouseLot)"/>.</summary>
         public static IReadOnlyList<YardTreePlacement> BackTreesFor(HouseLot lot, TileType tileType)
         {
-            return SelectBack(BackCandidatesFor(lot, tileType), SeedFor(lot, BackSelectionSeedSalt));
+            return TileSiteFor(lot, tileType).BackTrees;
         }
 
-        /// <summary>#461: the lot's selected front trees oriented to the facing
-        /// resolved from an explicit map-spanning <paramref name="network"/> — the
-        /// form the Unity layer uses for a zone lot's unlock-time pre-bake so the
-        /// trees rotate with the house's real street-ward facing. Same per-lot
-        /// seed, so a starting FourWay lot's picks are byte-identical.</summary>
+        /// <summary>#461: the lot's front trees oriented to the facing resolved from an
+        /// explicit map-spanning <paramref name="network"/>, for the lot's rolled base.</summary>
         public static IReadOnlyList<YardTreePlacement> FrontTreesFor(
             HouseLot lot, TileType tileType, WalkNetwork network)
         {
-            return SelectFront(FrontCandidatesFor(lot, tileType, network), SeedFor(lot, FrontSelectionSeedSalt));
+            return HouseSite.For(lot, tileType, network).FrontTrees;
         }
 
         /// <summary>#461: the network-aware companion of
@@ -542,7 +538,23 @@ namespace Doggiehood.Core.World
         public static IReadOnlyList<YardTreePlacement> BackTreesFor(
             HouseLot lot, TileType tileType, WalkNetwork network)
         {
-            return SelectBack(BackCandidatesFor(lot, tileType, network), SeedFor(lot, BackSelectionSeedSalt));
+            return HouseSite.For(lot, tileType, network).BackTrees;
+        }
+
+        /// <summary>#1111: the lot's whole yard in <paramref name="state"/> — the layout
+        /// trees of its stored base (a built house's, else its lot's assigned design).</summary>
+        public static IReadOnlyList<YardTreePlacement> TreesFor(HouseLot lot, GameState state)
+        {
+            return HouseSite.For(lot, state).Trees;
+        }
+
+        /// <summary>The lot's site from its tile alone: a starting lot's own site, else the
+        /// rolled base facing the street its tile's own walk network gives it.</summary>
+        private static HouseSite TileSiteFor(HouseLot lot, TileType tileType)
+        {
+            if (HouseSite.KindFor(lot, tileType) == LotKind.Starter) return HouseSite.For(lot);
+            var tileOnly = new TileMap(LotBounds.NearestTileCoordinate(lot.Position), tileType);
+            return HouseSite.For(lot, tileType, MapWalkNetwork.BuildFrom(tileOnly, new HouseLot[0]));
         }
 
         /// <summary>

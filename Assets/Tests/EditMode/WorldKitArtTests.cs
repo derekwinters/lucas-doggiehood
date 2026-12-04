@@ -9,10 +9,11 @@ using UnityEngine;
 namespace Doggiehood.Unity.EditModeTests
 {
     /// <summary>
-    /// Kit-art path of the world (#122 houses, toward #6): with the Kenney
-    /// City Kit Suburban assets staged under Resources, WorldBuilder must
-    /// build each house from its mapped suburban model instead of primitive
-    /// walls/roof (the Blender road kit's contract lives in
+    /// Kit-art path of the world (#122 houses, toward #6): with the art staged
+    /// under Resources, WorldBuilder must build each house from its stored
+    /// base's Blender model (since #1111; the Kenney house meshes are no longer
+    /// loaded) instead of primitive walls/roof, and the walkways, fences and
+    /// trees from their kit pieces (the Blender road kit's contract lives in
     /// RoadKitArtTests, #809) —
     /// while the graybox primitive path stays intact as the fallback
     /// (pinned via WorldBuilder.ForcePrimitiveFallback, the EditMode seam
@@ -20,6 +21,9 @@ namespace Doggiehood.Unity.EditModeTests
     /// </summary>
     public class WorldKitArtTests
     {
+        /// <summary>One 8-bit colour step, as HouseSchemePainterTests allows.</summary>
+        private const float ColourTolerance = 1f / 255f;
+
         private GameObject root;
 
         [SetUp]
@@ -69,11 +73,11 @@ namespace Doggiehood.Unity.EditModeTests
             // tests here must not silently pass through the primitive
             // fallback. Load keys are relative to each Resources folder
             // (the exact mistake fixed in 505278e), so they are bare names.
-            foreach (var houseId in new[] { 1, 2, 3, 4 })
+            // #1111: every house draws a Blender base, so every base model must load.
+            foreach (var part in HouseBases.All)
             {
-                var key = WorldBuilder.HouseModelResourcePath(houseId);
-                Assert.That(Resources.Load<GameObject>(key), Is.Not.Null,
-                    $"City Kit Suburban model '{key}' (house {houseId}) must be loadable from Resources");
+                Assert.That(Resources.Load<GameObject>(part.FinishedModelName), Is.Not.Null,
+                    $"Blender base model '{part.FinishedModelName}' must be loadable from Resources");
             }
 
             // #128: the front-walkway paver piece, staged from the same
@@ -98,16 +102,18 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void Houses_UseTheirMappedSuburbanModel_InsteadOfPrimitives()
+        public void Houses_UseTheirStoredBasesBlenderModel_InsteadOfPrimitives()
         {
-            // #122: each house id renders its mapped City Kit Suburban
-            // model; the primitive walls/roof/porch are not built.
+            // #122, since #1111: each house renders its stored base's Blender
+            // model (base-NN-level1), not a City Kit Suburban mesh; the primitive
+            // walls/roof/porch are not built.
             var views = root.GetComponentsInChildren<HouseView>();
             Assert.That(views.Length, Is.EqualTo(4));
 
             foreach (var view in views)
             {
-                var sourceModel = Resources.Load<GameObject>(WorldBuilder.HouseModelResourcePath(view.HouseId));
+                var modelName = HouseBases.Get(HouseDesignAssignment.For(view.HouseId).BaseId).FinishedModelName;
+                var sourceModel = Resources.Load<GameObject>(modelName);
                 var sourceMeshes = sourceModel.GetComponentsInChildren<MeshFilter>()
                     .Select(f => f.sharedMesh)
                     .Where(m => m != null)
@@ -120,7 +126,7 @@ namespace Doggiehood.Unity.EditModeTests
                     .ToList();
                 Assert.That(houseMeshes, Is.Not.Empty, $"house {view.HouseId} renders no mesh");
                 Assert.That(houseMeshes, Is.SubsetOf(sourceMeshes),
-                    $"house {view.HouseId} must render meshes from {WorldBuilder.HouseModelResourcePath(view.HouseId)}");
+                    $"house {view.HouseId} must render meshes from {modelName}");
 
                 var childNames = view.GetComponentsInChildren<Transform>().Select(t => t.name).ToList();
                 Assert.That(childNames, Has.No.Member("Walls"));
@@ -130,81 +136,65 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void Houses_WithANonDefaultTintVariant_HaveTheVariantTextureAppliedToEveryRenderer()
+        public void Houses_ArePaintedInTheirColourScheme_WhileOccupied()
         {
-            // #64: each house's HouseStyle.TintVariant is applied to the
-            // real rendered kit model as a texture swap (never a color
-            // multiply — these are hand-painted kit textures, not a white
-            // base to tint). Houses left at the kit's own default
-            // "Colormap" texture keep whatever material the FBX import
-            // gave them, so they are skipped here (nothing to compare
-            // against — WorldBuilder never touches their material).
+            // #64's per-house kit texture swap is gone since #1111: a house's look
+            // is its colour scheme (#906), painted by HouseSchemePainter. Every
+            // scheme-slot material of an occupied house carries its scheme colour.
+            var state = GameState.CreateNew();
+            var checkedOne = false;
             foreach (var view in root.GetComponentsInChildren<HouseView>())
             {
-                var style = HouseStyleTable.ForHouse(view.HouseId);
-                if (style.TintVariant == HouseTintVariant.Colormap)
+                var house = state.Houses.Single(h => h.Id == view.HouseId);
+                if (house.IsVacant)
                 {
                     continue;
                 }
 
-                var expectedTexture = Resources.Load<Texture2D>(WorldBuilder.TintTextureResourceName(style.TintVariant));
-                Assert.That(expectedTexture, Is.Not.Null,
-                    $"sanity: tint variant texture for house {view.HouseId} ({style.TintVariant}) must be staged");
+                var model = view.transform.Find(WorldBuilder.HouseModelChildName);
+                Assert.That(model, Is.Not.Null, $"house {view.HouseId} has no model child");
 
-                var model = view.transform.Find("Model");
-                Assert.That(model, Is.Not.Null, $"house {view.HouseId} has no kit model child");
-
-                var renderers = model.GetComponentsInChildren<Renderer>();
-                Assert.That(renderers, Is.Not.Empty, $"house {view.HouseId} model renders nothing");
-
-                foreach (var renderer in renderers)
+                var scheme = HouseSchemePainter.Schemes.Get(house.SchemeId);
+                foreach (var material in model.GetComponentsInChildren<Renderer>()
+                             .SelectMany(r => r.sharedMaterials).Where(m => m != null))
                 {
-                    Assert.That(renderer.sharedMaterial.mainTexture, Is.EqualTo(expectedTexture),
-                        $"house {view.HouseId} renderer {renderer.name} must use its {style.TintVariant} texture");
+                    if (!scheme.TryGetMaterialHex(material.name, out var hex))
+                    {
+                        continue;
+                    }
+
+                    var expected = CoreColors.FromHex(hex);
+                    foreach (var property in HouseSchemePainter.ColourProperties.Where(material.HasProperty))
+                    {
+                        var actual = material.GetColor(property);
+                        Assert.That(Mathf.Abs(actual.r - expected.r) < ColourTolerance
+                            && Mathf.Abs(actual.g - expected.g) < ColourTolerance
+                            && Mathf.Abs(actual.b - expected.b) < ColourTolerance, Is.True,
+                            $"house {view.HouseId}: {material.name}.{property} is {actual}, scheme says {expected}");
+                        checkedOne = true;
+                    }
                 }
             }
+
+            Assert.That(checkedOne, Is.True, "sanity: some occupied house has a scheme-painted material");
         }
 
         [Test]
-        public void HouseModels_AllUseTheOneFixedKitScale_NoPerModelNormalization()
+        public void HouseModels_AreDrawnAtBlenderScale_NoKitScale()
         {
-            // Decision (Derek, 2026-07-14, #145): one fixed uniform scale
-            // — ×7 — for every City Kit house model, replacing the old
-            // 8m max-footprint normalization (which gave each model a
-            // different scale factor, so houses and their doors read at
-            // different sizes). Each house's rendered footprint is now its
-            // own catalog footprint times the kit scale: b 12.80×7.98m,
-            // g 10.15×8.25m, k 6.45×7.14m, m 10.00×10.00m.
+            // #145 drew every City Kit house at ×7. Since #1111 the Blender bases
+            // are exported in metres and drawn 1 : 1 (mirrored houses flip X only).
             foreach (var view in root.GetComponentsInChildren<HouseView>())
             {
-                var model = view.transform.Find("Model");
-                Assert.That(model, Is.Not.Null, $"house {view.HouseId} has no kit model child");
+                var model = view.transform.Find(WorldBuilder.HouseModelChildName);
+                Assert.That(model, Is.Not.Null, $"house {view.HouseId} has no model child");
 
-                Assert.That(model.localScale.x, Is.EqualTo(WorldBuilder.HouseKitScale).Within(0.001f),
-                    $"house {view.HouseId} must use the fixed kit scale, not a per-model factor");
-                Assert.That(model.localScale.y, Is.EqualTo(model.localScale.x).Within(0.001f),
-                    $"house {view.HouseId} scale must be uniform");
-                Assert.That(model.localScale.z, Is.EqualTo(model.localScale.x).Within(0.001f),
-                    $"house {view.HouseId} scale must be uniform");
-
-                var renderers = model.GetComponentsInChildren<Renderer>();
-                Assert.That(renderers, Is.Not.Empty, $"house {view.HouseId} model renders nothing");
-
-                var bounds = renderers[0].bounds;
-                foreach (var renderer in renderers)
-                {
-                    bounds.Encapsulate(renderer.bounds);
-                }
-
-                // Rotation is cardinal (see the facing test), so the AABB's
-                // max horizontal extent is the model's true footprint —
-                // the catalog's larger axis at the fixed kit scale.
-                var catalog = HouseModelCatalog.ForHouse(view.HouseId);
-                var expected = WorldBuilder.HouseKitScale
-                    * Mathf.Max(catalog.FootprintX, catalog.FootprintZ);
-                var footprint = Mathf.Max(bounds.size.x, bounds.size.z);
-                Assert.That(footprint, Is.EqualTo(expected).Within(0.25f),
-                    $"house {view.HouseId} footprint should be its catalog footprint at the fixed kit scale");
+                Assert.That(Mathf.Abs(model.localScale.x), Is.EqualTo(WorldBuilder.BlenderHouseModelScale).Within(0.001f),
+                    $"house {view.HouseId} is drawn 1 : 1 across");
+                Assert.That(model.localScale.y, Is.EqualTo(WorldBuilder.BlenderHouseModelScale).Within(0.001f),
+                    $"house {view.HouseId} is drawn 1 : 1 tall");
+                Assert.That(model.localScale.z, Is.EqualTo(WorldBuilder.BlenderHouseModelScale).Within(0.001f),
+                    $"house {view.HouseId} is drawn 1 : 1 deep");
             }
         }
 
@@ -219,20 +209,16 @@ namespace Doggiehood.Unity.EditModeTests
             // replaced the driveway stub) attaches to — the WalkNetwork's
             // FrontWalkway edge for the lot is that association, and its B
             // endpoint is the sidewalk attach point.
-            // HouseModelYawOffsetDegrees (180, per the screenshot evidence
-            // that doors pointed opposite the look direction at 0) is the
-            // single art-side correction on top of that logical facing —
-            // one flip fixes all four houses if it's still wrong.
+            // #1111: a Blender base faces model-local +Z (BlenderModelAxes), so
+            // the model's own forward is the look direction — no 180 kit flip.
             foreach (var view in root.GetComponentsInChildren<HouseView>())
             {
                 var lot = NeighborhoodLayout.GetHouseLot(view.HouseId);
-                var model = view.transform.Find("Model");
-                Assert.That(model, Is.Not.Null, $"house {view.HouseId} has no kit model child");
+                var model = view.transform.Find(WorldBuilder.HouseModelChildName);
+                Assert.That(model, Is.Not.Null, $"house {view.HouseId} has no model child");
 
-                // Undo the art-side yaw correction to recover the logical
-                // look direction the builder aimed at.
                 var look = model.localRotation
-                    * Quaternion.Euler(0f, -WorldBuilder.HouseModelYawOffsetDegrees, 0f)
+                    * Quaternion.Euler(0f, BlenderModelAxes.YawOffsetDegrees, 0f)
                     * Vector3.forward;
 
                 // Square to the street grid: exactly one horizontal axis.
@@ -246,7 +232,7 @@ namespace Doggiehood.Unity.EditModeTests
                 // The old center-to-attach-point proxy broke once doors
                 // gained lateral offsets: the attach point follows the
                 // door, so that direction is no longer cardinal.
-                var facingPoint = HousePlacement.FrontFacing(lot);
+                var facingPoint = HouseSite.For(lot).Frame.Facing;
                 var facing = new Vector3(facingPoint.X, 0f, facingPoint.Z);
 
                 Assert.That(Vector3.Dot(look, facing), Is.GreaterThan(0.999f),

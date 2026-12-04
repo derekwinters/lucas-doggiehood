@@ -24,6 +24,18 @@ namespace Doggiehood.Core.Art
     public static class HouseModelResolver
     {
         /// <summary>
+        /// #1111: the model every house draws — its stored base's finished Blender
+        /// model (<c>base-NN-level1</c>), at every level. The id, level and legacy
+        /// ladder variant no longer pick the mesh; the Kenney ladder overload below
+        /// stays for the legacy tables until #789 removes them.
+        /// </summary>
+        public static string ResolveModelName(World.House house)
+        {
+            if (house == null) throw new System.ArgumentNullException(nameof(house));
+            return World.HouseBases.Get(house.BaseId).FinishedModelName;
+        }
+
+        /// <summary>
         /// The kit-model resource name for the house identified by
         /// <paramref name="houseId"/> at <paramref name="level"/>, using
         /// <paramref name="variant"/> for zone houses, or null when no mesh

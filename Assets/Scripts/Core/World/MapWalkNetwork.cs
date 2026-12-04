@@ -65,7 +65,26 @@ namespace Doggiehood.Core.World
         /// </summary>
         public static WalkNetwork BuildFrom(TileMap map, IReadOnlyList<HouseLot> builtLots)
         {
-            return WalkNetwork.BuildFrom(RoadsFrom(map), builtLots, TurnaroundsFrom(map));
+            return BuildFrom(map, builtLots, null);
+        }
+
+        /// <summary>#1111: as <see cref="BuildFrom(TileMap, IReadOnlyList{HouseLot})"/>, with each
+        /// house's front door from <paramref name="frontDoorFor"/> (GameState reads the stored
+        /// base). Null uses each lot's rolled base on its own tile's roads.</summary>
+        public static WalkNetwork BuildFrom(TileMap map, IReadOnlyList<HouseLot> builtLots,
+            System.Func<HouseLot, GridPoint, GridPoint> frontDoorFor)
+        {
+            if (frontDoorFor == null)
+            {
+                frontDoorFor = (lot, facing) =>
+                {
+                    var tileType = map.GetTileAt(LotBounds.NearestTileCoordinate(lot.Position));
+                    return HouseSite.Resolve(lot, HouseDesignAssignment.For(lot.HouseId).BaseId,
+                        HouseSite.KindFor(lot, tileType), LotBounds.RoadsFor(lot, tileType), facing).FrontDoor;
+                };
+            }
+
+            return WalkNetwork.BuildFrom(RoadsFrom(map), builtLots, TurnaroundsFrom(map), frontDoorFor);
         }
 
         /// <summary>

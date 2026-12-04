@@ -8,25 +8,30 @@ using UnityEngine;
 namespace Doggiehood.Unity.EditModeTests
 {
     /// <summary>
-    /// #299: a zone-built house (id >= 5) no longer falls through to the
-    /// graybox box. WorldBuilder.BuildHouse resolves it through its rolled
-    /// <see cref="HouseVariant"/> — the variant's ladder mesh at the house's
-    /// current level from <see cref="HouseLevelModelTable"/> — and applies the
-    /// generated palette tint (<see cref="Palette.HouseTintHex"/>) as a
-    /// material color-multiply, exactly like the vacancy tint. A zone house
-    /// with no rolled variant (constructed directly, or an unknown expansion
-    /// id) still falls back to graybox.
+    /// #299 drew a zone-built house (id >= 5) from its rolled
+    /// <see cref="HouseVariant"/> — a Kenney ladder mesh with a generated palette
+    /// tint — and fell back to graybox without a variant. Since #1110/#1111 a
+    /// zone house draws like every other house: its stored base's Blender model
+    /// (base-NN-level1) at every level, painted in its colour scheme, with the
+    /// vacancy grey while vacant. The variant is a migration-only record, so a
+    /// house without one still draws its base.
     /// </summary>
     public class ZoneHouseArtTests
     {
-        private const int ZoneHouseId = 5;
+        /// <summary>One 8-bit colour step, as HouseSchemePainterTests allows.</summary>
+        private const float ColourTolerance = 1f / 255f;
+
         private GameObject container;
+        private GameState state;
+        private HouseLot lot;
 
         [SetUp]
         public void SetUp()
         {
             WorldBuilder.ForcePrimitiveFallback = false;
             container = new GameObject("ZoneHouseArtTestContainer");
+            state = FrontierEditModeWorld.WithFirstTileUnlocked();
+            lot = FrontierEditModeWorld.FirstTileLots(state)[0];
         }
 
         [TearDown]
@@ -39,71 +44,84 @@ namespace Doggiehood.Unity.EditModeTests
             }
         }
 
-        private static House ZoneHouse(int level, bool isVacant)
+        private House ZoneHouse(int level, bool isVacant, bool withVariant = true)
         {
-            return new House(ZoneHouseId, Quadrant.NorthEast, isVacant, level,
-                HouseVariantAssignment.ForHouse(ZoneHouseId));
+            var design = HouseDesignAssignment.For(lot.HouseId);
+            return new House(lot.HouseId, lot.Quadrant, isVacant, level,
+                withVariant ? HouseVariantAssignment.ForHouse(lot.HouseId) : (HouseVariant?)null,
+                design.BaseId, design.SchemeId);
         }
 
-        private static HouseLot ZoneLot()
+        private GameObject Build(House house)
         {
-            return new HouseLot(ZoneHouseId, Quadrant.NorthEast, new GridPoint(1f, 1f));
+            return WorldBuilder.BuildHouse(container.transform, house, lot, state);
         }
+
+        private string ExpectedModel => HouseBases.Get(HouseDesignAssignment.For(lot.HouseId).BaseId).FinishedModelName;
 
         [Test]
-        public void BuildHouse_ForAZoneHouse_RendersItsKitModel_NotGraybox()
+        public void BuildHouse_ForAZoneHouse_RendersItsBaseModel_NotGraybox()
         {
-            var houseRoot = WorldBuilder.BuildHouse(container.transform, ZoneHouse(HouseLevelModelTable.MinLevel, isVacant: false), ZoneLot());
+            var houseRoot = Build(ZoneHouse(HouseLevelModelTable.MinLevel, isVacant: false));
 
             var childNames = houseRoot.GetComponentsInChildren<Transform>().Select(t => t.name).ToList();
-            Assert.That(childNames, Does.Contain("Model"), "a zone house renders its rolled kit mesh");
+            Assert.That(childNames, Does.Contain(WorldBuilder.HouseModelChildName), "a zone house renders its base model");
             Assert.That(childNames, Has.No.Member("Walls"), "a zone house must not use the graybox fallback");
         }
 
         [Test]
-        public void BuildHouse_ForAZoneHouse_AtEveryLevel_RendersItsLaddersMesh()
+        public void BuildHouse_ForAZoneHouse_AtEveryLevel_RendersItsStoredBase()
         {
-            var variant = HouseVariantAssignment.ForHouse(ZoneHouseId);
+            var sourceMeshes = Resources.Load<GameObject>(ExpectedModel)
+                .GetComponentsInChildren<MeshFilter>().Select(mf => mf.sharedMesh)
+                .Where(m => m != null).ToList();
 
             for (var level = HouseLevelModelTable.MinLevel;
                  level <= Doggiehood.Core.Expansion.HouseUpgradeNumbers.MaxLevel;
                  level++)
             {
-                var houseRoot = WorldBuilder.BuildHouse(container.transform, ZoneHouse(level, isVacant: false), ZoneLot());
+                var houseRoot = Build(ZoneHouse(level, isVacant: false));
 
-                var expectedMesh = HouseLevelModelTable.ForHouseLevel(variant.LadderId, level);
-                var sourceMeshes = Resources.Load<GameObject>(expectedMesh)
-                    .GetComponentsInChildren<MeshFilter>().Select(mf => mf.sharedMesh)
-                    .Where(m => m != null).ToList();
-                var model = houseRoot.transform.Find("Model");
-                Assert.That(model, Is.Not.Null, $"level {level} renders a kit mesh");
+                var model = houseRoot.transform.Find(WorldBuilder.HouseModelChildName);
+                Assert.That(model, Is.Not.Null, $"level {level} renders a model");
                 var houseMeshes = model.GetComponentsInChildren<MeshFilter>()
                     .Select(mf => mf.sharedMesh).Where(m => m != null).ToList();
                 Assert.That(houseMeshes, Is.Not.Empty, $"level {level} renders no mesh");
-                Assert.That(houseMeshes, Is.SubsetOf(sourceMeshes),
-                    $"level {level} renders meshes from ladder {variant.LadderId}'s mesh {expectedMesh}");
+                Assert.That(houseMeshes, Is.SubsetOf(sourceMeshes), $"level {level} renders {ExpectedModel}");
 
                 Object.DestroyImmediate(houseRoot);
             }
         }
 
         [Test]
-        public void BuildHouse_ForAnOccupiedZoneHouse_AppliesItsPaletteTintToEveryRenderer()
+        public void BuildHouse_ForAnOccupiedZoneHouse_PaintsItInItsColourScheme()
         {
-            var variant = HouseVariantAssignment.ForHouse(ZoneHouseId);
-            var expected = CoreColors.FromHex(Palette.HouseTintHex(variant.TintIndex));
+            var house = ZoneHouse(HouseLevelModelTable.MinLevel, isVacant: false);
+            var scheme = HouseSchemePainter.Schemes.Get(house.SchemeId);
 
-            var houseRoot = WorldBuilder.BuildHouse(container.transform, ZoneHouse(HouseLevelModelTable.MinLevel, isVacant: false), ZoneLot());
-
-            var model = houseRoot.transform.Find("Model");
+            var model = Build(house).transform.Find(WorldBuilder.HouseModelChildName);
             Assert.That(model, Is.Not.Null);
-            foreach (var renderer in model.GetComponentsInChildren<Renderer>())
+            var painted = 0;
+            foreach (var material in model.GetComponentsInChildren<Renderer>()
+                         .SelectMany(r => r.sharedMaterials).Where(m => m != null))
             {
-                var color = renderer.sharedMaterial.color;
-                Assert.That(color.r, Is.EqualTo(expected.r).Within(0.01f), $"{renderer.name} R");
-                Assert.That(color.g, Is.EqualTo(expected.g).Within(0.01f), $"{renderer.name} G");
-                Assert.That(color.b, Is.EqualTo(expected.b).Within(0.01f), $"{renderer.name} B");
+                if (!scheme.TryGetMaterialHex(material.name, out var hex))
+                {
+                    continue;
+                }
+
+                var expected = CoreColors.FromHex(hex);
+                foreach (var property in HouseSchemePainter.ColourProperties.Where(p => material.HasProperty(p)))
+                {
+                    var color = material.GetColor(property);
+                    Assert.That(color.r, Is.EqualTo(expected.r).Within(ColourTolerance), $"{material.name}.{property} R");
+                    Assert.That(color.g, Is.EqualTo(expected.g).Within(ColourTolerance), $"{material.name}.{property} G");
+                    Assert.That(color.b, Is.EqualTo(expected.b).Within(ColourTolerance), $"{material.name}.{property} B");
+                    painted++;
+                }
             }
+
+            Assert.That(painted, Is.GreaterThan(0), "the zone house has scheme-painted materials");
         }
 
         [Test]
@@ -111,31 +129,36 @@ namespace Doggiehood.Unity.EditModeTests
         {
             var expected = CoreColors.FromHex(Palette.VacantHouseTintHex);
 
-            var houseRoot = WorldBuilder.BuildHouse(container.transform, ZoneHouse(HouseLevelModelTable.MinLevel, isVacant: true), ZoneLot());
-
-            var model = houseRoot.transform.Find("Model");
+            var model = Build(ZoneHouse(HouseLevelModelTable.MinLevel, isVacant: true))
+                .transform.Find(WorldBuilder.HouseModelChildName);
             Assert.That(model, Is.Not.Null);
-            foreach (var renderer in model.GetComponentsInChildren<Renderer>())
+            var tinted = 0;
+            foreach (var material in model.GetComponentsInChildren<Renderer>()
+                         .SelectMany(r => r.sharedMaterials).Where(m => m != null))
             {
-                var color = renderer.sharedMaterial.color;
-                Assert.That(color.r, Is.EqualTo(expected.r).Within(0.01f), $"{renderer.name} R stays vacancy grey");
-                Assert.That(color.g, Is.EqualTo(expected.g).Within(0.01f), $"{renderer.name} G stays vacancy grey");
-                Assert.That(color.b, Is.EqualTo(expected.b).Within(0.01f), $"{renderer.name} B stays vacancy grey");
+                foreach (var property in HouseSchemePainter.ColourProperties.Where(p => material.HasProperty(p)))
+                {
+                    var color = material.GetColor(property);
+                    Assert.That(color.r, Is.EqualTo(expected.r).Within(ColourTolerance), $"{material.name} R stays vacancy grey");
+                    Assert.That(color.g, Is.EqualTo(expected.g).Within(ColourTolerance), $"{material.name} G stays vacancy grey");
+                    Assert.That(color.b, Is.EqualTo(expected.b).Within(ColourTolerance), $"{material.name} B stays vacancy grey");
+                    tinted++;
+                }
             }
+
+            Assert.That(tinted, Is.GreaterThan(0), "the vacant zone house carries the vacancy grey");
         }
 
         [Test]
-        public void BuildHouse_ForAZoneHouseWithNoVariant_FallsBackToGraybox()
+        public void BuildHouse_ForAZoneHouseWithNoVariant_StillDrawsItsBase()
         {
-            // A zone house id with no rolled variant (constructed directly)
-            // can't resolve a ladder, so it must still render the graybox box.
-            var house = new House(ZoneHouseId, Quadrant.NorthEast, isVacant: false);
-
-            var houseRoot = WorldBuilder.BuildHouse(container.transform, house, ZoneLot());
+            // The ladder variant is a migration-only record since #1111: a house
+            // without one is drawn from its base like any other.
+            var houseRoot = Build(ZoneHouse(HouseLevelModelTable.MinLevel, isVacant: false, withVariant: false));
 
             var childNames = houseRoot.GetComponentsInChildren<Transform>().Select(t => t.name).ToList();
-            Assert.That(childNames, Does.Contain("Walls"), "a variant-less zone house falls back to graybox");
-            Assert.That(childNames, Has.No.Member("Model"));
+            Assert.That(childNames, Does.Contain(WorldBuilder.HouseModelChildName), "a variant-less house draws its base");
+            Assert.That(childNames, Has.No.Member("Walls"));
         }
     }
 }

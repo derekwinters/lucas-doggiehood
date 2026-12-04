@@ -123,10 +123,14 @@ namespace Doggiehood.Core.World
         private readonly List<LotReservation> reservations;
         private readonly List<LotTree> trees;
 
-        private LotLayout(LotKind kind, int baseId, bool mirrored, int seed, float backYardMinY,
-            List<LotReservation> reservations, PoolSlot poolSlot, List<LotTree> trees)
+        private LotLayout(LotKind kind, LotEnvelope envelope, HouseLotPlacement placement, int baseId, bool mirrored,
+            int seed, float backYardMinY, GridPoint backDoorSpot, List<LotReservation> reservations, PoolSlot poolSlot,
+            List<LotTree> trees)
         {
+            BackDoorSpot = backDoorSpot;
             Kind = kind;
+            Envelope = envelope;
+            Placement = placement;
             BaseId = baseId;
             Mirrored = mirrored;
             Seed = seed;
@@ -137,6 +141,14 @@ namespace Doggiehood.Core.World
         }
 
         public LotKind Kind { get; }
+
+        /// <summary>The envelope the layout was planned on: the kind's worst case, or a
+        /// real lot's own (#1111).</summary>
+        public LotEnvelope Envelope { get; }
+
+        /// <summary>Where the level-4 house sits on <see cref="Envelope"/>.</summary>
+        public HouseLotPlacement Placement { get; }
+
         public int BaseId { get; }
 
         /// <summary>True when the garage, deck and patio are on the lot's -X side (the +X side street
@@ -146,6 +158,11 @@ namespace Doggiehood.Core.World
 
         /// <summary>Where the back yard starts: the house's front line. The strip in front of it is the front yard.</summary>
         public float BackYardMinY { get; }
+
+        /// <summary>Where a dog comes out of the house into the back yard (#1111), in lot space
+        /// (X across, Z the depth): on the back door's line, <see cref="YardPath.BackDoorSetback"/>
+        /// behind the deck, so it never moves when a piece is added.</summary>
+        public GridPoint BackDoorSpot { get; }
 
         /// <summary>Every reservation, in the order they were placed.</summary>
         public IReadOnlyList<LotReservation> Reservations => reservations;
@@ -165,14 +182,18 @@ namespace Doggiehood.Core.World
             return Compute(state.LotKindForHouse(houseId), house.BaseId, sideStreet, SeedFor(houseId));
         }
 
-        public static LotLayout Compute(LotKind kind, int baseId, LotSideStreet sideStreet, int seed)
+        public static LotLayout Compute(LotKind kind, int baseId, LotSideStreet sideStreet, int seed) =>
+            Compute(kind, LotEnvelopes.For(kind), baseId, sideStreet, seed);
+
+        /// <summary>The layout on a lot's real <paramref name="envelope"/> (#1111), read from
+        /// its own roads and fences (<see cref="LotFrame"/>). The kind decides only the starter rule.</summary>
+        public static LotLayout Compute(LotKind kind, LotEnvelope envelope, int baseId, LotSideStreet sideStreet, int seed)
         {
-            var envelope = LotEnvelopes.For(kind);
             // A starter house is never mirrored, whichever side its side street is on (#1034).
             var mirrored = kind != LotKind.Starter
                 && (sideStreet == LotSideStreet.PositiveX
                     || (sideStreet == LotSideStreet.None && new Random(Mix(seed, GarageSideSalt)).Next(2) == 1));
-            var placement = HouseLotPlacement.Compute(baseId, mirrored, kind);
+            var placement = HouseLotPlacement.Compute(baseId, mirrored, kind, envelope);
 
             var reservations = new List<LotReservation>();
             void Reserve(LotReservationKind kindOfSlot, LotShape shape) =>
@@ -187,6 +208,11 @@ namespace Doggiehood.Core.World
             Reserve(LotReservationKind.Garage, LotShape.Rect(garage));
             Reserve(LotReservationKind.Deck, LotShape.Rect(deck));
             Reserve(LotReservationKind.Patio, LotShape.Rect(patio));
+
+            // The back-door spot (#1111): on the back door's line, behind the deck whether or not it is built.
+            var backDoor = new GridPoint(
+                placement.PivotAcross + HousePieces.AttachPoint(baseId, HouseAttachKind.Back, mirrored).X,
+                deck.MaxY + YardPath.BackDoorSetback);
 
             // 2. Driveway and front walkway, reserved whether or not a house is built; the fence line.
             var driveway = new HouseRect(
@@ -231,7 +257,8 @@ namespace Doggiehood.Core.World
 
             // 6. Trees last, only in space no reservation holds.
             var planted = PlantTrees(envelope, yard, frontLineY, reservations, seed, describe);
-            return new LotLayout(kind, baseId, mirrored, seed, frontLineY, reservations, pool, planted);
+            return new LotLayout(kind, envelope, placement, baseId, mirrored, seed, frontLineY, backDoor,
+                reservations, pool, planted);
         }
 
         private static LotShape ComfortSpot(HouseRect patio, HouseRect baseRect, HouseRect[] clearOf, string describe)

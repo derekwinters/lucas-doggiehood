@@ -28,6 +28,63 @@ namespace Doggiehood.Core.Tests.World
         // -------------------------------------------------------------
 
         [Test]
+        public void RegionFor_IsTheSitesBackYard_LevelFourHouse_FenceLine_TreesAndBackDoor()
+        {
+            // #1111: the yard a dog walks is its house site's — the layout's back yard
+            // on the real lot, the stored base's level-4 parts as the house, the
+            // lot's fence line, its layout back trees and the layout's back-door spot.
+            var state = FrontierTestWorld.WithFirstTileUnlocked(Doggiehood.Core.Expansion.HouseBuildNumbers.Cost(0));
+            var zoneLot = state.LotsForUnlockedTile(FrontierTestWorld.FirstTile)[0];
+            Assert.That(state.TryBuildHouse(zoneLot.HouseId), Is.True);
+            var rolled = HouseDesignAssignment.For(zoneLot.HouseId).BaseId;
+            state.RestoreHouseDesign(zoneLot.HouseId, rolled == HouseBases.Count ? HouseBases.FirstBaseId : rolled + 1,
+                HouseBases.FirstSchemeId);
+
+            var lots = new List<HouseLot>(NeighborhoodLayout.HouseLots) { zoneLot };
+            foreach (var lot in lots)
+            {
+                var site = HouseSite.For(lot, state);
+                var region = YardPath.RegionFor(lot, state);
+                var label = $"lot {lot.HouseId}";
+
+                Assert.That(region.Yard, Is.EqualTo(site.BackYard), $"{label}: the site's back yard");
+                Assert.That(region.HouseParts, Is.EqualTo(site.Level4Parts), $"{label}: the level-4 parts");
+                Assert.That(region.BackDoor, Is.EqualTo(site.BackDoorSpot), $"{label}: the layout's back-door spot");
+                Assert.That(YardPath.BackDoorSpotFor(lot, state), Is.EqualTo(site.BackDoorSpot), label);
+
+                var fence = LotFence.GeometryFor(lot, state);
+                Assert.That(region.Fence.Count, Is.EqualTo(fence.Count), $"{label}: the fence line");
+                for (var i = 0; i < fence.Count; i++)
+                {
+                    Assert.That(region.Fence[i].A, Is.EqualTo(fence[i].A), $"{label}: fence run {i}");
+                    Assert.That(region.Fence[i].B, Is.EqualTo(fence[i].B), $"{label}: fence run {i}");
+                }
+
+                Assert.That(region.Obstacles.Count, Is.EqualTo(site.BackTrees.Count), $"{label}: nothing placed");
+                for (var i = 0; i < site.BackTrees.Count; i++)
+                {
+                    Assert.That(region.Obstacles[i].Position, Is.EqualTo(site.BackTrees[i].Position), $"{label} tree {i}");
+                }
+            }
+        }
+
+        [Test]
+        public void IsClear_KeepsClearOfEveryHousePart_NotJustOne()
+        {
+            var yard = new LotRect(-10f, 10f, -12f, 0f);
+            var parts = new[] { new LotRect(-4f, 0f, -2f, 0f), new LotRect(4f, 6f, -6f, 0f) };
+            var region = new BackYardRegion(yard, parts, Array.Empty<FenceRun>(), Array.Empty<YardObstacle>(),
+                new GridPoint(0f, -5f));
+
+            Assert.That(YardPath.IsClear(region, new GridPoint(5f, -3f), YardPath.DogClearance), Is.False,
+                "inside the second part");
+            Assert.That(YardPath.IsClear(region, new GridPoint(-2f, -1f), YardPath.DogClearance), Is.False,
+                "inside the first part");
+            Assert.That(YardPath.IsClear(region, new GridPoint(2f, -8f), YardPath.DogClearance), Is.True,
+                "clear of both");
+        }
+
+        [Test]
         public void BackDoorSpot_ForEveryHouse_LiesInsideItsOwnBackYard_ClearOfTheHouseAndTheFence()
         {
             var state = GameState.CreateNew();
@@ -37,11 +94,16 @@ namespace Doggiehood.Core.Tests.World
                 var region = YardPath.RegionFor(lot, state);
                 var spot = YardPath.BackDoorSpotFor(lot);
 
-                Assert.That(LotBounds.BackYard(lot).Contains(spot), Is.True,
+                // #1111: the back yard and the house are the site's.
+                var site = HouseSite.For(lot);
+                Assert.That(site.BackYard.Contains(spot), Is.True,
                     $"lot {lot.HouseId}: the back-door spot is inside its own back yard");
-                Assert.That(HousePlacement.MaxHouseFootprint(lot).DistanceTo(spot),
-                    Is.GreaterThanOrEqualTo(YardPath.DogClearance - Tolerance),
-                    $"lot {lot.HouseId}: a dog standing on the back-door spot is clear of the house at any level");
+                foreach (var part in site.Level4Parts)
+                {
+                    Assert.That(part.DistanceTo(spot),
+                        Is.GreaterThanOrEqualTo(YardPath.DogClearance - Tolerance),
+                        $"lot {lot.HouseId}: a dog standing on the back-door spot is clear of the house at any level");
+                }
 
                 foreach (var run in LotFence.GeometryFor(lot))
                 {
@@ -65,8 +127,9 @@ namespace Doggiehood.Core.Tests.World
                 Assert.That(second, Is.EqualTo(first), $"lot {lot.HouseId}: the back-door spot never moves");
 
                 // Behind the house: against the facing direction from its centre.
-                var facing = HousePlacement.FrontFacing(lot);
-                var centre = HousePlacement.MaxHouseFootprint(lot).Center;
+                var site = HouseSite.For(lot);
+                var facing = site.Frame.Facing;
+                var centre = site.DrawnOutline.Center;
                 var along = (first.X - centre.X) * facing.X + (first.Z - centre.Z) * facing.Z;
                 Assert.That(along, Is.LessThan(0f), $"lot {lot.HouseId}: the back door is behind the house");
             }
@@ -251,8 +314,12 @@ namespace Doggiehood.Core.Tests.World
             foreach (var point in Sample(path))
             {
                 Assert.That(region.Yard.Contains(point), Is.True, $"{label}: ({point.X}, {point.Z}) is in the yard");
-                Assert.That(region.House.DistanceTo(point),
-                    Is.GreaterThanOrEqualTo(YardPath.DogClearance - Tolerance), $"{label}: clear of the house");
+                // #1111: the house is its level-4 parts, not their bounding box.
+                foreach (var part in region.HouseParts)
+                {
+                    Assert.That(part.DistanceTo(point),
+                        Is.GreaterThanOrEqualTo(YardPath.DogClearance - Tolerance), $"{label}: clear of the house");
+                }
 
                 foreach (var run in region.Fence)
                 {

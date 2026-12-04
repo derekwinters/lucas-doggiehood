@@ -94,6 +94,35 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
+        public void Placement_OnARealWiderLot_StillSitsOneMetreFromItsGarageSideFence()
+        {
+            // #1111: the real envelope, not the kind's worst case, decides where the house stands.
+            var wide = new LotEnvelope(26f, LotBounds.StreetCorridorInset, LotEnvelopes.RearFenceDepth);
+            foreach (var baseId in AllBases)
+            foreach (var mirrored in new[] { false, true })
+            {
+                var p = HouseLotPlacement.Compute(baseId, mirrored, LotKind.Zone, wide);
+                var inLot = p.ToLot(HousePieces.Level4Footprint(baseId, mirrored));
+                var garageSideGap = mirrored ? inLot.MinX + wide.Width / 2f : wide.Width / 2f - inLot.MaxX;
+                Assert.AreEqual(HouseLotPlacement.GarageSideFenceClearance, garageSideGap, 0.0001f, $"base {baseId} mirrored {mirrored}");
+                Assert.That(p.Fits, $"base {baseId} mirrored {mirrored} fits the wide lot");
+            }
+        }
+
+        [Test]
+        public void Placement_OnTheKindsOwnEnvelope_IsThePlacementOfThatKind()
+        {
+            foreach (var kind in AllKinds)
+            foreach (var baseId in AllBases)
+            {
+                var byKind = HouseLotPlacement.Compute(baseId, false, kind);
+                var byEnvelope = HouseLotPlacement.Compute(baseId, false, kind, LotEnvelopes.For(kind));
+                Assert.AreEqual(byKind.PivotAcross, byEnvelope.PivotAcross, 0.0001f);
+                Assert.AreEqual(byKind.PivotDepth, byEnvelope.PivotDepth, 0.0001f);
+            }
+        }
+
+        [Test]
         public void FrontSetback_IsTheConceptScenesValue_NotOneOfCoresOwn()
         {
             // #852 invariant: the setback is set once, in the spec; Core and the

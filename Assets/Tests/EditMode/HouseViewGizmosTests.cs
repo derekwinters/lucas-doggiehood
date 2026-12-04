@@ -34,8 +34,11 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void TryGetDoorWorldPosition_ForEveryKitHouse_ReturnsTheCoreCatalogDoor()
+        public void TryGetDoorWorldPosition_ForEveryHouse_ReturnsItsSitesBlenderDoor()
         {
+            // #1111: the overlay reads the drawn Blender base's door off the placed
+            // model, so it lands on the door Core's house site resolves.
+            var state = GameState.CreateNew();
             var views = root.GetComponentsInChildren<HouseView>();
             Assert.That(views.Length, Is.EqualTo(4));
 
@@ -44,18 +47,11 @@ namespace Doggiehood.Unity.EditModeTests
                 Assert.That(HouseViewGizmos.TryGetDoorWorldPosition(view, out var door), Is.True,
                     $"house {view.HouseId} has no door overlay");
 
-                // The door sits on the ground plane, away from the house
-                // center by exactly the scaled Core door-offset magnitude.
-                var model = HouseModelCatalog.ForHouse(view.HouseId);
-                var visual = view.transform.Find("Model");
-                var local = model.FrontDoorLocalPosition;
-                var expectedDistance = visual.localScale.x
-                    * Mathf.Sqrt(local.X * local.X + local.Z * local.Z);
-
+                var site = HouseSite.For(state.GetHouseLot(view.HouseId), state);
+                Assert.That(view.BaseId, Is.EqualTo(site.BaseId), $"house {view.HouseId} draws its stored base");
                 Assert.That(door.y, Is.EqualTo(0f).Within(0.001f));
-                var offset = door - view.transform.position;
-                Assert.That(offset.magnitude, Is.EqualTo(expectedDistance).Within(0.001f),
-                    $"house {view.HouseId} door distance");
+                Assert.That(door.x, Is.EqualTo(site.FrontDoor.X).Within(0.001f), $"house {view.HouseId} door X");
+                Assert.That(door.z, Is.EqualTo(site.FrontDoor.Z).Within(0.001f), $"house {view.HouseId} door Z");
             }
         }
 

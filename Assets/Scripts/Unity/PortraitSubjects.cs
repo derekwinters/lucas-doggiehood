@@ -7,8 +7,8 @@ namespace Doggiehood.Unity
 {
     /// <summary>
     /// Prepares the tinted model a <see cref="PortraitCamera"/> snapshots for a
-    /// profile box (#464): a house's ACTUAL current kit model (its variant +
-    /// upgrade level + vacancy tint) or a dog's own breed model in its coat
+    /// profile box (#464): a house's ACTUAL model (since #1111 its stored base's
+    /// Blender model in its colour scheme + vacancy tint) or a dog's own breed model in its coat
     /// (#922). Resolution and tinting reuse the SAME code the world render uses —
     /// the model name comes from the Core.Art <see cref="HouseModelResolver"/>
     /// and the house tint stack from <see cref="WorldBuilder.ApplyHouseTints"/> —
@@ -22,8 +22,10 @@ namespace Doggiehood.Unity
 
         internal static GameObject ForHouse(House house)
         {
-            var modelName = HouseModelResolver.ResolveModelName(house.Id, house.Level, house.Variant);
-            var model = !WorldBuilder.ForcePrimitiveFallback && modelName != null
+            // #1111: the house's stored base's Blender model, as the world draws it
+            // (unmirrored; a mirrored thumbnail is #981's).
+            var modelName = HouseModelResolver.ResolveModelName(house);
+            var model = !WorldBuilder.ForcePrimitiveFallback
                 ? Resources.Load<GameObject>(modelName)
                 : null;
 

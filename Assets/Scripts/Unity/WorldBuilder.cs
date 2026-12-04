@@ -197,6 +197,26 @@ namespace Doggiehood.Unity
         /// </summary>
         public const float HouseModelYawOffsetDegrees = HousePlacement.ModelYawOffsetDegrees;
 
+        /// <summary>#1111: the name of a house root's drawn-model child.</summary>
+        public const string HouseModelChildName = "Model";
+
+        /// <summary>#1111: a Blender house is drawn at 1 : 1 — the base models are
+        /// exported in metres (house-design.md, House scale).</summary>
+        public const float BlenderHouseModelScale = 1f;
+
+        /// <summary>#1111: the model-local X scale of a house its layout mirrors:
+        /// the base drawn flipped left to right.</summary>
+        public const float MirroredHouseModelScaleX = -BlenderHouseModelScale;
+
+        private static readonly Vector3 HouseModelScale = Vector3.one * BlenderHouseModelScale;
+
+        private static readonly Vector3 MirroredHouseModelScale =
+            new Vector3(MirroredHouseModelScaleX, BlenderHouseModelScale, BlenderHouseModelScale);
+
+        /// <summary>The built-in shader a material falls back to when a renderer
+        /// slot has none to copy.</summary>
+        private const string FallbackShaderName = "Standard";
+
         /// <summary>
         /// EditMode test seam: forces the graybox primitive path even when
         /// the Kenney kit assets are importable, by routing through the
@@ -259,12 +279,12 @@ namespace Doggiehood.Unity
 
             foreach (var house in state.Houses)
             {
-                BuildHouse(root.transform, house, state.GetHouseLot(house.Id), state.WalkNetwork);
+                BuildHouse(root.transform, house, state.GetHouseLot(house.Id), state);
             }
 
             BuildWalkways(root.transform, state);
             BuildFences(root.transform, state);
-            BuildYardLandscaping(root.transform);
+            BuildYardLandscaping(root.transform, state);
             BuildPools(root.transform, state);
             BuildEmptyLots(root.transform, state);
             BuildUnlockedTileRoads(root.transform, state);
@@ -775,17 +795,28 @@ namespace Doggiehood.Unity
         /// The four starting lots always carry houses, so this loop never had a
         /// buildable-state gate to remove.
         /// </summary>
-        private static void BuildYardLandscaping(Transform parent)
+        private static void BuildYardLandscaping(Transform parent, GameState state)
         {
             foreach (var lot in NeighborhoodLayout.HouseLots)
             {
-                BuildYardLandscaping(parent, lot);
+                BuildYardLandscaping(parent, lot, state);
             }
         }
 
         /// <summary>
+        /// #1111: renders one lot's yard trees as <paramref name="state"/> lays the
+        /// lot out — the layout trees of its stored base (a built house's, else its
+        /// lot's assigned design) on its real lot and facing, so they never stand
+        /// on the drawn house. Every in-game render site uses it.
+        /// </summary>
+        public static void BuildYardLandscaping(Transform parent, HouseLot lot, GameState state)
+        {
+            RenderYardPicks(parent, lot, YardLandscaping.TreesFor(lot, state));
+        }
+
+        /// <summary>
         /// Renders just one lot's front/back yard trees (#405): the single-lot
-        /// form of <see cref="BuildYardLandscaping(Transform)"/>, so a mid-game
+        /// form of <see cref="BuildYardLandscaping(Transform, GameState)"/>, so a mid-game
         /// zone-lot build (<see cref="ExpansionDirector"/>) gets its "Yard - N"
         /// trees like a starting house. The tree positions come from Core's
         /// <see cref="YardLandscaping"/>, which rejection-samples against
@@ -939,17 +970,13 @@ namespace Doggiehood.Unity
         {
             foreach (var coordinate in state.UnlockedTiles)
             {
-                var tileType = state.Map.GetTileAt(coordinate);
                 foreach (var lot in state.LotsForUnlockedTile(coordinate))
                 {
                     if (state.IsLotBuildable(lot.HouseId))
                     {
-                        // #569: thread the live map-spanning network so the
-                        // foundation slab orients to the house's real street-ward
-                        // facing (which can be along X), matching the orientation
-                        // the eventual build resolves — the same network the yard
-                        // trees below already take (#461).
-                        BuildEmptyLot(parent, lot, state.WalkNetwork);
+                        // #569/#1111: the slab is the outline of the house the
+                        // state will build there, on its real lot and facing.
+                        BuildEmptyLot(parent, lot, state);
                     }
 
                     // #434: an unlocked lot renders the predetermined house's
@@ -964,11 +991,9 @@ namespace Doggiehood.Unity
                     // the earlier unbuilt-only branch a built frontier house lost
                     // its yard trees on the next full world build (a relaunch or
                     // save load), which read as bare lots in playtesting.
-                    // #461: thread the live map-spanning network so the trees
-                    // orient to the house's real street-ward facing (the
-                    // predetermined per-tile facing), matching the orientation
-                    // the eventual build resolves.
-                    BuildYardLandscaping(parent, lot, tileType, state.WalkNetwork);
+                    // #461/#1111: the trees are the layout trees of the house the
+                    // state draws (or will draw) there, on its real lot and facing.
+                    BuildYardLandscaping(parent, lot, state);
                 }
             }
         }
@@ -981,43 +1006,30 @@ namespace Doggiehood.Unity
         /// BuildHouse.
         ///
         /// #434 (reversing the #300 option-3 fixed-marker decision): the slab is
-        /// sized to the PREDETERMINED house's level-1 mesh footprint
-        /// (<see cref="HousePlacement.HouseFootprint"/> — zone-safe since #414,
-        /// which resolves a zone lot's rolled ladder via
-        /// <see cref="HouseModelCatalog.ForHouse"/> instead of throwing) and
-        /// centred on that footprint, so the empty lot reads as the plot of the
-        /// house that will stand on it rather than a fixed 3m box.
+        /// sized and centred on the PREDETERMINED house's drawn outline — since
+        /// #1111 its Blender base at its placement on the lot
+        /// (<see cref="HouseSite.DrawnOutline"/>) — so the empty lot reads as the
+        /// plot of the house that will stand on it rather than a fixed 3m box.
         /// </summary>
         public static GameObject BuildEmptyLot(Transform parent, HouseLot lot)
         {
-            // The starting-tile singleton path: kept for the pinned EditMode call
-            // sites that build a marker in isolation. The live render sites use the
-            // network-aware overload below so a zone lot's slab orients to its REAL
-            // street-ward facing (#569).
-            return BuildEmptyLotMarker(parent, lot, HousePlacement.HouseFootprint(lot));
+            // The starting-layout path: kept for the pinned EditMode call sites that
+            // build a marker in isolation. The live render sites use the state-aware
+            // overload below so a zone lot's slab sits where its house will (#569).
+            return BuildEmptyLotMarker(parent, lot, HouseSite.For(lot).DrawnOutline);
         }
 
         /// <summary>
-        /// #569: <see cref="BuildEmptyLot(Transform, HouseLot)"/> against an
-        /// explicit map-spanning walk network (mirroring the
-        /// <see cref="BuildHouse(Transform, House, HouseLot, WalkNetwork)"/> family).
-        /// A zone lot's real street-ward facing (which can be along X, not just Z)
-        /// lives only in the live <see cref="GameState.WalkNetwork"/> — the
-        /// starting-tile singleton has no walkway edge for it, so the single-arg
-        /// footprint falls back to the crude Z-sign guess and the foundation slab
-        /// renders the right SIZE but transposed relative to the house that will be
-        /// built there. Resolving the footprint from the passed network (via
-        /// <see cref="HousePlacement.HouseFootprint(HouseLot, WalkNetwork, int)"/> —
-        /// the same #461 fix the pre-baked yard trees already took) orients the
-        /// slab to the house's actual facing. The live render sites
-        /// (<see cref="BuildEmptyLots"/>, <see cref="RenderUnlockedTile"/>) pass
-        /// <see cref="GameState.WalkNetwork"/>, the same network they thread into
-        /// <see cref="BuildYardLandscaping"/> right beside this call.
+        /// #569/#1111: <see cref="BuildEmptyLot(Transform, HouseLot)"/> for a lot as
+        /// <paramref name="state"/> frames it — its own tile's roads and fences,
+        /// its real street-ward facing (which can be along X) and the base its lot
+        /// was assigned — so the foundation slab is exactly the outline of the house
+        /// that will be built there. The live render sites
+        /// (<see cref="BuildEmptyLots"/>, <see cref="RenderUnlockedTile"/>) use it.
         /// </summary>
-        public static GameObject BuildEmptyLot(Transform parent, HouseLot lot, WalkNetwork network)
+        public static GameObject BuildEmptyLot(Transform parent, HouseLot lot, GameState state)
         {
-            return BuildEmptyLotMarker(
-                parent, lot, HousePlacement.HouseFootprint(lot, network, HouseLevelModelTable.MinLevel));
+            return BuildEmptyLotMarker(parent, lot, HouseSite.For(lot, state).DrawnOutline);
         }
 
         /// <summary>
@@ -1081,10 +1093,9 @@ namespace Doggiehood.Unity
             {
                 if (state.IsLotBuildable(lot.HouseId))
                 {
-                    // #569: orient the foundation slab to the real street-ward
-                    // facing via the live network, not the Z-sign fallback —
-                    // matching the yard trees below (#461).
-                    BuildEmptyLot(root, lot, state.WalkNetwork);
+                    // #569/#1111: the slab is the outline of the house the state
+                    // will build there, matching the yard trees below.
+                    BuildEmptyLot(root, lot, state);
                 }
 
                 // #434: pre-place the lot's yard trees at unlock, so a freshly
@@ -1099,7 +1110,7 @@ namespace Doggiehood.Unity
                 // argument about when the method happens to be called. The
                 // foundation slab keeps its gate — a built lot has a real house
                 // mesh and wants no marker under it.
-                BuildYardLandscaping(root, lot, tileType, state.WalkNetwork);
+                BuildYardLandscaping(root, lot, state);
             }
 
             BuildTileOpenSpaceTrees(root, coordinate, tileType);
@@ -1372,37 +1383,37 @@ namespace Doggiehood.Unity
         /// </summary>
         public static GameObject BuildHouse(Transform parent, House house, HouseLot lot)
         {
-            return BuildHouse(parent, house, lot, NeighborhoodLayout.WalkNetwork);
+            // #1111: no game state, so the lot is framed by the starting layout.
+            return BuildHouse(parent, house, HouseSite.ForHouse(house, lot));
         }
 
         /// <summary>
-        /// #430: <see cref="BuildHouse(Transform, House, HouseLot)"/> against an
-        /// explicit walk network. A zone house's front-walkway edge (and so its
-        /// street-ward facing + front-setback position) lives only in the live
-        /// map-spanning <see cref="GameState.WalkNetwork"/>, so ExpansionDirector
-        /// passes that through when it builds a house on a zone lot mid-game —
-        /// the starting-tile singleton has no edge for it, which is why the
-        /// house used to render at the lot centre with the Z-sign facing
-        /// fallback. Starting houses render identically through either network.
+        /// #1111: builds <paramref name="house"/> on <paramref name="lot"/> as
+        /// <paramref name="state"/> frames it — its own tile's roads and fences
+        /// and its street-ward facing in the live walk network (#430) — the form
+        /// every in-game build (world, expansion, upgrade, debug fill) uses.
         /// </summary>
-        public static GameObject BuildHouse(Transform parent, House house, HouseLot lot, WalkNetwork network)
+        public static GameObject BuildHouse(Transform parent, House house, HouseLot lot, GameState state)
         {
-            // #127: the house stands at Core's front-setback position —
-            // pulled from the lot center toward its facing street so the
-            // scaled front facade sits HousePlacement.FrontSetback from
-            // the sidewalk's outer edge. The lot center itself is not
-            // moved (it still anchors the deferred expansion geometry);
-            // since #128 the walk network connects at the front DOOR.
-            // #454: resolve the pivot for the house's CURRENT level, so an
-            // upgraded (deeper) mesh keeps its facade at the setback instead of
-            // sitting at the stale level-1 pivot (level 1 is byte-identical).
-            var position = HousePlacement.Position(lot, HouseKitScale, network, house.Level);
+            return BuildHouse(parent, house, HouseSite.ForHouse(house, lot, state));
+        }
 
+        /// <summary>
+        /// #1111: builds a house at its <paramref name="site"/>: its stored base's
+        /// finished Blender model (<c>base-NN-level1</c>) at the site's position,
+        /// 1 : 1 scale and Blender yaw, drawn mirrored when its layout is, painted
+        /// in its scheme, with the vacancy grey while vacant. Where the house
+        /// stands and which way it faces are Core's (<see cref="HouseSite"/>); an
+        /// upgrade moves nothing.
+        /// </summary>
+        public static GameObject BuildHouse(Transform parent, House house, HouseSite site)
+        {
+            var lot = site.Lot;
             var houseRoot = new GameObject(HouseNamePrefix + house.Id);
             houseRoot.transform.SetParent(parent);
-            houseRoot.transform.position = new Vector3(position.X, 0f, position.Z);
+            houseRoot.transform.position = new Vector3(site.Position.X, 0f, site.Position.Z);
             var view = houseRoot.AddComponent<HouseView>();
-            view.Init(house.Id);
+            view.Init(house.Id, house.BaseId);
 
             // Window anchor on the intersection-facing side (#9). The
             // anchor's local pose is identical in both art paths — dogs'
@@ -1418,33 +1429,16 @@ namespace Doggiehood.Unity
             anchor.localRotation = Quaternion.LookRotation(facing, Vector3.up);
             view.WindowAnchor = anchor;
 
-            // Render the mesh for the house's CURRENT level, then steer to the
-            // graybox fallback below only when no kit mesh can be resolved.
-            // Two kinds of house resolve a mesh:
-            //   * a starter house (ids 1-4, #59): its fixed per-house ladder
-            //     from HouseLevelModelTable, tinted by its HouseStyleTable kit
-            //     texture variant.
-            //   * a zone-built house (id >= 5, #299): its rolled HouseVariant's
-            //     ladder mesh, tinted by the generated palette color-multiply.
-            // Leveling swaps the mesh within the same ladder and never resizes
-            // the lot. A zone house with no rolled variant (constructed
-            // directly, or an unknown expansion id) resolves no mesh and falls
-            // back to graybox, as does any mesh missing a catalog entry.
-            // #464: resolve the house's CURRENT model name through the shared
-            // Core.Art resolver, so the world render and the house-profile
-            // render-to-texture snapshot share ONE branch and can never drift.
-            // Output is identical to the previous inline zone/starter branch.
-            var levelModelName = HouseModelResolver.ResolveModelName(house.Id, house.Level, house.Variant);
-
-            var model = (ForcePrimitiveFallback || levelModelName == null || !HouseModelCatalog.HasModel(levelModelName))
-                ? null
-                : Resources.Load<GameObject>(levelModelName);
+            // #1111: every house draws its stored base's finished Blender model at
+            // every level (the pieces wait for #783); the Kenney ladder meshes are
+            // no longer loaded for houses. #464: the name comes from the shared
+            // Core.Art resolver, so the world and the house-profile snapshot
+            // can never drift.
+            var modelName = HouseModelResolver.ResolveModelName(house);
+            var model = ForcePrimitiveFallback ? null : Resources.Load<GameObject>(modelName);
             if (model != null)
             {
-                // #464: the zone/starter tint selection moved into the shared
-                // ApplyHouseTints helper, so the world and the house-profile
-                // snapshot tint a house's model from ONE branch.
-                BuildHouseModel(houseRoot, model, HouseFrontFacing(lot, network), house);
+                BuildHouseModel(houseRoot, model, site, house);
                 return houseRoot;
             }
 
@@ -1467,43 +1461,22 @@ namespace Doggiehood.Unity
         }
 
         /// <summary>
-        /// The direction a house model's front should face (Derek's Editor
-        /// feedback on the first kit pass: diagonal toward-origin yaws
-        /// looked scattered): squarely toward the road the lot's front
-        /// walkway attaches to. The rule itself lives in Core since #127
-        /// (HousePlacement.FrontFacing — the front-setback math needs it
-        /// engine-free); this is just the Vector3 conversion at the Unity
-        /// boundary.
+        /// The house as its Blender base model (#1111): placed at the house
+        /// root (the site's pivot; the models have ground-level pivots), at
+        /// 1 : 1 scale, yawed by the site's Blender yaw (a Blender model faces
+        /// +Z, so no extra offset), and flipped on its model-local X when the
+        /// layout mirrors it. The imported model carries no collider, so a
+        /// BoxCollider fitted to the combined renderer bounds goes on the
+        /// HouseView object to keep tap interaction (TapRouter raycasts, then
+        /// GetComponentInParent) working.
         /// </summary>
-        private static Vector3 HouseFrontFacing(HouseLot lot, WalkNetwork network)
-        {
-            var facing = HousePlacement.FrontFacing(lot, network);
-            return new Vector3(facing.X, 0f, facing.Z);
-        }
-
-        /// <summary>
-        /// The house as its mapped City Kit Suburban model (#122): placed
-        /// directly at the house root's front-setback position (#127; the
-        /// models have ground-level pivots),
-        /// uniformly scaled by the one fixed kit-wide HouseKitScale
-        /// (#145), and yawed squarely toward the road its
-        /// walkway attaches to (see HouseFrontFacing) plus the art-side
-        /// HouseModelYawOffsetDegrees correction, then painted with its
-        /// HouseStyle.TintVariant kit texture (#64, see ApplyTintVariant).
-        /// The imported FBX carries no collider, so a BoxCollider fitted
-        /// to the combined renderer bounds goes on the HouseView object to
-        /// keep tap interaction (TapRouter raycasts, then
-        /// GetComponentInParent) working. None of the primitive
-        /// walls/roof/porch are built in this path.
-        /// </summary>
-        private static void BuildHouseModel(GameObject houseRoot, GameObject model, Vector3 facing, House house)
+        private static void BuildHouseModel(GameObject houseRoot, GameObject model, HouseSite site, House house)
         {
             var visual = Object.Instantiate(model, houseRoot.transform);
-            visual.name = "Model";
+            visual.name = HouseModelChildName;
             visual.transform.localPosition = Vector3.zero;
-            visual.transform.localRotation = Quaternion.LookRotation(facing, Vector3.up)
-                * Quaternion.Euler(0f, HouseModelYawOffsetDegrees, 0f);
-            visual.transform.localScale = Vector3.one * HouseKitScale;
+            visual.transform.localRotation = Quaternion.Euler(0f, site.YawDegrees, 0f);
+            visual.transform.localScale = site.Mirrored ? MirroredHouseModelScale : HouseModelScale;
 
             ApplyHouseTints(visual, house);
 
@@ -1513,32 +1486,16 @@ namespace Doggiehood.Unity
         }
 
         /// <summary>
-        /// Applies a house's full tint stack to an instantiated kit model, in
-        /// the fixed order the world render uses (#464): the kit-texture variant
-        /// (starter houses) or the generated palette color-multiply (zone
-        /// houses), then the vacancy greyscale (which still wins while vacant).
-        /// Internal so the #464 house-profile snapshot (<see cref="PortraitSubjects"/>)
-        /// tints a house's portrait model through the SAME code the world uses —
-        /// no second, drift-prone copy of the zone-vs-starter branch.
+        /// Applies a house's full tint stack to its instantiated Blender model,
+        /// in the fixed order the world render uses: its colour scheme (#906,
+        /// <see cref="HouseSchemePainter"/>), then the vacancy greyscale, which
+        /// still wins while vacant until #609 draws framing instead. Internal so
+        /// the #464 house-profile snapshot (<see cref="PortraitSubjects"/>) tints
+        /// a house's portrait model through the SAME code the world uses.
         /// </summary>
         internal static void ApplyHouseTints(GameObject visual, House house)
         {
-            if (HouseVariantAssignment.IsZoneHouse(house.Id))
-            {
-                // #299: no HouseStyleTable style for zone houses — the per-house
-                // look is the generated palette tint (Colormap texture, no
-                // variant swap), applied as a color-multiply.
-                if (house.Variant.HasValue)
-                {
-                    ApplyTintVariant(visual, HouseTintVariant.Colormap);
-                    ApplyPaletteTint(visual, Palette.HouseTintHex(house.Variant.Value.TintIndex));
-                }
-            }
-            else
-            {
-                ApplyTintVariant(visual, HouseStyleTable.ForHouse(house.Id).TintVariant);
-            }
-
+            HouseSchemePainter.Paint(visual, house.SchemeId);
             ApplyVacancyTint(visual, house.IsVacant);
         }
 
@@ -1568,76 +1525,15 @@ namespace Doggiehood.Unity
         }
 
         /// <summary>
-        /// Paints a house model with its HouseStyle.TintVariant kit
-        /// texture (#64): a real texture swap, not a color multiply — the
-        /// kit's variation-a/b/c textures are hand-painted alternates for
-        /// the same meshes, so swapping .mainTexture is correct where
-        /// DogView.PaintModel's .color multiply (for the white-base Cube
-        /// Pets coat) is not. Colormap houses keep whatever material the
-        /// FBX import gave them — nothing to swap to.
-        /// </summary>
-        private static void ApplyTintVariant(GameObject visual, HouseTintVariant tintVariant)
-        {
-            if (tintVariant == HouseTintVariant.Colormap)
-            {
-                return;
-            }
-
-            var texture = Resources.Load<Texture2D>(TintTextureResourceName(tintVariant));
-            if (texture == null)
-            {
-                return;
-            }
-
-            foreach (var renderer in visual.GetComponentsInChildren<Renderer>())
-            {
-                var material = renderer.sharedMaterial != null
-                    ? new Material(renderer.sharedMaterial)
-                    : new Material(Shader.Find("Standard"));
-                material.mainTexture = texture;
-                renderer.sharedMaterial = material;
-            }
-        }
-
-        /// <summary>
-        /// Multiplies a zone-built house's rolled palette tint over its mesh
-        /// (#299): the generated <see cref="Palette.HouseTintHex"/> color for
-        /// the house's <see cref="HouseVariant.TintIndex"/>, applied with the
-        /// same material color-multiply technique as
-        /// <see cref="ApplyVacancyTint"/> and DogView.PaintModel — NOT a
-        /// kit-texture-variant swap. No-op when <paramref name="tintHex"/> is
-        /// null (a starter house, which is tinted by ApplyTintVariant instead).
-        /// Runs before ApplyVacancyTint so the vacancy grey still wins while a
-        /// house is vacant; the palette color shows once a dog moves in.
-        /// </summary>
-        private static void ApplyPaletteTint(GameObject visual, string tintHex)
-        {
-            if (tintHex == null)
-            {
-                return;
-            }
-
-            foreach (var renderer in visual.GetComponentsInChildren<Renderer>())
-            {
-                var material = renderer.sharedMaterial != null
-                    ? new Material(renderer.sharedMaterial)
-                    : new Material(Shader.Find("Standard"));
-                material.color = CoreColors.FromHex(tintHex);
-                renderer.sharedMaterial = material;
-            }
-        }
-
-        /// <summary>
-        /// Greyscales a vacant house's mesh (#58, superseding the earlier
-        /// "for sale sign" plan): while House.IsVacant, every renderer on
-        /// the model gets a flat desaturated color multiply instead of its
-        /// normal ApplyTintVariant coloring — the same color-multiply
-        /// technique DogView.PaintModel uses for its white-base coat, no
-        /// new art asset needed. Pure function of House.IsVacant at build
-        /// time, no logic of its own: occupied houses are left exactly as
-        /// ApplyTintVariant already rendered them (this simply never
-        /// touches them), so the next time the world rebuilds after a
-        /// house's dog moves in, it renders the normal tint again.
+        /// Greyscales a vacant house's model (#58): while House.IsVacant, every
+        /// material on the model gets the flat vacancy grey on each base-colour
+        /// property it carries (<see cref="HouseSchemePainter.ColourProperties"/>:
+        /// glTFast's, URP Lit's and the built-in Standard shader's), over the
+        /// scheme colours it was painted with. #1111: the Blender models carry
+        /// several materials per renderer, so every slot is tinted, not just the
+        /// first. Occupied houses are left exactly as the scheme painted them, so
+        /// the next rebuild after a dog moves in shows the scheme again. Stays
+        /// until #609 draws a vacant house as framing.
         /// </summary>
         private static void ApplyVacancyTint(GameObject visual, bool isVacant)
         {
@@ -1646,13 +1542,27 @@ namespace Doggiehood.Unity
                 return;
             }
 
-            foreach (var renderer in visual.GetComponentsInChildren<Renderer>())
+            var grey = CoreColors.FromHex(Palette.VacantHouseTintHex);
+            foreach (var renderer in visual.GetComponentsInChildren<Renderer>(true))
             {
-                var material = renderer.sharedMaterial != null
-                    ? new Material(renderer.sharedMaterial)
-                    : new Material(Shader.Find("Standard"));
-                material.color = CoreColors.FromHex(Palette.VacantHouseTintHex);
-                renderer.sharedMaterial = material;
+                var materials = renderer.sharedMaterials;
+                for (var i = 0; i < materials.Length; i++)
+                {
+                    var material = materials[i] != null
+                        ? new Material(materials[i])
+                        : new Material(Shader.Find(FallbackShaderName));
+                    foreach (var property in HouseSchemePainter.ColourProperties)
+                    {
+                        if (material.HasProperty(property))
+                        {
+                            material.SetColor(property, grey);
+                        }
+                    }
+
+                    materials[i] = material;
+                }
+
+                renderer.sharedMaterials = materials;
             }
         }
 

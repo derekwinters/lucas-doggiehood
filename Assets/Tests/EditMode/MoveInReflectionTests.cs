@@ -20,7 +20,8 @@ namespace Doggiehood.Unity.EditModeTests
     /// and wandering — without touching or duplicating any existing DogView, and
     /// (b) drops the filled house's vacancy greyscale (#58) by rebuilding it
     /// through <see cref="HouseUpgradeDirector.RefreshHouse"/>, which preserves
-    /// the house's rolled variant/tint (the #407 destroy-and-rebuild).
+    /// the house's colour scheme (the #407 destroy-and-rebuild; a scheme rather
+    /// than a rolled variant tint since #1111).
     /// </summary>
     public class MoveInReflectionTests
     {
@@ -40,7 +41,6 @@ namespace Doggiehood.Unity.EditModeTests
         private GameState state;
         private GameObject worldRoot;
         private int vacantHouseId;
-        private HouseVariant vacantHouseVariant;
         private QuestDirector questDirector;
         private HouseUpgradeDirector upgradeDirector;
 
@@ -60,7 +60,6 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(state.TryBuildHouse(vacantHouseId), Is.True);
             Assert.That(state.Houses.Single(h => h.Id == vacantHouseId).IsVacant, Is.True,
                 "the freshly built zone house starts vacant");
-            vacantHouseVariant = HouseVariantAssignment.ForHouse(vacantHouseId);
 
             worldRoot = WorldBuilder.Build(state);
             DogSpawner.SpawnDogs(state, worldRoot.transform);
@@ -199,44 +198,64 @@ namespace Doggiehood.Unity.EditModeTests
         {
             var vacantColor = CoreColors.FromHex(Palette.VacantHouseTintHex);
 
-            var whileVacant = HouseViewFor(vacantHouseId).transform.Find("Model");
+            var whileVacant = HouseViewFor(vacantHouseId).transform.Find(WorldBuilder.HouseModelChildName);
             Assert.That(whileVacant, Is.Not.Null, "the vacant house renders a model");
-            Assert.That(whileVacant.GetComponentsInChildren<Renderer>()
-                .All(r => ColorApproximately(r.sharedMaterial.color, vacantColor)), Is.True,
-                "sanity: the house shows the vacancy greyscale while vacant");
+            var vacantColours = ColoursOf(whileVacant).ToList();
+            Assert.That(vacantColours, Is.Not.Empty);
+            Assert.That(vacantColours.All(c => ColorApproximately(c.Colour, vacantColor)), Is.True,
+                "sanity: every material slot shows the vacancy greyscale while vacant");
 
             TriggerMoveIn();
 
             var rebuilt = HouseViewFor(vacantHouseId);
             Assert.That(rebuilt, Is.Not.Null, "exactly one rebuilt HouseView remains for the filled house");
-            var model = rebuilt.transform.Find("Model");
+            var model = rebuilt.transform.Find(WorldBuilder.HouseModelChildName);
             Assert.That(model, Is.Not.Null);
-            foreach (var renderer in model.GetComponentsInChildren<Renderer>())
-            {
-                Assert.That(ColorApproximately(renderer.sharedMaterial.color, vacantColor), Is.False,
-                    $"{renderer.name} must drop the vacancy greyscale once the house is occupied");
-            }
+            Assert.That(ColoursOf(model).All(c => ColorApproximately(c.Colour, vacantColor)), Is.False,
+                "the house must drop the vacancy greyscale once it is occupied");
         }
 
         [Test]
-        public void OnMoveIn_TheRebuiltHouseKeepsItsRolledVariantTint()
+        public void OnMoveIn_TheRebuiltHouseKeepsItsColourScheme()
         {
-            var expectedTint = CoreColors.FromHex(Palette.HouseTintHex(vacantHouseVariant.TintIndex));
+            // #299 kept a rolled variant's palette tint across the move-in
+            // rebuild. Since #1111 a house is painted in its stored colour
+            // scheme instead, and the rebuild must keep that scheme.
+            var schemeId = state.Houses.Single(h => h.Id == vacantHouseId).SchemeId;
+            var scheme = HouseSchemePainter.Schemes.Get(schemeId);
 
             TriggerMoveIn();
 
-            var rebuilt = HouseViewFor(vacantHouseId);
-            var model = rebuilt.transform.Find("Model");
+            var model = HouseViewFor(vacantHouseId).transform.Find(WorldBuilder.HouseModelChildName);
             Assert.That(model, Is.Not.Null);
-            foreach (var renderer in model.GetComponentsInChildren<Renderer>())
+            var painted = 0;
+            foreach (var slot in ColoursOf(model))
             {
-                var color = renderer.sharedMaterial.color;
-                Assert.That(color.r, Is.EqualTo(expectedTint.r).Within(0.01f),
-                    $"{renderer.name} R keeps the rolled variant tint after move-in");
-                Assert.That(color.g, Is.EqualTo(expectedTint.g).Within(0.01f),
-                    $"{renderer.name} G keeps the rolled variant tint after move-in");
-                Assert.That(color.b, Is.EqualTo(expectedTint.b).Within(0.01f),
-                    $"{renderer.name} B keeps the rolled variant tint after move-in");
+                if (!scheme.TryGetMaterialHex(slot.Material, out var hex))
+                {
+                    continue;
+                }
+
+                var expected = CoreColors.FromHex(hex);
+                Assert.That(ColorApproximately(slot.Colour, expected), Is.True,
+                    $"{slot.Material} keeps its scheme colour after move-in");
+                painted++;
+            }
+
+            Assert.That(painted, Is.GreaterThan(0), "the filled house carries scheme-painted materials");
+        }
+
+        /// <summary>Every colour property of every material slot under the
+        /// model — the painter sets all of them (#1111).</summary>
+        private static IEnumerable<(string Material, Color Colour)> ColoursOf(Transform model)
+        {
+            foreach (var material in model.GetComponentsInChildren<Renderer>()
+                         .SelectMany(r => r.sharedMaterials).Where(m => m != null))
+            {
+                foreach (var property in HouseSchemePainter.ColourProperties.Where(p => material.HasProperty(p)))
+                {
+                    yield return (material.name, material.GetColor(property));
+                }
             }
         }
 
