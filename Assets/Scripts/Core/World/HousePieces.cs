@@ -94,6 +94,40 @@ namespace Doggiehood.Core.World
             new BaseData(-5.51f, 4.48f, -6.94f, 4.90f, 0.9f),
         };
 
+        /// <summary>#810: each base's bottom front step, read from its geometry by
+        /// dh_paving.front_steps: the frontmost box on the ground across the door, centred on the
+        /// door. Its width (1.3–2.2 m) and its front edge's house-local Y; BottomStepTests pins
+        /// both to paving_report.json.</summary>
+        private static readonly (float Width, float FrontY)[] BottomSteps =
+        {
+            (1.6f, -5.10f),
+            (1.4f, -5.00f),
+            (2.2f, -5.94f),
+            (2.0f, -5.64f),
+            (1.6f, -5.40f),
+            (1.4f, -3.70f),
+            (2.0f, -7.14f),
+            (1.3f, -6.50f),
+            (1.8f, -6.10f),
+            (1.6f, -6.94f),
+        };
+
+        /// <summary>#810: how wide base <paramref name="baseId"/>'s bottom front step is: its front
+        /// walkway's width. The step is centred on the door (<see cref="FrontDoorX"/>).</summary>
+        public static float BottomStepWidth(int baseId)
+        {
+            DataFor(baseId);
+            return BottomSteps[baseId - HouseBases.FirstBaseId].Width;
+        }
+
+        /// <summary>#810: the house-local Y of base <paramref name="baseId"/>'s bottom front
+        /// step's front edge, where its front walkway starts. A mirror leaves Y unchanged.</summary>
+        public static float BottomStepFrontY(int baseId)
+        {
+            DataFor(baseId);
+            return BottomSteps[baseId - HouseBases.FirstBaseId].FrontY;
+        }
+
         private static BaseData DataFor(int baseId)
         {
             if (baseId < HouseBases.FirstBaseId || baseId > HouseBases.Count)
