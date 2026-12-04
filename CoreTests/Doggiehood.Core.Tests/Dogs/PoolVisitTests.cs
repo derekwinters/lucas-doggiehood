@@ -292,7 +292,7 @@ namespace Doggiehood.Core.Tests.Dogs
                     if (v.SwimPhase == PoolSwimPhase.Swimming)
                     {
                         swam = true;
-                        Assert.That(Distance(v.Position, own.Centre), Is.LessThan(own.InteriorRadius),
+                        Assert.That(own.Water.SignedDistance(v.Position), Is.LessThan(0f),
                             $"{dog.Name}: in its own pool's water");
                         Assert.That(v.Height, Is.Not.Null);
                     }

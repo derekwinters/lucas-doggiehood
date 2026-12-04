@@ -3,58 +3,87 @@ using System;
 namespace Doggiehood.Core.World
 {
     /// <summary>
-    /// #921: the part of a backyard pool a swimming dog cares about — where its
-    /// centre is, the radius of its water (inside the shell wall) and of its
-    /// outside, how high its water surface is and how high its rim. The pool
-    /// has no collider (#703), so this is how a swimming dog knows the water.
+    /// #921: the part of a backyard pool a swimming dog cares about — its water, the wall
+    /// round it, how high its water surface is and how high its rim. The pool has no
+    /// collider (#703), so this is how a swimming dog knows the water.
+    ///
+    /// #926: it is the drawn model's own water. Both pools' water is a rounded rectangle —
+    /// half-extents along the model's long axis and across it, and a corner radius — at the
+    /// model's pivot (<see cref="PoolPose.Position"/>), turned with it; the round pool is
+    /// the case whose half-extents both equal its corner radius. The wall and rim outline is
+    /// the water outline pushed out by <see cref="RimWidth"/>.
     /// </summary>
     public readonly struct PoolWater
     {
+        /// <summary>The centre of the water: the model's pivot.</summary>
         public GridPoint Centre { get; }
 
-        /// <summary>Radius of the water, inside the shell wall.</summary>
-        public float InteriorRadius { get; }
+        /// <summary>The unit direction of the water's long axis on the ground.</summary>
+        public GridPoint Axis { get; }
 
-        /// <summary>Radius of the pool's outside: its footprint.</summary>
-        public float OuterRadius { get; }
+        public float HalfLength { get; }
+        public float HalfWidth { get; }
+        public float CornerRadius { get; }
+
+        /// <summary>How far the rim's outside stands out from the water's edge, all round.</summary>
+        public float RimWidth { get; }
 
         /// <summary>Height of the water surface above the ground.</summary>
         public float SurfaceHeight { get; }
 
-        /// <summary>Height of the shell's rim above the ground.</summary>
+        /// <summary>Height of the rim above the ground.</summary>
         public float RimHeight { get; }
 
-        public PoolWater(GridPoint centre, float interiorRadius, float outerRadius, float surfaceHeight, float rimHeight)
+        public PoolWater(GridPoint centre, GridPoint axis, float halfLength, float halfWidth, float cornerRadius,
+            float rimWidth, float surfaceHeight, float rimHeight)
         {
-            if (interiorRadius <= 0f || outerRadius < interiorRadius)
+            if (halfWidth <= 0f || halfLength <= 0f || cornerRadius < 0f
+                || cornerRadius > Math.Min(halfLength, halfWidth) || rimWidth < 0f)
             {
-                throw new ArgumentOutOfRangeException(nameof(interiorRadius),
-                    "A pool's water is inside its outside, and not empty.");
+                throw new ArgumentOutOfRangeException(nameof(cornerRadius),
+                    "A pool's water is a rounded rectangle that is not empty, inside its wall.");
             }
 
             Centre = centre;
-            InteriorRadius = interiorRadius;
-            OuterRadius = outerRadius;
+            Water = new RoundedRect(centre, axis, halfLength - cornerRadius, halfWidth - cornerRadius, cornerRadius);
+            Axis = Water.Axis;
+            HalfLength = halfLength;
+            HalfWidth = halfWidth;
+            CornerRadius = cornerRadius;
+            RimWidth = rimWidth;
             SurfaceHeight = surfaceHeight;
             RimHeight = rimHeight;
         }
 
-        /// <summary>The graybox pool (#740) standing at <paramref name="centre"/>,
-        /// with <see cref="PoolPlacement"/>'s own figures.</summary>
-        public static PoolWater Graybox(GridPoint centre)
+        /// <summary>The water's edge.</summary>
+        public RoundedRect Water { get; }
+
+        /// <summary>The rim's outside: the water's edge pushed out by the wall and lip.</summary>
+        public RoundedRect Rim => Water.Grown(RimWidth);
+
+        /// <summary>The water of a <paramref name="shape"/> pool model whose pivot stands at
+        /// <paramref name="pivot"/> with its steps facing <paramref name="stepsDirection"/>:
+        /// its long axis runs across the way its steps face.</summary>
+        public static PoolWater For(PoolShape shape, GridPoint pivot, GridPoint stepsDirection)
         {
+            var model = PoolModels.For(shape);
             return new PoolWater(
-                centre,
-                PoolPlacement.PoolInnerDiameter / 2f,
-                PoolPlacement.PoolFootprintRadius,
+                pivot,
+                new GridPoint(-stepsDirection.Z, stepsDirection.X),
+                model.WaterHalfLength,
+                model.WaterHalfWidth,
+                model.WaterCornerRadius,
+                PoolModels.RimWidth,
                 PoolPlacement.PoolWaterSurfaceHeight,
                 PoolPlacement.PoolHeight);
         }
 
-        /// <summary>The water of the pool in <paramref name="lot"/>'s back yard,
-        /// at the spot the pool view stands
-        /// (<see cref="PoolPlacement.TryPositionFor"/>); false when the house
-        /// has no delivered pool or the pool has no spot.</summary>
+        /// <summary>The water of a pool model standing as <paramref name="pose"/>.</summary>
+        public static PoolWater For(PoolPose pose) => For(pose.Shape, pose.Position, pose.StepsDirection);
+
+        /// <summary>The water of the pool in <paramref name="lot"/>'s back yard, as the pool
+        /// view draws it (<see cref="PoolPlacement.TryPoseFor"/>); false when the house has no
+        /// delivered pool.</summary>
         public static bool TryFor(HouseLot lot, GameState state, out PoolWater water)
         {
             if (lot == null)
@@ -67,9 +96,9 @@ namespace Doggiehood.Core.World
                 throw new ArgumentNullException(nameof(state));
             }
 
-            if (PoolPlacement.HasPool(lot.HouseId, state) && PoolPlacement.TryPositionFor(lot, state, out var centre))
+            if (PoolPlacement.HasPool(lot.HouseId, state) && PoolPlacement.TryPoseFor(lot, state, out var pose))
             {
-                water = Graybox(centre);
+                water = For(pose);
                 return true;
             }
 

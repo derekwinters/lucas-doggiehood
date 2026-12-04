@@ -342,14 +342,17 @@ namespace Doggiehood.Core.Tests.World
                     var region = RegionInLotSpace(layout, a);
                     var reach = YardPath.ReachFrom(region, region.BackDoor);
 
-                    // Every adult that fits the pool reaches one of its rim spots, as PoolVisit tries them.
-                    var water = PoolWater.Graybox(Flip(layout.PoolSlot.CenterX, layout.PoolSlot.CenterY, a));
-                    var towardHouse = Math.Atan2(region.BackDoor.Z - water.Centre.Z, region.BackDoor.X - water.Centre.X);
+                    // Every adult that fits the pool reaches one of the rim spots round the drawn
+                    // model's real water (#926), as PoolVisit tries them.
+                    var slot = layout.PoolSlot;
+                    var water = PoolWater.For(slot.Shape, Flip(slot.Pivot.X, slot.Pivot.Z, a),
+                        Flip(slot.StepsDirection.X, slot.StepsDirection.Z, a));
                     foreach (Breed breed in Enum.GetValues(typeof(Breed)))
                     {
                         if (!PoolSwim.Fits(water, breed)) continue;
-                        var swims = Enumerable.Range(0, PoolEntryAngles).Any(k => reach.CanReach(PoolSwim.RimSpot(
-                            water, breed, (float)(towardHouse + k * 2.0 * Math.PI / PoolEntryAngles))));
+                        var spots = PoolSwim.RimSpots(water, breed, region.BackDoor);
+                        Assert.AreEqual(PoolEntryAngles, spots.Length);
+                        var swims = spots.Any(reach.CanReach);
                         if (!swims) failures.Add($"{Describe(lot)} grid {a}: no rim spot of the pool for a {breed}");
                     }
 

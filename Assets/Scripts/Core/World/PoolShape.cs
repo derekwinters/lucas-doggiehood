@@ -148,4 +148,25 @@ namespace Doggiehood.Core.World
         /// <summary>Digits the yaw's sine and cosine are rounded to, so a quarter turn is exact.</summary>
         private const int RoundingDigits = 6;
     }
+
+    /// <summary>#926: how a lot's pool model stands in the world: its shape, its pivot (the
+    /// centre of its water, on the ground), the way its steps face, the yaw it is drawn at
+    /// and the footprint rectangle it covers (its slot's).</summary>
+    public readonly struct PoolPose
+    {
+        public PoolShape Shape { get; }
+        public GridPoint Position { get; }
+        public GridPoint StepsDirection { get; }
+        public float YawDegrees { get; }
+        public LotRect Footprint { get; }
+
+        public PoolPose(PoolShape shape, GridPoint position, GridPoint stepsDirection, float yawDegrees, LotRect footprint)
+        {
+            Shape = shape;
+            Position = position;
+            StepsDirection = stepsDirection;
+            YawDegrees = yawDegrees;
+            Footprint = footprint;
+        }
+    }
 }

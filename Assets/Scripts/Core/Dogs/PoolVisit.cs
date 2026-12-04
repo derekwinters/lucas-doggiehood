@@ -18,15 +18,15 @@ namespace Doggiehood.Core.Dogs
     /// </summary>
     public sealed class PoolVisit
     {
-        /// <summary>How many spots round the pool are tried for the rim spot.
-        /// The first is the one facing the back door; the rest alternate
-        /// either side of it, so the dog gets in as near the house as it can.</summary>
-        public const int EntryAngleCandidates = 16;
-
-        private const float FullTurn = (float)(2.0 * Math.PI);
+        /// <summary>How many spots round the pool are tried for the rim spot
+        /// (<see cref="PoolSwim.RimSpots"/>). The first is the one nearest the
+        /// back door, measured to the pool's outline; the rest alternate either
+        /// side of it round the outline, so the dog gets in as near the house as
+        /// it can.</summary>
+        public const int EntryAngleCandidates = PoolSwim.RimSpotCandidates;
 
         private readonly Breed breed;
-        private readonly float entryAngle;
+        private readonly GridPoint rimSpot;
         private PoolSwim swim;
         private bool hasSwum;
 
@@ -59,12 +59,12 @@ namespace Doggiehood.Core.Dogs
 
         public bool IsFinished => Trip.IsFinished;
 
-        private PoolVisit(PoolWater water, BackYardTrip trip, Breed breed, float entryAngle)
+        private PoolVisit(PoolWater water, BackYardTrip trip, Breed breed, GridPoint rimSpot)
         {
             Water = water;
             Trip = trip;
             this.breed = breed;
-            this.entryAngle = entryAngle;
+            this.rimSpot = rimSpot;
         }
 
         /// <summary>
@@ -89,11 +89,8 @@ namespace Doggiehood.Core.Dogs
             }
 
             var region = YardPath.RegionFor(lot, state);
-            var towardHouse = (float)Math.Atan2(region.BackDoor.Z - water.Centre.Z, region.BackDoor.X - water.Centre.X);
-            for (var i = 0; i < EntryAngleCandidates; i++)
+            foreach (var rim in PoolSwim.RimSpots(water, dog.Breed, region.BackDoor))
             {
-                var angle = towardHouse + CandidateOffset(i);
-                var rim = PoolSwim.RimSpot(water, dog.Breed, angle);
                 if (!YardPath.TryPlan(region, region.BackDoor, rim, out _))
                 {
                     continue;
@@ -104,19 +101,11 @@ namespace Doggiehood.Core.Dogs
                     return false;
                 }
 
-                visit = new PoolVisit(water, trip, dog.Breed, angle);
+                visit = new PoolVisit(water, trip, dog.Breed, rim);
                 return true;
             }
 
             return false;
-        }
-
-        /// <summary>0, then +1, −1, +2, −2 … steps round the pool.</summary>
-        private static float CandidateOffset(int index)
-        {
-            var steps = (index + 1) / 2;
-            var side = index % 2 == 1 ? 1f : -1f;
-            return side * steps * FullTurn / EntryAngleCandidates;
         }
 
         /// <summary>Moves the visit on by <paramref name="deltaTime"/> seconds,
@@ -139,7 +128,7 @@ namespace Doggiehood.Core.Dogs
             Trip.Advance(deltaTime, speed);
             if (!hasSwum && Trip.Phase == BackYardTripPhase.AtYardTarget)
             {
-                swim = PoolSwim.Begin(Water, breed, entryAngle);
+                swim = PoolSwim.Begin(Water, breed, rimSpot);
             }
         }
     }

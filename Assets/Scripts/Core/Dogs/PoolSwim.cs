@@ -16,9 +16,11 @@ namespace Doggiehood.Core.Dogs
     /// <summary>
     /// #921: a dog's time in its own pool, from the rim spot on the lawn and
     /// back. It hops in over the rim (a short tween, no clip of its own),
-    /// paddles <see cref="SwimLaps"/> slow circle for <see cref="SwimSeconds"/>
-    /// with the kit's Swim water line on the water surface, hops back out onto
-    /// the lawn where it got in, and shakes dry for <see cref="ShakeSeconds"/>.
+    /// paddles <see cref="SwimLaps"/> slow loop (<see cref="SwimLoop"/>) for
+    /// <see cref="SwimSeconds"/> with the kit's Swim water line on the water
+    /// surface, hops back out onto the lawn where it got in, and shakes dry for
+    /// <see cref="ShakeSeconds"/>. #926: in the drawn model's own water
+    /// (<see cref="PoolWater"/>), round or oval.
     ///
     /// <b>Invariant — a dog is never wet unless it just left its pool, and a
     /// dog that leaves its pool always shakes before it does anything else.</b>
@@ -41,7 +43,7 @@ namespace Doggiehood.Core.Dogs
         /// <summary>How long the shake takes: the kit's Shake clip, 1 s.</summary>
         public const float ShakeSeconds = 1f;
 
-        /// <summary>How many slow circles the dog paddles. Whole laps, so it
+        /// <summary>How many slow loops the dog paddles. Whole laps, so it
         /// gets out where it got in.</summary>
         public const int SwimLaps = 1;
 
@@ -65,7 +67,7 @@ namespace Doggiehood.Core.Dogs
         /// <summary>The share of a hop, at its water end, spent dropping into
         /// the water (or rising out of it) without travelling. A dog that only
         /// just fits the pool is clear of the wall only once it is over its
-        /// spot and facing along its circle, so it gets there before it drops.</summary>
+        /// spot and facing along its loop, so it gets there before it drops.</summary>
         public const float HopWaterHoldFraction = 0.3f;
 
         /// <summary>How many steps a hop is checked in when its lift is sized.</summary>
@@ -80,12 +82,15 @@ namespace Doggiehood.Core.Dogs
 
         private const float FullTurn = (float)(2.0 * Math.PI);
 
+        /// <summary>How many rim spots round the pool are tried, nearest the approach first.</summary>
+        public const int RimSpotCandidates = 16;
+
         private readonly PoolWater water;
         private readonly float noseReach;
         private readonly float tailReach;
-        private readonly float swimRadius;
+        private readonly RoundedRect loop;
+        private readonly float loopStart;
         private readonly float swimHeight;
-        private readonly float entryAngle;
         private readonly GridPoint rimSpot;
         private readonly Hop hopIn;
         private readonly Hop hopOut;
@@ -107,22 +112,24 @@ namespace Doggiehood.Core.Dogs
 
         public bool IsDone => Phase == PoolSwimPhase.Done;
 
-        private PoolSwim(PoolWater water, Breed breed, float entryAngle)
+        private PoolSwim(PoolWater water, Breed breed, GridPoint rimSpot)
         {
             this.water = water;
-            this.entryAngle = entryAngle;
+            this.rimSpot = rimSpot;
             noseReach = DogSwimBodies.NoseReach(breed);
             tailReach = DogSwimBodies.TailReach(breed);
-            swimRadius = SwimRadius(water, breed);
+            loop = SwimLoop(water, breed);
             swimHeight = water.SurfaceHeight - DogSwimBodies.WaterLine(breed);
-            rimSpot = RimSpot(water, breed, entryAngle);
 
-            var inward = Scale(Radial(entryAngle), -1f);
-            var outward = Radial(entryAngle);
-            var swimStart = SwimPosition(entryAngle);
-            var swimHeading = Tangent(entryAngle);
+            // Straight out from the pool at the rim spot, and the loop point nearest it.
+            var rimCurve = RimSpotCurve(water, breed);
+            var outward = rimCurve.PointAt(rimCurve.ParamOf(rimSpot)).Normal;
+            var inward = Scale(outward, -1f);
+            loopStart = loop.ParamOf(rimSpot);
+            var swimStart = SwimPosition(loopStart);
+            var swimHeading = loop.PointAt(loopStart).Tangent;
 
-            // Over the rim and round to face along the circle first, then down
+            // Over the rim and round to face along the loop first, then down
             // into the water; out of it the other way round.
             hopIn = PlanHop(rimSpot, 0f, inward, swimStart, swimHeight, swimHeading,
                 HopLawnHoldFraction, 1f - HopWaterHoldFraction);
@@ -136,51 +143,91 @@ namespace Doggiehood.Core.Dogs
         }
 
         /// <summary>A swim for a dog of <paramref name="breed"/> standing at
-        /// <see cref="RimSpot"/> for <paramref name="entryAngle"/>.</summary>
-        public static PoolSwim Begin(PoolWater water, Breed breed, float entryAngle)
+        /// <paramref name="rimSpot"/>, one of <see cref="RimSpots"/>.</summary>
+        public static PoolSwim Begin(PoolWater water, Breed breed, GridPoint rimSpot)
         {
             if (!Fits(water, breed))
             {
                 throw new ArgumentException($"A {breed} does not fit this pool.", nameof(breed));
             }
 
-            return new PoolSwim(water, breed, entryAngle);
+            return new PoolSwim(water, breed, rimSpot);
         }
 
         /// <summary>Whether an adult of <paramref name="breed"/> can swim in
-        /// <paramref name="water"/>: its whole length fits across the water
-        /// with <see cref="WallMargin"/> to spare, and it floats clear of the
-        /// pool floor.</summary>
+        /// <paramref name="water"/>: its whole length fits across the water's
+        /// short side with <see cref="WallMargin"/> to spare, and it floats
+        /// clear of the pool floor.</summary>
         public static bool Fits(PoolWater water, Breed breed)
         {
-            var halfLength = HalfLength(breed);
-            var room = water.InteriorRadius - WallMargin;
-            return room >= halfLength && water.SurfaceHeight - DogSwimBodies.WaterLine(breed) >= 0f;
+            var room = ShortHalf(water) - WallMargin;
+            return room >= HalfLength(breed) && water.SurfaceHeight - DogSwimBodies.WaterLine(breed) >= 0f;
         }
 
-        /// <summary>The radius of the circle the middle of the dog's body
-        /// paddles round. Facing along the circle, its nose and tail tip are
-        /// then <c>√(r² + (L/2)²)</c> from the centre: as far out as the water
-        /// less <see cref="WallMargin"/> allows. Zero when it only just fits.</summary>
-        public static float SwimRadius(PoolWater water, Breed breed)
+        /// <summary>
+        /// The loop the middle of the dog's body paddles round (#926): it follows the
+        /// water's outline, its ends circles as wide as the water's short side allows and
+        /// its sides straight runs along the long sides. Each end circle obeys the round
+        /// pool's rule: facing along it, the dog's nose and tail tip are <c>√(r² + (L/2)²)</c>
+        /// from its centre, as far out as the short half-width less <see cref="WallMargin"/>.
+        /// In the round pool the loop is that circle; anywhere along it the whole dog is
+        /// then at least <see cref="WallMargin"/> inside the water.
+        /// </summary>
+        public static RoundedRect SwimLoop(PoolWater water, Breed breed)
         {
-            var room = water.InteriorRadius - WallMargin;
+            var shortHalf = ShortHalf(water);
+            var room = shortHalf - WallMargin;
             var halfLength = HalfLength(breed);
-            return (float)Math.Sqrt(Math.Max(0f, room * room - halfLength * halfLength));
+            var radius = (float)Math.Sqrt(Math.Max(0f, room * room - halfLength * halfLength));
+            return new RoundedRect(water.Centre, water.Axis,
+                water.HalfLength - shortHalf, water.HalfWidth - shortHalf, radius);
         }
 
-        /// <summary>The lawn spot beside the pool, at <paramref name="entryAngle"/>
-        /// round it (radians, from +X toward +Z), where the dog gets in and
-        /// out: far enough out that the dog standing there, facing either way,
-        /// keeps <see cref="WallMargin"/> from the wall, and a yard path can
-        /// reach it (<see cref="YardPathReachableGap"/>).</summary>
-        public static GridPoint RimSpot(PoolWater water, Breed breed, float entryAngle)
+        /// <summary>The radius of the swim loop's ends (in the round pool, of its circle).
+        /// Zero when the dog only just fits.</summary>
+        public static float SwimRadius(PoolWater water, Breed breed) => SwimLoop(water, breed).Radius;
+
+        /// <summary>
+        /// The lawn spots beside the pool where a dog of <paramref name="breed"/> may get in
+        /// and out, in the order they are tried: first the point just outside the rim nearest
+        /// <paramref name="approach"/>, measured to the outline, then the next ones round the
+        /// outline, alternating either side of it. Each is far enough out that the dog standing
+        /// there, facing either way, keeps <see cref="WallMargin"/> from the wall, and a yard
+        /// path can reach it (<see cref="YardPathReachableGap"/>).
+        /// </summary>
+        public static GridPoint[] RimSpots(PoolWater water, Breed breed, GridPoint approach)
+        {
+            var curve = RimSpotCurve(water, breed);
+            var first = curve.ParamOf(approach);
+            var spots = new GridPoint[RimSpotCandidates];
+            for (var i = 0; i < RimSpotCandidates; i++)
+            {
+                spots[i] = curve.PointAt(first + CandidateOffset(i)).Point;
+            }
+
+            return spots;
+        }
+
+        /// <summary>The first of <see cref="RimSpots"/>: the one nearest <paramref name="approach"/>.</summary>
+        public static GridPoint RimSpot(PoolWater water, Breed breed, GridPoint approach) =>
+            RimSpots(water, breed, approach)[0];
+
+        /// <summary>Every point the dog's rim spot may be: the rim pushed out by the gap.</summary>
+        private static RoundedRect RimSpotCurve(PoolWater water, Breed breed)
         {
             var reach = Math.Max(DogSwimBodies.NoseReach(breed), DogSwimBodies.TailReach(breed)) + WallMargin;
-            var distance = water.OuterRadius + Math.Max(reach, YardPathReachableGap);
-            var radial = Radial(entryAngle);
-            return new GridPoint(water.Centre.X + radial.X * distance, water.Centre.Z + radial.Z * distance);
+            return water.Rim.Grown(Math.Max(reach, YardPathReachableGap));
         }
+
+        /// <summary>0, then +1, −1, +2, −2 … steps round the outline, as a fraction of it.</summary>
+        private static float CandidateOffset(int index)
+        {
+            var steps = (index + 1) / 2;
+            var side = index % 2 == 1 ? 1f : -1f;
+            return side * steps / RimSpotCandidates;
+        }
+
+        private static float ShortHalf(PoolWater water) => Math.Min(water.HalfLength, water.HalfWidth);
 
         /// <summary>Moves the swim on by <paramref name="deltaTime"/> seconds.
         /// Time left over when a phase ends carries into the next one.</summary>
@@ -203,9 +250,9 @@ namespace Doggiehood.Core.Dogs
 
                     case PoolSwimPhase.Swimming:
                         remaining = Spend(remaining, SwimSeconds);
-                        var angle = entryAngle + FullTurn * SwimLaps * Math.Min(1f, phaseElapsed / SwimSeconds);
-                        Position = SwimPosition(angle);
-                        Heading = Tangent(angle);
+                        var along = loopStart + SwimLaps * Math.Min(1f, phaseElapsed / SwimSeconds);
+                        Position = SwimPosition(along);
+                        Heading = loop.PointAt(along).Tangent;
                         Height = swimHeight;
                         if (phaseElapsed >= SwimSeconds)
                         {
@@ -257,16 +304,16 @@ namespace Doggiehood.Core.Dogs
             Heading = hop.HeadingAt(t);
         }
 
-        /// <summary>The dog's pivot when the middle of its body is at
-        /// <paramref name="angle"/> on the swim circle, facing along it.</summary>
-        private GridPoint SwimPosition(float angle)
+        /// <summary>The dog's pivot when the middle of its body is <paramref name="along"/>
+        /// of the way round the swim loop, facing along it.</summary>
+        private GridPoint SwimPosition(float along)
         {
-            var radial = Radial(angle);
-            var tangent = Tangent(angle);
+            var point = loop.PointAt(along);
+            var tangent = point.Tangent;
             var middleToPivot = -(noseReach - tailReach) / 2f;
             return new GridPoint(
-                water.Centre.X + radial.X * swimRadius + tangent.X * middleToPivot,
-                water.Centre.Z + radial.Z * swimRadius + tangent.Z * middleToPivot);
+                point.Point.X + tangent.X * middleToPivot,
+                point.Point.Z + tangent.Z * middleToPivot);
         }
 
         /// <summary>
@@ -323,10 +370,8 @@ namespace Doggiehood.Core.Dogs
             for (var s = 0; s <= SpineSamples; s++)
             {
                 var along = -tailReach + (noseReach + tailReach) * s / SpineSamples;
-                var dx = pivot.X + heading.X * along - water.Centre.X;
-                var dz = pivot.Z + heading.Z * along - water.Centre.Z;
-                var d = (float)Math.Sqrt(dx * dx + dz * dz);
-                if (d >= water.InteriorRadius && d <= water.OuterRadius)
+                var point = new GridPoint(pivot.X + heading.X * along, pivot.Z + heading.Z * along);
+                if (water.Water.SignedDistance(point) >= 0f && water.Rim.SignedDistance(point) <= 0f)
                 {
                     return true;
                 }
@@ -337,14 +382,6 @@ namespace Doggiehood.Core.Dogs
 
         private static float HalfLength(Breed breed) =>
             (DogSwimBodies.NoseReach(breed) + DogSwimBodies.TailReach(breed)) / 2f;
-
-        private static GridPoint Radial(float angle) =>
-            new GridPoint((float)Math.Cos(angle), (float)Math.Sin(angle));
-
-        /// <summary>The direction of travel round the circle (anticlockwise
-        /// from +X toward +Z).</summary>
-        private static GridPoint Tangent(float angle) =>
-            new GridPoint(-(float)Math.Sin(angle), (float)Math.Cos(angle));
 
         private static GridPoint Scale(GridPoint p, float k) => new GridPoint(p.X * k, p.Z * k);
 

@@ -249,12 +249,24 @@ namespace Doggiehood.Core.World
         /// </summary>
         public static bool TryPositionFor(HouseLot lot, GameState state, out GridPoint position)
         {
+            var found = TryPoseFor(lot, state, out var pose);
+            position = pose.Position;
+            return found;
+        }
+
+        /// <summary>
+        /// #926: how the world draws a lot's pool model: its shape, its pivot, the way its
+        /// steps face and its yaw, with its footprint centred on the lot's reserved slot
+        /// (<see cref="HouseSite.PoolPose"/>). Always true; the bool stays for the callers' shape.
+        /// </summary>
+        public static bool TryPoseFor(HouseLot lot, GameState state, out PoolPose pose)
+        {
             if (state == null)
             {
                 throw new ArgumentNullException(nameof(state));
             }
 
-            position = HouseSite.For(lot, state).PoolPosition;
+            pose = HouseSite.For(lot, state).PoolPose;
             return true;
         }
 

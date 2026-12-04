@@ -229,7 +229,8 @@ namespace Doggiehood.Core.Tests.World
                     }
                 }
 
-                var pool = site.Frame.ToWorld(site.Layout.PoolSlot.CenterX, site.Layout.PoolSlot.CenterY);
+                // #926: the pool model stands at its pivot, off the slot's centre by the steps' overhang.
+                var pool = site.Frame.ToWorld(site.Layout.PoolSlot.Pivot.X, site.Layout.PoolSlot.Pivot.Z);
                 Assert.That(site.PoolPosition.X, Is.EqualTo(pool.X).Within(Tolerance));
                 Assert.That(site.PoolPosition.Z, Is.EqualTo(pool.Z).Within(Tolerance));
 
@@ -237,6 +238,49 @@ namespace Doggiehood.Core.Tests.World
                 {
                     Assert.That(part.DistanceTo(site.BackDoorSpot), Is.GreaterThanOrEqualTo(YardPath.CellClearance),
                         $"lot {site.Lot.HouseId}: the back-door spot is clear of the level-4 house");
+                }
+            }
+        }
+
+        [Test]
+        public void ThePoolModel_StandsInItsSlotInTheWorld_TurnedSoItsStepsFaceTheWayTheSlotSays()
+        {
+            // Invariant (#926): the drawn pool stays inside its reserved slot. The model's
+            // footprint, from its pivot and its yaw, is the slot's footprint in the world.
+            foreach (var site in StartingSites())
+            {
+                var pose = site.PoolPose;
+                var slot = site.Layout.PoolSlot;
+                var model = PoolModels.For(slot.Shape);
+                Assert.That(pose.Shape, Is.EqualTo(slot.Shape));
+                Assert.That(pose.Position, Is.EqualTo(site.PoolPosition));
+                Assert.That(pose.Footprint, Is.EqualTo(site.Frame.ToWorld(slot.Footprint)));
+
+                // The model's front (its steps, model-local +Z) points the way the yaw turns +Z.
+                var yaw = pose.YawDegrees * Math.PI / 180.0;
+                var front = new GridPoint((float)Math.Sin(yaw), (float)Math.Cos(yaw));
+                Assert.That(front.X, Is.EqualTo(pose.StepsDirection.X).Within(Tolerance), $"lot {site.Lot.HouseId}");
+                Assert.That(front.Z, Is.EqualTo(pose.StepsDirection.Z).Within(Tolerance), $"lot {site.Lot.HouseId}");
+
+                var across = new GridPoint(-front.Z, front.X);
+                var xs = new List<float>();
+                var zs = new List<float>();
+                foreach (var along in new[] { model.StepsReach, -model.BackReach })
+                foreach (var side in new[] { model.FootprintWidth / 2f, -model.FootprintWidth / 2f })
+                {
+                    xs.Add(pose.Position.X + front.X * along + across.X * side);
+                    zs.Add(pose.Position.Z + front.Z * along + across.Z * side);
+                }
+
+                Assert.That(xs.Min(), Is.EqualTo(pose.Footprint.MinX).Within(Tolerance), $"lot {site.Lot.HouseId}");
+                Assert.That(xs.Max(), Is.EqualTo(pose.Footprint.MaxX).Within(Tolerance), $"lot {site.Lot.HouseId}");
+                Assert.That(zs.Min(), Is.EqualTo(pose.Footprint.MinZ).Within(Tolerance), $"lot {site.Lot.HouseId}");
+                Assert.That(zs.Max(), Is.EqualTo(pose.Footprint.MaxZ).Within(Tolerance), $"lot {site.Lot.HouseId}");
+
+                if (Math.Abs(slot.YawDegrees) < 1f)
+                {
+                    Assert.That(pose.YawDegrees, Is.EqualTo(site.YawDegrees).Within(Tolerance),
+                        $"lot {site.Lot.HouseId}: at slot yaw 0 the pool is turned with its lot, like the house");
                 }
             }
         }

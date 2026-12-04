@@ -320,10 +320,10 @@ namespace Doggiehood.Core.World
             var openSideX = mirrored ? half : -half;
             var blockers = houseParts.Concat(new[] { backDoorSpot, comfort, LotShape.Rect(walkway), LotShape.Rect(driveway) })
                 .Concat(connectors).ToList();
-            var pool = PlacePool(shape, yard, blockers, baseRect.CenterX, rearOfHouse, openSideX, envelope.RearDepth, centre =>
+            var pool = PlacePool(shape, yard, blockers, baseRect.CenterX, rearOfHouse, openSideX, envelope.RearDepth, slot =>
             {
-                var reach = walk.With(new[] { PoolObstacle(centre) });
-                return reach.CanSwim(centre, backDoor) && reach.CanReachAny(comfortApproaches);
+                var reach = walk.With(new[] { PoolObstacle(new GridPoint(slot.CenterX, slot.CenterY)) });
+                return reach.CanSwim(slot, backDoor) && reach.CanReachAny(comfortApproaches);
             }, describe);
             Reserve(LotReservationKind.PoolSlot, LotShape.Rect(pool.Footprint));
             var poolCentre = new GridPoint(pool.CenterX, pool.CenterY);
@@ -343,7 +343,7 @@ namespace Doggiehood.Core.World
                 var reach = walk.With(backTrees
                     .Select(t => new YardObstacle(new GridPoint(t.CenterX, t.CenterY), YardLandscaping.TreeFootprintRadius))
                     .Append(PoolObstacle(poolCentre)));
-                return reach.CanSwim(poolCentre, backDoor) && reach.CanReachAny(comfortApproaches)
+                return reach.CanSwim(pool, backDoor) && reach.CanReachAny(comfortApproaches)
                     && toyCentres.All(reach.CanReach);
             }
 
@@ -384,7 +384,7 @@ namespace Doggiehood.Core.World
         }
 
         private static PoolSlot PlacePool(PoolShape shape, HouseRect yard, List<LotShape> blockers,
-            float houseCentreX, float rearOfHouse, float openSideX, float rearFenceY, Func<GridPoint, bool> walkable, string describe)
+            float houseCentreX, float rearOfHouse, float openSideX, float rearFenceY, Func<PoolSlot, bool> walkable, string describe)
         {
             var model = PoolModels.For(shape);
             var candidates = new List<(PoolSlot Slot, int Rank, float Distance)>();
@@ -428,7 +428,7 @@ namespace Doggiehood.Core.World
                 }
 
                 var slot = candidates[bestIndex].Slot;
-                if (walkable(new GridPoint(slot.CenterX, slot.CenterY)))
+                if (walkable(slot))
                 {
                     return slot;
                 }
