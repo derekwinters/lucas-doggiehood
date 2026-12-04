@@ -153,6 +153,19 @@ namespace Doggiehood.Core.World
                 LotBounds.RoadsFor(lot, tileType), facing);
         }
 
+        /// <summary>The site of <paramref name="house"/>'s own base on <paramref name="lot"/>,
+        /// framed as <paramref name="state"/> frames the lot — for a house the world draws
+        /// that is not (yet) the state's, such as a debug-fill preview.</summary>
+        public static HouseSite ForHouse(House house, HouseLot lot, GameState state)
+        {
+            if (house == null) throw new ArgumentNullException(nameof(house));
+            if (lot == null) throw new ArgumentNullException(nameof(lot));
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            var tileType = state.Map.GetTileAt(LotBounds.NearestTileCoordinate(lot.Position));
+            return Resolve(lot, house.BaseId, state.LotKindForHouse(lot.HouseId), LotBounds.RoadsFor(lot, tileType),
+                HousePlacement.PredeterminedFrontFacing(lot, state.WalkNetwork));
+        }
+
         /// <summary>A lot's base in <paramref name="state"/>: its built house's stored base,
         /// else the design its lot rolled at unlock.</summary>
         public static int BaseIdFor(int houseId, GameState state)

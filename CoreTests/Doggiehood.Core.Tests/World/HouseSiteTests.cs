@@ -107,6 +107,27 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
+        public void ForHouse_DrawsTheGivenHousesBase_OnItsLotInTheState()
+        {
+            // The debug fill hands the world a detached house that is not in the state:
+            // its site is that house's base on the lot as the state frames it.
+            var state = FrontierTestWorld.WithFirstTileUnlocked(HouseBuildNumbers.Cost(0));
+            var lot = state.LotsForUnlockedTile(FrontierTestWorld.FirstTile)[0];
+            var rolled = HouseDesignAssignment.For(lot.HouseId).BaseId;
+            var other = rolled == HouseBases.Count ? HouseBases.FirstBaseId : rolled + 1;
+            var detached = new House(lot.HouseId, lot.Quadrant, isVacant: false, baseId: other);
+
+            var site = HouseSite.ForHouse(detached, lot, state);
+            var expected = HouseSite.Resolve(lot, other, state.LotKindForHouse(lot.HouseId),
+                LotBounds.RoadsFor(lot, state.Map.GetTileAt(FrontierTestWorld.FirstTile)),
+                HousePlacement.PredeterminedFrontFacing(lot, state.WalkNetwork));
+
+            Assert.That(site.BaseId, Is.EqualTo(other));
+            Assert.That(site.Position, Is.EqualTo(expected.Position));
+            Assert.That(site.YawDegrees, Is.EqualTo(expected.YawDegrees));
+        }
+
+        [Test]
         public void AHouse_SitsOneMetreFromItsGarageSideFence_InTheWorld()
         {
             foreach (var site in StartingSites())
