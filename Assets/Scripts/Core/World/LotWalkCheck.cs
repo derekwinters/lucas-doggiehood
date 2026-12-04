@@ -20,12 +20,8 @@ namespace Doggiehood.Core.World
     {
         private static readonly (float X, float Y)[] GridAnchors = { (1f, 1f), (-1f, 1f), (1f, -1f), (-1f, -1f) };
 
-        private const double FullTurn = 2.0 * Math.PI;
-
-        /// <summary>The adult breeds that fit the pool and so swim in it (<see cref="PoolSwim.Fits"/>).</summary>
-        private static readonly Breed[] Swimmers = ((Breed[])Enum.GetValues(typeof(Breed)))
-            .Where(b => PoolSwim.Fits(PoolWater.Graybox(new GridPoint(0f, 0f)), b))
-            .ToArray();
+        /// <summary>Every breed; those that fit a pool swim in it (<see cref="PoolSwim.Fits"/>).</summary>
+        private static readonly Breed[] Breeds = (Breed[])Enum.GetValues(typeof(Breed));
 
         private readonly HouseRect yard;
         private readonly IReadOnlyList<HouseRect> houseParts;
@@ -44,32 +40,39 @@ namespace Doggiehood.Core.World
             this.backDoor = backDoor;
             var none = new List<YardObstacle>();
             openIgnoringObstacles = GridAnchors
-                .Select(a => YardPath.OpenCellsIgnoringObstacles(Region(a, none)))
+                .Select(a => YardPath.OpenCellsIgnoringObstacles(Region(a, none, new List<HouseRect>())))
                 .ToArray();
         }
 
         /// <summary>Everywhere the dog can walk from the back door with
         /// <paramref name="obstacles"/> (lot space) standing in the yard.</summary>
-        public Reach With(IEnumerable<YardObstacle> obstacles)
+        public Reach With(IEnumerable<YardObstacle> obstacles) => With(obstacles, Enumerable.Empty<HouseRect>());
+
+        /// <summary>#926: everywhere the dog can walk from the back door with
+        /// <paramref name="obstacles"/> and the rectangular yard objects <paramref name="rects"/>
+        /// (lot space; the pool's footprint) standing in the yard.</summary>
+        public Reach With(IEnumerable<YardObstacle> obstacles, IEnumerable<HouseRect> rects)
         {
             var list = obstacles.ToList();
+            var rectList = rects.ToList();
             var reaches = new ((float X, float Y), YardReach)[GridAnchors.Length];
             for (var i = 0; i < GridAnchors.Length; i++)
             {
                 var a = GridAnchors[i];
-                reaches[i] = (a, YardPath.ReachFrom(Region(a, list), Flip(backDoor, a), openIgnoringObstacles[i]));
+                reaches[i] = (a, YardPath.ReachFrom(Region(a, list, rectList), Flip(backDoor, a), openIgnoringObstacles[i]));
             }
 
             return new Reach(reaches);
         }
 
-        private BackYardRegion Region((float X, float Y) a, List<YardObstacle> obstacles)
+        private BackYardRegion Region((float X, float Y) a, List<YardObstacle> obstacles, List<HouseRect> rects)
         {
             return new BackYardRegion(
                 Flip(yard, a),
                 houseParts.Select(p => Flip(p, a)).ToList(),
                 fence.Select(f => new FenceRun(Flip(f.A, a), Flip(f.B, a))).ToList(),
                 obstacles.Select(o => new YardObstacle(Flip(o.Position, a), o.Radius)).ToList(),
+                rects.Select(r => Flip(r, a)).ToList(),
                 Flip(backDoor, a));
         }
 
@@ -98,16 +101,15 @@ namespace Doggiehood.Core.World
 
             public bool CanReachAny(IReadOnlyList<GridPoint> points) => Everywhere(can => points.Any(can));
 
-            /// <summary>Whether every adult that fits the pool centred at
-            /// <paramref name="poolCentre"/> can walk to one of the rim spots
-            /// <see cref="PoolVisit"/> tries, from the side facing the back door round.</summary>
-            public bool CanSwim(GridPoint poolCentre, GridPoint backDoor)
+            /// <summary>Whether every adult that fits the pool model in
+            /// <paramref name="slot"/> can walk to one of the rim spots round its real
+            /// water (#926) that <see cref="PoolVisit"/> tries, nearest the back door first.</summary>
+            public bool CanSwim(PoolSlot slot, GridPoint backDoor)
             {
-                var water = PoolWater.Graybox(poolCentre);
-                var towardHouse = Math.Atan2(backDoor.Z - poolCentre.Z, backDoor.X - poolCentre.X);
-                return Everywhere(can => Swimmers.All(breed => Enumerable.Range(0, PoolVisit.EntryAngleCandidates)
-                    .Any(k => can(PoolSwim.RimSpot(water, breed,
-                        (float)(towardHouse + k * FullTurn / PoolVisit.EntryAngleCandidates))))));
+                var water = PoolWater.For(slot.Shape, slot.Pivot, slot.StepsDirection);
+                var swimmers = Breeds.Where(b => PoolSwim.Fits(water, b)).ToList();
+                return Everywhere(can => swimmers.All(breed =>
+                    PoolSwim.RimSpots(water, breed, backDoor).Any(can)));
             }
         }
     }

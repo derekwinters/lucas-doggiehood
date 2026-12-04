@@ -22,6 +22,11 @@ namespace Doggiehood.Core.World
 
         public IReadOnlyList<FenceRun> Fence { get; }
         public IReadOnlyList<YardObstacle> Obstacles { get; }
+
+        /// <summary>#926: yard objects kept clear of by their whole rectangle — the pool,
+        /// as its drawn model's footprint, steps included.</summary>
+        public IReadOnlyList<LotRect> RectObstacles { get; }
+
         public GridPoint BackDoor { get; }
 
         public BackYardRegion(
@@ -40,6 +45,17 @@ namespace Doggiehood.Core.World
             IReadOnlyList<FenceRun> fence,
             IReadOnlyList<YardObstacle> obstacles,
             GridPoint backDoor)
+            : this(yard, houseParts, fence, obstacles, new LotRect[0], backDoor)
+        {
+        }
+
+        public BackYardRegion(
+            LotRect yard,
+            IReadOnlyList<LotRect> houseParts,
+            IReadOnlyList<FenceRun> fence,
+            IReadOnlyList<YardObstacle> obstacles,
+            IReadOnlyList<LotRect> rectObstacles,
+            GridPoint backDoor)
         {
             if (houseParts == null) throw new ArgumentNullException(nameof(houseParts));
             if (houseParts.Count == 0) throw new ArgumentException("A house has at least one part.", nameof(houseParts));
@@ -48,6 +64,7 @@ namespace Doggiehood.Core.World
             House = BoundsOf(houseParts);
             Fence = fence ?? throw new ArgumentNullException(nameof(fence));
             Obstacles = obstacles ?? throw new ArgumentNullException(nameof(obstacles));
+            RectObstacles = rectObstacles ?? throw new ArgumentNullException(nameof(rectObstacles));
             BackDoor = backDoor;
         }
 
@@ -198,16 +215,17 @@ namespace Doggiehood.Core.World
 
             var site = HouseSite.For(lot, state);
             var obstacles = new List<YardObstacle>(PoolPlacement.ObstaclesFor(lot, state, site.BackTrees));
-            if (PoolPlacement.HasPool(lot.HouseId, state))
-            {
-                obstacles.Add(new YardObstacle(site.PoolPosition, PoolPlacement.PoolFootprintRadius));
-            }
+            // #926: the pool as the drawn model's whole footprint rectangle, steps included.
+            var rects = PoolPlacement.HasPool(lot.HouseId, state)
+                ? new[] { site.PoolPose.Footprint }
+                : new LotRect[0];
 
             return new BackYardRegion(
                 site.BackYard,
                 site.Level4Parts,
                 LotFence.GeometryFor(lot, state),
                 obstacles,
+                rects,
                 site.BackDoorSpot);
         }
 
@@ -252,6 +270,14 @@ namespace Doggiehood.Core.World
             foreach (var obstacle in region.Obstacles)
             {
                 if (Distance(point, obstacle.Position) < obstacle.Radius + clearance)
+                {
+                    return false;
+                }
+            }
+
+            foreach (var rect in region.RectObstacles)
+            {
+                if (rect.DistanceTo(point) < clearance)
                 {
                     return false;
                 }
@@ -367,7 +393,8 @@ namespace Doggiehood.Core.World
         {
             var columns = Columns(region.Yard);
             var rows = Rows(region.Yard);
-            var bare = new BackYardRegion(region.Yard, region.HouseParts, region.Fence, new YardObstacle[0], region.BackDoor);
+            var bare = new BackYardRegion(region.Yard, region.HouseParts, region.Fence, new YardObstacle[0],
+                new LotRect[0], region.BackDoor);
             var free = new bool[columns * rows];
             for (var row = 0; row < rows; row++)
             {
@@ -395,6 +422,24 @@ namespace Doggiehood.Core.World
                     for (var column = firstColumn; column <= lastColumn; column++)
                     {
                         if (Distance(CellCentre(yard, column, row), obstacle.Position) < reach)
+                        {
+                            free[row * columns + column] = false;
+                        }
+                    }
+                }
+            }
+
+            foreach (var rect in region.RectObstacles)
+            {
+                var firstColumn = Math.Max(0, (int)Math.Floor((rect.MinX - CellClearance - yard.MinX) / CellSize));
+                var lastColumn = Math.Min(columns - 1, (int)Math.Ceiling((rect.MaxX + CellClearance - yard.MinX) / CellSize));
+                var firstRow = Math.Max(0, (int)Math.Floor((rect.MinZ - CellClearance - yard.MinZ) / CellSize));
+                var lastRow = Math.Min(rows - 1, (int)Math.Ceiling((rect.MaxZ + CellClearance - yard.MinZ) / CellSize));
+                for (var row = firstRow; row <= lastRow; row++)
+                {
+                    for (var column = firstColumn; column <= lastColumn; column++)
+                    {
+                        if (rect.DistanceTo(CellCentre(yard, column, row)) < CellClearance)
                         {
                             free[row * columns + column] = false;
                         }

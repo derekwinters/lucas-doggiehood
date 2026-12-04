@@ -3,8 +3,7 @@
 The real models for the pool a delivered `pool` gift leaves in a dog's back yard. Today the game
 draws a graybox cylinder there (#740). Derek approved **two** pools, a 5 m round one and a
 6 × 3 m oval, and the game will **pick one at random for each pool** ("Both pools look good let's
-add both and pick a random one each time"). Putting them in the game, the random pick included, is
-#926. Letting dogs swim in them is #921.
+add both and pick a random one each time"). Putting them in the game is #926. Letting dogs swim in them is #921.
 
 Nothing here is imported by Unity, because the folder is outside `Assets/`.
 
@@ -58,16 +57,14 @@ taller than `PoolPlacement.PoolHeight`.** The footprint is what `pool_core.footp
 from the dimensions and what `exports/pool_<shape>_stats.json` records.
 `tests/test_pool_footprint.py` enforces it against the exports.
 
-### What the game has to change (#926)
+### In the game (#926)
 
-`PoolPlacement` still keeps a **2.54 m circle** clear for the graybox. Both models are much bigger,
-so its clear space must be updated before they go in the game. A circle of each model's bounding
-radius would reserve 6.78 m across for the round pool and 6.62 m for the oval. The oval is only
-3.97 m deep, so it really needs a **rectangular** clearance (with the pool's yaw) rather than a
-circle. The random pick between the two shapes is game behaviour and is also #926's.
-
-Both fit the starter lot's back yard in the review renders with at least one dog width (1.27 m,
-PoolPlacement's comfort margin) to the fence, the house and the deck.
+The lot layout picks the shape per lot from its seed and reserves the model's footprint rectangle,
+turned with the slot ([world.md, Backyard pool](../../../../docs/specs/world/world.md#backyard-pool)).
+`export_all.py` copies both pools and their LOD1/LOD2 files into `Assets/Art/Items/pool/Resources/`
+(`export_rules.pool_copy_list()`), and `PoolView` draws the model with its footprint centred on the
+slot. Core's `PoolModels` carries the water, rim and steps figures above, checked against the stats
+files, and dogs swim in the model's own water.
 
 ## Triangles
 

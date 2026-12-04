@@ -623,7 +623,7 @@ namespace Doggiehood.Unity
         /// (<see cref="PoolPlacement.HasPool"/>), the same mechanism the
         /// purchased fence uses — so a delivered pool survives save/load with
         /// no new save state. WHERE it goes is Core's call
-        /// (<see cref="PoolPlacement.TryPositionFor"/>); when no legal spot
+        /// (<see cref="PoolPlacement.TryPoseFor"/>, #926); when no legal spot
         /// fits in that back yard, Core reports no placement and this renders
         /// NOTHING rather than a pool overlapping the house, a tree or the
         /// fence line.
@@ -635,12 +635,12 @@ namespace Doggiehood.Unity
                 return;
             }
 
-            if (!PoolPlacement.TryPositionFor(lot, state, out var position))
+            if (!PoolPlacement.TryPoseFor(lot, state, out var pose))
             {
                 return;
             }
 
-            PoolView.Spawn(lot.HouseId, position, parent);
+            PoolView.Spawn(lot.HouseId, pose, parent);
         }
 
         /// <summary>

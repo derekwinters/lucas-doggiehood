@@ -83,8 +83,13 @@ namespace Doggiehood.Core.Tests.World
         // - HousePieces.FarmhouseWrapPorchDepth (2f): how far base 7's wrap porch
         //   stands out from its side wall (#783, porch_depth in bases_stats.json),
         //   coincidentally 2 m like SidewalkWidth — a porch, not a sidewalk.
+        //
+        // - PoolModels.OvalWaterHalfLength (3f): half the oval pool's 6 m water (#741,
+        //   water_m in pool_oval_stats.json, #926), coincidentally a locked 3 m
+        //   dimension — a pool's water, not a street dimension.
         private static readonly HashSet<string> AllowedCollisions = new HashSet<string>
         {
+            "PoolShape.cs: OvalWaterHalfLength",
             "FenceTiling.cs: Scale",
             "HousePieces.cs: GarageDepth",
             "HousePieces.cs: DeckWidth",

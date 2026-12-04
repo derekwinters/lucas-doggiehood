@@ -52,7 +52,19 @@ namespace Doggiehood.Core.World
             FrontTrees = placed.Where((t, i) => layout.Trees[i].IsFront).ToList();
             BackTrees = placed.Where((t, i) => !layout.Trees[i].IsFront).ToList();
             Trees = FrontTrees.Concat(BackTrees).ToList();
-            PoolPosition = frame.ToWorld(layout.PoolSlot.CenterX, layout.PoolSlot.CenterY);
+            var slot = layout.PoolSlot;
+            var steps = slot.StepsDirection;
+            // Lot +X is the frame's Right and lot +Y runs away from the street (−Facing).
+            var stepsWorld = new GridPoint(
+                frame.Right.X * steps.X - frame.Facing.X * steps.Z,
+                frame.Right.Z * steps.X - frame.Facing.Z * steps.Z);
+            var pivot = frame.ToWorld(slot.Pivot.X, slot.Pivot.Z);
+            // The model's steps are its front (Blender −Y, model-local +Z), so it is turned
+            // to face them the way a house is turned to face its street.
+            PoolPose = new PoolPose(slot.Shape, pivot, stepsWorld,
+                HousePlacement.ModelYawDegrees(stepsWorld, BlenderModelAxes.YawOffsetDegrees),
+                frame.ToWorld(slot.Footprint));
+            PoolPosition = pivot;
             BackDoorSpot = frame.ToWorld(layout.BackDoorSpot.X, layout.BackDoorSpot.Z);
 
             var half = frame.Envelope.Width / 2f;
@@ -100,8 +112,12 @@ namespace Doggiehood.Core.World
         public IReadOnlyList<YardTreePlacement> FrontTrees { get; }
         public IReadOnlyList<YardTreePlacement> BackTrees { get; }
 
-        /// <summary>The centre of the lot's reserved pool slot.</summary>
+        /// <summary>#926: where the pool model stands: its pivot, the centre of its water. Off
+        /// the slot's centre by the steps' overhang (<see cref="PoolPose"/>).</summary>
         public GridPoint PoolPosition { get; }
+
+        /// <summary>#926: how the lot's pool model stands in its reserved slot, in the world.</summary>
+        public PoolPose PoolPose { get; }
 
         public GridPoint BackDoorSpot { get; }
 

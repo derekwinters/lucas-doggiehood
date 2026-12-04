@@ -67,8 +67,8 @@ namespace Doggiehood.Unity.EditModeTests
             TickUntil(view, () => view.PoolSwimPhase == PoolSwimPhase.Swimming);
             view.TickAnimation(Step, false);
             Assert.That(view.CurrentAnimationClipName, Is.EqualTo(DogClips.Name(DogClip.Swim)));
-            var flat = new Vector2(view.transform.position.x - water.Centre.X, view.transform.position.z - water.Centre.Z);
-            Assert.That(flat.magnitude, Is.LessThan(water.InteriorRadius), "it is in its own pool's water");
+            var at = new GridPoint(view.transform.position.x, view.transform.position.z);
+            Assert.That(water.Water.SignedDistance(at), Is.LessThan(0f), "it is in its own pool's water");
             Assert.That(view.transform.position.y, Is.GreaterThan(0f), "floating, not on the pool floor");
             Assert.That(worldRoot.GetComponentsInChildren<ParticleSystem>(true)
                 .Any(p => p.name == WaterBurst.SplashName), Is.True, "a splash going in");
