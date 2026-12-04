@@ -224,17 +224,21 @@ def assert_part_ok(label, objs):
                                                            "\n  ".join(problems)))
 
 
+HOUSE_LEVELS = ("", "-lod1", "-lod2")
+
+
 def house_copy_list():
     """The files copied into HOUSE_DEST: each base's framing and finished model, and each
-    base's fitted garage, deck and patio. Composites, default-size pieces, driveways and the
-    addition stay in art-source/ as review references."""
-    files = []
+    base's fitted garage, deck and patio, each with its LOD1 and LOD2 (#972, for #975's
+    LODGroups). Composites, default-size pieces, driveways and the addition stay in art-source/
+    as review references."""
+    stems = []
     for n in range(1, BASE_COUNT + 1):
-        files.append("base-%02d-framing.glb" % n)
-        files.append("base-%02d-level1.glb" % n)
+        stems.append("base-%02d-framing" % n)
+        stems.append("base-%02d-level1" % n)
         for piece in FITTED_PIECES:
-            files.append("piece-%s-base-%02d.glb" % (piece, n))
-    return files
+            stems.append("piece-%s-base-%02d" % (piece, n))
+    return ["%s%s.glb" % (stem, level) for stem in stems for level in HOUSE_LEVELS]
 
 
 def copy_houses(src_dir, dest_dir):
@@ -271,12 +275,14 @@ def copy_roads(src_dir, dest_dir):
 
 
 # The in-use textured trees (#811): maple, cherry, spruce and columnar, each large and young,
-# copied with only the textures they reference so each .gltf's ../textures/ URIs still resolve
-# under Assets. The street tree, the Japanese maple and the LOD levels (#975) stay in art-source.
+# copied with their LOD1 and LOD2 (#973, for #975's LODGroups) and only the textures they
+# reference so each .gltf's ../textures/ URIs still resolve under Assets. The street tree and the
+# Japanese maple stay in art-source.
 TREE_SRC = "art-source/blender/environment/trees"
 TREE_DEST = "Assets/Art/World/trees/Resources"
 TREE_SPECIES = ("maple", "cherry", "spruce", "columnar")
 TREE_SIZES = ("large", "small")
+TREE_LEVELS = ("", "_lod1", "_lod2")
 TREE_TEXTURES = ("bark_color.png", "bark_normal.png", "bark_cherry_color.png", "bark_cherry_normal.png",
                  "bark_spruce_color.png", "bark_spruce_normal.png", "maple_leaf_atlas.png",
                  "cherry_blossom_atlas.png", "spruce_needle_atlas.png", "column_leaf_atlas.png")
@@ -284,12 +290,13 @@ TREE_TEXTURES = ("bark_color.png", "bark_normal.png", "bark_cherry_color.png", "
 
 def tree_copy_list():
     """The tree files copied into TREE_DEST, as paths relative to the set's folder: each in-use
-    tree's .gltf and .bin under exports/, and the textures they use under textures/."""
+    tree's .gltf and .bin at each level under exports/, and the textures they use under textures/."""
     files = []
     for species in TREE_SPECIES:
         for size in TREE_SIZES:
-            for ext in (".gltf", ".bin"):
-                files.append("exports/tree-%s-%s%s" % (species, size, ext))
+            for level in TREE_LEVELS:
+                for ext in (".gltf", ".bin"):
+                    files.append("exports/tree-%s-%s%s%s" % (species, size, level, ext))
     files += ["textures/" + f for f in TREE_TEXTURES]
     return files
 
@@ -407,6 +414,7 @@ DOG_BREEDS = {
     "dalmatian": ("dog_dalmatian", ("default",)),  # #936; art from #1029
 }
 DOG_SUBDIRS = ("exports", "motion/exports", "textures")
+DOG_LEVELS = ("lod1", "lod2")
 
 
 def dog_src(breed):
@@ -419,17 +427,21 @@ def dog_dest(breed):
 
 def dog_copy_list(breed):
     """The files copied for one breed, relative to its kit folder: each coat's model and its
-    full and LOD colour textures, the LOD model, the motion clips, and the shared normal and
-    trim textures. Review renders, stats and the fur masks stay in art-source."""
+    full, LOD1 and LOD2 colour textures, the LOD1 and LOD2 models (#971, for #975's LODGroup),
+    the motion clips, and the shared normal and trim textures. Review renders, stats and the fur
+    masks stay in art-source."""
     stem, coats = DOG_BREEDS[breed]
     files = []
     for coat in coats:
         files += ["exports/%s_%s.gltf" % (stem, coat), "exports/%s_%s.bin" % (stem, coat),
-                  "textures/dog_fur_%s_color.png" % coat, "textures/dog_fur_lod1_%s_color.png" % coat]
-    files += ["exports/%s_lod1.gltf" % stem, "exports/%s_lod1.bin" % stem,
-              "motion/exports/%s_anim.gltf" % stem, "motion/exports/%s_anim.bin" % stem,
-              "textures/dog_fur_normal.png", "textures/dog_fur_lod1_normal.png",
-              "textures/dog_trim_color.png"]
+                  "textures/dog_fur_%s_color.png" % coat]
+        files += ["textures/dog_fur_%s_%s_color.png" % (level, coat) for level in DOG_LEVELS]
+    for level in DOG_LEVELS:
+        files += ["exports/%s_%s.gltf" % (stem, level), "exports/%s_%s.bin" % (stem, level)]
+    files += ["motion/exports/%s_anim.gltf" % stem, "motion/exports/%s_anim.bin" % stem,
+              "textures/dog_fur_normal.png"]
+    files += ["textures/dog_fur_%s_normal.png" % level for level in DOG_LEVELS]
+    files += ["textures/dog_trim_color.png"]
     return files
 
 
@@ -466,7 +478,8 @@ PEST_DEST = "Assets/Art/Pests/bug/Resources"
 
 
 def pest_copy_list():
-    return ["pest_bug.gltf", "pest_bug.bin"]
+    """The bug and its LOD1 and LOD2 (#1032, for #975's LODGroup)."""
+    return ["pest_bug%s.%s" % (level, ext) for level in ("", "_lod1", "_lod2") for ext in ("gltf", "bin")]
 
 
 def copy_pests(src_dir, dest_dir):
@@ -504,7 +517,8 @@ POOL_SHAPES = ("pool_circle", "pool_oval")
 
 
 def truck_copy_list():
-    return ["delivery_truck.glb"]
+    """The truck and its LOD1 and LOD2 (#1031, for #975's LODGroup)."""
+    return ["delivery_truck%s.glb" % level for level in ("", "_lod1", "_lod2")]
 
 
 def package_copy_list():
@@ -539,23 +553,29 @@ def copy_listed(src_dir, dest_dir, wanted, what):
 # stats and the colour lists stay in art-source.
 ITEM_SRC_ROOT = "art-source/blender/items"
 ITEM_DEST_ROOT = "Assets/Art/Items"
+# Each comfort item, toy and ball may be hidden when far away, so it ships LOD1 only (#1032);
+# its LOD1 comes in beside LOD0 for #975's LODGroup.
+ITEM_LEVELS = ("", "_lod1")
 COMFORT_ITEMS = {
-    "bed": ["exports/dog_bed.gltf", "exports/dog_bed.bin",
-            "textures/bed_cover_color.png", "textures/bed_cover_normal.png",
-            "textures/bed_fleece_color.png", "textures/bed_fleece_normal.png"],
-    "cushion": ["exports/item_cushion.gltf", "exports/item_cushion.bin"],
-    "blanket": ["exports/blanket_%s.glb" % c for c in ("navy", "red", "green", "purple")],
+    "bed": ["exports/dog_bed%s.%s" % (level, ext) for level in ITEM_LEVELS for ext in ("gltf", "bin")]
+    + ["textures/bed_cover_color.png", "textures/bed_cover_normal.png",
+       "textures/bed_fleece_color.png", "textures/bed_fleece_normal.png"],
+    "cushion": ["exports/item_cushion%s.%s" % (level, ext) for level in ITEM_LEVELS for ext in ("gltf", "bin")],
+    "blanket": ["exports/blanket_%s%s.glb" % (c, level) for c in ("navy", "red", "green", "purple")
+                for level in ITEM_LEVELS],
 }
 
 # The approved toy (#332, five designs) and ball (#333, six felt colours), #928: copied the same
-# way, LOD0 only (the LOD1 files and their LODGroup are #975's), with the textures the .gltf
-# files' ../textures/ URIs point at. Each dog shows one design and one colour (Core: PlayItemModels).
+# way, each with its LOD1 (#975), with the textures the .gltf files' ../textures/ URIs point at.
+# Each dog shows one design and one colour (Core: PlayItemModels).
 TOY_DESIGNS = ("disc", "chew_cone", "hotdog", "rubber_chicken", "rope_knot")
 BALL_COLOURS = ("blue", "orange", "red", "magenta", "purple", "navy")
 PLAY_ITEMS = {
-    "toy": ["exports/toy_%s.%s" % (d, ext) for d in TOY_DESIGNS for ext in ("gltf", "bin")]
+    "toy": ["exports/toy_%s%s.%s" % (d, level, ext) for d in TOY_DESIGNS for level in ITEM_LEVELS
+            for ext in ("gltf", "bin")]
     + ["textures/toy_fleece_color.png", "textures/toy_fleece_normal.png"],
-    "ball": ["exports/ball_%s.%s" % (c, ext) for c in BALL_COLOURS for ext in ("gltf", "bin")]
+    "ball": ["exports/ball_%s%s.%s" % (c, level, ext) for c in BALL_COLOURS for level in ITEM_LEVELS
+             for ext in ("gltf", "bin")]
     + ["textures/ball_felt_%s_color.png" % c for c in BALL_COLOURS] + ["textures/ball_felt_normal.png"],
     # #929: the approved chew bone (#923), one design, shown in the back yard once delivered.
     "chew-bone": ["exports/chew_bone.gltf", "exports/chew_bone.bin",

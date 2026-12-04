@@ -17,6 +17,9 @@ namespace Doggiehood.Unity.EditModeTests
         /// ProjectedScreenBounds (#169).</summary>
         private const int BoundsCornerCount = 8;
 
+        /// <summary>#975: longer than any SitDown clip, so the dog has moved on to SitIdle.</summary>
+        private const float PastTheSitDownSeconds = 2f;
+
         private GameObject worldRoot;
         private GameState state;
 
@@ -310,11 +313,11 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
-        public void ADalmatian_RendersItsOwnModelAndClips_AdultAndPuppy_WithTheLowDetailModelWhenZoomedOut()
+        public void ADalmatian_RendersItsOwnModelAndClips_AdultAndPuppy_WithItsLevelsOfDetail()
         {
             // #936: the ninth breed goes through the same per-breed path as
             // the other eight (#922): its own model, its own clips, its own
-            // game scale, and its LOD1 past the default zoom.
+            // game scale, and its levels of detail (#975).
             foreach (var isPuppy in new[] { false, true })
             {
                 var dog = new Dog("Domino", Breed.Dalmatian, Personality.Athletic, 1, isPuppy);
@@ -331,32 +334,78 @@ namespace Doggiehood.Unity.EditModeTests
                 Assert.That(view.CurrentAnimationClipName, Is.EqualTo(DogClips.Name(DogClip.Idle)),
                     "the Dalmatian plays its own imported Idle clip");
 
-                var full = go.transform.Find("Body/" + DogModelRig.FullDetailName);
-                var low = go.transform.Find("Body/" + DogModelRig.LowDetailName);
-                view.ApplyCameraZoom(CameraController.DefaultZoom + 1f);
-                Assert.That(full.gameObject.activeSelf, Is.False);
-                Assert.That(low.gameObject.activeSelf, Is.True, "zoomed out, the Dalmatian shows its LOD1");
+                LodAssert.MatchesCore(body.GetComponent<LODGroup>(), LodFamily.Dog, "the Dalmatian");
 
                 Object.DestroyImmediate(go);
             }
         }
 
         [Test]
-        public void ZoomingOutPastTheDefaultView_SwitchesToTheLowDetailModel()
+        public void EveryBreed_AdultAndPuppy_CarriesItsCoreLevelsOfDetail_OnTheBody()
         {
+            // #975: LOD0 → LOD1 → LOD2 at Core's 35/1200 and 12/1200 switch heights, a dog never
+            // hidden (its last level reaches 0), each level lighter than the one before.
+            foreach (Breed breed in System.Enum.GetValues(typeof(Breed)))
+            {
+                foreach (var isPuppy in new[] { false, true })
+                {
+                    var go = new GameObject("lod-dog");
+                    go.transform.SetParent(worldRoot.transform);
+                    var view = go.AddComponent<DogView>();
+                    view.Init(new Dog("Lodsy", breed, Personality.Athletic, 1, isPuppy), null);
+
+                    var body = go.transform.Find("Body");
+                    var group = body.GetComponent<LODGroup>();
+                    LodAssert.MatchesCore(group, LodFamily.Dog, breed + (isPuppy ? " puppy" : " adult"));
+                    Assert.That(group.GetLODs()[0].renderers,
+                        Is.EquivalentTo(body.Find(DogModelRig.FullDetailName).GetComponentsInChildren<Renderer>(true)));
+                    Assert.That(group.GetLODs()[2].renderers,
+                        Is.EquivalentTo(body.Find(DogModelRig.Lod2DetailName).GetComponentsInChildren<Renderer>(true)));
+
+                    Object.DestroyImmediate(go);
+                }
+            }
+        }
+
+        [Test]
+        public void ATapOnADog_HitsTheDogsOneRootCollider_AtEveryLevel()
+        {
+            // #975 invariant: what a tap hits never changes between levels.
             var view = InitModelDog(out var go);
-            var full = go.transform.Find("Body/" + DogModelRig.FullDetailName);
-            var low = go.transform.Find("Body/" + DogModelRig.LowDetailName);
-            Assert.That(full.gameObject.activeSelf, Is.True);
-            Assert.That(low.gameObject.activeSelf, Is.False);
+            var colliders = go.GetComponents<Collider>();
+            Assert.That(colliders.Length, Is.EqualTo(1), "one tap collider on the dog's root");
+            LodAssert.TapHitsTheSameObjectAtEveryLevel(go.transform.Find("Body").GetComponent<LODGroup>(), colliders[0], "a dog");
+            Assert.That(view, Is.Not.Null);
+        }
 
-            view.ApplyCameraZoom(CameraController.DefaultZoom + 1f);
-            Assert.That(full.gameObject.activeSelf, Is.False);
-            Assert.That(low.gameObject.activeSelf, Is.True);
+        [Test]
+        public void EveryDogAnimator_CullsWhenOffScreen()
+        {
+            // #975 (Derek, 2026-11-30): far-away dogs use Unity's standard off-screen Animator
+            // culling only; on screen they animate at full rate.
+            InitModelDog(out var go);
+            var animators = go.GetComponentsInChildren<Animator>(true);
+            Assert.That(animators.Length, Is.EqualTo(3), "one Animator per level");
+            foreach (var animator in animators)
+            {
+                Assert.That(animator.cullingMode, Is.EqualTo(AnimatorCullingMode.CullCompletely), animator.name);
+            }
+        }
 
-            view.ApplyCameraZoom(CameraController.DefaultZoom);
-            Assert.That(full.gameObject.activeSelf, Is.True);
-            Assert.That(low.gameObject.activeSelf, Is.False);
+        [Test]
+        public void NothingDependsOnAnOffScreenDogsAnimation_ItsClipStillFinishesOnTime()
+        {
+            // #975: the dog's clip time is kept by its rig, not read back from a (possibly
+            // culled) Animator, so a dog off screen still sits down and moves on to SitIdle on
+            // time. The camera-free EditMode world has every renderer off screen.
+            var view = InitModelDog(out _);
+            view.Dog.TrySit(buyQuestAccepted: true, isAtHome: true);
+            view.TickAnimation(0f, isMoving: false);
+            Assert.That(view.CurrentAnimationClipName, Is.EqualTo(DogClips.Name(DogClip.SitDown)));
+
+            view.TickAnimation(PastTheSitDownSeconds, isMoving: false);
+            view.TickAnimation(0f, isMoving: false);
+            Assert.That(view.CurrentAnimationClipName, Is.EqualTo(DogClips.Name(DogClip.SitIdle)));
         }
 
         [Test]

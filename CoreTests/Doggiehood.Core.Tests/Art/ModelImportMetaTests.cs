@@ -157,8 +157,10 @@ namespace Doggiehood.Core.Tests.Art
             // DogView plays through a PlayableGraph.
             var root = RepoRoot();
             var animated = Models().Where(ModelImportMeta.IsAnimated).ToList();
-            // Every breed's motion file, plus the bug (#927).
-            Assert.That(animated.Count, Is.EqualTo(System.Enum.GetValues(typeof(Breed)).Length + 1));
+            // Every breed's motion file, plus the bug (#927) and its LOD1 and
+            // LOD2 (#975): every model under the pests root imports as animated.
+            const int bugModelsWithLevels = 3;
+            Assert.That(animated.Count, Is.EqualTo(System.Enum.GetValues(typeof(Breed)).Length + bugModelsWithLevels));
             foreach (var model in animated)
             {
                 var text = File.ReadAllText(Path.Combine(root, model + ".meta"));

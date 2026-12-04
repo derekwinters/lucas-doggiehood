@@ -129,6 +129,7 @@ namespace Doggiehood.Unity.EditModeTests
                 Assert.That(sourceMeshes, Is.Not.Empty, "sanity: mapped model has meshes");
 
                 var houseMeshes = view.GetComponentsInChildren<MeshFilter>()
+                    .Where(f => !LodGroups.IsAboveLod0(f.transform))
                     .Select(f => f.sharedMesh)
                     .Where(m => m != null)
                     .ToList();
@@ -369,9 +370,11 @@ namespace Doggiehood.Unity.EditModeTests
             FencePieceKind.Panel, FencePieceKind.LinePost, FencePieceKind.CornerPost, FencePieceKind.EndPost,
         };
 
+        /// <summary>LOD0's meshes: a level of detail (#975) is checked by LodWorldTests.</summary>
         private static List<Mesh> MeshesOf(GameObject go)
         {
             return go.GetComponentsInChildren<MeshFilter>()
+                .Where(f => !LodGroups.IsAboveLod0(f.transform))
                 .Select(f => f.sharedMesh)
                 .Where(m => m != null)
                 .ToList();
@@ -438,7 +441,8 @@ namespace Doggiehood.Unity.EditModeTests
 
                 var min = float.PositiveInfinity;
                 var max = float.NegativeInfinity;
-                foreach (var renderer in onRun.SelectMany(x => x.Piece.GetComponentsInChildren<Renderer>()))
+                foreach (var renderer in onRun.SelectMany(x => x.Piece.GetComponentsInChildren<Renderer>())
+                             .Where(r => !LodGroups.IsAboveLod0(r.transform)))
                 {
                     min = Mathf.Min(min, alongX ? renderer.bounds.min.x : renderer.bounds.min.z);
                     max = Mathf.Max(max, alongX ? renderer.bounds.max.x : renderer.bounds.max.z);
@@ -524,6 +528,7 @@ namespace Doggiehood.Unity.EditModeTests
 
                     var key = TreeModels.ResourceKey(expected[i].Species, expected[i].Kind);
                     var pieceMeshes = piece.GetComponentsInChildren<MeshFilter>()
+                        .Where(f => !LodGroups.IsAboveLod0(f.transform))
                         .Select(f => f.sharedMesh)
                         .Where(m => m != null)
                         .ToList();

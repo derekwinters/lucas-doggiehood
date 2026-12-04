@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Doggiehood.Core.Art;
 using Doggiehood.Core.World;
 using UnityEngine;
@@ -195,6 +196,8 @@ namespace Doggiehood.Unity
         // (swung by the drop-off), and the drop-off at the stop. Empty / null
         // on the graybox path, which has no parts to move.
         private readonly List<Transform> wheels = new List<Transform>();
+        private readonly List<Transform> levelWheels = new List<Transform>();
+        private readonly List<Transform> levelDoors = new List<Transform>();
         private readonly WheelRoll wheelRoll = new WheelRoll(DeliveryTruckModel.WheelRadius);
         private DeliveryDropOff dropOff;
 
@@ -301,12 +304,28 @@ namespace Doggiehood.Unity
                 visual.transform.localPosition = new Vector3(0f, ModelGroundOffsetY, 0f);
                 visual.transform.localRotation = Quaternion.Euler(0f, ModelForwardYawOffsetDegrees, 0f);
                 visual.transform.localScale = Vector3.one * ModelScale;
-                ApplyCarColor(visual, view.CarColorHex);
                 view.FindMovingParts(visual.transform);
 
                 // #639: measure the real body now, while the root is still
                 // unrotated and before Drive() starts aiming it.
                 view.BodyLength = MeasureBodyLength(truck.transform, visual);
+
+                // #975: LOD1 and LOD2 (#1031) under the model, each keeping the
+                // wheel and rear-door nodes at LOD0's pivots, so they turn and
+                // swing with LOD0's. The truck is always drawn.
+                var levels = LodGroups.AddLevels(visual, LodFamily.DeliveryTruck,
+                    level => ModelLod.LevelResourcePath(LodFamily.DeliveryTruck, ModelResourceName, level),
+                    nestUnderLod0: true);
+                if (levels != null)
+                {
+                    LodGroups.Build(visual, LodFamily.DeliveryTruck, LodGroups.RenderersOf(levels));
+                    for (var i = 1; i < levels.Count; i++)
+                    {
+                        view.FindLevelMovingParts(levels[i].transform);
+                    }
+                }
+
+                ApplyCarColor(visual, view.CarColorHex);
             }
             else
             {
@@ -749,6 +768,29 @@ namespace Doggiehood.Unity
             }
         }
 
+        /// <summary>#975: a level of detail's wheels and rear door, turned and
+        /// swung exactly like LOD0's (<see cref="Wheels"/>, <see cref="RearDoor"/>).</summary>
+        private void FindLevelMovingParts(Transform level)
+        {
+            foreach (var part in level.GetComponentsInChildren<Transform>(true))
+            {
+                if (Array.IndexOf(DeliveryTruckModel.WheelNodeNames, part.name) >= 0)
+                {
+                    levelWheels.Add(part);
+                }
+                else if (part.name == DeliveryTruckModel.DoorNodeName)
+                {
+                    levelDoors.Add(part);
+                }
+            }
+        }
+
+        /// <summary>#975: every wheel and rear door of every level, LOD0's first.</summary>
+        public IReadOnlyList<Transform> AllWheels => wheels.Concat(levelWheels).ToList();
+
+        public IReadOnlyList<Transform> AllRearDoors =>
+            (RearDoor != null ? new[] { RearDoor } : Array.Empty<Transform>()).Concat(levelDoors).ToList();
+
         private void Drive(Vector3 target, float deltaTime)
         {
             var before = transform.position;
@@ -769,7 +811,7 @@ namespace Doggiehood.Unity
             DistanceDriven += distance;
             wheelRoll.Advance(distance);
             var spin = Quaternion.Euler(wheelRoll.AngleDegrees, 0f, 0f);
-            foreach (var wheel in wheels)
+            foreach (var wheel in wheels.Concat(levelWheels))
             {
                 wheel.localRotation = spin;
             }
@@ -801,10 +843,10 @@ namespace Doggiehood.Unity
         private void TickDropOff(float deltaTime)
         {
             dropOff.Advance(deltaTime);
-            if (RearDoor != null)
+            var swing = Quaternion.Euler(0f, dropOff.DoorOpenFraction * DeliveryTruckModel.DoorOpenYawDegrees, 0f);
+            foreach (var door in AllRearDoors)
             {
-                RearDoor.localRotation = Quaternion.Euler(
-                    0f, dropOff.DoorOpenFraction * DeliveryTruckModel.DoorOpenYawDegrees, 0f);
+                door.localRotation = swing;
             }
         }
     }

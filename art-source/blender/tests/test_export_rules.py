@@ -131,8 +131,24 @@ class PartChecks(unittest.TestCase):
 
 
 class CopyList(unittest.TestCase):
-    def test_the_list_is_exactly_fifty_files(self):
-        self.assertEqual(len(R.house_copy_list()), 50)
+    REPO = os.path.normpath(os.path.join(TESTS, "..", "..", ".."))
+
+    def test_the_list_is_the_fifty_models_and_their_levels(self):
+        """#975: each of the 50 in-use models brings its LOD1 and LOD2 (#972) for its LODGroup."""
+        self.assertEqual(len(R.house_copy_list()), 150)
+
+    def test_every_listed_model_brings_its_lod1_and_lod2(self):
+        files = set(R.house_copy_list())
+        lod0 = [f for f in files if not R.LOD_FILE.match(f)]
+        self.assertEqual(len(lod0), 50)
+        for f in lod0:
+            stem = f[:-len(".glb")]
+            self.assertIn(stem + "-lod1.glb", files)
+            self.assertIn(stem + "-lod2.glb", files)
+
+    def test_every_listed_house_file_exists_in_the_committed_exports(self):
+        for f in R.house_copy_list():
+            self.assertTrue(os.path.isfile(os.path.join(self.REPO, R.EXPORTS_DIR, f)), f)
 
     def test_every_base_contributes_framing_level1_and_the_three_fitted_pieces(self):
         files = set(R.house_copy_list())
@@ -592,8 +608,8 @@ class GroundCopyList(unittest.TestCase):
 
 class TreeCopyList(unittest.TestCase):
     """#811: the 8 in-use textured trees (maple, cherry, spruce, columnar; large and young) go into
-    Assets with only the textures they reference, side by side. The street tree, the Japanese maple
-    and every LOD level stay in art-source (LODs are #975's)."""
+    Assets with only the textures they reference, side by side, each with its LOD1 and LOD2 (#973,
+    copied for #975's LODGroups). The street tree and the Japanese maple stay in art-source."""
 
     MODELS = ["tree-%s-%s" % (s, z) for s in ("maple", "cherry", "spruce", "columnar")
               for z in ("large", "small")]
@@ -615,22 +631,33 @@ class TreeCopyList(unittest.TestCase):
         textures = sorted(f for f in R.tree_copy_list() if f.startswith("textures/"))
         self.assertEqual(textures, sorted(self.TEXTURES))
 
-    def test_no_reference_only_tree_or_lod_level_is_listed(self):
+    def test_no_reference_only_tree_is_listed(self):
         for f in R.tree_copy_list():
             self.assertNotIn("street", f)
             self.assertNotIn("japanese", f)
             self.assertNotIn("jmaple", f)
-            self.assertNotIn("_lod", f)
 
-    def test_the_list_is_exactly_twenty_six_files_and_nothing_else(self):
+    def test_every_in_use_tree_brings_its_lod1_and_lod2(self):
+        files = R.tree_copy_list()
+        for m in self.MODELS:
+            for level in ("_lod1", "_lod2"):
+                for ext in (".gltf", ".bin"):
+                    self.assertIn("exports/%s%s%s" % (m, level, ext), files)
+
+    def test_the_list_is_exactly_the_models_their_levels_and_textures(self):
         files = R.tree_copy_list()
         self.assertEqual(len(files), len(set(files)))
-        self.assertEqual(len(files), 2 * len(self.MODELS) + len(self.TEXTURES))
+        self.assertEqual(len(files), 3 * 2 * len(self.MODELS) + len(self.TEXTURES))
+
+    def test_every_listed_tree_file_exists_in_the_set(self):
+        src = os.path.join(os.path.dirname(__file__), "..", "environment", "trees")
+        for f in R.tree_copy_list():
+            self.assertTrue(os.path.isfile(os.path.join(src, f)), f)
 
     def test_the_listed_textures_are_exactly_what_the_committed_in_use_exports_reference(self):
         src = os.path.join(os.path.dirname(__file__), "..", "environment", "trees")
         used = set()
-        for m in self.MODELS:
+        for m in [m + level for m in self.MODELS for level in ("", "_lod1", "_lod2")]:
             with open(os.path.join(src, "exports", m + ".gltf")) as h:
                 for image in json.load(h).get("images", []):
                     used.add(os.path.normpath(os.path.join("exports", image["uri"])).replace(os.sep, "/"))
@@ -644,7 +671,7 @@ class TreeCopyList(unittest.TestCase):
 
     def test_copy_trees_copies_the_list_keeping_exports_and_textures_side_by_side(self):
         with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
-            self._source(src, extra=("exports/tree-street.gltf", "exports/tree-maple-large_lod1.gltf",
+            self._source(src, extra=("exports/tree-street.gltf", "exports/tree-street_lod1.gltf",
                                      "exports/trees_textured_stats.json", "textures/jmaple_leaf_atlas.png"))
             copied = R.copy_trees(src, dst)
             self.assertEqual(sorted(copied), sorted(R.tree_copy_list()))
@@ -693,7 +720,8 @@ class DogCopyList(unittest.TestCase):
         self.assertEqual(R.dog_dest("labrador"), "Assets/Art/Dogs/labrador/Resources/labrador")
         self.assertEqual(R.dog_src("labrador"), "art-source/blender/dogs/labrador")
 
-    def test_every_coat_the_lod_and_the_motion_clips_are_copied(self):
+    def test_every_coat_both_levels_and_the_motion_clips_are_copied(self):
+        """#975: LOD2 (#971) comes in beside LOD1, with each coat's LOD2 fur colour."""
         for breed, (stem, coats) in self.BREEDS.items():
             files = R.dog_copy_list(breed)
             for coat in coats:
@@ -701,13 +729,21 @@ class DogCopyList(unittest.TestCase):
                 self.assertIn("exports/%s_%s.bin" % (stem, coat), files)
                 self.assertIn("textures/dog_fur_%s_color.png" % coat, files)
                 self.assertIn("textures/dog_fur_lod1_%s_color.png" % coat, files)
+                self.assertIn("textures/dog_fur_lod2_%s_color.png" % coat, files)
             for f in ("exports/%s_lod1.gltf" % stem, "exports/%s_lod1.bin" % stem,
+                      "exports/%s_lod2.gltf" % stem, "exports/%s_lod2.bin" % stem,
                       "motion/exports/%s_anim.gltf" % stem, "motion/exports/%s_anim.bin" % stem,
                       "textures/dog_fur_normal.png", "textures/dog_fur_lod1_normal.png",
-                      "textures/dog_trim_color.png"):
+                      "textures/dog_fur_lod2_normal.png", "textures/dog_trim_color.png"):
                 self.assertIn(f, files, breed)
             self.assertEqual(len(files), len(set(files)))
-            self.assertEqual(len(files), 4 * len(coats) + 7, breed)
+            self.assertEqual(len(files), 5 * len(coats) + 10, breed)
+
+    def test_every_listed_dog_file_exists_in_the_kit(self):
+        for breed in self.BREEDS:
+            src = os.path.join(self.REPO, R.dog_src(breed))
+            for f in R.dog_copy_list(breed):
+                self.assertTrue(os.path.isfile(os.path.join(src, f)), "%s: %s" % (breed, f))
 
     def test_review_renders_stats_and_masks_stay_in_art_source(self):
         for breed in self.BREEDS:
@@ -763,8 +799,15 @@ class PestCopyList(unittest.TestCase):
         self.assertEqual(R.PEST_SRC, "art-source/blender/pests/bug/exports")
         self.assertEqual(R.PEST_DEST, "Assets/Art/Pests/bug/Resources")
 
-    def test_only_the_model_and_its_buffer_are_copied(self):
-        self.assertEqual(sorted(R.pest_copy_list()), ["pest_bug.bin", "pest_bug.gltf"])
+    REPO = os.path.normpath(os.path.join(TESTS, "..", "..", ".."))
+
+    def test_only_the_model_its_levels_and_their_buffers_are_copied(self):
+        """#975: the bug's LOD1 and LOD2 (#1032) come in for its LODGroup."""
+        self.assertEqual(sorted(R.pest_copy_list()), [
+            "pest_bug.bin", "pest_bug.gltf", "pest_bug_lod1.bin", "pest_bug_lod1.gltf",
+            "pest_bug_lod2.bin", "pest_bug_lod2.gltf"])
+        for f in R.pest_copy_list():
+            self.assertTrue(os.path.isfile(os.path.join(self.REPO, R.PEST_SRC, f)), f)
 
     def test_copy_pests_copies_the_list_and_removes_stale_files_but_keeps_meta(self):
         with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
@@ -775,7 +818,7 @@ class PestCopyList(unittest.TestCase):
             open(os.path.join(dst, "pest_bug.gltf.meta"), "wb").close()
             copied = R.copy_pests(src, dst)
             self.assertEqual(sorted(copied), sorted(R.pest_copy_list()))
-            self.assertEqual(sorted(os.listdir(dst)), ["pest_bug.bin", "pest_bug.gltf", "pest_bug.gltf.meta"])
+            self.assertEqual(sorted(os.listdir(dst)), sorted(R.pest_copy_list() + ["pest_bug.gltf.meta"]))
 
     def test_copy_pests_fails_loudly_when_an_export_is_missing(self):
         with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
@@ -793,9 +836,15 @@ class DeliveryCopyList(unittest.TestCase):
         self.assertEqual(R.PACKAGE_SRC, "art-source/blender/items/package/exports")
         self.assertEqual(R.PACKAGE_DEST, "Assets/Art/Items/package/Resources")
 
-    def test_only_the_models_are_copied(self):
-        self.assertEqual(R.truck_copy_list(), ["delivery_truck.glb"])
+    REPO = os.path.normpath(os.path.join(TESTS, "..", "..", ".."))
+
+    def test_only_the_models_and_the_trucks_levels_are_copied(self):
+        """#975: the truck's LOD1 and LOD2 (#1031) come in; the package is exempt (#1032)."""
+        self.assertEqual(R.truck_copy_list(),
+                         ["delivery_truck.glb", "delivery_truck_lod1.glb", "delivery_truck_lod2.glb"])
         self.assertEqual(R.package_copy_list(), ["package.glb"])
+        for f in R.truck_copy_list():
+            self.assertTrue(os.path.isfile(os.path.join(self.REPO, R.TRUCK_SRC, f)), f)
 
     def test_copy_delivery_copies_the_list_and_removes_stale_files_but_keeps_meta(self):
         with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
@@ -806,7 +855,7 @@ class DeliveryCopyList(unittest.TestCase):
             open(os.path.join(dst, "delivery_truck.glb.meta"), "wb").close()
             copied = R.copy_listed(src, dst, R.truck_copy_list(), "truck")
             self.assertEqual(copied, R.truck_copy_list())
-            self.assertEqual(sorted(os.listdir(dst)), ["delivery_truck.glb", "delivery_truck.glb.meta"])
+            self.assertEqual(sorted(os.listdir(dst)), sorted(R.truck_copy_list() + ["delivery_truck.glb.meta"]))
 
     def test_copy_delivery_fails_loudly_when_an_export_is_missing(self):
         with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
@@ -856,16 +905,19 @@ class ComfortItemCopyList(unittest.TestCase):
         self.assertEqual(R.item_src("bed"), "art-source/blender/items/bed")
         self.assertEqual(R.item_dest("bed"), "Assets/Art/Items/bed/Resources")
 
-    def test_each_item_copies_its_models_and_nothing_from_review_or_stats(self):
+    def test_each_item_copies_its_models_and_lod1_and_nothing_from_review_or_stats(self):
+        """#975: each comfort item's LOD1 (#1032; they may be hidden, so no LOD2) comes in."""
         self.assertEqual(sorted(R.item_copy_list("bed")), [
             "exports/dog_bed.bin", "exports/dog_bed.gltf",
+            "exports/dog_bed_lod1.bin", "exports/dog_bed_lod1.gltf",
             "textures/bed_cover_color.png", "textures/bed_cover_normal.png",
             "textures/bed_fleece_color.png", "textures/bed_fleece_normal.png"])
         self.assertEqual(sorted(R.item_copy_list("cushion")),
-                         ["exports/item_cushion.bin", "exports/item_cushion.gltf"])
-        self.assertEqual(sorted(R.item_copy_list("blanket")), [
-            "exports/blanket_green.glb", "exports/blanket_navy.glb",
-            "exports/blanket_purple.glb", "exports/blanket_red.glb"])
+                         ["exports/item_cushion.bin", "exports/item_cushion.gltf",
+                          "exports/item_cushion_lod1.bin", "exports/item_cushion_lod1.gltf"])
+        self.assertEqual(sorted(R.item_copy_list("blanket")), sorted(
+            ["exports/blanket_%s%s.glb" % (c, level) for c in ("green", "navy", "purple", "red")
+             for level in ("", "_lod1")]))
 
     def test_every_texture_a_copied_model_references_is_copied_too(self):
         import json
@@ -894,7 +946,8 @@ class ComfortItemCopyList(unittest.TestCase):
             copied = R.copy_item(src, dst, "bed")
             self.assertEqual(sorted(copied), sorted(R.item_copy_list("bed")))
             exports = sorted(os.listdir(os.path.join(dst, "exports")))
-            self.assertEqual(exports, ["dog_bed.bin", "dog_bed.gltf", "dog_bed.gltf.meta"])
+            self.assertEqual(exports, ["dog_bed.bin", "dog_bed.gltf", "dog_bed.gltf.meta",
+                                       "dog_bed_lod1.bin", "dog_bed_lod1.gltf"])
             with open(os.path.join(dst, "textures", "bed_cover_color.png"), "rb") as h:
                 self.assertEqual(h.read(), b"textures/bed_cover_color.png")
 
@@ -919,15 +972,18 @@ class PlayItemCopyList(unittest.TestCase):
         self.assertEqual(R.item_src("toy"), "art-source/blender/items/toy")
         self.assertEqual(R.item_dest("ball"), "Assets/Art/Items/ball/Resources")
 
-    def test_each_copies_every_design_or_colour_at_lod0_with_its_textures(self):
+    def test_each_copies_every_design_or_colour_with_its_lod1_and_textures(self):
+        """#975: each toy design's and ball colour's LOD1 (#1032; they may be hidden, so no LOD2)."""
         toys = []
         for d in self.TOYS:
-            toys += ["exports/toy_%s.gltf" % d, "exports/toy_%s.bin" % d]
+            toys += ["exports/toy_%s.gltf" % d, "exports/toy_%s.bin" % d,
+                     "exports/toy_%s_lod1.gltf" % d, "exports/toy_%s_lod1.bin" % d]
         toys += ["textures/toy_fleece_color.png", "textures/toy_fleece_normal.png"]
         self.assertEqual(sorted(R.item_copy_list("toy")), sorted(toys))
         balls = ["textures/ball_felt_normal.png"]
         for c in self.BALLS:
             balls += ["exports/ball_%s.gltf" % c, "exports/ball_%s.bin" % c,
+                      "exports/ball_%s_lod1.gltf" % c, "exports/ball_%s_lod1.bin" % c,
                       "textures/ball_felt_%s_color.png" % c]
         self.assertEqual(sorted(R.item_copy_list("ball")), sorted(balls))
 

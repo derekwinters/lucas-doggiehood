@@ -5,7 +5,8 @@
 Runs, from the repo root, each set's own export (houses, colour schemes, trees, street props,
 roads),
 then each set's review renders into DIR (default art-source/blender/out/review, git-ignored;
-copy the renders Derek approves into a set's review/ folder). Then copies the approved house
+copy the renders Derek approves into a set's review/ folder). Then copies, each model with the
+LOD1/LOD2 its family has (#975), the approved house
 models into Assets/Art/Houses/Doggiehood/Resources/ (export_rules.house_copy_list()) and the
 road kit, with its textures beside it, into Assets/Art/World/roads/Resources/
 (export_rules.road_copy_list(), #809), the 8 in-use textured trees with the textures they use

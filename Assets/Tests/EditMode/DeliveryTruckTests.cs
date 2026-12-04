@@ -317,6 +317,27 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
+        public void Spawn_GivesTheTruckItsCoreLevelsOfDetail_EachTurningItsOwnWheelsAndDoor()
+        {
+            // #975: LOD0 → LOD1 → LOD2 (#1031), never hidden; each level keeps the four wheel
+            // nodes and the rear door, which turn and swing with LOD0's.
+            var root = new GameObject("truck-test-root");
+            try
+            {
+                var truck = DeliveryTruckView.Spawn(root.transform);
+                var model = truck.transform.Find("Model");
+                LodAssert.MatchesCore(model.GetComponent<LODGroup>(), LodFamily.DeliveryTruck, "the delivery truck");
+                Assert.That(truck.AllWheels.Count, Is.EqualTo(3 * DeliveryTruckModel.WheelNodeNames.Length),
+                    "every level's four wheels");
+                Assert.That(truck.AllRearDoors.Count, Is.EqualTo(3), "every level's rear door");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void Spawn_TintsOnlyTheTrucksBody_WithAStandardCarColor()
         {
             // #601: a spawned truck picks one of the curated standard car colors
@@ -394,6 +415,11 @@ namespace Doggiehood.Unity.EditModeTests
                 expected.Advance(truck.DistanceDriven);
                 Assert.That(Quaternion.Angle(wheel.localRotation, Quaternion.Euler(expected.AngleDegrees, 0f, 0f)),
                     Is.LessThan(0.01f), "the wheel's turn is derived from the distance driven");
+                foreach (var levelWheel in truck.AllWheels)
+                {
+                    Assert.That(Quaternion.Angle(levelWheel.localRotation, wheel.localRotation), Is.LessThan(0.01f),
+                        "#975: every level's wheels turn with LOD0's");
+                }
 
                 for (var step = 0; step < 2000 && !truck.IsDroppingOff; step++)
                 {
@@ -606,6 +632,24 @@ namespace Doggiehood.Unity.EditModeTests
                 Assert.That(box.size, Is.EqualTo(new Vector3(
                     DeliveryPackageModel.SizeX, DeliveryPackageModel.SizeY, DeliveryPackageModel.SizeZ)));
                 Assert.That(box.center.y, Is.EqualTo(DeliveryPackageModel.SizeY / 2f).Within(0.0001f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void ThePackage_IsLod0ThenHidden_WithItsOneTapColliderOnItsRoot()
+        {
+            // #975: the parcel is exempt (#1032) but may hide: LOD0 → hidden below 12 px.
+            var root = new GameObject("truck-test-root");
+            try
+            {
+                var package = DeliverAPackage(root, new Vector3(14f, 0f, 14f));
+                var group = package.GetComponent<LODGroup>();
+                LodAssert.MatchesCore(group, LodFamily.Package, "the package");
+                LodAssert.TapHitsTheSameObjectAtEveryLevel(group, package.GetComponent<Collider>(), "the package");
             }
             finally
             {

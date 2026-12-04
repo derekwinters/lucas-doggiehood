@@ -125,6 +125,20 @@ namespace Doggiehood.Unity.EditModeTests
         // ---- #928: a lost toy or ball shows the quest dog's own model -------
 
         [Test]
+        public void ALostToyOrBall_IsLod0ThenLod1ThenHidden_WithItsOneTapColliderOnTheRoot()
+        {
+            // #975: a toy or ball may hide (#1032): LOD0 → LOD1 → hidden below 12 px; the tap
+            // collider stays on the root, fitted to LOD0.
+            foreach (var itemName in PlayItems)
+            {
+                var view = LostItemView.Spawn(state, LostItemQuest(itemName), parent.transform);
+                LodAssert.MatchesCore(view.GetComponent<LODGroup>(), ModelLod.ForItem(itemName), "lost " + itemName);
+                Assert.That(view.GetComponents<Collider>().Length, Is.EqualTo(1), itemName + ": one tap collider on the root");
+                UnityEngine.Object.DestroyImmediate(view.gameObject);
+            }
+        }
+
+        [Test]
         public void SpawnForAToyOrABall_RendersTheQuestDogsModel_NotTheSphere()
         {
             foreach (var itemName in PlayItems)

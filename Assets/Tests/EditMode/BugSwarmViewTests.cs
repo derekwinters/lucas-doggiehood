@@ -76,6 +76,27 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
+        public void EveryBug_CarriesItsCoreLevelsOfDetail_AndFlapsOnEveryLevel()
+        {
+            // #975: LOD0 → LOD1 → LOD2 (#1032), never hidden, each level beating its wings.
+            var swarm = Spawn();
+            foreach (var bug in swarm.Bugs)
+            {
+                LodAssert.MatchesCore(bug.GetComponent<LODGroup>(), LodFamily.PestBug, bug.name);
+            }
+
+            var wings = swarm.Bugs[0].GetComponentsInChildren<Transform>(true).Where(t => t.name == WingNodeName).ToList();
+            Assert.That(wings.Count, Is.EqualTo(3), "one wing per level");
+            var before = wings.Select(w => w.localRotation).ToList();
+            swarm.Tick(WingSampleSeconds);
+            for (var i = 0; i < wings.Count; i++)
+            {
+                Assert.That(Quaternion.Angle(before[i], wings[i].localRotation), Is.GreaterThan(WingMovedDegrees),
+                    "level " + i + "'s wing flaps");
+            }
+        }
+
+        [Test]
         public void TheBugsFlapTheirWings()
         {
             var swarm = Spawn();

@@ -103,7 +103,22 @@ namespace Doggiehood.Unity
             instance.name = ModelChildName;
             instance.transform.localPosition = Vector3.zero;
             instance.transform.localRotation = Quaternion.identity;
-            Tint(instance, colour.MaterialTints);
+
+            // #975: its LOD1 (#1032) beside it, LOD0 → LOD1 → hidden as Core's family gives it,
+            // tinted like LOD0. If the level can't load the item keeps LOD0 at every zoom.
+            var family = ModelLod.ForItem(Decoration.ItemName);
+            var levels = LodGroups.AddLevels(instance, family,
+                level => ModelLod.LevelResourcePath(family, colour.ResourcePath, level), nestUnderLod0: false);
+            if (levels != null)
+            {
+                LodGroups.Build(gameObject, family, LodGroups.RenderersOf(levels));
+            }
+
+            foreach (var level in levels ?? new List<GameObject> { instance })
+            {
+                Tint(level, colour.MaterialTints);
+            }
+
             return true;
         }
 

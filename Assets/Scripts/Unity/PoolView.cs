@@ -86,6 +86,11 @@ namespace Doggiehood.Unity
                 instance.transform.localPosition = Vector3.zero;
                 instance.transform.localRotation = Quaternion.identity;
                 RemoveColliders(instance);
+
+                // #975: LOD1 and LOD2 (#1032) beside it; a pool is always drawn.
+                var lod0Path = PoolModels.For(pose.Shape).ResourcePath;
+                LodGroups.Wire(go, instance, LodFamily.Pool,
+                    level => ModelLod.LevelResourcePath(LodFamily.Pool, lod0Path, level), nestUnderLod0: false);
             }
             else
             {

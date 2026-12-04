@@ -131,6 +131,24 @@ namespace Doggiehood.Core.Tests.Art
         }
 
         [Test]
+        public void EachLevelHasItsOwnModelAndCoatTexture()
+        {
+            // #975: LOD2 (#971) sits beside LOD1, named the same way; level 0 is the coat's model.
+            Assert.That(DogModelCatalog.LevelResourcePath(Breed.Labrador, CoatColor.Dark, 0),
+                Is.EqualTo("labrador/exports/dog_labrador_chocolate"));
+            Assert.That(DogModelCatalog.LevelResourcePath(Breed.Labrador, CoatColor.Dark, 1),
+                Is.EqualTo("labrador/exports/dog_labrador_lod1"));
+            Assert.That(DogModelCatalog.LevelResourcePath(Breed.Labrador, CoatColor.Dark, 2),
+                Is.EqualTo("labrador/exports/dog_labrador_lod2"));
+            Assert.That(DogModelCatalog.LevelColorTextureName(Breed.Labrador, CoatColor.Black, 2),
+                Is.EqualTo("dog_fur_lod2_black_color"));
+            Assert.That(DogModelCatalog.LevelColorTextureResourcePath(Breed.Puggle, CoatColor.Light, 2),
+                Is.EqualTo("puggle/textures/dog_fur_lod2_light_color"));
+            Assert.That(DogModelCatalog.LevelColorTextureName(Breed.Labrador, CoatColor.Black, 1),
+                Is.EqualTo(DogModelCatalog.LodColorTextureName(Breed.Labrador, CoatColor.Black)));
+        }
+
+        [Test]
         public void AllResourcePathsAreUniqueAcrossBreeds()
         {
             // Resources.Load merges every Resources folder, so two breeds

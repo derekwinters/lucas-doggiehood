@@ -137,6 +137,24 @@ namespace Doggiehood.Core.Art
         public static string LodResourcePath(Breed breed) =>
             Folder(breed) + "/" + ExportsFolder + "/" + FileStem(breed) + "_" + LodSuffix;
 
+        /// <summary>The kit's prefix of a level's suffix: <c>lod1</c>, <c>lod2</c>.</summary>
+        public const string LevelSuffixPrefix = "lod";
+
+        /// <summary>#975: the model a dog of this coat shows at <paramref name="level"/>: the coat's
+        /// own model at 0, the breed's LOD1 or LOD2 (#971, exported in the default coat) above.</summary>
+        public static string LevelResourcePath(Breed breed, CoatColor coat, int level) =>
+            level == 0
+                ? ModelResourcePath(breed, coat)
+                : Folder(breed) + "/" + ExportsFolder + "/" + FileStem(breed) + "_" + LevelSuffixPrefix + level;
+
+        /// <summary>#975: a level's fur colour texture for a coat (each level bakes its own atlas).</summary>
+        public static string LevelColorTextureName(Breed breed, CoatColor coat, int level) =>
+            "dog_fur_" + LevelSuffixPrefix + level + "_" + KitCoat(breed, coat) + "_color";
+
+        /// <summary>The Resources path of <see cref="LevelColorTextureName"/>.</summary>
+        public static string LevelColorTextureResourcePath(Breed breed, CoatColor coat, int level) =>
+            Folder(breed) + "/" + TexturesFolder + "/" + LevelColorTextureName(breed, coat, level);
+
         /// <summary>The breed's motion clips file.</summary>
         public static string AnimationResourcePath(Breed breed) =>
             Folder(breed) + "/" + MotionExportsFolder + "/" + FileStem(breed) + "_anim";

@@ -61,6 +61,41 @@ namespace Doggiehood.Unity.EditModeTests
         }
 
         [Test]
+        public void EachDecoration_InEveryColour_IsLod0ThenLod1ThenHidden()
+        {
+            // #975: the bed, cushion and blanket may hide (#1032): LOD0 → LOD1 → hidden below
+            // 12 px, the LOD1 wearing the same colour as LOD0.
+            foreach (var model in ComfortItemModels.All)
+            {
+                foreach (var colour in model.Colours)
+                {
+                    var view = DecorationView.Spawn(new Decoration(model.ItemName, HouseId, Spot, colour.Id), root.transform);
+                    var what = model.ItemName + " " + colour.Id;
+                    var group = view.GetComponent<LODGroup>();
+                    LodAssert.MatchesCore(group, ModelLod.ForItem(model.ItemName), what);
+                    var tinted = group.GetLODs()[1].renderers.SelectMany(r => r.sharedMaterials)
+                        .Where(m => m != null && colour.MaterialTints.ContainsKey(m.name)).ToList();
+                    if (colour.MaterialTints.Count > 0)
+                    {
+                        Assert.That(tinted, Is.Not.Empty, what + ": LOD1 carries the tinted materials");
+                    }
+
+                    foreach (var material in tinted)
+                    {
+                        var tint = CoreColors.FromHex(colour.MaterialTints[material.name]);
+                        foreach (var property in HouseSchemePainter.ColourProperties.Where(material.HasProperty))
+                        {
+                            Assert.That(material.GetColor(property), Is.EqualTo(tint),
+                                what + ": LOD1's " + material.name + " wears the colour");
+                        }
+                    }
+
+                    Object.DestroyImmediate(view.gameObject);
+                }
+            }
+        }
+
+        [Test]
         public void EachDeliveredDecoration_RendersItsModel_AtItsPlacedPosition()
         {
             foreach (var model in ComfortItemModels.All)
@@ -99,17 +134,25 @@ namespace Doggiehood.Unity.EditModeTests
                 var colour = model.Colour("teal");
                 var view = DecorationView.Spawn(new Decoration(itemName, HouseId, Spot, colour.Id), root.transform);
 
-                var tinted = 0;
-                foreach (var material in view.GetComponentsInChildren<Renderer>().SelectMany(r => r.sharedMaterials))
+                // #975: every level of detail is tinted the same, so the item never changes
+                // colour when it switches level; the count is per level.
+                var lods = view.GetComponent<LODGroup>().GetLODs();
+                for (var level = 0; level < lods.Length; level++)
                 {
-                    if (colour.MaterialTints.TryGetValue(material.name, out var hex))
+                    var tinted = 0;
+                    foreach (var material in lods[level].renderers.SelectMany(r => r.sharedMaterials))
                     {
-                        Assert.That(BaseColour(material), Is.EqualTo(CoreColors.FromHex(hex)), material.name);
-                        tinted++;
+                        if (colour.MaterialTints.TryGetValue(material.name, out var hex))
+                        {
+                            Assert.That(BaseColour(material), Is.EqualTo(CoreColors.FromHex(hex)),
+                                itemName + " level " + level + ": " + material.name);
+                            tinted++;
+                        }
                     }
-                }
 
-                Assert.That(tinted, Is.EqualTo(colour.MaterialTints.Count), itemName + ": every colour material is tinted");
+                    Assert.That(tinted, Is.EqualTo(colour.MaterialTints.Count),
+                        itemName + " level " + level + ": every colour material is tinted");
+                }
             }
         }
 
@@ -251,8 +294,9 @@ namespace Doggiehood.Unity.EditModeTests
             if (itemName == ComfortItemModels.BedItemName)
             {
                 // The bed's export carries the point a dog lies at.
+                // #975: LOD1 keeps the same ATTACH_REST point; the one checked is LOD0's.
                 var attach = decorationView.GetComponentsInChildren<Transform>()
-                    .Single(t => t.name == ComfortItemModels.BedRestPointName);
+                    .Single(t => t.name == ComfortItemModels.BedRestPointName && !LodGroups.IsAboveLod0(t));
                 Assert.That(Vector3.Distance(view.transform.position, attach.position), Is.LessThan(RestTolerance),
                     "on the bed's ATTACH_REST point, on the cushion inside the bolster");
             }

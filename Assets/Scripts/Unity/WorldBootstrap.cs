@@ -25,6 +25,9 @@ namespace Doggiehood.Unity
             // camera's reach from it — in that order (see the method).
             RestoreMapAndCameraReach(state);
 
+            // #975: every LODGroup switches at Core's on-screen heights as written.
+            LodGroups.UseLiteralSwitchHeights();
+
             var root = WorldBuilder.Build(state);
             DogSpawner.SpawnDogs(state, root.transform);
 
