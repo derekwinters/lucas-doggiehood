@@ -46,10 +46,21 @@ namespace Doggiehood.Core.World
         {
         }
 
+        /// <summary>The tree's species (#811): with <see cref="Kind"/> (large or young) it names
+        /// the textured model the tree draws (<see cref="TreeModels.ResourceKey"/>). The legacy
+        /// samplers that pick no species leave it at the first in-use species.</summary>
+        public TreeSpecies Species { get; }
+
         public YardTreePlacement(GridPoint position, YardTreeKind kind, float scale)
+            : this(position, kind, default, scale)
+        {
+        }
+
+        public YardTreePlacement(GridPoint position, YardTreeKind kind, TreeSpecies species, float scale)
         {
             Position = position;
             Kind = kind;
+            Species = species;
             Scale = scale;
         }
     }
@@ -181,6 +192,10 @@ namespace Doggiehood.Core.World
         private const int MaxGenerationAttempts = 1000;
 
         private const float Epsilon = 0.0001f;
+
+        /// <summary>Spacing of the trunk-spot grid an open-space cluster searches (#811), the
+        /// same step a lot layout's tree grid uses.</summary>
+        private const float OpenSpaceGridStep = 0.5f;
 
         private static readonly YardTreeKind[] Kinds =
         {
@@ -341,6 +356,66 @@ namespace Doggiehood.Core.World
             var rng = new Random(seed);
             var desired = OpenSpaceSelectMin + rng.Next(OpenSpaceSelectMax - OpenSpaceSelectMin + 1);
             return Select(candidates, Math.Min(desired, candidates.Count), rng);
+        }
+
+        /// <summary>
+        /// #811: an open-space quadrant's cluster, fitted by each tree's own crown. The count
+        /// (<see cref="OpenSpaceSelectMin"/>..<see cref="OpenSpaceSelectMax"/>) and each tree's
+        /// size, species and #458 scale come from <paramref name="selectionSeed"/>; the trunk
+        /// spots are a grid over <paramref name="region"/> shuffled by
+        /// <paramref name="candidateSeed"/>, each keeping <see cref="TreeFootprintRadius"/> clear
+        /// of the pavement. A crown stays inside <paramref name="region"/> (the quadrant's
+        /// road-cleared grass), off every paved rect and curve, and off every other crown; a tree
+        /// with no spot falls back to a narrower model (<see cref="TreeCrownFit"/>), and one that
+        /// fits nowhere is not planted. A region with no room plants nothing.
+        /// </summary>
+        public static IReadOnlyList<YardTreePlacement> PlantOpenSpace(LotRect region, IReadOnlyList<LotRect> pavement,
+            IReadOnlyList<PavementSector> curvedPavement, int candidateSeed, int selectionSeed)
+        {
+            if (pavement == null) throw new ArgumentNullException(nameof(pavement));
+            if (curvedPavement == null) throw new ArgumentNullException(nameof(curvedPavement));
+
+            bool ClearOfPavement(GridPoint point, float radius) =>
+                pavement.All(p => DistanceToRect(point, p) >= radius - Epsilon)
+                && curvedPavement.All(c => c.DistanceTo(point) >= radius - Epsilon);
+
+            var spots = new List<GridPoint>();
+            for (var x = region.MinX + TreeFootprintRadius; x <= region.MaxX - TreeFootprintRadius + Epsilon; x += OpenSpaceGridStep)
+            for (var z = region.MinZ + TreeFootprintRadius; z <= region.MaxZ - TreeFootprintRadius + Epsilon; z += OpenSpaceGridStep)
+            {
+                var spot = new GridPoint(x, z);
+                if (ClearOfPavement(spot, TreeFootprintRadius)) spots.Add(spot);
+            }
+
+            var shuffle = new Random(candidateSeed);
+            for (var i = spots.Count - 1; i > 0; i--)
+            {
+                var j = shuffle.Next(i + 1);
+                (spots[i], spots[j]) = (spots[j], spots[i]);
+            }
+
+            var rng = new Random(selectionSeed);
+            var count = OpenSpaceSelectMin + rng.Next(OpenSpaceSelectMax - OpenSpaceSelectMin + 1);
+            var planted = new List<CrownedTree>();
+
+            bool Fits(GridPoint p, float r) =>
+                p.X - r >= region.MinX - Epsilon && p.X + r <= region.MaxX + Epsilon
+                && p.Z - r >= region.MinZ - Epsilon && p.Z + r <= region.MaxZ + Epsilon
+                && ClearOfPavement(p, r)
+                && planted.All(t => Distance(t.Trunk, p) >= t.CrownRadius + r - Epsilon);
+
+            var placements = new List<YardTreePlacement>();
+            for (var i = 0; i < count && spots.Count > 0; i++)
+            {
+                var size = Kinds[rng.Next(Kinds.Length)];
+                var species = TreeModels.RollSpecies(rng);
+                var scale = NextTreeScale(rng);
+                if (!TreeCrownFit.TryPlace(spots, species, size, scale, Fits, out var tree)) continue;
+                planted.Add(tree);
+                placements.Add(new YardTreePlacement(tree.Trunk, tree.Size, tree.Species, tree.Scale));
+            }
+
+            return placements;
         }
 
         /// <summary>

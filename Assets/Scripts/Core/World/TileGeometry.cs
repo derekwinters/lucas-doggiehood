@@ -114,12 +114,12 @@ namespace Doggiehood.Core.World
                 return new List<YardTreePlacement>();
             }
 
+            // #811: each tree is fitted by its own model's crown, inside the grass.
             var grass = OpenSpaceGrassFor(type, coordinate, quadrant);
-            var candidates = YardLandscaping.GenerateOpenSpaceCandidates(
+            return YardLandscaping.PlantOpenSpace(
                 grass, PavementFor(type, coordinate), CurvedPavementFor(type, coordinate),
-                SeedFor(coordinate, quadrant, OpenSpaceCandidateSeedSalt));
-            return YardLandscaping.SelectOpenSpace(
-                candidates, SeedFor(coordinate, quadrant, OpenSpaceSelectionSeedSalt));
+                SeedFor(coordinate, quadrant, OpenSpaceCandidateSeedSalt),
+                SeedFor(coordinate, quadrant, OpenSpaceSelectionSeedSalt));
         }
 
         /// <summary>
