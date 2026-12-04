@@ -200,11 +200,9 @@ namespace Doggiehood.Core.World
                 return lot.FenceOverride;
             }
 
-            var model = HouseModelCatalog.ForHouse(lot.HouseId);
-            var facing = HousePlacement.FrontFacing(lot);
-            var position = HousePlacement.Position(lot, HousePlacement.KitScale);
-            var quadrant = LotBounds.QuadrantBounds(lot);
-            return BackyardRuns(quadrant, model, position, facing, HousePlacement.KitScale,
+            // #1111: the connectors end at the drawn Blender base (temporary until #783).
+            var site = HouseSite.For(lot);
+            return BackyardRuns(LotBounds.QuadrantBounds(lot), site.DrawnOutline, site.Frame.Facing,
                 NeighborhoodLayout.Roads);
         }
 
@@ -243,9 +241,14 @@ namespace Doggiehood.Core.World
             // not just the origin FourWay arms — the same map-spanning source the
             // facing/position resolve from. Derived from state.Map exactly like the
             // network and level above, so no per-lot road plumbing is needed.
+            // #1111: the connectors end at the drawn outline of the house's stored base.
+            if (lot.HasFenceOverride)
+            {
+                return lot.FenceOverride;
+            }
+
             var tileType = state.Map.GetTileAt(LotBounds.NearestTileCoordinate(lot.Position));
-            return GeometryFrom(
-                lot, state.WalkNetwork, state.GetHouseLevel(lot.HouseId), tileType);
+            return GeometryFrom(lot, HouseSite.For(lot, state), tileType);
         }
 
         /// <summary>
@@ -267,36 +270,29 @@ namespace Doggiehood.Core.World
         /// </summary>
         public static IReadOnlyList<FenceRun> GeometryFor(HouseLot lot, WalkNetwork network, TileType tileType)
         {
-            return GeometryFrom(lot, network, Doggiehood.Core.Art.HouseLevelModelTable.MinLevel, tileType);
+            if (lot.HasFenceOverride)
+            {
+                return lot.FenceOverride;
+            }
+
+            return GeometryFrom(lot, HouseSite.For(lot, tileType, network), tileType);
         }
 
         /// <summary>
         /// #461: shared builder behind the network/state-aware
         /// <see cref="GeometryFor(HouseLot, GameState)"/> and
         /// <see cref="GeometryFor(HouseLot, WalkNetwork, TileType)"/> — traces the
-        /// five-run backyard shape with the connector footprint at
-        /// <paramref name="level"/> and the facing/position resolved from
-        /// <paramref name="network"/>. #509: the road-corridor clear uses
+        /// five-run backyard shape around <paramref name="site"/>'s drawn outline
+        /// (#1111), facing its street. #509: the road-corridor clear uses
         /// <see cref="LotBounds.RoadsFor"/> for <paramref name="tileType"/> — the
         /// origin FourWay arms PLUS the lot's own tile's roads — so a
         /// road-bordering edge on an expansion tile (whose road is absent from
         /// <see cref="NeighborhoodLayout.Roads"/>) is corridor-cleared and the
         /// fence stays out of the paved road.
         /// </summary>
-        private static IReadOnlyList<FenceRun> GeometryFrom(
-            HouseLot lot, WalkNetwork network, int level, TileType tileType)
+        private static IReadOnlyList<FenceRun> GeometryFrom(HouseLot lot, HouseSite site, TileType tileType)
         {
-            if (lot.HasFenceOverride)
-            {
-                return lot.FenceOverride;
-            }
-
-            var model = HouseModelCatalog.ForHouse(lot.HouseId, level);
-            var facing = HousePlacement.PredeterminedFrontFacing(lot, network);
-            var position = HousePlacement.PredeterminedPosition(
-                lot, HousePlacement.KitScale, network, Doggiehood.Core.Art.HouseLevelModelTable.MinLevel);
-            var quadrant = LotBounds.QuadrantBounds(lot);
-            return BackyardRuns(quadrant, model, position, facing, HousePlacement.KitScale,
+            return BackyardRuns(LotBounds.QuadrantBounds(lot), site.DrawnOutline, site.Frame.Facing,
                 LotBounds.RoadsFor(lot, tileType));
         }
 
@@ -355,11 +351,39 @@ namespace Doggiehood.Core.World
                 throw new ArgumentNullException(nameof(roads));
             }
 
+            // The Kenney model's footprint rect, oriented to the facing.
             var halfWidth = uniformScale * model.FootprintX / 2f;
+            var halfDepth = uniformScale * model.FootprintZ / 2f;
+            var outline = facing.X != 0f
+                ? new LotRect(housePosition.X - halfDepth, housePosition.X + halfDepth,
+                    housePosition.Z - halfWidth, housePosition.Z + halfWidth)
+                : new LotRect(housePosition.X - halfWidth, housePosition.X + halfWidth,
+                    housePosition.Z - halfDepth, housePosition.Z + halfDepth);
+            return BackyardRuns(quadrantBounds, outline, facing, roads);
+        }
+
+        /// <summary>
+        /// #1111: the five-run backyard fence around a house whose drawn outline is
+        /// <paramref name="houseOutline"/> (an axis-aligned world rectangle), facing
+        /// the unit cardinal <paramref name="facing"/>. The side and rear runs trace
+        /// the road-aware offset boundary of <paramref name="quadrantBounds"/>; the
+        /// two connectors run from each side run's front end, at the outline's depth
+        /// midpoint, inward to the outline's two sides — so they end exactly at the
+        /// drawn house (the temporary rule until #783 draws the pieces).
+        /// </summary>
+        public static IReadOnlyList<FenceRun> BackyardRuns(LotRect quadrantBounds, LotRect houseOutline,
+            GridPoint facing, IReadOnlyList<Road> roads)
+        {
+            if (roads == null)
+            {
+                throw new ArgumentNullException(nameof(roads));
+            }
 
             // Facing basis: f along the facing (front toward +f), p across it.
             var f = facing;
             var p = new GridPoint(-f.Z, f.X);
+            var housePosition = houseOutline.Center;
+            var halfWidth = Math.Abs(p.X) > 0f ? houseOutline.Width / 2f : houseOutline.Depth / 2f;
 
             // Road-aware offset boundary rectangle (#147 offset fix). A
             // quadrant edge that lies ON a road centerline sits inside the
