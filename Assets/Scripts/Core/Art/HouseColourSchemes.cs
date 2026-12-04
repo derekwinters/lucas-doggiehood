@@ -106,8 +106,9 @@ namespace Doggiehood.Core.Art
         }
 
         /// <summary>Just enough JSON for the generated scheme file: objects,
-        /// arrays, strings, numbers (as double), true, false and null.</summary>
-        private sealed class JsonReader
+        /// arrays, strings, numbers (as double), true, false and null. Also
+        /// reads the glTF exports' JSON for the cut-out texture scan (#1134).</summary>
+        internal sealed class JsonReader
         {
             private readonly string text;
             private int pos;
