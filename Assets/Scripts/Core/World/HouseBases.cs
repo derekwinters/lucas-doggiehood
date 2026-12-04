@@ -11,8 +11,9 @@ namespace Doggiehood.Core.World
         public const int FirstBaseId = 1;
         public const int Count = 10;
 
-        /// <summary>The placeholder colour scheme every house carries until
-        /// #789 decides which scheme each house gets.</summary>
+        /// <summary>The first colour scheme id (Colonial White): the default an
+        /// unknown scheme id falls back to. Which scheme each house gets is
+        /// <see cref="HouseDesignAssignment"/> (#1110).</summary>
         public const int FirstSchemeId = 1;
 
         /// <summary>The 12 colour schemes (docs/specs/world/house-design.md, #814).</summary>
