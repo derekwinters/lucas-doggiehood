@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Doggiehood.Core.Art;
+using Doggiehood.Core.Economy;
 
 namespace Doggiehood.Core.Dogs
 {
@@ -27,8 +28,8 @@ namespace Doggiehood.Core.Dogs
     /// mood's gait keeps its feet planted); waiting for a delivery: SitDown
     /// once, then SitIdle; resting on a comfort item: LieDown once, then
     /// LieIdle; at its pool, Swim and Shake (#921, <see cref="ForPoolSwim"/>).
-    /// Run, TailWag and PlayBow are imported for the feature that will
-    /// trigger them (#929); no state plays them yet.
+    /// At a delivered toy, PlayBow and TailWag, or sitting by the chew bone
+    /// (#929, <see cref="ForToyPlay"/>). Run is imported but no state plays it yet.
     /// </summary>
     public static class DogClips
     {
@@ -94,6 +95,16 @@ namespace Doggiehood.Core.Dogs
                 default:
                     return DogClip.Idle;
             }
+        }
+
+        /// <summary>#929: the clip for a dog playing beside a delivered toy: a
+        /// PlayBow once, then TailWag, at the toy or the ball; SitDown once,
+        /// then SitIdle, beside the chew bone. Only the kit's existing clips.</summary>
+        public static DogClip ForToyPlay(string itemName, DogClip current, bool currentFinished)
+        {
+            return itemName == ItemCatalog.ChewBoneItemName
+                ? Settle(current, currentFinished, DogClip.SitDown, DogClip.SitIdle)
+                : Settle(current, currentFinished, DogClip.PlayBow, DogClip.TailWag);
         }
 
         private static DogClip Settle(DogClip current, bool currentFinished, DogClip transition, DogClip hold)

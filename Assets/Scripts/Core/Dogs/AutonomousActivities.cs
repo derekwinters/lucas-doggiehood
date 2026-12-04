@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Doggiehood.Core.Decorations;
 using Doggiehood.Core.World;
 
@@ -10,21 +11,22 @@ namespace Doggiehood.Core.Dogs
         None,
         Rest,
         Swim,
+
+        /// <summary>#929: play with one of its house's delivered toys.</summary>
+        Play,
     }
 
     /// <summary>
     /// #921: the one autonomous scheduler shared by resting on a comfort item
-    /// (#52, #112) and swimming in the pool. Each tick an eligible dog rolls
-    /// once against <see cref="RestBehavior.RestChancePerTick"/>; on a hit it
-    /// goes to rest or to swim, and a dog that could do either picks one of
-    /// the two at even odds. A dog that can do neither rolls nothing.
+    /// (#52, #112), swimming in the pool and, #929, playing with a delivered
+    /// toy. Each tick an eligible dog rolls once against
+    /// <see cref="RestBehavior.RestChancePerTick"/>; on a hit it does one of the
+    /// activities it can, picked at even odds (in the order rest, swim, play).
+    /// A dog that can do none rolls nothing.
     /// </summary>
     public static class AutonomousActivities
     {
-        /// <summary>How many activities a dog that can do both picks between.</summary>
-        private const int ActivityChoices = 2;
-
-        public static AutonomousActivity Choose(Dog dog, GameState state, Random rng)
+        public static AutonomousActivity Choose(Dog dog, GameState state, Random rng, ToyArrivals arrivals = null)
         {
             if (dog == null)
             {
@@ -41,9 +43,23 @@ namespace Doggiehood.Core.Dogs
                 throw new ArgumentNullException(nameof(rng));
             }
 
-            var canRest = RestBehavior.CanRest(dog, state);
-            var canSwim = SwimBehavior.CanSwim(dog, state);
-            if (!canRest && !canSwim)
+            var possible = new List<AutonomousActivity>();
+            if (RestBehavior.CanRest(dog, state))
+            {
+                possible.Add(AutonomousActivity.Rest);
+            }
+
+            if (SwimBehavior.CanSwim(dog, state))
+            {
+                possible.Add(AutonomousActivity.Swim);
+            }
+
+            if (PlayBehavior.CanPlay(dog, state, arrivals))
+            {
+                possible.Add(AutonomousActivity.Play);
+            }
+
+            if (possible.Count == 0)
             {
                 return AutonomousActivity.None;
             }
@@ -53,12 +69,7 @@ namespace Doggiehood.Core.Dogs
                 return AutonomousActivity.None;
             }
 
-            if (canRest && canSwim)
-            {
-                return rng.Next(ActivityChoices) == 0 ? AutonomousActivity.Rest : AutonomousActivity.Swim;
-            }
-
-            return canRest ? AutonomousActivity.Rest : AutonomousActivity.Swim;
+            return possible.Count == 1 ? possible[0] : possible[rng.Next(possible.Count)];
         }
     }
 }
