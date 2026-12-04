@@ -5,7 +5,7 @@
 The world around the houses is being upgraded along with them: textured lawns, roads and sidewalks, textured trees, a small set of street props, and fences. Everything follows the [art direction](art-style.md#art-direction): clean, stylized 3D with realistic colours and real textures, where textures carry the detail rather than polygon count. Houses have their own page, [House Design](house-design.md).
 
 !!! warning "This is the contract, not yet the code"
-    Roads render with the Blender road kit ([#809](https://github.com/derekwinters/lucas-doggiehood/issues/809)). Sidewalks, front walkways and driveways render with the approved concrete ([#810](https://github.com/derekwinters/lucas-doggiehood/issues/810)). The ground renders the approved textured lawn ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)). The game still renders the yard trees described in [World & Neighborhood](world.md) and [Sidewalks & Walk Network](sidewalks.md) until the implementation issues land ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)–[#813](https://github.com/derekwinters/lucas-doggiehood/issues/813)). No world implementation starts before Derek approves every world model on [#807](https://github.com/derekwinters/lucas-doggiehood/issues/807). Fences build from the Blender pieces since [#813](https://github.com/derekwinters/lucas-doggiehood/issues/813).
+    Roads render with the Blender road kit ([#809](https://github.com/derekwinters/lucas-doggiehood/issues/809)). Sidewalks, front walkways and driveways render with the approved concrete ([#810](https://github.com/derekwinters/lucas-doggiehood/issues/810)). The ground renders the approved textured lawn ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)). The game still renders the yard trees described in [World & Neighborhood](world.md) and [Sidewalks & Walk Network](sidewalks.md) until the implementation issues land ([#808](https://github.com/derekwinters/lucas-doggiehood/issues/808)–[#813](https://github.com/derekwinters/lucas-doggiehood/issues/813)). No world implementation starts before Derek approves every world model on [#807](https://github.com/derekwinters/lucas-doggiehood/issues/807). Fences build from the Blender pieces since [#813](https://github.com/derekwinters/lucas-doggiehood/issues/813). The six in-use street props are placed since [#812](https://github.com/derekwinters/lucas-doggiehood/issues/812).
 
 ## How the models are made
 
@@ -103,12 +103,12 @@ Derek approved 26 street props as a reference set ([#821](https://github.com/der
 
 | Prop | Model | Placement |
 |---|---|---|
-| Stop sign | `stop_sign` | One on each stopping approach (a tee's stem, every approach of a four-way; see [Roads](#roads)), on the right-hand corner. It is the only sign in the game. |
-| Lamp post (lantern) | `lamp_post_lantern` | In the grass strip at every intersection corner, plus one at each property line along the block |
-| Mailbox | `mailbox` | One per house, at the curb beside its front walkway |
-| Fire hydrant | `fire_hydrant` | One per block, at a corner in the grass strip |
-| Park bench | `bench_park` | Only at a few corners (for example one corner per intersection), never in front of a house |
-| Newspaper box | `newspaper_box` | Only at a few corners (for example one corner per intersection), never in front of a house |
+| Stop sign | `stop_sign` | One on each stopping approach (a tee's stem, every approach of a four-way; see [Roads](#roads)), in the right-hand grass strip, 1 m behind its stop line. It is the only sign in the game. |
+| Lamp post (lantern) | `lamp_post_lantern` | One at every intersection corner, on the corner's side strip, plus one at each property line along the block |
+| Mailbox | `mailbox` | One per house, in the grass strip beside its front walkway, on the side away from the driveway |
+| Fire hydrant | `fire_hydrant` | One per road tile, in the grass strip of the first corner (clockwise from north-east) that has room |
+| Park bench | `bench_park` | One per intersection, on the lawn behind the side-street sidewalk at a seeded corner |
+| Newspaper box | `newspaper_box` | One per intersection, on the side strip of its first corner clockwise from north-east |
 
 Sizes and triangle counts are in `art-source/blender/environment/street-props/README.md`.
 
@@ -116,9 +116,35 @@ Sizes and triangle counts are in `art-source/blender/environment/street-props/RE
 
 **Lamps don't glow.** The lantern's glass shows no light until the game has a night ([#797](https://github.com/derekwinters/lucas-doggiehood/issues/797)); lighting stays static daytime ([Lighting & time](world.md#lighting-time)). The source model's glass is emissive, so the in-game material turns that off.
 
+### Where each prop stands ([#812](https://github.com/derekwinters/lucas-doggiehood/issues/812))
+
+Derek decided these on #812 (2026-11-30 to 2026-12-04). The verge is 0.75 m: a 0.15 m flat curb, then **0.6 m of grass**, 3.15–3.75 m from the road centreline. Every intersection corner is paved across the verge from 3.15 m to 5.75 m along both roads (the box corner and its landings, [Roads](#roads)), and a driveway's apron crosses the verge in front of its driveway. "Along" a road is measured from the tile's centreline crossing. Every prop in the grass strip stands **centred in the 0.6 m of grass** (3.45 m from the road centreline) and faces the road.
+
+- **Intersection corners.** A four-way has four corners, a tee only its two stem-side corners. A corner's **side strip** is the grass strip along the road its corner lot's house does **not** face (its side street). A corner with no lot would use the bench's seeded side; no tile in the catalog has one today.
+- **Corner lamps:** one per intersection corner, on its side strip, 0.5 m beyond the paved landing (**6.25 m** along).
+- **Newspaper box:** one per intersection, at the first corner clockwise from north-east (north-east, south-east, south-west, north-west), on that corner's side strip, 1.5 m beyond the corner lamp (**7.75 m** along). A tee uses the same rule.
+- **Bench:** one per intersection, at a corner picked from the tile's seed among the corners the newspaper box does not take. It stands on the lawn behind that corner's side-street sidewalk, its centre **7.75 m** along the side street, its front 0.3 m behind the sidewalk's outer edge, facing the road. It is a [lot layout](world.md#lot-layout) reservation, so trees are placed around it.
+- **Stop signs:** one per stopping approach, from Core's stop rule (`IntersectionStops`, the same rule the road kit paints its stop lines from). Each stands in the grass strip on the right of the traffic coming in, 1 m beyond the stop line's outer edge (**8.25 m** along; the line ends 7.25 m along), facing that traffic. Its post stands in the grass; its sign plate overhangs above head height.
+- **Mailboxes:** one per built house, in its faced road's grass strip, on the side of the front walkway away from the driveway, centred 0.6 m from the walkway's edge.
+- **Lamps at property lines:** one where each property line crosses a grass strip. A property line is a boundary between two quarters of a tile, or a tile edge, with a lot on at least one side; a line between a lot and an open-space quarter counts. A lamp on a shared tile edge belongs to the tile that comes first in row-major order (lower row, then lower column), so it is never placed twice, and it appears when that tile is unlocked. On bends and cul-de-sacs, where the strip curves, a lamp stands only where its whole footprint lands on grass.
+- **Fire hydrant:** one per road tile. A corner's strip is its side strip on an intersection tile, or the one strip in that quarter on a straight, bend or cul-de-sac tile. A corner qualifies if its strip has a straight grass run long enough for the hydrant plus 0.5 m clear at each end, not crossed by a driveway apron. The hydrant takes the first qualifying corner clockwise from north-east (none → no hydrant), at the first spot along the strip from its corner end (the paved landing on an intersection tile, the tile edge otherwise) that keeps it 0.5 m clear of landings, tile edges, driveway aprons and every other street prop. On a bend's cupped quarter the strip has two tile-edge ends; the search starts from the one whose edge comes first clockwise from north. Aprons and mailboxes count here for every lot, built or not, so a hydrant never moves when a house is built.
+- **Every unlocked tile.** The props follow map expansion onto every unlocked tile and are rebuilt from the map and the houses on every launch; nothing about them is saved. A prop's footprint is its model's plan size.
+
 **Invariant — a street prop never stands on the roadway and never blocks a sidewalk, walkway or front door** ([#797](https://github.com/derekwinters/lucas-doggiehood/issues/797)).
 
-**Open** ([#805](https://github.com/derekwinters/lucas-doggiehood/issues/805), [#812](https://github.com/derekwinters/lucas-doggiehood/issues/812)): which corners get the bench and newspaper box; exact offsets inside the 0.75 m grass strip; and how the props follow map expansion onto new tiles.
+**Invariant — no street prop stands on a paved landing, a driveway apron or the sidewalk, or overlaps another street prop, and nothing is placed twice.**
+
+**Invariant — no corner prop stands in front of a house.** Corner lamps, the newspaper box, the bench and an intersection's hydrant stand only on side strips.
+
+**Invariant — a fire hydrant never stands in front of a driveway.**
+
+**Invariant — a bench and a newspaper box never share a corner, and a bench's lawn spot is reserved before any tree is planted.**
+
+**Invariant — a lamp post on a curve stands only on grass.**
+
+**In the game ([#812](https://github.com/derekwinters/lucas-doggiehood/issues/812)).** Core lays out every prop (`StreetPropLayout`) from the tile map, the lots and the built houses. Unity draws each one from `Assets/Art/World/street-props/Resources/` (the six in-use models and their shared textures, copied there by the one-command export), and rebuilds them when a tile unlocks or a house is built. The lantern's glass is drawn with its emission off.
+
+> **How the spec is changing (#812).** It used to say benches and newspaper boxes go at "a few corners", hydrants "one per block", and left the corners, the offsets in the grass strip and what happens on new tiles **Open** → it now gives exact spots: corner props on each corner's side strip (lamp 6.25 m, newspaper box 7.75 m along, the bench on the lawn behind the side-street sidewalk at a seeded corner), stop signs 1 m behind the stop line, mailboxes beside the walkway away from the driveway, lamps at property lines owned by the first tile in row-major order, one hydrant per road tile at the first corner with room, and every unlocked tile rebuilt on launch → because Derek answered the placement questions on #812 between 2026-11-30 and 2026-12-04.
 
 ## Fences
 
@@ -187,7 +213,7 @@ Full sizes are in `art-source/blender/items/pool/README.md`. Swimming is [#921](
 - [x] Roads render with the Blender road kit; widths, sidewalk offsets, crosswalks and truck paths unchanged ([#809](https://github.com/derekwinters/lucas-doggiehood/issues/809))
 - [ ] Sidewalks, walkways and driveways render with the approved surfaces; a driveway adds no walk-network edge ([#810](https://github.com/derekwinters/lucas-doggiehood/issues/810))
 - [ ] Yard trees render the textured models at the lot layout's tree spots; no street trees ([#811](https://github.com/derekwinters/lucas-doggiehood/issues/811))
-- [ ] The six in-use props are placed by the rules above, lamps unlit ([#812](https://github.com/derekwinters/lucas-doggiehood/issues/812))
+- [ ] The six in-use props are placed by the rules above, lamps unlit ([#812](https://github.com/derekwinters/lucas-doggiehood/issues/812)) (built; ticked once a screenshot at the game camera is checked against the review renders)
 - [x] Fences build from the Blender pieces ([#813](https://github.com/derekwinters/lucas-doggiehood/issues/813))
 - [x] Backyard pool models (round and oval) committed as source, renders approved by Derek ([#741](https://github.com/derekwinters/lucas-doggiehood/issues/741))
 - [x] Pools render the model the lot layout picked, with the layout clearing each model's footprint ([#926](https://github.com/derekwinters/lucas-doggiehood/issues/926))

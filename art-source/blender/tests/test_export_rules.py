@@ -385,6 +385,63 @@ class FenceCopyList(unittest.TestCase):
         self.assertEqual(fences[0].argv[1], "/repo/art-source/blender/environment/fences/export_fences.py")
 
 
+class StreetPropCopyList(unittest.TestCase):
+    """#812: the six in-use street props (#797), the lamp's and hydrant's levels of detail (#1030)
+    and the textures they point at go into Assets, exports/ and textures/ side by side. The other
+    20 props of the approved set are reference only and stay in art-source."""
+
+    REPO = os.path.normpath(os.path.join(TESTS, "..", "..", ".."))
+    IN_USE = ("stop_sign", "lamp_post_lantern", "mailbox", "fire_hydrant", "bench_park", "newspaper_box")
+    LEVELS = ("lamp_post_lantern_lod1", "lamp_post_lantern_lod2", "fire_hydrant_lod1")
+
+    def test_the_props_go_into_the_world_street_props_resources_folder(self):
+        self.assertEqual(R.STREET_PROP_SRC, "art-source/blender/environment/street-props")
+        self.assertEqual(R.STREET_PROP_DEST, "Assets/Art/World/street-props/Resources")
+
+    def test_exactly_the_in_use_props_and_their_levels_are_copied(self):
+        models = sorted(f for f in R.street_prop_copy_list() if f.startswith("exports/"))
+        self.assertEqual(models, sorted("exports/%s.%s" % (stem, ext)
+                                        for stem in self.IN_USE + self.LEVELS for ext in ("gltf", "bin")))
+
+    def test_every_texture_a_copied_model_references_is_copied_and_nothing_else(self):
+        import json
+        files = set(R.street_prop_copy_list())
+        src = os.path.join(self.REPO, R.STREET_PROP_SRC)
+        referenced = set()
+        for f in files:
+            if not f.endswith(".gltf"):
+                continue
+            with open(os.path.join(src, f)) as h:
+                gltf = json.load(h)
+            for image in gltf.get("images", []):
+                referenced.add(os.path.normpath(os.path.join(os.path.dirname(f), image["uri"])).replace(os.sep, "/"))
+        self.assertEqual(referenced, {f for f in files if f.startswith("textures/")})
+
+    def test_every_listed_file_exists_in_the_set(self):
+        for f in R.street_prop_copy_list():
+            self.assertTrue(os.path.isfile(os.path.join(self.REPO, R.STREET_PROP_SRC, f)), f)
+
+    def test_copy_street_props_copies_the_list_and_removes_stale_files_but_keeps_meta(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            for f in R.street_prop_copy_list() + ["exports/yield_sign.gltf", "exports/street_props_stats.json"]:
+                os.makedirs(os.path.join(src, os.path.dirname(f)), exist_ok=True)
+                with open(os.path.join(src, f), "wb") as h:
+                    h.write(f.encode())
+            os.makedirs(os.path.join(dst, "exports"))
+            open(os.path.join(dst, "exports", "old.gltf"), "wb").close()
+            open(os.path.join(dst, "exports", "mailbox.gltf.meta"), "wb").close()
+            copied = R.copy_street_props(src, dst)
+            self.assertEqual(sorted(copied), sorted(R.street_prop_copy_list()))
+            got = sorted("%s/%s" % (d, f) for d in ("exports", "textures")
+                         for f in os.listdir(os.path.join(dst, d)))
+            self.assertEqual(got, sorted(R.street_prop_copy_list() + ["exports/mailbox.gltf.meta"]))
+
+    def test_copy_street_props_fails_loudly_when_an_export_is_missing(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            with self.assertRaises(R.CheckFailed):
+                R.copy_street_props(src, dst)
+
+
 class PavingCopyList(unittest.TestCase):
     """#810: the approved paving (P1, #851): the game builds every slab from Core's layout, so
     only the starter lot's P1 export (which carries the one concrete material the world draws

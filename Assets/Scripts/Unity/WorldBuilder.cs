@@ -273,6 +273,8 @@ namespace Doggiehood.Unity
             BuildEmptyLots(root.transform, state);
             BuildUnlockedTileRoads(root.transform, state);
             BuildOpenSpaceTrees(root.transform, state);
+            // #812: every placed road tile's street props, from Core's layout.
+            StreetPropBuilder.Rebuild(root.transform, state, ForcePrimitiveFallback);
             // #453: the expansion lock indicators are built and maintained per
             // frontier coordinate by ExpansionUnlockDirector (one lock per open
             // connection point), not a single fixed marker at world-build time.
@@ -629,6 +631,8 @@ namespace Doggiehood.Unity
         /// in place on the same "Paving - col,row" objects — so a garage installed
         /// mid-session moves its tile's joints to the new driveway edges without
         /// rebuilding anything else. A tile with no drawn sidewalk is skipped.
+        /// #812: the street props are redrawn too, in their same container, so a
+        /// newly built house gets its mailbox.
         /// </summary>
         public static void RefreshTilePaving(Transform root, GameState state)
         {
@@ -658,6 +662,9 @@ namespace Doggiehood.Unity
                     Object.DestroyImmediate(stale);
                 }
             }
+
+            // #812: a house built or upgraded adds its mailbox; the props are redrawn in place.
+            StreetPropBuilder.Rebuild(root, state, ForcePrimitiveFallback);
         }
 
         private static string PavingName(TileCoordinate coordinate)
@@ -1307,6 +1314,9 @@ namespace Doggiehood.Unity
             }
 
             BuildTileOpenSpaceTrees(root, coordinate, tileType);
+
+            // #812: the new tile's props, and the lamps its edges now share with its neighbours.
+            StreetPropBuilder.Rebuild(root, state, ForcePrimitiveFallback);
         }
 
         /// <summary>

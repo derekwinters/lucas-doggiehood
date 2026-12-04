@@ -27,7 +27,10 @@ Assets/Art/World/fences/Resources/ (export_rules.fence_copy_list(), #813; the ga
 art-source), and the approved P1 paving exports and concrete textures into
 Assets/Art/World/paving/Resources/ (export_rules.paving_copy_list(), #810; P2/P3 stay in
 art-source), and the approved lawn's sample tile export, lawn atlas and macro tint into
-Assets/Art/World/ground/Resources/ (export_rules.ground_copy_list(), #808).
+Assets/Art/World/ground/Resources/ (export_rules.ground_copy_list(), #808), and the six in-use
+street props, the lamp's and hydrant's levels and their textures into
+Assets/Art/World/street-props/Resources/ (export_rules.street_prop_copy_list(), #812; the other
+20 props stay in art-source).
 
 Every step runs even if an earlier one fails, so one pass reports everything; the command then
 exits non-zero naming each failed step and copies nothing. The house export checks each part
@@ -80,17 +83,19 @@ def main(argv=None):
         fences = R.copy_fences(os.path.join(REPO_ROOT, R.FENCE_SRC), os.path.join(REPO_ROOT, R.FENCE_DEST))
         paving = R.copy_paving(os.path.join(REPO_ROOT, R.PAVING_SRC), os.path.join(REPO_ROOT, R.PAVING_DEST))
         ground = R.copy_ground(os.path.join(REPO_ROOT, R.GROUND_SRC), os.path.join(REPO_ROOT, R.GROUND_DEST))
+        props = R.copy_street_props(os.path.join(REPO_ROOT, R.STREET_PROP_SRC),
+                                    os.path.join(REPO_ROOT, R.STREET_PROP_DEST))
     except R.CheckFailed as e:
         print("EXPORT FAILED: %s" % e, file=sys.stderr)
         return 1
     print("exported %d steps; copied %d house models into %s, %d road files into %s, %d dog files into %s"
           ", %d pest files into %s, %d delivery models into %s and %s, %d item files into %s"
           ", %d pool models into %s, %d fence files into %s, %d paving files into %s"
-          " and %d ground files into %s"
+          ", %d ground files into %s and %d street-prop files into %s"
           % (len(steps), len(copied), R.HOUSE_DEST, len(roads), R.ROAD_DEST, dogs, R.DOG_DEST_ROOT,
              len(pests), R.PEST_DEST, len(delivery), R.TRUCK_DEST, R.PACKAGE_DEST, items, R.ITEM_DEST_ROOT,
              len(pools), R.POOL_DEST, len(fences), R.FENCE_DEST, len(paving), R.PAVING_DEST,
-             len(ground), R.GROUND_DEST))
+             len(ground), R.GROUND_DEST, len(props), R.STREET_PROP_DEST))
     return 0
 
 

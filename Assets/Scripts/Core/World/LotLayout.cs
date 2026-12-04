@@ -28,6 +28,9 @@ namespace Doggiehood.Core.World
         ComfortSpot,
         PoolSlot,
         ToySlot,
+
+        /// <summary>#812: the intersection's park bench, on the lawn behind the side-street sidewalk.</summary>
+        Bench,
     }
 
     public readonly struct LotReservation
@@ -142,8 +145,9 @@ namespace Doggiehood.Core.World
 
         private LotLayout(LotKind kind, LotEnvelope envelope, HouseLotPlacement placement, int baseId, bool mirrored,
             int seed, float backYardMinY, GridPoint backDoorSpot, List<LotReservation> reservations, PoolSlot poolSlot,
-            List<LotTree> trees, ComfortCorner comfort)
+            List<LotTree> trees, ComfortCorner comfort, HouseRect? benchSlot)
         {
+            BenchSlot = benchSlot;
             BackDoorSpot = backDoorSpot;
             ComfortApproaches = comfort.Approaches;
             comfortCorner = comfort;
@@ -188,6 +192,9 @@ namespace Doggiehood.Core.World
         public IReadOnlyList<LotReservation> Reservations => reservations;
 
         public PoolSlot PoolSlot { get; }
+
+        /// <summary>#812: the intersection bench's footprint, in lot space, when this lot holds it.</summary>
+        public HouseRect? BenchSlot { get; }
         public IReadOnlyList<LotTree> Trees => trees;
 
         /// <summary>Where a dog stands to reach the comfort spot (#1116), in lot space (X across,
@@ -265,17 +272,20 @@ namespace Doggiehood.Core.World
         /// its own roads and fences (<see cref="LotFrame"/>). <paramref name="mirrored"/> is the
         /// house's rolled, saved mirror (#980); the side street never decides it. The kind
         /// decides only the starter rule.</summary>
-        public static LotLayout Compute(LotKind kind, LotEnvelope envelope, int baseId, bool mirrored, int seed)
+        /// <param name="bench">#812: the side street whose sidewalk the lot's intersection bench
+        /// stands behind, or <see cref="LotSideStreet.None"/> when the lot holds no bench.</param>
+        public static LotLayout Compute(LotKind kind, LotEnvelope envelope, int baseId, bool mirrored, int seed,
+            LotSideStreet bench = LotSideStreet.None)
         {
             // A layout is a pure function of these inputs and never changes once made, so each
             // distinct lot is planned once (#1116: planning walks the yard grid many times).
-            var key = (kind, envelope.Width, envelope.FrontDepth, envelope.RearDepth, baseId, mirrored, seed);
+            var key = (kind, envelope.Width, envelope.FrontDepth, envelope.RearDepth, baseId, mirrored, seed, bench);
             lock (Planned)
             {
                 if (Planned.TryGetValue(key, out var known)) return known;
             }
 
-            var layout = Plan(kind, envelope, baseId, mirrored, seed);
+            var layout = Plan(kind, envelope, baseId, mirrored, seed, bench);
             lock (Planned)
             {
                 Planned[key] = layout;
@@ -284,10 +294,33 @@ namespace Doggiehood.Core.World
             return layout;
         }
 
-        private static readonly Dictionary<(LotKind, float, float, float, int, bool, int), LotLayout> Planned =
-            new Dictionary<(LotKind, float, float, float, int, bool, int), LotLayout>();
+        private static readonly Dictionary<(LotKind, float, float, float, int, bool, int, LotSideStreet), LotLayout> Planned =
+            new Dictionary<(LotKind, float, float, float, int, bool, int, LotSideStreet), LotLayout>();
 
-        private static LotLayout Plan(LotKind kind, LotEnvelope envelope, int baseId, bool houseMirrored, int seed)
+        /// <summary>#812: the bench's footprint in lot space, on the lawn behind the
+        /// <paramref name="side"/> sidewalk: its long side along the side street, centred
+        /// <see cref="StreetPropNumbers.BenchStation"/> from the faced road's centre line (lot
+        /// Y), its front <see cref="StreetPropNumbers.BenchSetback"/> behind the sidewalk's outer
+        /// edge, which lies <see cref="LotFence.BoundaryOffset"/> outside the side fence line.</summary>
+        public static HouseRect BenchSlotFor(LotEnvelope envelope, LotSideStreet side)
+        {
+            if (side == LotSideStreet.None) throw new ArgumentException("A bench needs a side street.", nameof(side));
+            var outer = envelope.Width / 2f + LotFence.BoundaryOffset - BenchSetback;
+            var inner = outer - BenchDepth;
+            var y0 = BenchStation - BenchLength / 2f;
+            var y1 = BenchStation + BenchLength / 2f;
+            return side == LotSideStreet.PositiveX
+                ? new HouseRect(inner, outer, y0, y1)
+                : new HouseRect(-outer, -inner, y0, y1);
+        }
+
+        private static readonly float BenchDepth = (float)StreetPropModels.Depth(StreetPropKind.Bench);
+        private static readonly float BenchLength = (float)StreetPropModels.Width(StreetPropKind.Bench);
+        private const float BenchSetback = (float)StreetPropNumbers.BenchSetback;
+        private const float BenchStation = (float)StreetPropNumbers.BenchStation;
+
+        private static LotLayout Plan(LotKind kind, LotEnvelope envelope, int baseId, bool houseMirrored, int seed,
+            LotSideStreet bench)
         {
             // A starter house is never mirrored, whatever it is handed (#1034).
             var mirrored = houseMirrored && kind != LotKind.Starter;
@@ -401,7 +434,15 @@ namespace Doggiehood.Core.World
                 toy => withPool.CanReach(new GridPoint(toy.CenterX, toy.CenterY)), describe);
             foreach (var toy in toys) Reserve(LotReservationKind.ToySlot, toy);
 
-            // 6. Trees last, only in space no reservation holds, and never one that would cut the
+            // 6. #812: the intersection's bench, on the lawn behind the side-street sidewalk.
+            HouseRect? benchSlot = null;
+            if (bench != LotSideStreet.None)
+            {
+                benchSlot = BenchSlotFor(envelope, bench);
+                Reserve(LotReservationKind.Bench, LotShape.Rect(benchSlot.Value));
+            }
+
+            // 7. Trees last, only in space no reservation holds, and never one that would cut the
             // back door off from the pool, a toy slot or the comfort spot.
             var toyCentres = toys.Select(t => new GridPoint(t.CenterX, t.CenterY)).ToList();
             bool KeepsTheWayOpen(IEnumerable<LotShape> backTrees)
@@ -415,7 +456,7 @@ namespace Doggiehood.Core.World
 
             var planted = PlantTrees(envelope, yard, frontLineY, reservations, seed, KeepsTheWayOpen, describe);
             return new LotLayout(kind, envelope, placement, baseId, mirrored, seed, frontLineY, backDoor,
-                reservations, pool, planted, comfortCorner);
+                reservations, pool, planted, comfortCorner, benchSlot);
         }
 
         /// <summary>#926: whether a pool in <paramref name="slot"/> still leaves room for all

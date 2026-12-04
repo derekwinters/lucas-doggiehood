@@ -10,6 +10,7 @@ export_all.py and export_houses.py apply these to the real models:
   - the list of road-kit files copied into Assets/Art/World/roads/Resources/ (#809),
   - the list of fence files copied into Assets/Art/World/fences/Resources/ (#813),
   - the list of paving files copied into Assets/Art/World/paving/Resources/ (#810),
+  - the list of street-prop files copied into Assets/Art/World/street-props/Resources/ (#812),
   - the list of ground (lawn) files copied into Assets/Art/World/ground/Resources/ (#808),
   - the list of each dog breed's files copied into Assets/Art/Dogs/<breed>/Resources/<breed>/ (#922),
   - the plan of export and review-render steps the single command runs,
@@ -76,6 +77,17 @@ GROUND_SRC = "art-source/blender/environment/ground"
 GROUND_DEST = "Assets/Art/World/ground/Resources"
 GROUND_EXPORT = "ground_c_tile_rec"
 GROUND_TEXTURES = ("lawn_c_cells8_color.png", "lawn_c_cells8_normal.png", "ground_macro.png")
+
+# The six in-use street props (#797/#805), #812: each LOD0 plus the lamp's and hydrant's levels
+# (#1030, for #975), with the shared textures they point at so each .gltf's ../textures/ URIs
+# resolve under Assets. Loaded by name (Core: StreetPropModels). The other 20 props are reference
+# only; stats and renders stay in art-source.
+STREET_PROP_SRC = "art-source/blender/environment/street-props"
+STREET_PROP_DEST = "Assets/Art/World/street-props/Resources"
+STREET_PROP_MODELS = ("stop_sign", "lamp_post_lantern", "lamp_post_lantern_lod1", "lamp_post_lantern_lod2",
+                      "mailbox", "fire_hydrant", "fire_hydrant_lod1", "bench_park", "newspaper_box")
+STREET_PROP_TEXTURES = tuple("prop_%s_%s.png" % (t, m)
+                             for t in ("paint", "galv", "labels", "wood") for m in ("color", "normal"))
 
 # Colour schemes (#906): the data Unity repaints house materials from, and its Resources copy.
 COLOUR_SCHEMES_PATH = "art-source/blender/colour-schemes.json"
@@ -283,6 +295,18 @@ def copy_fences(src_dir, dest_dir):
     """Copy exactly the listed fence files from the set folder src_dir, keeping exports/ and
     textures/ side by side; remove any other file (except Unity .meta files). Returns the names."""
     return copy_layout(src_dir, dest_dir, fence_copy_list(), "fence")
+
+
+def street_prop_copy_list():
+    """#812: the street-prop files copied into STREET_PROP_DEST, as paths relative to the set's folder."""
+    files = ["exports/%s.%s" % (stem, ext) for stem in STREET_PROP_MODELS for ext in ("gltf", "bin")]
+    return files + ["textures/" + t for t in STREET_PROP_TEXTURES]
+
+
+def copy_street_props(src_dir, dest_dir):
+    """Copy exactly the listed street-prop files from the set folder src_dir, keeping exports/ and
+    textures/ side by side; remove any other file (except Unity .meta files). Returns the names."""
+    return copy_layout(src_dir, dest_dir, street_prop_copy_list(), "street-prop")
 
 
 def paving_copy_list():
