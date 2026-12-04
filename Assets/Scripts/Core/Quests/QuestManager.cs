@@ -647,7 +647,7 @@ namespace Doggiehood.Core.Quests
                     // animation"). Fence visibility then derives from this
                     // PlacedItem (LotFence.IsFenced).
                     var dog = FindDog(quest);
-                    state.AddPlacedItem(dog.HouseId, quest.ItemName);
+                    state.AddPlacedItem(dog.HouseId, quest.ItemName, dog.Name);
                     Complete(quest);
                 }
                 else
@@ -762,7 +762,8 @@ namespace Doggiehood.Core.Quests
             }
             else
             {
-                state.AddPlacedItem(dog.HouseId, quest.ItemName);
+                // #929: saved with the dog that asked, whose toy design shows.
+                state.AddPlacedItem(dog.HouseId, quest.ItemName, dog.Name);
             }
 
             dog.PlaceOnStreet();
