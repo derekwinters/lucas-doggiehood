@@ -153,7 +153,9 @@ namespace Doggiehood.Unity
             // deliberately do NOT re-render them here — only the foundation slab
             // (destroyed above) is swapped for the house mesh. Re-rendering would
             // duplicate the "Yard - N" container.
-            WorldBuilder.BuildWalkway(worldRoot, lot, State.WalkNetwork);
+            WorldBuilder.BuildWalkway(worldRoot, lot, State);
+            // #810: the new walkway's edges become joints on the sidewalk it meets.
+            WorldBuilder.RefreshTilePaving(worldRoot, State);
             WorldBuilder.BuildFence(worldRoot, lot, State);
 
             SaveStore.Save(State);

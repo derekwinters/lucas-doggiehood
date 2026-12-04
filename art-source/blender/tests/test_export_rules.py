@@ -385,6 +385,83 @@ class FenceCopyList(unittest.TestCase):
         self.assertEqual(fences[0].argv[1], "/repo/art-source/blender/environment/fences/export_fences.py")
 
 
+class PavingCopyList(unittest.TestCase):
+    """#810: the approved paving (P1, #851): the game builds every slab from Core's layout, so
+    only the starter lot's P1 export (which carries the one concrete material the world draws
+    with) and the P1 concrete textures go into Assets, exports/ and textures/ side by side. The
+    per-tile sidewalk exports, P2/P3 and their textures are reference only and stay in
+    art-source, with the stats, the layout dump and the renders."""
+
+    REPO = os.path.normpath(os.path.join(TESTS, "..", "..", ".."))
+
+    def test_the_paving_goes_into_the_world_paving_resources_folder(self):
+        self.assertEqual(R.PAVING_SRC, "art-source/blender/environment/paving")
+        self.assertEqual(R.PAVING_DEST, "Assets/Art/World/paving/Resources")
+
+    def test_only_the_lot_export_carrying_the_material_is_copied(self):
+        exports = [f for f in R.paving_copy_list() if f.startswith("exports/")]
+        self.assertEqual(sorted(exports), ["exports/paving_p1_lot.bin", "exports/paving_p1_lot.gltf"])
+
+    def test_no_per_tile_sidewalk_export_is_copied(self):
+        for name in R.ROAD_TYPES:
+            for f in R.paving_copy_list():
+                self.assertNotIn("paving_p1_%s." % name, f)
+
+    def test_no_p2_or_p3_asset_is_copied(self):
+        for f in R.paving_copy_list():
+            self.assertNotRegex(f, r"_p[23]_|pavers|flagstone|sawn|warm", f)
+
+    def test_stats_and_the_layout_dump_stay_in_art_source(self):
+        for f in R.paving_copy_list():
+            self.assertTrue(f.startswith(("exports/", "textures/")), f)
+            self.assertFalse(f.endswith(".json"), f)
+
+    def test_every_texture_a_copied_model_references_is_copied_and_nothing_else(self):
+        import json
+        files = set(R.paving_copy_list())
+        src = os.path.join(self.REPO, R.PAVING_SRC)
+        referenced = set()
+        for f in files:
+            if not f.endswith(".gltf"):
+                continue
+            with open(os.path.join(src, f)) as h:
+                gltf = json.load(h)
+            for image in gltf.get("images", []):
+                referenced.add(os.path.normpath(os.path.join(os.path.dirname(f), image["uri"])).replace(os.sep, "/"))
+        self.assertEqual(referenced, {f for f in files if f.startswith("textures/")})
+
+    def test_every_listed_file_exists_in_the_set(self):
+        for f in R.paving_copy_list():
+            self.assertTrue(os.path.isfile(os.path.join(self.REPO, R.PAVING_SRC, f)), f)
+
+    def test_copy_paving_copies_the_list_and_removes_stale_files_but_keeps_meta(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            for f in R.paving_copy_list() + ["exports/paving_p2_FourWay.gltf", "exports/paving_stats.json",
+                                             "textures/paving_pavers_color.png"]:
+                os.makedirs(os.path.join(src, os.path.dirname(f)), exist_ok=True)
+                with open(os.path.join(src, f), "wb") as h:
+                    h.write(f.encode())
+            os.makedirs(os.path.join(dst, "exports"))
+            open(os.path.join(dst, "exports", "paving_old.gltf"), "wb").close()
+            open(os.path.join(dst, "exports", "paving_p1_lot.gltf.meta"), "wb").close()
+            copied = R.copy_paving(src, dst)
+            self.assertEqual(sorted(copied), sorted(R.paving_copy_list()))
+            got = sorted("%s/%s" % (d, f) for d in ("exports", "textures")
+                         for f in os.listdir(os.path.join(dst, d)))
+            self.assertEqual(got, sorted(R.paving_copy_list() + ["exports/paving_p1_lot.gltf.meta"]))
+
+    def test_copy_paving_fails_loudly_when_an_export_is_missing(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+            with self.assertRaises(R.CheckFailed):
+                R.copy_paving(src, dst)
+
+    def test_the_plan_exports_the_paving(self):
+        steps = R.plan("/repo", "/repo/out", renders=False)
+        paving = [s for s in steps if s.name == "export:paving"]
+        self.assertEqual(len(paving), 1)
+        self.assertEqual(paving[0].argv[1], "/repo/art-source/blender/environment/paving/export_paving.py")
+
+
 class DogCopyList(unittest.TestCase):
     """#922: each breed's in-use models, motion clips and textures go into its own Resources
     subfolder (every breed's textures share file names), keeping the kit's relative layout so

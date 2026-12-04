@@ -24,6 +24,8 @@ approved round and oval pools with their LOD1/LOD2 into Assets/Art/Items/pool/Re
 (export_rules.pool_copy_list(), #926; rebuilt with items/pool/export_pool.py), and the four
 approved fence styles' in-use pieces, the board panels' LOD1/LOD2 and their textures into
 Assets/Art/World/fences/Resources/ (export_rules.fence_copy_list(), #813; the gate stays in
+art-source), and the approved P1 paving exports and concrete textures into
+Assets/Art/World/paving/Resources/ (export_rules.paving_copy_list(), #810; P2/P3 stay in
 art-source).
 
 Every step runs even if an earlier one fails, so one pass reports everything; the command then
@@ -75,15 +77,16 @@ def main(argv=None):
         pools = R.copy_listed(os.path.join(REPO_ROOT, R.POOL_SRC), os.path.join(REPO_ROOT, R.POOL_DEST),
                               R.pool_copy_list(), "pool")
         fences = R.copy_fences(os.path.join(REPO_ROOT, R.FENCE_SRC), os.path.join(REPO_ROOT, R.FENCE_DEST))
+        paving = R.copy_paving(os.path.join(REPO_ROOT, R.PAVING_SRC), os.path.join(REPO_ROOT, R.PAVING_DEST))
     except R.CheckFailed as e:
         print("EXPORT FAILED: %s" % e, file=sys.stderr)
         return 1
     print("exported %d steps; copied %d house models into %s, %d road files into %s, %d dog files into %s"
           ", %d pest files into %s, %d delivery models into %s and %s, %d item files into %s"
-          ", %d pool models into %s and %d fence files into %s"
+          ", %d pool models into %s, %d fence files into %s and %d paving files into %s"
           % (len(steps), len(copied), R.HOUSE_DEST, len(roads), R.ROAD_DEST, dogs, R.DOG_DEST_ROOT,
              len(pests), R.PEST_DEST, len(delivery), R.TRUCK_DEST, R.PACKAGE_DEST, items, R.ITEM_DEST_ROOT,
-             len(pools), R.POOL_DEST, len(fences), R.FENCE_DEST))
+             len(pools), R.POOL_DEST, len(fences), R.FENCE_DEST, len(paving), R.PAVING_DEST))
     return 0
 
 

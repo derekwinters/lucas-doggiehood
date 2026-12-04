@@ -123,6 +123,7 @@ should match it. Core is not changed here.
 | `dh_paving.py` | Blender meshes and materials, `front_steps`, `starter_scene`, `street_row` |
 | `check_paving.py` | numerical check against Core, the road kit and all 10 bases → `paving_report.json` |
 | `export_paving.py` | every tile type + the starter lot → `exports/`, with read-back |
+| `dump_layout.py` | the sidewalk slab layout of every tile type and a few lot frontages → `slab_layout.json`, which Core's `SidewalkSlabLayoutTests` must match slab for slab (#810) |
 | `render_paving.py` | review renders and GLBs → `out/` (git-ignored) |
 | `review/` | the approved renders |
 
@@ -135,6 +136,7 @@ should match it. Core is not changed here.
 python3 dh_paving_tex.py           # P1 textures (fixed seeds); --all for every option's
 python3 check_paving.py            # ALL OK, writes paving_report.json
 python3 export_paving.py           # ALL OK, writes exports/ (--opts p1,p2,p3 for the others)
+python3 dump_layout.py             # writes slab_layout.json for Core's tests (#810)
 python3 render_paving.py out/p1-aligned --views row,starter,steps,glb --bases 3   # review/
 ```
 

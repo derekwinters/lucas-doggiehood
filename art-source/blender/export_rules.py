@@ -9,6 +9,7 @@ export_all.py and export_houses.py apply these to the real models:
   - the list of house files copied into Assets/Art/Houses/Doggiehood/Resources/,
   - the list of road-kit files copied into Assets/Art/World/roads/Resources/ (#809),
   - the list of fence files copied into Assets/Art/World/fences/Resources/ (#813),
+  - the list of paving files copied into Assets/Art/World/paving/Resources/ (#810),
   - the list of each dog breed's files copied into Assets/Art/Dogs/<breed>/Resources/<breed>/ (#922),
   - the plan of export and review-render steps the single command runs,
   - the material names a house or piece export may use (#906): DH_<slot> for a colour-scheme
@@ -56,6 +57,15 @@ FENCE_LEVELS = ("_lod1", "_lod2")
 FENCE_TEXTURES = tuple("fence_%s_%s.png" % (t, m)
                        for t in ("cedar", "paintwood", "rail", "wire", "chainlink", "metal")
                        for m in ("color", "normal"))
+
+# The approved paving (#803, P1 #851), #810: every P1 export (each road tile type's sample
+# sidewalk and the starter lot; all carry the one concrete material the game draws its Core-laid
+# slabs with) and the P1 concrete textures, side by side so the ../textures/ URIs resolve. P2/P3
+# and their textures are reference only. Stats, the layout dump and the renders stay in art-source.
+PAVING_SRC = "art-source/blender/environment/paving"
+PAVING_DEST = "Assets/Art/World/paving/Resources"
+PAVING_OPTION = "p1"
+PAVING_TEXTURES = ("paving_concrete_classic_color.png", "paving_concrete_classic_normal.png")
 
 # Colour schemes (#906): the data Unity repaints house materials from, and its Resources copy.
 COLOUR_SCHEMES_PATH = "art-source/blender/colour-schemes.json"
@@ -263,6 +273,21 @@ def copy_fences(src_dir, dest_dir):
     """Copy exactly the listed fence files from the set folder src_dir, keeping exports/ and
     textures/ side by side; remove any other file (except Unity .meta files). Returns the names."""
     return copy_layout(src_dir, dest_dir, fence_copy_list(), "fence")
+
+
+def paving_copy_list():
+    """#810: the paving files copied into PAVING_DEST, as paths relative to the set's folder.
+    The game builds every slab from Core's layout, so only the starter lot's export goes in,
+    for the one concrete material it carries; the per-tile sidewalk exports stay here."""
+    stem = "paving_%s_lot" % PAVING_OPTION
+    files = ["exports/%s.%s" % (stem, ext) for ext in ("gltf", "bin")]
+    return files + ["textures/" + t for t in PAVING_TEXTURES]
+
+
+def copy_paving(src_dir, dest_dir):
+    """Copy exactly the listed paving files from the set folder src_dir, keeping exports/ and
+    textures/ side by side; remove any other file (except Unity .meta files). Returns the names."""
+    return copy_layout(src_dir, dest_dir, paving_copy_list(), "paving")
 
 
 def copy_layout(src_dir, dest_dir, wanted, what):
@@ -527,6 +552,7 @@ def plan(root, review_dir, renders=True):
         step("export:street-props", os.path.join(props, "export_props.py")),
         step("export:roads", os.path.join(root, ROAD_SRC, "export_roads.py")),
         step("export:fences", os.path.join(root, FENCE_SRC, "export_fences.py")),
+        step("export:paving", os.path.join(root, PAVING_SRC, "export_paving.py")),
     ]
     if renders:
         steps += [

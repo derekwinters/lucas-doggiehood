@@ -101,10 +101,20 @@ namespace Doggiehood.Unity
         /// move-in redraw (#609) can find and replace it.</summary>
         private const string HouseFallbackWallsName = "Walls";
 
-        /// <summary>Resources key for the front-walkway paver piece (#128)
-        /// — the clean square-paver look from the same City Kit Suburban
-        /// kit as the houses, staged alongside them.</summary>
-        public const string WalkwayPieceResource = "path-short";
+        /// <summary>#810: name of a placed tile's concrete sidewalk mesh, followed
+        /// by "col,row". Not "Sidewalk - ": that names the graybox fallback strips.</summary>
+        public const string PavingNamePrefix = "Paving - ";
+
+        /// <summary>#810: name of a garaged house's concrete driveway mesh, followed
+        /// by its house id.</summary>
+        public const string DrivewayNamePrefix = "Driveway - ";
+
+        /// <summary>The graybox fallback walkway's single box (#128), drawn only when
+        /// the P1 concrete can't load.</summary>
+        public const string WalkwayStripName = "Strip";
+
+        /// <summary>#810: the concrete walkway mesh inside a "Walkway - N" container.</summary>
+        private const string WalkwaySlabsName = "Slabs";
 
         /// <summary>#813: child-name prefix of each drawn fence piece, followed by
         /// its kind and its index in Core's lay-out.</summary>
@@ -254,6 +264,9 @@ namespace Doggiehood.Unity
             }
 
             BuildWalkways(root.transform, state);
+            BuildDriveways(root.transform, state);
+            // #810: the origin's concrete sidewalk; unlocked tiles draw theirs below.
+            BuildTilePaving(root.transform, state, OriginTileCoordinate);
             BuildFences(root.transform, state);
             BuildYardLandscaping(root.transform, state);
             BuildPools(root.transform, state);
@@ -453,14 +466,14 @@ namespace Doggiehood.Unity
         }
 
         /// <summary>
-        /// The front walkways (#128): one "Walkway - N" container per
-        /// house, rendering the Core WalkNetwork's FrontWalkway edge (door
-        /// -> sidewalk). In the kit path it's tiled City Kit Suburban
-        /// path-short pavers at the exact positions/scales Core's
-        /// WalkwayTiling computes; when the piece can't be loaded it falls
-        /// back to one flat graybox strip (same pattern as the roads), so
-        /// the walkway always exists visually. All geometry comes from
-        /// Core either way — nothing here decides where a walkway goes.
+        /// The front walkways (#128, #810): one "Walkway - N" container per
+        /// house. With the P1 concrete staged it holds one mesh of the lot's
+        /// walkway slabs (Core's <see cref="LotPaving"/>: the bottom step's
+        /// width, from the step to the sidewalk); when the material can't load
+        /// it falls back to one flat graybox strip along the Core WalkNetwork's
+        /// FrontWalkway edge, so the walkway always exists visually. All
+        /// geometry comes from Core either way — nothing here decides where a
+        /// walkway goes.
         /// </summary>
         private static void BuildWalkways(Transform parent, GameState state)
         {
@@ -471,52 +484,58 @@ namespace Doggiehood.Unity
             // no front-walkway edge in the network renders nothing.
             foreach (var house in state.Houses)
             {
-                BuildWalkway(parent, state.GetHouseLot(house.Id), state.WalkNetwork);
+                BuildWalkway(parent, state.GetHouseLot(house.Id), state);
             }
         }
 
         /// <summary>
-        /// Renders just one lot's front walkway (#405): the single-lot form of
-        /// <see cref="BuildWalkways"/>, so a house built mid-game on a zone lot
-        /// (<see cref="ExpansionDirector"/>) gets the same "Walkway - N"
-        /// container a starting house gets at world-build time, instead of only
-        /// its bare mesh. Renders identical geometry to the full-build loop for
-        /// any given lot. A lot with no front-walkway edge in
-        /// <see cref="NeighborhoodLayout.WalkNetwork"/> renders nothing — same
+        /// Renders just one starting lot's front walkway (#405) from the
+        /// starting layout alone (its starter base, no garage): the single-lot
+        /// form of <see cref="BuildWalkways"/>. Renders identical geometry to the
+        /// full-build loop for a starting lot. A lot with no front-walkway edge
+        /// in <see cref="NeighborhoodLayout.WalkNetwork"/> renders nothing — same
         /// skip the loop makes.
         /// </summary>
         public static void BuildWalkway(Transform parent, HouseLot lot)
         {
-            BuildWalkway(parent, lot, NeighborhoodLayout.WalkNetwork);
-        }
-
-        /// <summary>
-        /// #430: renders one lot's front walkway from an explicit walk network
-        /// rather than the starting-tile <see cref="NeighborhoodLayout.WalkNetwork"/>
-        /// singleton. A zone lot only has a walkway edge in the live map-spanning
-        /// <see cref="GameState.WalkNetwork"/>, so ExpansionDirector passes that
-        /// through to render a mid-game zone house's walkway (the singleton
-        /// no-ops for it). A lot with no front-walkway edge in the given network
-        /// renders nothing — the same skip the starting-house loop makes.
-        /// </summary>
-        public static void BuildWalkway(Transform parent, HouseLot lot, WalkNetwork network)
-        {
-            if (!network.TryGetFrontWalkway(lot.HouseId, out var walkway))
+            if (!NeighborhoodLayout.WalkNetwork.TryGetFrontWalkway(lot.HouseId, out var walkway))
             {
                 return;
             }
 
-            var piece = ForcePrimitiveFallback
-                ? null
-                : Resources.Load<GameObject>(WalkwayPieceResource);
+            DrawWalkway(parent, lot, walkway, () => LotPaving.For(HouseSite.For(lot), false).WalkwaySlabs);
+        }
 
+        /// <summary>
+        /// #430/#810: renders one built house's front walkway in
+        /// <paramref name="state"/>: its concrete slabs from the house's own base
+        /// (<see cref="LotPaving.For(GameState, int)"/>), or the fallback strip
+        /// along its edge in the live map-spanning <see cref="GameState.WalkNetwork"/>.
+        /// ExpansionDirector and HouseUpgradeDirector call it for a house built or
+        /// upgraded mid-game. A lot with no front-walkway edge renders nothing —
+        /// the same skip the full-build loop makes.
+        /// </summary>
+        public static void BuildWalkway(Transform parent, HouseLot lot, GameState state)
+        {
+            if (!state.WalkNetwork.TryGetFrontWalkway(lot.HouseId, out var walkway))
+            {
+                return;
+            }
+
+            DrawWalkway(parent, lot, walkway, () => LotPaving.For(state, lot.HouseId).WalkwaySlabs);
+        }
+
+        private static void DrawWalkway(Transform parent, HouseLot lot, WalkEdge walkway,
+            System.Func<IReadOnlyList<PavingSlab>> slabs)
+        {
             var container = new GameObject(WalkwayNamePrefix + lot.HouseId);
             container.transform.SetParent(parent);
             container.transform.position = Vector3.zero;
 
-            if (piece != null)
+            var material = LoadPavingMaterial();
+            if (material != null)
             {
-                BuildKitWalkway(container.transform, walkway, piece);
+                BuildPavingMesh(container.transform, WalkwaySlabsName, slabs(), material);
             }
             else
             {
@@ -524,27 +543,200 @@ namespace Doggiehood.Unity
             }
         }
 
-        private static void BuildKitWalkway(Transform container, WalkEdge walkway, GameObject piece)
+        /// <summary>
+        /// The garaged houses' driveways (#810): one "Driveway - N" concrete mesh
+        /// per house with its garage installed — Core's <see cref="LotPaving"/>
+        /// driveway and its apron across the verge. A house without a garage, and
+        /// the graybox fallback, draw none. Visual only: it adds no walk edge.
+        /// </summary>
+        private static void BuildDriveways(Transform parent, GameState state)
         {
-            var pieces = WalkwayTiling.PiecesAlong(walkway);
-            for (var i = 0; i < pieces.Count; i++)
+            foreach (var house in state.Houses)
             {
-                var tile = Object.Instantiate(piece, container);
-                tile.name = "Path " + i;
-                tile.transform.position = new Vector3(pieces[i].Position.X, 0f, pieces[i].Position.Z);
-                tile.transform.rotation = Quaternion.Euler(0f, pieces[i].YawDegrees, 0f);
-                // Width (x) and height (y) at the uniform kit scale; the
-                // length axis (local z) compressed so the pieces cover the
-                // walkway exactly.
-                tile.transform.localScale = new Vector3(
-                    WalkwayTiling.WidthScale, WalkwayTiling.WidthScale, pieces[i].LengthScale);
+                RebuildDriveway(parent, state, house.Id);
             }
+        }
+
+        /// <summary>#810: (re)draws house <paramref name="houseId"/>'s driveway from
+        /// <paramref name="state"/>, replacing any drawn before — so a garage
+        /// installed mid-session (HouseUpgradeDirector) gains its driveway.</summary>
+        public static void RebuildDriveway(Transform root, GameState state, int houseId)
+        {
+            var existing = root.Find(DrivewayNamePrefix + houseId);
+            if (existing != null)
+            {
+                DestroyObject(existing.gameObject);
+            }
+
+            var material = LoadPavingMaterial();
+            var slabs = LotPaving.For(state, houseId).DrivewaySlabs;
+            if (material == null || slabs.Count == 0)
+            {
+                return;
+            }
+
+            BuildPavingMesh(root, DrivewayNamePrefix + houseId, slabs, material);
+        }
+
+        /// <summary>
+        /// #810: the P1 concrete material every paving mesh draws with — the one
+        /// material of the staged paving export (<see cref="PavingArt"/>), as
+        /// glTFast imported it (colour atlas, normal atlas, vertex-colour tone).
+        /// Null when the export can't load or the #171 fallback is forced, so the
+        /// world takes the graybox path.
+        /// </summary>
+        public static Material LoadPavingMaterial()
+        {
+            if (ForcePrimitiveFallback)
+            {
+                return null;
+            }
+
+            var model = Resources.Load<GameObject>(PavingArt.MaterialModelResource);
+            if (model == null)
+            {
+                return null;
+            }
+
+            return model.GetComponentsInChildren<MeshRenderer>()
+                .SelectMany(r => r.sharedMaterials)
+                .FirstOrDefault(m => m != null && m.name.StartsWith(PavingArt.MaterialName));
+        }
+
+        /// <summary>
+        /// #810: one placed road tile's concrete sidewalk, a "Paving - col,row"
+        /// mesh at the world root drawn from Core's slab layout for the tile in
+        /// <paramref name="state"/> (<see cref="TilePaving.SidewalkFor"/>) — its
+        /// joints at every built lot's walkway and driveway edges. The road kit
+        /// draws no sidewalk of its own. A roadless tile and the graybox fallback
+        /// draw none (the fallback keeps its "Sidewalk - " strips).
+        /// </summary>
+        private static void BuildTilePaving(Transform root, GameState state, TileCoordinate coordinate)
+        {
+            if (TileCatalog.Get(state.Map.GetTileAt(coordinate)).RoadEdges.Count == 0)
+            {
+                return;
+            }
+
+            BuildSidewalkPaving(root, coordinate, TilePaving.SidewalkFor(state, coordinate));
+        }
+
+        /// <summary>#810: draws <paramref name="layout"/> as tile
+        /// <paramref name="coordinate"/>'s "Paving - col,row" sidewalk mesh under
+        /// <paramref name="parent"/>, or nothing (null) when the P1 material can't
+        /// load.</summary>
+        public static GameObject BuildSidewalkPaving(Transform parent, TileCoordinate coordinate,
+            SidewalkSlabLayout layout)
+        {
+            var material = LoadPavingMaterial();
+            if (material == null)
+            {
+                return null;
+            }
+
+            return BuildPavingMesh(parent, PavingName(coordinate), layout.Slabs, material);
+        }
+
+        /// <summary>
+        /// #810: redraws every placed tile's sidewalk from <paramref name="state"/>,
+        /// in place on the same "Paving - col,row" objects — so a garage installed
+        /// mid-session moves its tile's joints to the new driveway edges without
+        /// rebuilding anything else. A tile with no drawn sidewalk is skipped.
+        /// </summary>
+        public static void RefreshTilePaving(Transform root, GameState state)
+        {
+            foreach (var coordinate in new[] { OriginTileCoordinate }.Concat(state.UnlockedTiles))
+            {
+                var existing = root.Find(PavingName(coordinate));
+                if (existing == null)
+                {
+                    continue;
+                }
+
+                var filter = existing.GetComponent<MeshFilter>();
+                var stale = filter.sharedMesh;
+                filter.sharedMesh = PavingMesh(TilePaving.SidewalkFor(state, coordinate).Slabs, out var centre);
+                existing.position = centre;
+                if (stale == null)
+                {
+                    continue;
+                }
+
+                if (Application.isPlaying)
+                {
+                    Object.Destroy(stale);
+                }
+                else
+                {
+                    Object.DestroyImmediate(stale);
+                }
+            }
+        }
+
+        private static string PavingName(TileCoordinate coordinate)
+        {
+            return PavingNamePrefix + coordinate.Col + "," + coordinate.Row;
+        }
+
+        /// <summary>One paving mesh object named <paramref name="name"/> under
+        /// <paramref name="parent"/>: Core's slabs (<see cref="PavingMeshData"/>)
+        /// on the ground at the concrete height, with the P1 material.</summary>
+        private static GameObject BuildPavingMesh(Transform parent, string name, IReadOnlyList<PavingSlab> slabs,
+            Material material)
+        {
+            var paving = new GameObject(name);
+            paving.transform.SetParent(parent);
+            paving.AddComponent<MeshFilter>().sharedMesh = PavingMesh(slabs, out var centre);
+            paving.transform.position = centre;
+            var renderer = paving.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return paving;
+        }
+
+        /// <summary>The Unity mesh of Core's <paramref name="slabs"/>: vertices
+        /// relative to <paramref name="centre"/> (their mean on the ground, at the
+        /// concrete height), Core's upward triangles, atlas UVs, and each slab's
+        /// tone in the vertex colour.</summary>
+        private static Mesh PavingMesh(IReadOnlyList<PavingSlab> slabs, out Vector3 centre)
+        {
+            var data = PavingMeshData.For(slabs);
+            var count = data.Positions.Count;
+            var meanX = count == 0 ? 0.0 : data.Positions.Average(p => p.X);
+            var meanZ = count == 0 ? 0.0 : data.Positions.Average(p => p.Z);
+            centre = new Vector3((float)meanX, PavingNumbers.SurfaceHeight, (float)meanZ);
+
+            var vertices = new Vector3[count];
+            var uvs = new Vector2[count];
+            var colors = new Color[count];
+            for (var i = 0; i < count; i++)
+            {
+                vertices[i] = new Vector3((float)(data.Positions[i].X - meanX), 0f, (float)(data.Positions[i].Z - meanZ));
+                uvs[i] = new Vector2((float)data.Uvs[i].U, (float)data.Uvs[i].V);
+                var tone = (float)data.Tones[i];
+                colors[i] = new Color(tone, tone, tone, 1f);
+            }
+
+            var mesh = new Mesh { name = "Paving" };
+            if (count > ushort.MaxValue)
+            {
+                mesh.indexFormat = IndexFormat.UInt32;
+            }
+
+            mesh.vertices = vertices;
+            mesh.uv = uvs;
+            mesh.colors = colors;
+            mesh.triangles = data.Triangles.ToArray();
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private static void BuildPrimitiveWalkway(Transform container, WalkEdge walkway)
         {
             var strip = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            strip.name = "Strip";
+            strip.name = WalkwayStripName;
             strip.transform.SetParent(container);
             strip.transform.position = new Vector3(
                 (walkway.A.X + walkway.B.X) / 2f, 0.07f, (walkway.A.Z + walkway.B.Z) / 2f);
@@ -1080,6 +1272,7 @@ namespace Doggiehood.Unity
             foreach (var coordinate in state.UnlockedTiles)
             {
                 BuildTileRoads(parent, coordinate, state.Map.GetTileAt(coordinate));
+                BuildTilePaving(parent, state, coordinate);
             }
         }
 
@@ -1100,6 +1293,7 @@ namespace Doggiehood.Unity
 
             var tileType = state.Map.GetTileAt(coordinate);
             BuildTileRoads(root, coordinate, tileType);
+            BuildTilePaving(root, state, coordinate);
 
             foreach (var lot in state.LotsForUnlockedTile(coordinate))
             {

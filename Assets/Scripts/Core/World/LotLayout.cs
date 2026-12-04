@@ -316,8 +316,10 @@ namespace Doggiehood.Core.World
             Reserve(LotReservationKind.BackDoorSpot, backDoorSpot);
 
             // 2. Driveway and front walkway, reserved whether or not a house is built; the fence line.
+            // #810: centred on the garage's middle, where the drawn driveway runs (LotPaving).
+            var garageX = placement.PivotAcross + HousePieces.GarageCenterX(baseId, mirrored);
             var driveway = new HouseRect(
-                garage.CenterX - DrivewayWidth / 2f, garage.CenterX + DrivewayWidth / 2f,
+                garageX - DrivewayWidth / 2f, garageX + DrivewayWidth / 2f,
                 envelope.FrontDepth, garage.MinY);
             var doorX = placement.PivotAcross + HousePieces.FrontDoorX(baseId, mirrored);
             var frontLineY = envelope.FrontDepth + HouseLotPlacement.FrontSetback;

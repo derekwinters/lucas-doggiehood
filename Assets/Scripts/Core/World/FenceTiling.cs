@@ -50,8 +50,8 @@ namespace Doggiehood.Core.World
     /// <summary>
     /// Layout math for drawing a lot's <see cref="FenceRun"/>s from the
     /// approved Blender fence pieces (#813; first written for the Kenney
-    /// fence piece, #129). Same Core-computes/Unity-instantiates pattern and
-    /// same compress-to-fit rule as <see cref="WalkwayTiling"/>: a whole
+    /// fence piece, #129). Core computes, Unity instantiates, with the
+    /// compress-to-fit rule the retired Kenney walkway pavers used: a whole
     /// number of panels per run, each shrunk to exactly length/count (never
     /// stretched past a full bay), so the fence ends land precisely on the
     /// run ends; and a post on every joint (<see cref="LayOut"/>).
