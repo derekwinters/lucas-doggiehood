@@ -683,6 +683,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Art direction">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#original-art-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      Original art only
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1933,6 +1948,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Art direction">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#original-art-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      Original art only
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2083,7 +2113,7 @@
 
 <h1 id="art-ui-style">Art &amp; UI Style<a class="headerlink" href="#art-ui-style" title="Permanent link">&para;</a></h1>
 <p><em>Issues: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/64">#64</a> (world/house style), <a href="https://github.com/derekwinters/lucas-doggiehood/issues/65">#65</a> (UI chrome)</em></p>
-<p>The house and world palette below is implemented. Every house draws its own Blender base in its colour scheme (<a href="../house-design/">House Design</a>); backyard fences draw the approved Blender fence pieces (<a href="../world-art/#fences">World Art → Fences</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/813">#813</a>); sidewalks, front walkways and driveways draw the approved P1 concrete (<a href="../world-art/#sidewalks-front-walkways-and-driveways">World Art → Sidewalks</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/810">#810</a>); the yard trees are still real <a href="https://kenney.nl/assets/city-kit-suburban">Kenney City Kit Suburban</a> (CC0) models, staged under <code>Assets/Art/Houses/CityKitSuburban/</code>. The kit's house models were removed in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>. The UI chrome is a switchable theme system with two themes, <strong>Collar &amp; Tag</strong> (default) and <strong>Jelly Toybox</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/966">#966</a>); it replaces the earlier "Candy Cottage" look.</p>
+<p>The house and world palette below is implemented. Every house draws its own Blender base in its colour scheme (<a href="../house-design/">House Design</a>); backyard fences draw the approved Blender fence pieces (<a href="../world-art/#fences">World Art → Fences</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/813">#813</a>); sidewalks, front walkways and driveways draw the approved P1 concrete (<a href="../world-art/#sidewalks-front-walkways-and-driveways">World Art → Sidewalks</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/810">#810</a>); the yard trees draw the approved textured trees (<a href="../world-art/#trees">World Art → Trees</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/811">#811</a>). No Kenney art is left in the game (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1027">#1027</a>, <a href="#original-art-only">below</a>). The UI chrome is a switchable theme system with two themes, <strong>Collar &amp; Tag</strong> (default) and <strong>Jelly Toybox</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/966">#966</a>); it replaces the earlier "Candy Cottage" look.</p>
 <h2 id="art-direction">Art direction<a class="headerlink" href="#art-direction" title="Permanent link">&para;</a></h2>
 <p><strong>Clean, stylized 3D with realistic colours and real textures; cozy, not photoreal</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/796">#796</a>). Detail comes from real surface textures (shingles, bark, painted metal, concrete) on moderate geometry, not from polygon count. That is how the approved concept houses (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/814">#814</a>), textured trees (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/816">#816</a>) and street props (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/821">#821</a>) under <code>art-source/blender/</code> are built.</p>
 <p>The world art upgrade moves the game in two steps:</p>
@@ -2092,6 +2122,12 @@
 <li><strong>From the bright, saturated palette to realistic colour schemes.</strong> Houses use the 12 realistic American-suburban schemes approved with the house concepts (<code>art-source/blender/colour-schemes.json</code>), in place of the bright/saturated palette below.</li>
 </ul>
 <p>Until the upgrade lands, the sections below describe what the game ships today. This change covers the world art only; the UI chrome themes below are unaffected.</p>
+<h3 id="original-art-only">Original art only<a class="headerlink" href="#original-art-only" title="Permanent link">&para;</a></h3>
+<p>Derek decided on 2026-11-30 that by the end of v0.18 the game ships only our own art (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1027">#1027</a>). Kenney's packs are CC0, so this is a choice, not a licence fix. Every Kenney model, texture and icon has been replaced by our own (houses, roads, paving, fences, trees, the delivery truck, every breed, the expansion lock and the onboarding arrow) and deleted from <code>Assets/</code>, along with the source packs in <code>art-source/</code> and their credits. Sizes first measured from a Kenney model are now stated as the approved figure the replacement keeps (for example the 2.375 m fence bay, the 0.76 m tree-trunk clearance, the reference dog that sizes the pool, and the delivery truck's footprint), not worked out from the Kenney mesh.</p>
+<p><strong>Invariant — The shipped game contains no Kenney asset; every model, texture and icon in the build is our own work or comes from the licence manifest.</strong> A Core test (<code>NoKenneyAssetTests</code>) fails if a Kenney pack folder (Cube Pets, City Kit Suburban, City Kit Roads, Car Kit, or the Game Icons resource folders) or a Kenney licence file appears anywhere under <code>Assets/</code>.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1027">#1027</a>).</strong> This page used to say the yard trees were still Kenney City Kit Suburban models staged under <code>Assets/Art/Houses/CityKitSuburban/</code> → it now says no Kenney asset is left, states the original-art-only rule as an invariant, and has a test enforce it → because Derek wants every model, texture and icon the game ships to be our own, and every Kenney piece has now been replaced.</p>
+</blockquote>
 <h2 id="art-budget">Art budget<a class="headerlink" href="#art-budget" title="Permanent link">&para;</a></h2>
 <p>The game has to run smoothly on Android phones, so models are bounded by a <strong>per-scene budget measured on the target device</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/796">#796</a>, option B):</p>
 <ul>
@@ -2325,6 +2361,7 @@
 <li>[ ] Currency chip, speech bubble icon, dialogue box, and choice buttons all follow the active theme <em>(currency chip done — <a href="https://github.com/derekwinters/lucas-doggiehood/issues/296">#296</a>; dialogue box and choice buttons done — <a href="https://github.com/derekwinters/lucas-doggiehood/issues/408">#408</a>; the house/dog profiles done — <a href="https://github.com/derekwinters/lucas-doggiehood/issues/465">#465</a>; speech bubble icon remains)</em></li>
 <li>[x] Menus/settings screens follow the same UI chrome for consistency <em>(the Settings panel landed the themed chrome — thick Ink outlines, flat hard drop-shadows, rounded panel + pill tabs/close/action and the shared palette — in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/298">#298</a>, via the UGUI <code>CandyChromeUgui</code> helper)</em></li>
 <li>[x] The Kenney house meshes, <code>HouseStyleTable</code>, <code>HouseLevelModelTable</code> and <code>HouseModelCatalog</code> are removed with nothing referencing them (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>)</li>
+<li>[x] No Kenney asset ships: every Kenney model, texture and icon, the <code>art-source/kenney/</code> packs and their credits are removed, sizes once measured from Kenney models are stated as their replacements' approved figures, and a Core test fails if a Kenney pack folder or licence file reappears under <code>Assets/</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1027">#1027</a>)</li>
 <li>[x] Provisional 6,000-triangle per-mesh backstop, enforced by the EditMode sweep (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/799">#799</a>)</li>
 <li>[ ] Per-scene limits (triangles, draw calls and texture memory on screen at every zoom, from the default camera to the maximum zoom-out of the fully grown map) set from on-device measurement and enforced by an EditMode test and a phone frame-time check (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/912">#912</a>)</li>
 <li>[x] Level of detail on zoom-out specified: three levels per world model, the 35 px and 12 px switch points, per-level targets, the transition rule and the three invariants (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/970">#970</a>)</li>
