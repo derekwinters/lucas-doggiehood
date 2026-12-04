@@ -67,8 +67,8 @@ namespace Doggiehood.Core.World
         /// step (dh_paving.WALK_TUCK).</summary>
         public const double WalkwayTuck = 0.05;
 
-        /// <summary>Every concrete surface's top above the lawn, metres (#839 matches the dogs'
-        /// walking height to it).</summary>
+        /// <summary>Every concrete surface's top above the lawn, metres. The dogs' walking height
+        /// (<see cref="WorldDimensions.SidewalkSurfaceHeight"/>) is this value (#839).</summary>
         public const float SurfaceHeight = 0.012f;
 
         /// <summary>The concrete atlas: <see cref="AtlasColumns"/> x <see cref="AtlasRows"/> slots

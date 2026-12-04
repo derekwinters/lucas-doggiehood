@@ -391,6 +391,27 @@ namespace Doggiehood.Core.Tests.World
         }
 
         [Test]
+        public void SidewalkAndWalkwayHeights_AreTheDrawnConcreteTop()
+        {
+            // #839: a dog on a sidewalk or front walkway stands on the drawn
+            // P1 concrete (WorldBuilder lays every paving mesh at
+            // PavingNumbers.SurfaceHeight), so both the hop and the point
+            // queries resolve to that top — 0.012 m, not the Kenney 0.2 m.
+            var network = BuildStartingNetwork();
+            var sidewalkEdge = network.Edges.First(e => e.Kind == WalkEdgeKind.Sidewalk);
+            Assert.That(network.TryGetFrontWalkway(1, out var walkway), Is.True);
+            var onBand = new GridPoint(
+                (sidewalkEdge.A.X + sidewalkEdge.B.X) / 2f,
+                (sidewalkEdge.A.Z + sidewalkEdge.B.Z) / 2f);
+            var onWalkway = new GridPoint((walkway.A.X + walkway.B.X) / 2f, (walkway.A.Z + walkway.B.Z) / 2f);
+
+            Assert.That(network.GroundHeight(sidewalkEdge.A, sidewalkEdge.B), Is.EqualTo(PavingNumbers.SurfaceHeight));
+            Assert.That(network.GroundHeight(walkway.A, walkway.B), Is.EqualTo(PavingNumbers.SurfaceHeight));
+            Assert.That(network.SurfaceHeightAt(onBand), Is.EqualTo(PavingNumbers.SurfaceHeight));
+            Assert.That(network.SurfaceHeightAt(onWalkway), Is.EqualTo(PavingNumbers.SurfaceHeight));
+        }
+
+        [Test]
         public void GroundHeight_OnACrosswalkEdge_IsTheRoadSurfaceHeight()
         {
             // Crosswalks are painted flat onto the road itself (#106) —

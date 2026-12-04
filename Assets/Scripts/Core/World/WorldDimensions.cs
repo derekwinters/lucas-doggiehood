@@ -63,8 +63,8 @@ namespace Doggiehood.Core.World
         ///
         /// Measured directly from the shared road-bend tile mesh
         /// (Assets/Art/Roads/CityKitRoads/Resources/road-bend.fbx) the same way
-        /// <see cref="SidewalkSurfaceHeight"/> was measured from
-        /// road-straight.fbx. The bend's asphalt is bounded by two concentric
+        /// the Kenney-era sidewalk height (0.2m, retired by #839) was measured
+        /// from road-straight.fbx. The bend's asphalt is bounded by two concentric
         /// quarter-circle arcs about the tile-mesh corner — an inner edge at raw
         /// radius 20 and an outer edge at raw radius 80 (the same 60-raw road
         /// width the straight tile has) — so the road centerline traces the
@@ -86,22 +86,19 @@ namespace Doggiehood.Core.World
         public const float RoadSurfaceHeight = 0f;
 
         /// <summary>
-        /// World-Y of the sidewalk surface, above
-        /// <see cref="RoadSurfaceHeight"/> (#151: the Kenney City Kit Roads
-        /// tiles model a raised curb+sidewalk band above the road surface;
-        /// dogs placed at a single fixed Y had their legs render clipped
-        /// into that raised mesh while wandering the sidewalks).
+        /// World-Y of the sidewalk and front-walkway surface the dogs walk on,
+        /// above <see cref="RoadSurfaceHeight"/> (#151: a dog placed at a
+        /// single fixed Y clips its legs into a raised paved surface).
         ///
-        /// Measured directly from the shared road tile mesh
-        /// (Assets/Art/Roads/CityKitRoads/Resources/road-straight.fbx):
-        /// its raw vertices top out at Y = 2 (FBX internal units, where 1
-        /// unit = 1cm per the file's own UnitScaleFactor). The same
-        /// raw-to-world chain that already produces the locked
-        /// <see cref="RoadWidth"/> — the mesh's 60-raw-unit road
-        /// half-width becomes 0.6m on Unity's default cm-to-m FBX import,
-        /// then 6m at WorldBuilder.RoadTileScale (x10) — gives 2 raw units
-        /// -> 0.02m on import -> 0.2m at that same x10 scale.
+        /// #839: it is the top of the concrete the world actually draws — the
+        /// approved P1 paving (#803/#810), whose every surface sits
+        /// <see cref="PavingNumbers.SurfaceHeight"/> (0.012 m) above the lawn
+        /// (art-source/blender/environment/paving README → Heights). It is
+        /// that constant, not a copy of it, so the walking height cannot go
+        /// stale when the paving changes; the 0.2 m it used to be was the
+        /// retired Kenney road tile's raised curb. Invariant: a dog's walking
+        /// height on a paved surface equals the top of the model drawn there.
         /// </summary>
-        public const float SidewalkSurfaceHeight = 0.2f;
+        public const float SidewalkSurfaceHeight = PavingNumbers.SurfaceHeight;
     }
 }

@@ -65,6 +65,40 @@ namespace Doggiehood.Unity.EditModeTests
             return WorldBuilder.PavingNamePrefix + coordinate.Col + "," + coordinate.Row;
         }
 
+        /// <summary>#839 invariant: a dog's walking height on a paved surface equals the top of
+        /// the model drawn there. The imported P1 export and the sidewalk the world actually
+        /// draws must both top out at <see cref="WorldDimensions.SidewalkSurfaceHeight"/>, so
+        /// the art or the constant changing alone fails here.</summary>
+        [Test]
+        public void TheDogsWalkingHeight_IsTheTopOfTheImportedAndDrawnPaving()
+        {
+            var model = Resources.Load<GameObject>(PavingArt.MaterialModelResource);
+            Assert.That(model, Is.Not.Null, $"'{PavingArt.MaterialModelResource}' must load from Resources");
+            Assert.That(TopOf(model), Is.EqualTo(WorldDimensions.SidewalkSurfaceHeight).Within(PositionTolerance),
+                "the imported P1 paving's top is the dogs' walking height");
+
+            host = new GameObject("paving-host");
+            var type = RoadTypes().First();
+            var layout = SidewalkSlabLayout.For(type, OffMapCoordinate, new PavingPoint[0]);
+            var paving = WorldBuilder.BuildSidewalkPaving(host.transform, OffMapCoordinate, layout);
+            Assert.That(paving, Is.Not.Null, $"{type}: no sidewalk drawn");
+            Assert.That(TopOf(paving), Is.EqualTo(WorldDimensions.SidewalkSurfaceHeight).Within(PositionTolerance),
+                "the drawn sidewalk's top is the dogs' walking height");
+        }
+
+        /// <summary>The highest world Y of any mesh under <paramref name="go"/>, from each mesh's
+        /// bounds (an imported mesh need not be CPU-readable).</summary>
+        private static float TopOf(GameObject go)
+        {
+            var filters = go.GetComponentsInChildren<MeshFilter>();
+            Assert.That(filters, Is.Not.Empty, $"{go.name}: no mesh");
+            return filters.Where(f => f.sharedMesh != null).Max(f =>
+            {
+                var bounds = f.sharedMesh.bounds;
+                return Mathf.Max(f.transform.TransformPoint(bounds.min).y, f.transform.TransformPoint(bounds.max).y);
+            });
+        }
+
         [Test]
         public void ThePavingMaterial_LoadsFromTheStagedP1Export()
         {

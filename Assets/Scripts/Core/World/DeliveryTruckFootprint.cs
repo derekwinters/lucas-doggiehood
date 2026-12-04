@@ -28,8 +28,8 @@ namespace Doggiehood.Core.World
         /// Length of the staged Kenney Car Kit "delivery" model along its own
         /// forward axis, as imported and BEFORE <see cref="ModelScale"/>.
         /// Measured from the mesh the same documented way
-        /// <see cref="WorldDimensions.SidewalkSurfaceHeight"/> was measured from
-        /// road-straight.fbx: delivery.fbx's body vertices span Z = -162.5..162.5
+        /// the Kenney-era sidewalk height (0.2m, retired by #839) was measured
+        /// from road-straight.fbx: delivery.fbx's body vertices span Z = -162.5..162.5
         /// in FBX internal units (the file's own UnitScaleFactor is 1, i.e. cm),
         /// so 325 raw units become 3.25m on Unity's default cm-to-m FBX import.
         /// </summary>

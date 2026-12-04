@@ -93,15 +93,23 @@ At each node, the choice between continuing straight and deviating/turning is we
 
 ## Ground height: sidewalks sit above the road
 
-*Related: [#151](https://github.com/derekwinters/lucas-doggiehood/issues/151)*
+*Related: [#151](https://github.com/derekwinters/lucas-doggiehood/issues/151), [#839](https://github.com/derekwinters/lucas-doggiehood/issues/839)*
 
-The Kenney City Kit Roads tiles model the sidewalk band raised a little
-above the road surface (a real curb, not just a color change) — placing a
-dog at a single fixed world-Y clipped its legs into that raised mesh
-whenever it stood on a sidewalk. `WorldDimensions` now locks
+The sidewalk and front walkway are paved a little above the road and lawn
+— placing a dog at a single fixed world-Y clipped its legs into a raised
+paved mesh whenever it stood on a sidewalk. `WorldDimensions` locks
 `RoadSurfaceHeight` (0m, the road/crosswalk plane) and
-`SidewalkSurfaceHeight` (0.2m, measured directly from the shared kit road
-tile mesh) alongside the other world dimensions. `WalkNetwork.GroundHeight
+`SidewalkSurfaceHeight` (**0.012m**, the top of the approved P1 concrete,
+[World Art → Sidewalks, front walkways and driveways](world-art.md#sidewalks-front-walkways-and-driveways))
+alongside the other world dimensions. `SidewalkSurfaceHeight` *is* the
+paving's own height constant (`PavingNumbers.SurfaceHeight`, which the
+drawn concrete meshes sit at), not a second copy of the number.
+
+**Invariant — a dog's walking height on a paved surface equals the top of the model that is drawn there; a walking height is never carried over from a retired model** ([#839](https://github.com/derekwinters/lucas-doggiehood/issues/839)). An EditMode test checks that both the imported P1 paving export and the sidewalk the world actually draws top out at `SidewalkSurfaceHeight` (within 1 mm), so the art or the constant changing on its own fails CI.
+
+> **How the spec is changing ([#839](https://github.com/derekwinters/lucas-doggiehood/issues/839)).** It used to say sidewalks sit **0.2m** above the road, measured from the Kenney road tile's raised curb → it now says **0.012m**, the top of the approved flat-curb concrete → because the P1 paving Derek approved on #803 (drawn since #810) replaced the Kenney curb, and dogs would otherwise have floated about 19cm above it. The old number was measured from a model but nothing tied it to whichever model was drawn, so it went stale silently; the invariant above is that missing rule.
+
+`WalkNetwork.GroundHeight
 (from, to)` resolves which of the two applies to a hop between two
 adjacent network nodes from the specific edge connecting them — a Sidewalk
 or FrontWalkway edge resolves to the sidewalk height, a Crosswalk edge to
@@ -116,9 +124,9 @@ returns `SidewalkSurfaceHeight` when the point falls on a Sidewalk or
 FrontWalkway edge's paved-band footprint (within half that edge's width of
 the segment) and `RoadSurfaceHeight` everywhere else (flat road lane,
 crosswalk, grass). The lost-item **finder ring** consumes it so the ring
-sits on the surface the hidden item actually rests on: on the kit's raised
-curb+sidewalk band it was previously fixed at the flat ground plane and
-rendered buried under that raised mesh, so on-road items showed no
+sits on the surface the hidden item actually rests on: on the (then Kenney)
+raised curb+sidewalk band it was previously fixed at the flat ground plane
+and rendered buried under that raised mesh, so on-road items showed no
 indicator ([#580](https://github.com/derekwinters/lucas-doggiehood/issues/580)).
 
 ## Walking home routes over the network
@@ -167,4 +175,5 @@ A front walkway renders as broom-finished concrete slabs, as wide as its house's
 - [x] `WorldBuilder` renders road, verge, sidewalk, and crosswalk as visually distinct placeholder-colored surfaces in the primitive fallback (the kit tiles bring their own art); spawned dogs stand on sidewalks
 - [x] Crosswalks render only over the road itself, never over sidewalk pavement
 - [x] Dogs standing or walking on a sidewalk rest at the sidewalk's raised surface height, not the road's — `WalkNetwork.GroundHeight` resolves the right one per edge (#151)
+- [x] The sidewalk walking height is the drawn concrete's top, 0.012m (`SidewalkSurfaceHeight` = `PavingNumbers.SurfaceHeight`), checked against the imported and drawn paving in EditMode (#839)
 - [ ] On-device visual check (human task, not attempted here)

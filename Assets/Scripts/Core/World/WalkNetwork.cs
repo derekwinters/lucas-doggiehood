@@ -148,8 +148,8 @@ namespace Doggiehood.Core.World
         /// The ground surface height (world Y) a dog's feet should rest at
         /// while moving directly between two adjacent network nodes
         /// (#151): <see cref="WorldDimensions.SidewalkSurfaceHeight"/> for
-        /// a Sidewalk or FrontWalkway edge, since both are the Kenney kit's
-        /// raised paved band; <see cref="WorldDimensions.RoadSurfaceHeight"/>
+        /// a Sidewalk or FrontWalkway edge, since both are drawn as the P1
+        /// concrete (#810, #839); <see cref="WorldDimensions.RoadSurfaceHeight"/>
         /// for a Crosswalk edge, since crosswalks are painted flat onto the
         /// road itself. Resolved from the specific edge connecting the two
         /// points — not just whichever edges touch the destination node —
@@ -184,9 +184,8 @@ namespace Doggiehood.Core.World
         /// same tile-aware treatment dogs already get, instead of a flat
         /// ground-plane assumption that buried the ring under the raised road
         /// asset. Returns <see cref="WorldDimensions.SidewalkSurfaceHeight"/>
-        /// when the point lies on the raised paved band of a Sidewalk or
-        /// FrontWalkway edge (the Kenney kit's curb+sidewalk band, which reads
-        /// in-game as "the road" since the kit paves it with no grass verge),
+        /// when the point lies on the paved band of a Sidewalk or
+        /// FrontWalkway edge (drawn as the P1 concrete, #810/#839),
         /// and <see cref="WorldDimensions.RoadSurfaceHeight"/> everywhere else —
         /// the flat road lane, a Crosswalk (painted flat onto the road), and
         /// grass/open lot all sit on that base plane. A point is "on" a band
