@@ -383,6 +383,19 @@ COMFORT_ITEMS = {
     "blanket": ["exports/blanket_%s.glb" % c for c in ("navy", "red", "green", "purple")],
 }
 
+# The approved toy (#332, five designs) and ball (#333, six felt colours), #928: copied the same
+# way, LOD0 only (the LOD1 files and their LODGroup are #975's), with the textures the .gltf
+# files' ../textures/ URIs point at. Each dog shows one design and one colour (Core: PlayItemModels).
+TOY_DESIGNS = ("disc", "chew_cone", "hotdog", "rubber_chicken", "rope_knot")
+BALL_COLOURS = ("blue", "orange", "red", "magenta", "purple", "navy")
+PLAY_ITEMS = {
+    "toy": ["exports/toy_%s.%s" % (d, ext) for d in TOY_DESIGNS for ext in ("gltf", "bin")]
+    + ["textures/toy_fleece_color.png", "textures/toy_fleece_normal.png"],
+    "ball": ["exports/ball_%s.%s" % (c, ext) for c in BALL_COLOURS for ext in ("gltf", "bin")]
+    + ["textures/ball_felt_%s_color.png" % c for c in BALL_COLOURS] + ["textures/ball_felt_normal.png"],
+}
+ITEMS = dict(COMFORT_ITEMS, **PLAY_ITEMS)
+
 
 def item_src(item):
     return "%s/%s" % (ITEM_SRC_ROOT, item)
@@ -393,11 +406,11 @@ def item_dest(item):
 
 
 def item_copy_list(item):
-    return list(COMFORT_ITEMS[item])
+    return list(ITEMS[item])
 
 
 def copy_item(src_dir, dest_dir, item):
-    """Copy exactly one comfort item's listed files from its kit folder src_dir, keeping their
+    """Copy exactly one item's listed files from its kit folder src_dir, keeping their
     relative layout; remove any other file (except Unity .meta files) from dest_dir's
     subfolders. Returns the names."""
     wanted = item_copy_list(item)
@@ -418,9 +431,10 @@ def copy_item(src_dir, dest_dir, item):
 
 
 def copy_items(root):
-    """Copy every approved comfort item into Assets. Returns the number of files copied."""
+    """Copy every approved comfort item, toy and ball into Assets. Returns the number of files
+    copied."""
     return sum(len(copy_item(os.path.join(root, item_src(i)), os.path.join(root, item_dest(i)), i))
-               for i in COMFORT_ITEMS)
+               for i in ITEMS)
 
 
 class Step:

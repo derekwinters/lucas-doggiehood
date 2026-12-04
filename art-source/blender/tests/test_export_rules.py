@@ -511,5 +511,60 @@ class ComfortItemCopyList(unittest.TestCase):
                 R.copy_item(src, dst, "cushion")
 
 
+class PlayItemCopyList(unittest.TestCase):
+    """#928: the approved toy (#332, five designs) and ball (#333, six colours) go into
+    Assets/Art/Items/<item>/Resources/ like the comfort items, LOD0 only (the LOD1 files and their
+    LODGroup are #975's), with the textures their ../textures/ URIs point at."""
+
+    REPO = os.path.normpath(os.path.join(TESTS, "..", "..", ".."))
+    TOYS = ("disc", "chew_cone", "hotdog", "rubber_chicken", "rope_knot")
+    BALLS = ("blue", "orange", "red", "magenta", "purple", "navy")
+
+    def test_the_toy_and_ball_are_copied_into_their_own_resources_folders(self):
+        self.assertEqual(sorted(R.PLAY_ITEMS), ["ball", "toy"])
+        self.assertEqual(R.item_src("toy"), "art-source/blender/items/toy")
+        self.assertEqual(R.item_dest("ball"), "Assets/Art/Items/ball/Resources")
+
+    def test_each_copies_every_design_or_colour_at_lod0_with_its_textures(self):
+        toys = []
+        for d in self.TOYS:
+            toys += ["exports/toy_%s.gltf" % d, "exports/toy_%s.bin" % d]
+        toys += ["textures/toy_fleece_color.png", "textures/toy_fleece_normal.png"]
+        self.assertEqual(sorted(R.item_copy_list("toy")), sorted(toys))
+        balls = ["textures/ball_felt_normal.png"]
+        for c in self.BALLS:
+            balls += ["exports/ball_%s.gltf" % c, "exports/ball_%s.bin" % c,
+                      "textures/ball_felt_%s_color.png" % c]
+        self.assertEqual(sorted(R.item_copy_list("ball")), sorted(balls))
+
+    def test_every_texture_a_copied_model_references_is_copied_too(self):
+        import json
+        for item in R.PLAY_ITEMS:
+            files = set(R.item_copy_list(item))
+            src = os.path.join(self.REPO, R.item_src(item))
+            for f in files:
+                self.assertTrue(os.path.isfile(os.path.join(src, f)), "%s: %s" % (item, f))
+                if not f.endswith(".gltf"):
+                    continue
+                with open(os.path.join(src, f)) as h:
+                    gltf = json.load(h)
+                for image in gltf.get("images", []):
+                    ref = os.path.normpath(os.path.join(os.path.dirname(f), image["uri"])).replace(os.sep, "/")
+                    self.assertIn(ref, files, "%s: %s" % (item, f))
+
+    def test_copy_items_copies_the_play_items_too(self):
+        with tempfile.TemporaryDirectory() as root:
+            for item in list(R.COMFORT_ITEMS) + list(R.PLAY_ITEMS):
+                for f in R.item_copy_list(item):
+                    path = os.path.join(root, R.item_src(item), f)
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    with open(path, "wb") as h:
+                        h.write(f.encode())
+            R.copy_items(root)
+            for item in R.PLAY_ITEMS:
+                for f in R.item_copy_list(item):
+                    self.assertTrue(os.path.isfile(os.path.join(root, R.item_dest(item), f)), f)
+
+
 if __name__ == "__main__":
     unittest.main()
