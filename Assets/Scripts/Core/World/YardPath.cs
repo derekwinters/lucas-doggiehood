@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Doggiehood.Core.World
 {
@@ -214,7 +215,16 @@ namespace Doggiehood.Core.World
             }
 
             var site = HouseSite.For(lot, state);
-            var obstacles = new List<YardObstacle>(PoolPlacement.ObstaclesFor(lot, state, site.BackTrees));
+            // #967: a comfort item stands on the patio, a house part the path already keeps
+            // clear of, so it is not a round yard object too: its reserve would spill past the
+            // patio's edge and wall off the comfort approach the dog walks to.
+            var onPatio = new HashSet<GridPoint>(state.Decorations
+                .Where(d => d.HouseId == lot.HouseId
+                    && Doggiehood.Core.Decorations.ComfortDecorations.ItemNames.Contains(d.ItemName))
+                .Select(d => d.YardPosition));
+            var obstacles = PoolPlacement.ObstaclesFor(lot, state, site.BackTrees)
+                .Where(o => !onPatio.Contains(o.Position))
+                .ToList();
             // #926: the pool as the drawn model's whole footprint rectangle, steps included.
             var rects = PoolPlacement.HasPool(lot.HouseId, state)
                 ? new[] { site.PoolPose.Footprint }

@@ -1,5 +1,6 @@
 using System.Linq;
 using Doggiehood.Core.Decorations;
+using Doggiehood.Core.Dogs;
 using Doggiehood.Core.Economy;
 using Doggiehood.Core.Quests;
 using Doggiehood.Core.World;
@@ -236,60 +237,45 @@ namespace Doggiehood.Core.Tests.Decorations
 
     public class AutoRestTests
     {
-        private static WalkNetwork Network()
-        {
-            return WalkNetwork.BuildFrom(NeighborhoodLayout.Roads, NeighborhoodLayout.HouseLots);
-        }
-
         [Test]
-        public void DogWithAComfortDecoration_PeriodicallyWalksOverAndRestsOnItsOwn()
+        public void DogWithAComfortDecoration_PeriodicallyGoesAndRestsOnItsOwn()
         {
-            // #52/#112: no player trigger needed, and the dog walks over the
-            // walk network to the decoration before settling — no teleport.
+            // #52/#112: no player trigger needed. #967: on the shared roll the dog
+            // sets off on a rest visit, and is still walking, not resting, until it
+            // reaches the item.
             var state = GameState.CreateNew();
-            var dog = state.Dogs[0];
-            state.AddDecoration(new Decoration("bed", dog.HouseId, YardPlacement.PositionFor(dog.HouseId, 0)));
+            var dog = state.Dogs.First(d => !d.IsPuppy);
+            Assert.That(state.TryPlaceComfortItem("bed", dog.HouseId, null), Is.True);
 
             var rng = new System.Random(11);
-            var network = Network();
-            var dogPosition = NeighborhoodLayout.Intersection;
-
-            RestApproach approach = null;
-            for (var tick = 0; tick < 200 && approach == null; tick++)
+            var chose = AutonomousActivity.None;
+            for (var tick = 0; tick < 500 && chose != AutonomousActivity.Rest; tick++)
             {
-                approach = RestBehavior.TryBeginApproach(dog, state, dogPosition, network, rng);
+                chose = AutonomousActivities.Choose(dog, state, rng);
             }
 
-            Assert.That(approach, Is.Not.Null, "dog never chose to approach its comfort decoration");
+            Assert.That(chose, Is.EqualTo(AutonomousActivity.Rest), "dog never chose to rest on its comfort item");
+            Assert.That(state.WalkNetwork.TryGetFrontWalkway(dog.HouseId, out var walkway), Is.True);
+            Assert.That(RestVisit.TryPlan(state, dog, walkway.B, out var visit), Is.True);
             Assert.That(dog.State, Is.EqualTo(Doggiehood.Core.Dogs.DogState.IdleWander),
                 "the dog must still be walking, not resting, before it arrives");
-
-            for (var step = 0; step < 1000 && !approach.HasArrived; step++)
-            {
-                approach.Advance(RestApproach.ApproachSpeed);
-            }
-
-            Assert.That(approach.HasArrived, Is.True, "dog never reached the decoration");
-            dog.TryRest(comfortDecorationSelected: true);
-            Assert.That(dog.State, Is.EqualTo(Doggiehood.Core.Dogs.DogState.Rest),
-                "dog rests only after arriving at the decoration");
+            Assert.That(visit.IsResting, Is.False);
         }
 
         [Test]
-        public void DogWithNoComfortDecoration_NeverApproachesOrRests()
+        public void DogWithNoComfortDecoration_NeverRests()
         {
             var state = GameState.CreateNew();
             var dog = state.Dogs[0];
 
             var rng = new System.Random(11);
-            var network = Network();
             for (var tick = 0; tick < 500; tick++)
             {
-                var approach = RestBehavior.TryBeginApproach(
-                    dog, state, NeighborhoodLayout.Intersection, network, rng);
-                Assert.That(approach, Is.Null);
+                Assert.That(AutonomousActivities.Choose(dog, state, rng), Is.Not.EqualTo(AutonomousActivity.Rest));
                 Assert.That(dog.State, Is.Not.EqualTo(Doggiehood.Core.Dogs.DogState.Rest));
             }
+
+            Assert.That(RestVisit.TryPlan(state, dog, NeighborhoodLayout.Intersection, out _), Is.False);
         }
     }
 }

@@ -119,7 +119,7 @@ namespace Doggiehood.Core.Quests
                 return;
             }
 
-            var freeDogs = state.Dogs.Where(d => !d.HasActiveQuest).ToList();
+            var freeDogs = state.Dogs.Where(IsFreeForAQuest).ToList();
             if (freeDogs.Count == 0)
             {
                 return;
@@ -397,7 +397,7 @@ namespace Doggiehood.Core.Quests
         /// recurring trickle's handoff.</summary>
         private void SeedBatch(int requested, Random rng)
         {
-            var freeDogs = state.Dogs.Where(d => !d.HasActiveQuest).ToList();
+            var freeDogs = state.Dogs.Where(IsFreeForAQuest).ToList();
             var headroom = pacing.TargetActiveCount(state) - ActiveQuests.Count();
             var toAdd = Math.Max(0, Math.Min(requested, Math.Min(headroom, freeDogs.Count)));
 
@@ -449,6 +449,10 @@ namespace Doggiehood.Core.Quests
             var freeType = FreeQuestTypes[rng.Next(FreeQuestTypes.Length)];
             assignments[0] = (assignments[0].Dog, freeType);
         }
+
+        /// <summary>A dog the rotation may hand a quest: it holds none, and (#967) it is
+        /// not away resting on its patio, so a quest walk never starts from the back yard.</summary>
+        private static bool IsFreeForAQuest(Dog dog) => !dog.HasActiveQuest && !dog.IsOnRestVisit;
 
         private static bool IsFreeType(QuestType type)
         {
