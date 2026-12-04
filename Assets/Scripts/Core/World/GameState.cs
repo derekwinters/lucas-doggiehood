@@ -458,6 +458,36 @@ namespace Doggiehood.Core.World
         }
 
         /// <summary>
+        /// #1115 load migration: a decoration an older save left overlapping its
+        /// lot's reserved pool slot moves to the nearest spot clear of it
+        /// (<see cref="Decorations.YardPlacement.NearestSpotClearOf"/>), keeping its
+        /// item and colour. <b>Invariant — a lot's reserved pool slot is never used by
+        /// anything else, whether or not a pool has been delivered yet.</b> A no-op for
+        /// a decoration already clear, so running it again moves nothing.
+        /// </summary>
+        public void MoveDecorationsOutOfPoolSlots()
+        {
+            for (var i = 0; i < decorations.Count; i++)
+            {
+                var decoration = decorations[i];
+                if (!houses.Any(house => house.Id == decoration.HouseId))
+                {
+                    continue;
+                }
+
+                var slot = Doggiehood.Core.Decorations.YardPlacement.PoolSlotIn(
+                    HouseSite.For(GetHouseLot(decoration.HouseId), this));
+                var spot = Doggiehood.Core.Decorations.YardPlacement.NearestSpotClearOf(slot, decoration.YardPosition,
+                    PoolPlacement.DecorationFootprintRadiusFor(decoration.ItemName));
+                if (!spot.Equals(decoration.YardPosition))
+                {
+                    decorations[i] = new Decorations.Decoration(
+                        decoration.ItemName, decoration.HouseId, spot, decoration.ColourId);
+                }
+            }
+        }
+
+        /// <summary>
         /// #295: the frontier coordinates the player may currently unlock. The
         /// full geometric frontier (<see cref="Expansion.TileFrontier"/> over
         /// the live <see cref="Map"/> and <see cref="TargetMap"/>) is offered
