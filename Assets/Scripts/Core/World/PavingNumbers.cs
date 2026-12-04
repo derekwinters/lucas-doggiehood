@@ -1,5 +1,18 @@
 namespace Doggiehood.Core.World
 {
+    /// <summary>#810: where the world finds the P1 concrete material. The slabs are built at run
+    /// time from Core's layout, so the staged paving exports are loaded only for their one
+    /// material (colour atlas, normal atlas, vertex-colour tone).</summary>
+    public static class PavingArt
+    {
+        /// <summary>Resources key of the staged export the material is read from: the starter
+        /// lot's walkway and driveway (Assets/Art/World/paving/Resources/exports/).</summary>
+        public const string MaterialModelResource = "exports/paving_p1_lot";
+
+        /// <summary>The concrete material's name in every P1 export.</summary>
+        public const string MaterialName = "DH_Paving_concrete_classic";
+    }
+
     /// <summary>
     /// The approved P1 paving's numbers (#803/#851, #810): broom-finished concrete slabs for the
     /// sidewalk, the front walkway and the driveway, with tooled joints about every 1.5 m drawn
