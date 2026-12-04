@@ -73,6 +73,18 @@ The switch points live as **named constants in Core**, and the engine's per-mode
 
 > **How the spec is changing ([#1030](https://github.com/derekwinters/lucas-doggiehood/issues/1030)).** It used to say every world model gets LOD1 and LOD2, and that "balls, toys, signs, mailboxes, hydrants and similar props" may be hidden at the farthest zoom → it now says that, among street props, vehicles, yard items and fences, models of at most 300 triangles and flat ground pieces get no levels, it names exactly which models may be hidden and which are always drawn, and a model that may be hidden gets LOD1 only → because most props are already 88–360 triangles and 10% of them would be a handful of triangles (Derek, 2026-12-01), and a LOD2 mesh would only ever show where its model is hidden.
 
+**Dogs ([#971](https://github.com/derekwinters/lucas-doggiehood/issues/971); Derek, 2026-11-30 and 2026-12-03).** Every breed's LOD2 comes from the Blender dog kit under these rules:
+
+- **Ceiling.** LOD2 has at most **400** triangles, a hard ceiling the kit's export check fails on (LOD0 4,000, LOD1 1,500).
+- **Its own fur atlas.** LOD2 bakes its own **256×256** fur atlas onto its own unwrap, so each level halves the one before (1024 → 512 → 256). Like LOD1 it is baked from the breed's first coat.
+- **Same parts, same skeleton.** LOD2 is decimated from the same retopology as LOD1, keeps every part LOD1 has (ears, eyes, nose, tongue, tail, collar) and is skinned to the same 32 joints, so every clip plays on it unchanged.
+- **Sit contact.** In the sit, LOD0 and LOD1 hold each ground contact (rump and haunches, hocks, hind feet, front paws, and a tail that rests on the ground) within **1 cm** of the ground. At LOD2 a contact may hover up to **12 cm**: at 400 triangles the hind legs and tail can't reach the ground, and a LOD2 dog is 12 px tall or less, where 12 cm is under a pixel. At every level nothing sinks more than 1 cm below the ground, and a tail carried in the sit still clears it by 1 cm. The stand-on-ground check is the same at every level.
+- **A simpler mouth.** LOD2's mouth cut follows LOD2's own coarse head faces, so its lip line has fewer segments than LOD1's. The head gets no extra triangles for it.
+
+**Invariant — Only LOD2 gets the looser sit tolerance.** LOD0 and LOD1 keep the 1 cm sit check, and no level of any dog sinks more than 1 cm into the ground; the kit's tests fail an export that breaks either.
+
+> **How the spec is changing ([#971](https://github.com/derekwinters/lucas-doggiehood/issues/971)).** It used to give dog LOD2 only as "~300–400" triangles, and the build plan held LOD2 to LOD1's 1 cm sit check → it now says dog LOD2 is at most 400 triangles with its own 256×256 atlas, its sit contacts may hover up to 12 cm (LOD0 and LOD1 keep 1 cm), and its mouth cut is simpler, with no extra head triangles → because [#943](https://github.com/derekwinters/lucas-doggiehood/issues/943) treats the top of a range as the ceiling and Derek chose a halving atlas ladder, and because at 400 triangles the hind legs and tail float 1–12 cm in the sit and the German Shepherd's and Puggle's full mouth cut lost a corner, while a LOD2 dog is too small on screen for either to show (Derek, 2026-12-03).
+
 **Street props, vehicles, yard items and fences ([#974](https://github.com/derekwinters/lucas-doggiehood/issues/974)'s families; Derek, 2026-11-30 and 2026-12-01).** These rules settle which of these models get levels:
 
 - **Ceilings.** LOD1 has at most **40%** of that model's LOD0 triangles and LOD2 at most **10%**. Going over either is a hard failure in the kit's level check. Each set's README names the pivot and footprint tolerance its levels are checked against.
@@ -254,7 +266,7 @@ Lilita One, Nunito and Baloo 2 are bundled under `Assets/UI/Fonts/Resources/` (a
 - [x] Provisional 6,000-triangle per-mesh backstop, enforced by the EditMode sweep ([#799](https://github.com/derekwinters/lucas-doggiehood/issues/799))
 - [ ] Per-scene limits (triangles, draw calls and texture memory on screen at every zoom, from the default camera to the maximum zoom-out of the fully grown map) set from on-device measurement and enforced by an EditMode test and a phone frame-time check ([#912](https://github.com/derekwinters/lucas-doggiehood/issues/912))
 - [x] Level of detail on zoom-out specified: three levels per world model, the 35 px and 12 px switch points, per-level targets, the transition rule and the three invariants ([#970](https://github.com/derekwinters/lucas-doggiehood/issues/970))
-- [ ] Every dog breed has a LOD2 from the Blender dog kit ([#971](https://github.com/derekwinters/lucas-doggiehood/issues/971))
+- [x] Every dog breed has a LOD2 from the Blender dog kit: at most 400 triangles, its own 256×256 fur atlas, the same 32 joints, sit contacts within 12 cm (LOD0 and LOD1 keep 1 cm) and a simpler mouth cut ([#971](https://github.com/derekwinters/lucas-doggiehood/issues/971))
 - [x] Every house has LOD1 and LOD2 from the Blender house kit ([#972](https://github.com/derekwinters/lucas-doggiehood/issues/972))
 - [x] Every tree has LOD1 and LOD2 meshes, LOD2 a low-poly mesh of ~150–300 triangles ([#973](https://github.com/derekwinters/lucas-doggiehood/issues/973))
 - [x] Light-model and flat-ground exemptions, the hide list, the always-drawn list and the LOD1-only rule for hidden models specified ([#1030](https://github.com/derekwinters/lucas-doggiehood/issues/1030))

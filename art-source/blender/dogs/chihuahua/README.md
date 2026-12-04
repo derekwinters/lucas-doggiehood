@@ -270,3 +270,32 @@ Derek accepted these round-1 rough spots as is (#914).
   0.81× the Beagle's height (ear tips) rather than the real ~0.6×; the back is 0.67× and the
   length 0.63×. The shared kit's limits are unchanged: automatic retopology, region-based
   skinning, atlas use about 50%.
+
+## LOD2, the far level (#971)
+
+The far level, shown when a dog is 12 px tall or less: the full retopology decimated to
+`LOD2_SKIN_TRIS` = 100 body triangles, every part LOD1 has, the same 32 joints, the first coat
+(`default`) and its own 256 fur atlas. Its mouth cut is the simpler one LOD2's coarse head allows
+(Derek, 2026-12-03).
+
+| Piece | LOD1 tris | LOD2 tris |
+|---|---:|---:|
+| body | 940 | 161 |
+| ear_L / ear_R | 60 each | 40 each |
+| eye_L / eye_R | 64 each | 22 each |
+| nose | 36 | 16 |
+| collar (+ tag) | 110 | 48 |
+| tongue | 48 | 32 |
+
+**LOD2: 381 triangles** (ceiling 400; LOD1 1382).
+
+**Sit contact at LOD2** (lowest skinned vertex, m above the ground; contacts may hover up to 12 cm
+at LOD2, nothing sinks more than 1 cm): haunches +0.0041, hocks -0.0033, hind_feet -0.0000, front_paws -0.0038, tail +0.0300; lowest
+-0.0038. The highest is the tail at 3.0 cm.
+
+| File | What |
+|---|---|
+| `exports/dog_chihuahua_lod2.gltf` (+ `.bin`) | LOD2, the `default` coat, with its own 256 fur atlas |
+| `textures/dog_fur_lod2_*` | 256: the coat colour, normal and mask maps for LOD2's own unwrap |
+| `review/lod.png` | The full model, LOD1 and LOD2 side by side (`render_dog.py lod`) |
+| `review/lod2-far.png` | Each level at LOD2's on-screen size (12 px tall at the game camera), magnified |

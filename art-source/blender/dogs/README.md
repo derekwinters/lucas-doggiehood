@@ -10,7 +10,7 @@ It follows `docs/engineering/blender-pipeline.md`.
 | Folder | What it is |
 |---|---|
 | `kit/` | The shared pipeline: shape library, field meshing, skin, rig, textures, exports and checks, motion clips, review renders (see the table below) |
-| `kit/tests/` | `test_breed_generality.py`: builds a deliberately different throwaway breed and checks it passes everything; `test_rebuild_determinism.py`: rebuilds the Golden in fresh processes and requires the committed bytes; `test_tail_wag.py`: the TailWag invariant below; `test_fur_strand.py`: the optional `FUR_STRAND` field; `test_fur_patches.py`: the optional `FUR_PATCHES` field; `test_fur_spots.py`: the optional `FUR_SPOTS` field; `test_erect_ears.py`: the optional `EARS["side"]` / `EARS["swing"]` keys; `test_sit_down_tail.py`: the optional `SIT_DOWN["tail_lift"]` / `SIT_DOWN["tail_lag"]` keys; `test_curled_tail.py`: the optional `TAIL_SWING` and `SIT_POSE["tail_on_ground"]`; `test_collar_ray.py`: the optional `COLLAR["ray"]`; `test_swim_shake.py`: the Swim and Shake clips, the Swim water-line check and the optional `SWIM`; `test_lie_clips.py`: the `LIE` pose, the LieDown and LieIdle clips and the lying-contact check |
+| `kit/tests/` | `test_breed_generality.py`: builds a deliberately different throwaway breed and checks it passes everything; `test_rebuild_determinism.py`: rebuilds the Golden in fresh processes and requires the committed bytes; `test_tail_wag.py`: the TailWag invariant below; `test_fur_strand.py`: the optional `FUR_STRAND` field; `test_fur_patches.py`: the optional `FUR_PATCHES` field; `test_fur_spots.py`: the optional `FUR_SPOTS` field; `test_erect_ears.py`: the optional `EARS["side"]` / `EARS["swing"]` keys; `test_sit_down_tail.py`: the optional `SIT_DOWN["tail_lift"]` / `SIT_DOWN["tail_lag"]` keys; `test_curled_tail.py`: the optional `TAIL_SWING` and `SIT_POSE["tail_on_ground"]`; `test_collar_ray.py`: the optional `COLLAR["ray"]`; `test_swim_shake.py`: the Swim and Shake clips, the Swim water-line check and the optional `SWIM`; `test_lie_clips.py`: the `LIE` pose, the LieDown and LieIdle clips and the lying-contact check; `test_lod2.py`: every breed's LOD2 (budget, 256 atlas, joints, sit contact; #971) |
 | `golden-retriever/` | The approved Golden Retriever (#855): `breed.py`, its outputs, and its round-comparison extras |
 | `labrador/` | The approved Labrador Retriever (#898): `breed.py`, its outputs (yellow, black and chocolate coats), and `render_compare.py` (the Lab beside the Golden) |
 | `german-shepherd/` | The approved German Shepherd (#903): `breed.py`, its outputs (black-and-tan default and solid black coats), and `render_compare.py` (beside the Lab and the Golden) |
@@ -25,7 +25,7 @@ It follows `docs/engineering/blender-pipeline.md`.
 > - **A breed definition holds data only:** numbers, strings, booleans, `None`, and tuples, lists
 >   and dicts of them. No imports, functions or Blender calls. `kit/dh_breed.py` refuses anything
 >   else when it loads the file.
-> - **Every breed gets the same checks with no per-breed code:** the triangle budgets, the
+> - **Every breed gets the same checks with no per-breed code:** the triangle budgets (every level), the
 >   sit-contact check, the per-frame motion contact and foot-slide check, the Swim water-line
 >   check, the lying-contact check, and the glTF read-back.
 > - **The kit holds no breed's numbers.** A value that differs between breeds goes in `breed.py`.
@@ -73,8 +73,9 @@ argument (`python3 kit/export_dog.py golden-retriever`).
    list; the Golden's file documents each one):
    - **Names:** `NAME` (object and file stem, `dog_<breed>`), `DISPLAY_NAME`, `STATS_NAME`,
      `MOTION_STATUS`, `MATERIAL_NAMES` (keep the `DH_Dog_` prefix), `MATERIAL_SHADING`.
-   - **Budgets:** `BUDGET` (triangles per file, full and LOD), `SKIN_FACES` (the body's
-     QuadriFlow target), `LOD_SKIN_TRIS`.
+   - **Budgets:** `BUDGET` (triangles per file: `full` 4000, `lod1` 1500, `lod2` 400), `SKIN_FACES`
+     (the body's QuadriFlow target), `LOD_SKIN_TRIS` (LOD1's body) and `LOD2_SKIN_TRIS` (LOD2's body,
+     sized so the whole LOD2 fits 400).
    - **Body shape:** `TORSO`, `HEAD`, `TAIL` and the leg segments (`FRONT_UPPER`, `FRONT_FORE`,
      `FRONT_PASTERN`, `BACK_THIGH`, `BACK_GASKIN`, `BACK_META`), `FRONT_X` / `BACK_X` /
      `BACK_THIGH_DX`, the paws (`FRONT_PAW`, `BACK_PAW`, `PAW`), `LOFT_STYLE`, the smooth-union
@@ -95,7 +96,7 @@ argument (`python3 kit/export_dog.py golden-retriever`).
      tail bones. `"hips"`, `"stifle_z"`, `"tail_2"` and `"tail_3"` are chosen: tilt the hips nose
      down, or raise the stifle, when the haunches would sink (the Frenchton).
    - **Checks and measurements:** `SANITY` (where head and tail weights may go), `MEASURE`.
-   - **Coat:** `COATS` (any number; the first is the default, used by the LOD, the viewer and the
+   - **Coat:** `COATS` (any number; the first is the default, used by the LODs, the viewer and the
      motion export), `COAT_LABELS`, `FUR_FLOW`, `FUR_MARKINGS` (where feathering and ear colour
      start), `TRIM_COLOURS`.
    - **Motion:** `GAITS` (Walk and Run: frames, ground speed, footfalls, duty factors, lifts), and
@@ -171,9 +172,19 @@ breed's `textures/`; `DH_Dog_*` materials (at most 5, fur with colour + normal m
 double-sided); one skin with the 32 expected joints and parents; body and ears skinned with at most
 4 weights summing to 1; leg, head and tail weights only where they belong (`SANITY`); accessories
 parented to their bones; no animations; the file's own skinned default pose on the ground and
-matching Blender's within 2 mm; **triangles within `BUDGET`**; the **sit-contact** invariant (rump,
-hocks, hind feet, front paws and tail within 1 cm of the ground — a tail carried in the sit at least
-1 cm above it instead — nothing more than 1 cm below) on the full model and the LOD; the viewer `.glb` under 3 MB.
+matching Blender's within 2 mm; **each level's triangles within its own `BUDGET`**; the **sit-contact**
+invariant (rump, hocks, hind feet, front paws and tail within 1 cm of the ground — a tail carried in
+the sit at least 1 cm above it instead — nothing more than 1 cm below) on the full model and LOD1, and
+on LOD2 with its contacts allowed to hover up to 12 cm (the sink limit and the carried-tail clearance
+stay 1 cm; `dh_breed.SIT_HOVER_M`, #971); the viewer `.glb` under 3 MB.
+
+**Levels of detail.** `model` exports three levels per breed: the coats (LOD0, 1024 fur atlas),
+`<NAME>_lod1` (about 1,500 triangles, its own 512 atlas) and `<NAME>_lod2` (the far level, at most 400
+triangles, its own 256 atlas; #971). LOD1 and LOD2 are the full retopology decimated, use the first
+coat, keep every part and share the 32-joint skeleton. LOD2's head is so coarse that its mouth cut
+reaches further behind the hinge to find the mouth corners (`dh_dog.MOUTH_CUT`): a simpler mouth
+with no extra triangles. `render_dog.py lod` draws all three side by side (`lod.png`) and each at
+LOD2's on-screen size, 12 px tall, magnified (`lod2-far.png`). Unity wires the levels in #975.
 
 `motion` (`kit/export_anim.py`) checks **every frame of every clip on the skinned mesh**: nothing
 more than 1 cm below the ground, planted paws within 1 cm of it and sliding less than 1 cm against
@@ -203,7 +214,7 @@ water line as Swim's `water_line_m`.
 | `dh_breed.py` | Loads a breed's `breed.py`, checks it is plain data, and makes it the active breed |
 | `dh_dog_shape.py` | The shape library: lofted volumes from the breed's profiles, and the blend recipe |
 | `dh_dog_mesh.py` | Signed distance fields, smooth minimum, surface nets, voxel clean-up, QuadriFlow |
-| `dh_dog_skin.py` | Field → retopology → mouth cut → unwrap; the LOD decimation |
+| `dh_dog_skin.py` | Field → retopology → mouth cut → unwrap; the LOD1 / LOD2 decimation |
 | `dh_dog_rig.py` | Armature, skin weights, test poses, the sit pose and the ground-contact measure |
 | `dh_dog.py` | The builder: skin, accessories, materials, rig binding, fur bake hook |
 | `dh_dog_tex.py` | Textures: 3D fur bake (mask, normal, coat colours) and the trim palette |

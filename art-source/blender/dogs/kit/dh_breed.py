@@ -27,7 +27,7 @@ DOGS = os.path.dirname(KIT)
 # every name a breed.py must define (the kit reads all of them)
 REQUIRED = (
     "NAME", "DISPLAY_NAME", "STATS_NAME", "MOTION_STATUS", "MATERIAL_NAMES", "MATERIAL_SHADING",
-    "BUDGET", "SKIN_FACES", "LOD_SKIN_TRIS", "HEAD_DY", "OY", "JAW_REST_OPEN_DEG",
+    "BUDGET", "SKIN_FACES", "LOD_SKIN_TRIS", "LOD2_SKIN_TRIS", "HEAD_DY", "OY", "JAW_REST_OPEN_DEG",
     "FIELD_GRID", "TORSO", "HEAD", "TAIL", "FRONT_X", "BACK_X", "BACK_THIGH_DX",
     "FRONT_UPPER", "FRONT_FORE", "FRONT_PASTERN", "FRONT_PAW", "BACK_THIGH", "BACK_GASKIN", "BACK_META",
     "BACK_PAW", "PAW", "LOFT_STYLE", "FIELD",
@@ -67,6 +67,41 @@ REQUIRED = (
 #   COLLAR["ray"]  how far out the collar's rays start when they find the skin (default 0.6 m): nearer
 #                when a tail curled over the back would be the first thing they meet
 _SCALARS = (bool, int, float, str, type(None))
+
+# The levels of detail (#970, #971): 0 = the full model, 1 = LOD1, 2 = LOD2 (the far one). A level
+# is an int (False / True still mean 0 / 1). LEVELS[level] is its key in BUDGET, dog_stats.json and
+# sit_contact_m.
+LEVELS = ("full", "lod1", "lod2")
+
+
+def level_suffix(level):
+    """Object / file name suffix of a level: "", "_lod1", "_lod2"."""
+    return "_lod%d" % int(level) if int(level) else ""
+
+
+def fur_prefix(level):
+    """The fur atlas of a level: dog_fur, dog_fur_lod1, dog_fur_lod2."""
+    return "dog_fur" + level_suffix(level)
+
+
+# How far a sit contact (rump/haunches, hocks, hind feet, front paws, a tail resting on the ground)
+# may hover above the ground, per level, in metres. LOD0 and LOD1 keep 1 cm; LOD2 allows 12 cm
+# (Derek, 2026-12-03, #971): at 400 triangles the hind legs and tail can't reach the ground, and a
+# LOD2 dog is 12 px tall or less, where 12 cm is under a pixel. Sinking stays limited to 1 cm.
+SIT_HOVER_M = (0.01, 0.01, 0.12)
+
+
+def sit_hover_tol(level):
+    """The sit check's hover tolerance for a level (metres)."""
+    return SIT_HOVER_M[int(level)]
+
+
+def budget_errors(budget, level, tris):
+    """[] when tris is within the level's own triangle budget, else one message."""
+    key = LEVELS[int(level)]
+    if tris > budget[key]:
+        return ["%d triangles over the %s budget of %d" % (tris, key, budget[key])]
+    return []
 
 B = None        # the loaded breed module
 DIR = None      # its folder

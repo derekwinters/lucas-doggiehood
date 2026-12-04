@@ -5,7 +5,8 @@
 Writes, under the breed's folder (<NAME> is the breed's NAME, e.g. dog_golden):
   textures/                            trim palette, then the fur baked onto the full and the LOD unwrap
   exports/<NAME>_<coat>.gltf+.bin      one per coat in COATS: the same rigged mesh, each with its coat's fur
-  exports/<NAME>_lod1.gltf+.bin        the LOD (first coat, its own 512 fur atlas)
+  exports/<NAME>_lod1.gltf+.bin        LOD1 (first coat, its own 512 fur atlas)
+  exports/<NAME>_lod2.gltf+.bin        LOD2, the far one (first coat, its own 256 fur atlas; #971)
   exports/<NAME>_skeleton.json         bones (head, tail, parent), accessory attachments, test poses
   exports/dog_stats.json               triangles per part, sizes, bones, weights, check results
   <name>-viewer.glb                    one self-contained file (textures embedded, first coat); checked,
@@ -19,15 +20,16 @@ bind pose (mouth closed). No animation clips.
 Every file is read back and must pass: relative image URIs that resolve in
 textures/; fur material has colour + normal maps, trim materials a colour map;
 no material double-sided; <= 5 materials, all DH_Dog_*; one skin with the 32
-expected joints in the expected hierarchy; body and ears skinned, with
+expected joints in the expected hierarchy (every level the same skeleton); body and ears skinned, with
 JOINTS_0/WEIGHTS_0 only (<= 4 influences) and every vertex's weights summing
 to 1; eyes / nose / collar / tongue parented to their bones; no animations;
 the skinned default pose (computed from the file) stands on the ground and
-matches Blender's own deformed mesh; triangle budget met; in the "sit" pose the
+matches Blender's own deformed mesh; each level within its own triangle budget
+(BUDGET["full"], ["lod1"], ["lod2"]); in the "sit" pose the
 lowest skinned vertex of the rump/haunches, hocks, hind feet, front paws and tail
-is within 1 cm of z = 0 (a tail carried in the sit, SIT_POSE["tail_on_ground"] False, must
+is within 1 cm of z = 0 (LOD2: at most 12 cm above it, #971; a tail carried in the sit, SIT_POSE["tail_on_ground"] False, must
 instead be at least 1 cm above it) and nothing goes more than 1 cm below it (printed, and
-stored in dog_stats.json as sit_contact_m).
+stored in dog_stats.json as sit_contact_m, per level).
 Exits non-zero on any failure.
 """
 import json
@@ -55,7 +57,8 @@ ROOT = dh_breed.DIR
 EXP = os.path.join(ROOT, "exports")
 TEX = os.path.realpath(os.path.join(ROOT, "textures"))
 BUDGET = dict(B.BUDGET)
-COATS = list(T.COATS)               # the first coat is the default (the LOD and the viewer use it)
+COATS = list(T.COATS)               # the first coat is the default (the LODs and the viewer use it)
+LODS = {"lod1": 1, "lod2": 2}       # the exported levels of detail after the coats: variant -> level
 VIEWER_GLB = "%s-viewer.glb" % D.NAME.replace("_", "-")
 SKELETON = "%s_skeleton.json" % D.NAME
 SKINNED = ("body", "ear_L", "ear_R")
@@ -178,8 +181,7 @@ def check(path, sfx, lod, parts):
         ymin = min(ymin, wp[:, 1].min())
     if abs(ymin) > 0.004:
         errs.append("lowest point at y=%.4f, not on the ground" % ymin)
-    if tris > BUDGET["lod1" if lod else "full"]:
-        errs.append("%d triangles over budget" % tris)
+    errs += dh_breed.budget_errors(BUDGET, lod, tris)
     # the file's own skinned pose must match Blender's deformed mesh (same bounds per part)
     bp = blender_posed(parts)
     for key, pts in bp.items():
@@ -194,12 +196,13 @@ def check(path, sfx, lod, parts):
     return errs, tris, posed
 
 
-SIT_TOL = 0.01      # metres: nothing hovers or sinks more than 1 cm
+SIT_TOL = 0.01      # metres: nothing sinks more than 1 cm (nor hovers, at LOD0 / LOD1; dh_breed.sit_hover_tol)
 
 
-def sit_contact(parts):
+def sit_contact(parts, lod=0):
     """Pose "sit", measure the lowest skinned vertex of each contact group (rump/haunches,
-    hocks, hind feet, front paws, tail) against z = 0, then return to the rest pose."""
+    hocks, hind feet, front paws, tail) against z = 0, then return to the rest pose. A contact may
+    hover by the level's own tolerance (1 cm; 12 cm at LOD2, #971)."""
     arm = D.build.armature
     RG.apply_pose(arm, parts, "sit")
     c = RG.contacts(parts["body"], D.build.weights)
@@ -207,7 +210,7 @@ def sit_contact(parts):
     c["lowest_any_part"] = float(every[:, 2].min())
     RG.apply_pose(arm, parts, "rest")
     c = {k: round(v, 4) for k, v in c.items()}
-    return c, RG.sit_contact_errors(c, SIT_TOL)
+    return c, RG.sit_contact_errors(c, SIT_TOL, dh_breed.sit_hover_tol(lod))
 
 
 def weight_stats(W):
@@ -239,17 +242,17 @@ def weight_sanity(ob, W):
 
 def main():
     T.build_all(ROOT)
-    for lod in (False, True):           # bake the fur onto each unwrap
+    for lod in range(len(dh_breed.LEVELS)):     # bake the fur onto each level's unwrap
         reset()
         D.build(COATS[0], lod=lod, tex_dir=TEX, bake=True)
-        print("baked %s fur, %.0f%% of the atlas covered" % ("LOD" if lod else "full", 100 * D.build.coverage))
+        print("baked %s fur, %.0f%% of the atlas covered" % (dh_breed.LEVELS[lod], 100 * D.build.coverage))
     stats = {"name": B.STATS_NAME, "units": "metres, Blender axes (front -Y, up +Z); "
              "glTF files are Y-up (front +Z)", "files": {}, "budget": BUDGET}
     failures = []
-    for variant in COATS + ["lod1"]:
+    for variant in COATS + list(LODS):
         reset()
-        lod = variant == "lod1"
-        sfx = "_lod1" if lod else ""
+        lod = LODS.get(variant, 0)
+        sfx = dh_breed.level_suffix(lod)
         parts = D.build(COATS[0] if lod else variant, lod=lod, tex_dir=TEX)
         path = os.path.join(EXP, "%s_%s.gltf" % (D.NAME, variant))
         export(path, parts)
@@ -266,15 +269,15 @@ def main():
         print("%-26s %5d tris  %s" % (os.path.basename(path), tris, "OK" if not errs else errs))
         failures += errs
         if variant == COATS[0] or lod:       # the sit pose must actually sit (all coats share the mesh)
-            sit, serr = sit_contact(parts)
-            stats.setdefault("sit_contact_m", {})["lod1" if lod else "full"] = sit
+            sit, serr = sit_contact(parts, lod)
+            stats.setdefault("sit_contact_m", {})[dh_breed.LEVELS[lod]] = sit
             print("  sit contact (lowest skinned vertex, m; 0 = on the ground):",
                   "  ".join("%s %+.4f" % kv for kv in sit.items()), "OK" if not serr else serr)
             failures += serr
         bp = blender_posed(parts)
         allp = np.concatenate(list(bp.values()))
         if variant == COATS[0] or lod:
-            stats["lod1" if lod else "full"] = {
+            stats[dh_breed.LEVELS[lod]] = {
                 "total_tris": tris,
                 "size_xyz_m": [round(float(v), 3) for v in allp.max(0) - allp.min(0)],
                 "bones": len(RG.BONE_NAMES),
@@ -315,7 +318,7 @@ def main():
             json.dump(skel, open(os.path.join(EXP, SKELETON), "w"), indent=1)
             glb = os.path.join(ROOT, VIEWER_GLB)
             export(glb, parts, fmt="GLB")
-            gerr, gt, _ = check(glb, "", False, parts)
+            gerr, gt, _ = check(glb, "", 0, parts)
             mb = os.path.getsize(glb) / 1e6
             if mb > 3.0:
                 gerr.append("viewer glb %.2f MB" % mb)

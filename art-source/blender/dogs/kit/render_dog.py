@@ -437,24 +437,53 @@ def splash():
 
 
 # ---------------------------------------------------------------------------
+LEVEL_NAMES = ("Full", "LOD1", "LOD2")
+LOD_SPACING = 1.6               # metres between the dogs on the level sheet
+FAR_PX = 12                     # LOD2's switch point (#970): a dog this tall on screen, or less, shows LOD2
+FAR_FRAME = 2                   # the far view frames the dog in FAR_PX x FAR_FRAME pixels ...
+FAR_ZOOM = 12                   # ... and magnifies them this many times (nearest neighbour) for review
+GAME_YAW, GAME_PITCH = -40, 45  # the game camera (as in gamecam)
+
+
 def lod():
-    res = (1600, 800)
+    """lod.png: the full model, LOD1 and LOD2 side by side; lod2-far.png: each level at LOD2's
+    on-screen size at the game camera (FAR_PX tall), magnified."""
+    res = (2100, 800)
     path = os.path.join(TMP, "lod.png")
     scene(path, res, samples=48)
-    a = dog(at=(-0.8, 0, 0), yaw=-20)
-    b = dog(lod=True, at=(0.8, 0, 0), yaw=-20)
-    cam = R.camera(list(a.values()) + list(b.values()), -30, 14, res, margin=1.1)
+    xs = [(lv - 1) * LOD_SPACING for lv in range(len(LEVEL_NAMES))]
+    dogs = [dog(lod=lv, at=(x, 0, 0), yaw=-20) for lv, x in enumerate(xs)]
+    cam = R.camera([o for p in dogs for o in p.values()], -30, 14, res, margin=1.1)
     R.render()
     im = Image.open(path).convert("RGB")
     d = ImageDraw.Draw(im)
-    ta = sum(D.tri_count(o) for o in a.values())
-    tb = sum(D.tri_count(o) for o in b.values())
-    for t, s2, x in (("Full", "%d tris" % ta, -0.8), ("LOD1", "%d tris" % tb, 0.8)):
+    for name, p, x in zip(LEVEL_NAMES, dogs, xs):
         px, py = project(cam, res, (x, -0.9, 0))
-        label(d, px, min(py + 30, res[1] - 40), t, s2)
-    im = header(im, "Full model vs LOD1", "Same field and rig, coarser retopology (its own 512 fur atlas); "
-                "fewer sides on the eyes, ears, collar and tongue.")
-    im.save(os.path.join(OUT, "lod1.png"))
+        label(d, px, min(py + 30, res[1] - 40), name, "%d tris" % sum(D.tri_count(o) for o in p.values()))
+    im = header(im, "Full model, LOD1 and LOD2", "Same field, rig and skeleton; each level a coarser decimation "
+                "with its own fur atlas (1024, 512, 256) and fewer sides on the eyes, ears, collar and tongue.")
+    im.save(os.path.join(OUT, "lod.png"))
+    # the far view: every level rendered FAR_PX tall at the game camera, then magnified
+    side = FAR_PX * FAR_FRAME
+    tiles = []
+    for lv in range(len(LEVEL_NAMES)):
+        path = os.path.join(TMP, "far%d.png" % lv)
+        scene(path, (side, side), samples=16)
+        p = dog(lod=lv, yaw=0)
+        R.camera(list(p.values()), GAME_YAW, GAME_PITCH, (side, side), margin=FAR_FRAME)
+        R.render()
+        tiles.append(Image.open(path).convert("RGB").resize((side * FAR_ZOOM, side * FAR_ZOOM), Image.NEAREST))
+    gap = 40
+    tw = side * FAR_ZOOM
+    sheet = Image.new("RGB", (len(tiles) * tw + (len(tiles) + 1) * gap, tw + 2 * gap + 40), BG)
+    d = ImageDraw.Draw(sheet)
+    for i, (t, name) in enumerate(zip(tiles, LEVEL_NAMES)):
+        x = gap + i * (tw + gap)
+        sheet.paste(t, (x, gap))
+        d.text((x, gap + tw + 8), name, fill=INK, font=font(26, True))
+    sheet = header(sheet, "Far zoom: each level at about %d px tall" % FAR_PX,
+                   "Game camera, %dx%d px, magnified %dx; LOD2 shows below %d px." % (side, side, FAR_ZOOM, FAR_PX))
+    sheet.save(os.path.join(OUT, "lod2-far.png"))
 
 
 # ---------------------------------------------------------------------------

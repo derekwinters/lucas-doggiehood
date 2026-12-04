@@ -478,10 +478,13 @@ TAIL_ON_GROUND = B.SIT_POSE.get("tail_on_ground", True)
 SIT_TOUCH = [g for g in CONTACT_GROUPS if TAIL_ON_GROUND or g != "tail"]
 
 
-def sit_contact_errors(c, tol):
-    """The sit check's failures for measured contacts c ({group: lowest z}, plus "lowest*" keys)."""
-    errs = ["sit: %s at z=%+.4f (more than %.0f cm off the ground)" % (k, v, tol * 100)
-            for k, v in c.items() if k in SIT_TOUCH and abs(v) > tol]
+def sit_contact_errors(c, tol, hover=None):
+    """The sit check's failures for measured contacts c ({group: lowest z}, plus "lowest*" keys).
+    A contact may hover up to `hover` (default tol; LOD2 allows more, #971) and sink up to tol; a
+    carried tail must clear the ground by tol."""
+    hover = tol if hover is None else hover
+    errs = ["sit: %s at z=%+.4f (more than %.0f cm off the ground)" % (k, v, (hover if v > 0 else tol) * 100)
+            for k, v in c.items() if k in SIT_TOUCH and (v > hover or v < -tol)]
     if not TAIL_ON_GROUND and "tail" in c and c["tail"] < tol:
         errs.append("sit: tail at z=%+.4f (carried, but within %.0f cm of the ground)" % (c["tail"], tol * 100))
     errs += ["sit: %s at z=%+.4f sinks below the ground" % (k, v)
