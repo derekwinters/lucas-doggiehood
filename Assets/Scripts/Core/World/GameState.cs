@@ -965,9 +965,9 @@ namespace Doggiehood.Core.World
 
             // #778: the upgrade installs the next piece on the fixed path, so it must
             // fit this house's lot. Checked before any charge so a rejection changes
-            // nothing. The mirror is not stored yet (#980), so every house is unmirrored.
-            var nextPiece = HousePieces.Get(house.BaseId, HousePieces.PieceAddedAtLevel(house.Level + 1));
-            if (HousePieceValidator.Check(house.BaseId, false, LotKindForHouse(houseId), house.Level, nextPiece)
+            // nothing. The piece and placement take the house's saved mirror (#980, #981).
+            var nextPiece = HousePieces.Get(house.BaseId, HousePieces.PieceAddedAtLevel(house.Level + 1), house.Mirrored);
+            if (HousePieceValidator.Check(house.BaseId, house.Mirrored, LotKindForHouse(houseId), house.Level, nextPiece)
                 != PieceRejection.None)
             {
                 return false;

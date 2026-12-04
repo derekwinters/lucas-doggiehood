@@ -24,8 +24,8 @@ namespace Doggiehood.Unity
         public static GameObject ForHouse(House house)
         {
             // #1111: the house's stored base's Blender model, as the world draws it
-            // (unmirrored; a mirrored thumbnail is #981's) — its framing while
-            // vacant, its finished model once occupied (#609) — with its pieces (#783).
+            // — its framing while vacant, its finished model once occupied (#609) —
+            // with its pieces (#783), mirrored when the world's house is (#981).
             var modelName = HouseModelResolver.ResolveModelName(house);
             var model = !WorldBuilder.ForcePrimitiveFallback
                 ? Resources.Load<GameObject>(modelName)
@@ -35,6 +35,8 @@ namespace Doggiehood.Unity
             {
                 var visual = Object.Instantiate(model);
                 visual.name = "PortraitHouse";
+                // #981: flipped on X with its pieces, which sit in its frame below.
+                visual.transform.localScale = WorldBuilder.HouseModelScaleFor(HouseModelResolver.ResolveMirrored(house));
                 WorldBuilder.ApplyHouseTints(visual, house);
 
                 // #783: its installed pieces at their attach points, in the base

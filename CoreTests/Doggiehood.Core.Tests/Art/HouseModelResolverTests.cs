@@ -111,5 +111,52 @@ namespace Doggiehood.Core.Tests.Art
             var back = Doggiehood.Core.World.HouseBases.Get(4).Back;
             Assert.That(deck.ModelLocal, Is.EqualTo(new Doggiehood.Core.World.GridPoint(-back.X, -back.Y)));
         }
+
+        [Test]
+        public void TheThumbnailsMirror_IsTheWorldSitesMirror_ForEveryBuiltHouse_MirroredOrNot()
+        {
+            // #981: the house profile thumbnail has only the house, the world draws from
+            // the house's site. Both must agree, so a mirrored house is mirrored in both.
+            var sawMirrored = false;
+            foreach (var mirrored in new[] { false, true })
+            {
+                var state = Doggiehood.Core.Tests.World.FrontierTestWorld.WithFirstTileUnlocked(ExtraCoins);
+                foreach (var lot in Doggiehood.Core.Tests.World.FrontierTestWorld.FirstTileLots())
+                {
+                    Assert.That(state.TryBuildHouse(lot.HouseId), Is.True, $"lot {lot.HouseId} builds");
+                }
+
+                foreach (var house in state.Houses.ToList())
+                {
+                    // A starter ignores this, as it ignores a save that claims it is mirrored.
+                    state.RestoreHouseMirror(house.Id, mirrored);
+                }
+
+                foreach (var house in state.Houses)
+                {
+                    var site = Doggiehood.Core.World.HouseSite.For(state.GetHouseLot(house.Id), state);
+                    Assert.That(HouseModelResolver.ResolveMirrored(house), Is.EqualTo(site.Mirrored),
+                        $"house {house.Id}, mirror set to {mirrored}");
+                    sawMirrored |= site.Mirrored;
+                }
+            }
+
+            Assert.That(sawMirrored, Is.True, "a mirrored house is covered");
+        }
+
+        [Test]
+        public void AStarterHouse_IsNeverDrawnMirrored_EvenWhenItsRecordSaysItIs()
+        {
+            // house-design.md: a starter house is never mirrored, and its layout never
+            // mirrors it, so its thumbnail never does either.
+            var starter = new Doggiehood.Core.World.House(1, Doggiehood.Core.World.Quadrant.NorthEast,
+                isVacant: false, mirrored: true);
+            var zone = new Doggiehood.Core.World.House(HouseVariantAssignment.FirstZoneHouseId,
+                Doggiehood.Core.World.Quadrant.NorthEast, isVacant: false, mirrored: true);
+            Assert.That(HouseModelResolver.ResolveMirrored(starter), Is.False);
+            Assert.That(HouseModelResolver.ResolveMirrored(zone), Is.True);
+        }
+
+        private const int ExtraCoins = 100000000;
     }
 }

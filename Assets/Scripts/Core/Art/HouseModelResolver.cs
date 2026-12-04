@@ -26,6 +26,18 @@ namespace Doggiehood.Core.Art
         }
 
         /// <summary>
+        /// #981: whether a house is drawn mirrored left to right: its saved mirror
+        /// (#980), and never for a starter house, exactly as its lot layout decides
+        /// (<see cref="World.HouseSite.Mirrored"/>). The house-profile thumbnail, which
+        /// has the house but not its site, draws through this so it matches the world.
+        /// </summary>
+        public static bool ResolveMirrored(World.House house)
+        {
+            if (house == null) throw new System.ArgumentNullException(nameof(house));
+            return house.Mirrored && !World.HouseDesignAssignment.IsStarter(house.Id);
+        }
+
+        /// <summary>
         /// #783: the installed pieces a house draws beside its base, in path order:
         /// each piece's fitted model at its attach point, in the base model's local
         /// ground frame (unmirrored; the view mirrors the frame with the base). The

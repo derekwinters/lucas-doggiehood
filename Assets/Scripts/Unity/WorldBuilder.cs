@@ -199,6 +199,12 @@ namespace Doggiehood.Unity
         private static readonly Vector3 MirroredHouseModelScale =
             new Vector3(MirroredHouseModelScaleX, BlenderHouseModelScale, BlenderHouseModelScale);
 
+        /// <summary>#981: the local scale of a house's base frame (its model, its
+        /// pieces' frame, its profile thumbnail): flipped on X when it is mirrored.
+        /// A negative scale makes Unity reverse the winding, so no face turns inside out.</summary>
+        internal static Vector3 HouseModelScaleFor(bool mirrored) =>
+            mirrored ? MirroredHouseModelScale : HouseModelScale;
+
         /// <summary>
         /// EditMode test seam: forces the graybox primitive path even when
         /// the Kenney kit assets are importable, by routing through the
@@ -1501,7 +1507,7 @@ namespace Doggiehood.Unity
             visual.name = HouseModelChildName;
             visual.transform.localPosition = Vector3.zero;
             visual.transform.localRotation = Quaternion.Euler(0f, site.YawDegrees, 0f);
-            visual.transform.localScale = site.Mirrored ? MirroredHouseModelScale : HouseModelScale;
+            visual.transform.localScale = HouseModelScaleFor(site.Mirrored);
 
             ApplyHouseTints(visual, house);
 
@@ -1528,7 +1534,7 @@ namespace Doggiehood.Unity
             frame.transform.SetParent(houseRoot.transform, false);
             frame.transform.localPosition = Vector3.zero;
             frame.transform.localRotation = Quaternion.Euler(0f, site.YawDegrees, 0f);
-            frame.transform.localScale = site.Mirrored ? MirroredHouseModelScale : HouseModelScale;
+            frame.transform.localScale = HouseModelScaleFor(site.Mirrored);
             AddHousePieceModels(frame.transform, house);
         }
 
