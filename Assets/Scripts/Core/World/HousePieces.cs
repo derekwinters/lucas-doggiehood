@@ -45,13 +45,18 @@ namespace Doggiehood.Core.World
             public readonly float WrapPorchDepth;
             public readonly float WrapBackGap;
 
+            /// <summary>#829: the centre (house-local y) of the outside chimney the
+            /// connector meets, or null when none is in its way.</summary>
+            public readonly float? SideChimneyY;
+
             public BaseData(float minX, float maxX, float minY, float maxY, float frontDoorX,
-                float wrapPorchDepth = 0f, float wrapBackGap = 0f)
+                float wrapPorchDepth = 0f, float wrapBackGap = 0f, float? sideChimneyY = null)
             {
                 Finished = new HouseRect(minX, maxX, minY, maxY);
                 FrontDoorX = frontDoorX;
                 WrapPorchDepth = wrapPorchDepth;
                 WrapBackGap = wrapBackGap;
+                SideChimneyY = sideChimneyY;
             }
 
             public bool HasSidePorch => WrapPorchDepth > 0f;
@@ -65,14 +70,23 @@ namespace Doggiehood.Core.World
         /// stops (base 7's wrap_back_gap): the side porch's rear end.</summary>
         public const float FarmhouseWrapBackGap = 3.5f;
 
-        // bounds_finished from bases_stats.json; door x from DOOR_X in the base scripts (0 = centred).
+        /// <summary>#829: how far an outside chimney's footing stands out from the side
+        /// wall (the footing box in the base scripts: x0 - 1.0 to x0).</summary>
+        public const float OutsideChimneyFootingReach = 1.0f;
+
+        /// <summary>#829: half an outside chimney's footing depth along the side wall
+        /// (the footing box in the base scripts: cy - 0.8 to cy + 0.8).</summary>
+        public const float OutsideChimneyFootingHalfDepth = 0.8f;
+
+        // bounds_finished from bases_stats.json; door x from DOOR_X in the base scripts (0 = centred);
+        // the side chimney's centre y from chimney_exterior in base_house_3/5.py (0 = the wall's middle).
         private static readonly BaseData[] Data =
         {
             new BaseData(-4.75f, 4.14f, -5.10f, 4.10f, 0f),
             new BaseData(-6.33f, 6.33f, -5.00f, 4.23f, 0.3f),
-            new BaseData(-5.20f, 4.59f, -5.94f, 4.10f, 0f),
+            new BaseData(-5.20f, 4.59f, -5.94f, 4.10f, 0f, sideChimneyY: 0f),
             new BaseData(-5.30f, 5.12f, -5.64f, 5.64f, 0f),
-            new BaseData(-5.20f, 4.54f, -5.40f, 4.60f, 0f),
+            new BaseData(-5.20f, 4.54f, -5.40f, 4.60f, 0f, sideChimneyY: 0f),
             new BaseData(-6.00f, 5.89f, -4.29f, 4.50f, 4.0f),
             new BaseData(-5.94f, 4.05f, -7.14f, 5.10f, 0f, FarmhouseWrapPorchDepth, FarmhouseWrapBackGap),
             new BaseData(-5.80f, 5.19f, -6.50f, 4.40f, -3.45f),
@@ -229,13 +243,46 @@ namespace Doggiehood.Core.World
         }
 
         /// <summary>
+        /// #829: the footing of the outside chimney a base's non-piece-side connector
+        /// would otherwise land on, house-local, on its non-piece side wall (flipped when
+        /// mirrored): from the side wall out by <see cref="OutsideChimneyFootingReach"/>,
+        /// and <see cref="OutsideChimneyFootingHalfDepth"/> either side of the chimney's
+        /// centre. Its rear end is where that connector meets the side wall. Null on every
+        /// other base: only the Colonial (base 3) and the Dutch colonial (base 5) declare
+        /// one; the cottage's chimney (and bases 4 and 8's) stands behind the connector.
+        /// </summary>
+        public static HouseRect? SideChimney(int baseId, bool mirrored = false)
+        {
+            var data = DataFor(baseId);
+            if (!data.SideChimneyY.HasValue)
+            {
+                return null;
+            }
+
+            var halfWidth = HouseBases.Get(baseId).FootprintWidth / 2f;
+            var cy = data.SideChimneyY.Value;
+            var r = new HouseRect(-halfWidth - OutsideChimneyFootingReach, -halfWidth,
+                cy - OutsideChimneyFootingHalfDepth, cy + OutsideChimneyFootingHalfDepth);
+            return mirrored ? r.MirroredX() : r;
+        }
+
+        /// <summary>
+        /// #979 / #829: what stands in the non-piece-side connector's way, house-local
+        /// (flipped when mirrored): the side porch, else the outside chimney it meets.
+        /// The connector meets the side wall at its rear end. Null when nothing does.
+        /// </summary>
+        public static HouseRect? SideObstruction(int baseId, bool mirrored = false) =>
+            SidePorch(baseId, mirrored) ?? SideChimney(baseId, mirrored);
+
+        /// <summary>
         /// Where the backyard fence's two connectors end on the house as it stands at
         /// <paramref name="level"/> (#783), house-local: the end on the house's −X side,
         /// then the one on its +X side. Both sit on the depth line through the middle of
         /// the base's finished outline. The piece-side end is the garage's outer wall once
         /// the garage is installed (a fenced house always has one, #907), else the side
-        /// wall; the other end is the side wall, moved back to the side porch's rear end
-        /// where the base has one (#979), so a connector never ends partway along a porch.
+        /// wall; the other end is the side wall, moved back to the rear end of the side
+        /// porch (#979) or outside chimney (#829) in its way
+        /// (<see cref="SideObstruction"/>), so a connector never ends against either.
         /// </summary>
         public static (HouseAttachPoint Low, HouseAttachPoint High) FenceConnectorEnds(int baseId, int level,
             bool mirrored = false)
@@ -246,8 +293,8 @@ namespace Doggiehood.Core.World
             var pieceSideX = level >= LevelAddingPiece(HousePieceType.Garage)
                 ? AttachPoint(baseId, HouseAttachKind.Side).X + GarageWidth
                 : halfWidth;
-            var porch = SidePorch(baseId);
-            var otherY = porch.HasValue ? porch.Value.MaxY : depthLine;
+            var obstruction = SideObstruction(baseId);
+            var otherY = obstruction.HasValue ? obstruction.Value.MaxY : depthLine;
             var low = new HouseAttachPoint(-halfWidth, otherY);
             var high = new HouseAttachPoint(pieceSideX, depthLine);
             return mirrored

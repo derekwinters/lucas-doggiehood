@@ -336,7 +336,8 @@ namespace Doggiehood.Core.World
             // the side fences, kept clear like the fence line whether or not a fence was bought.
             // #783: a fenced house always has a garage, so they run from the garage's outer wall
             // and the far side wall, the runs the world's fence draws. #979: each at its own
-            // end's depth, since a side porch moves its connector back behind it.
+            // end's depth, since a side porch (or, #829, an outside chimney) moves its connector
+            // back behind it.
             var (lowEnd, highEnd) = HousePieces.FenceConnectorEnds(baseId, HousePieces.LastPieceLevel, mirrored);
             var low = new GridPoint(placement.PivotAcross + lowEnd.X, placement.PivotDepth + lowEnd.Y);
             var high = new GridPoint(placement.PivotAcross + highEnd.X, placement.PivotDepth + highEnd.Y);
