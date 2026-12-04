@@ -14,9 +14,11 @@ namespace Doggiehood.Unity
     /// #335 / #922: a lost "puppy" is a puppy of the quest dog's own breed
     /// and coat (the same <see cref="DogModelRig"/> every roster dog renders
     /// through, see <see cref="DogView"/>), at puppy scale, staying in place
-    /// with a slow look-around yaw while its Idle clip plays. Every other
-    /// subject (toy #332, ball #333 — no reusable model) still renders the
-    /// graybox sphere fallback.
+    /// with a slow look-around yaw while its Idle clip plays. #928: a lost
+    /// toy or ball is the quest dog's own toy design (#332) or ball colour
+    /// (#333), picked per dog by Core's <see cref="PlayItemModels"/>. Any
+    /// other subject, or a model that can't load, renders the graybox sphere
+    /// fallback.
     ///
     /// #311: also offers a screen-space padded tap fallback
     /// (<see cref="TryHandleLostItemTap"/>), checked by TapRouter ahead of
@@ -37,10 +39,8 @@ namespace Doggiehood.Unity
         /// <see cref="TryHandleLostItemTap"/> (#311).</summary>
         private const int BoundsCornerCount = 8;
 
-        /// <summary>The one Lost-eligible subject with a reusable model (#335):
-        /// a lost "puppy" renders its quest dog's breed model rather than the
-        /// graybox sphere. toy (#332) / ball (#333) have no reusable model and
-        /// keep the sphere fallback.</summary>
+        /// <summary>#335: a lost "puppy" renders its quest dog's breed model
+        /// rather than the graybox sphere.</summary>
         private const string PuppyItemName = "puppy";
 
         // #922: the puppy's breed model and Idle clip; null for the sphere.
@@ -51,8 +51,8 @@ namespace Doggiehood.Unity
         /// never any translation.</summary>
         private const float LookAroundDegreesPerSecond = 30f;
 
-        /// <summary>Graybox sphere fallback geometry for every non-puppy
-        /// subject. Named per rule #161.</summary>
+        /// <summary>Graybox sphere fallback geometry for a subject with no
+        /// model. Named per rule #161.</summary>
         public const float SphereScale = 0.6f;
         private const float SphereGroundHeight = 0.3f;
 
@@ -84,11 +84,51 @@ namespace Doggiehood.Unity
 
         private Transform glowRoot;
 
+        /// <summary>#928: the child holding a lost toy's or ball's model.</summary>
+        public const string ModelChildName = "Model";
+
         public static LostItemView Spawn(GameState state, Quest quest, Transform parent)
         {
-            return quest.ItemName == PuppyItemName
-                ? SpawnPuppy(state, quest, parent)
-                : SpawnSphere(state, quest, parent);
+            if (quest.ItemName == PuppyItemName)
+            {
+                return SpawnPuppy(state, quest, parent);
+            }
+
+            return SpawnPlayItem(state, quest, parent) ?? SpawnSphere(state, quest, parent);
+        }
+
+        /// <summary>#928: a lost toy or ball is the quest dog's own toy design
+        /// or ball colour (Core's <see cref="PlayItemModels"/>), at scale 1
+        /// with its pivot resting on the surface it is hidden on, and a fitted
+        /// tap collider (the imported model ships none). Null when the subject
+        /// has no model or it can't load, so the caller falls back to the
+        /// sphere.</summary>
+        private static LostItemView SpawnPlayItem(GameState state, Quest quest, Transform parent)
+        {
+            var variant = PlayItemModels.ModelFor(quest.ItemName, quest.DogName);
+            if (variant == null)
+            {
+                return null;
+            }
+
+            var prefab = Resources.Load<GameObject>(variant.ResourcePath);
+            if (prefab == null)
+            {
+                return null;
+            }
+
+            var spot = quest.HiddenItemPosition.Value;
+            var go = new GameObject("LostItem - " + quest.ItemName);
+            go.transform.SetParent(parent);
+            go.transform.position = new Vector3(spot.X, state.WalkNetwork.SurfaceHeightAt(spot), spot.Z);
+
+            var model = Instantiate(prefab, go.transform);
+            model.name = ModelChildName;
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+
+            TapColliders.AddFitted(go, model);
+            return Attach(go, state, quest, looksAround: false);
         }
 
         private static LostItemView SpawnSphere(GameState state, Quest quest, Transform parent)

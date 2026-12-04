@@ -80,8 +80,9 @@ Things to know about the picks:
   dogs.
 - **Navy** is the darkest, so it has less contrast next to a black Labrador.
 
-Which colour a given ball is in the game (for example per dog, per delivery or at random) is not
-decided here; it belongs to #928 and #929. Adding or changing a colour is one entry in
+Which colour a given ball is in the game: each dog has one ball colour for good, derived from its
+name (#928; Core `PlayItemModels`). The one export command copies the six colours into
+`Assets/Art/Items/ball/Resources/` (LOD0 only). Adding or changing a colour is one entry in
 `dh_ball_tex.VARIANTS` and a re-export.
 
 ## Levels of detail (#1032)

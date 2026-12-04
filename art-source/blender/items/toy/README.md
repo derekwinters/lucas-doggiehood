@@ -7,8 +7,9 @@ headless, with no hand modelling, and follows
 [`docs/engineering/blender-pipeline.md`](../../../../docs/engineering/blender-pipeline.md). They are
 **source assets only**: nothing here is imported by Unity (the folder is outside `Assets/`).
 
-**How the game picks among the five is not decided here.** Showing a lost toy is #928 and showing a
-delivered toy is #929, and those issues decide which design a given toy uses.
+**How the game picks among the five:** each dog has one toy design for good, derived from its name
+(#928; Core `PlayItemModels`). The one export command copies the five designs into
+`Assets/Art/Items/toy/Resources/` (LOD0 only) for the lost toy (#928) and the delivered toy (#929).
 
 ## The five toys
 

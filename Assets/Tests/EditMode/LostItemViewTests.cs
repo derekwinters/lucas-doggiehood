@@ -97,20 +97,136 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(body.localScale.x, Is.EqualTo(DogSizes.Scale(Breed.Dalmatian, isPuppy: true)).Within(0.0001f));
         }
 
+        /// <summary>#928: a subject with no model (Core's
+        /// <see cref="PlayItemModels.ModelFor"/> gives none), which keeps the
+        /// graybox sphere fallback.</summary>
+        private const string NoModelSubject = "chew bone";
+
+        private static readonly string[] PlayItems = { "toy", "ball" };
+
         [Test]
-        public void SpawnForNonPuppySubject_StillUsesTheSphereFallback()
+        public void SpawnForASubjectWithNoModel_StillUsesTheSphereFallback()
         {
-            // Only "puppy" has a reusable model; toy (#332) / ball (#333) keep
-            // the sphere placeholder until their assets land.
-            var view = LostItemView.Spawn(state, LostItemQuest("ball"), parent.transform);
+            // #928: the toy and the ball now show their models; a subject with
+            // no model keeps the sphere placeholder.
+            Assert.That(PlayItemModels.ModelFor(NoModelSubject, QuestDogName), Is.Null, "precondition");
+            var view = LostItemView.Spawn(state, LostItemQuest(NoModelSubject), parent.transform);
 
             Assert.That(view.transform.Find("Body"), Is.Null,
                 "a non-puppy subject must not instantiate the imported model");
+            Assert.That(view.transform.Find(LostItemView.ModelChildName), Is.Null);
 
             var meshFilter = view.GetComponent<MeshFilter>();
             Assert.That(meshFilter, Is.Not.Null);
             Assert.That(meshFilter.sharedMesh.name.ToLowerInvariant(), Does.Contain("sphere"),
-                "non-puppy lost items keep the graybox sphere fallback");
+                "a subject with no model keeps the graybox sphere fallback");
+        }
+
+        // ---- #928: a lost toy or ball shows the quest dog's own model -------
+
+        [Test]
+        public void SpawnForAToyOrABall_RendersTheQuestDogsModel_NotTheSphere()
+        {
+            foreach (var itemName in PlayItems)
+            {
+                var variant = PlayItemModels.ModelFor(itemName, QuestDogName);
+                var view = LostItemView.Spawn(state, LostItemQuest(itemName), parent.transform);
+
+                var model = view.transform.Find(LostItemView.ModelChildName);
+                Assert.That(model, Is.Not.Null, itemName + " carries its model");
+                Assert.That(view.GetComponent<MeshFilter>(), Is.Null, itemName + ": no graybox sphere");
+                Assert.That(model.GetComponentsInChildren<Transform>(true).Select(t => t.name),
+                    Does.Contain(variant.NodeName), itemName);
+                Assert.That(model.GetComponentsInChildren<Renderer>().SelectMany(r => r.sharedMaterials)
+                        .Select(m => m.name),
+                    Has.Some.StartsWith(variant.MaterialName),
+                    itemName + " is the quest dog's own design or colour (" + variant.Id + ")");
+                Assert.That(model.localPosition, Is.EqualTo(Vector3.zero), "the model's pivot is the item's spot");
+                Assert.That(view.transform.localScale, Is.EqualTo(Vector3.one), "the model is placed at scale 1");
+            }
+        }
+
+        [Test]
+        public void SpawnForAToyOrABall_EveryDesignAndColourLoads()
+        {
+            foreach (var variant in PlayItemModels.ToyDesigns.Concat(PlayItemModels.BallColours))
+            {
+                Assert.That(Resources.Load<GameObject>(variant.ResourcePath), Is.Not.Null, variant.AssetPath);
+            }
+        }
+
+        [Test]
+        public void SpawnForAToyOrABall_RestsOnTheSurfaceItIsHiddenOn()
+        {
+            // The model's pivot is on its underside, so it sits on the surface:
+            // on the raised paved band it lifts with the band rather than being
+            // buried in it.
+            foreach (var itemName in PlayItems)
+            {
+                var onBand = LostItemView.Spawn(state, LostItemQuestAt(itemName, OnRaisedBand(state)), parent.transform);
+                var onGrass = LostItemView.Spawn(state, LostItemQuestAt(itemName, new GridPoint(500f, 500f)),
+                    parent.transform);
+
+                Assert.That(onBand.transform.position.y,
+                    Is.EqualTo(WorldDimensions.SidewalkSurfaceHeight).Within(RingHeightTolerance), itemName);
+                Assert.That(onGrass.transform.position.y,
+                    Is.EqualTo(WorldDimensions.RoadSurfaceHeight).Within(RingHeightTolerance), itemName);
+            }
+        }
+
+        [Test]
+        public void SpawnForAToyOrABall_KeepsTheFinderRingAndAFittedTapCollider()
+        {
+            foreach (var itemName in PlayItems)
+            {
+                var view = LostItemView.Spawn(state, LostItemQuest(itemName), parent.transform);
+
+                Assert.That(Glow(view), Is.Not.Null, itemName + " carries the finder glow");
+                Assert.That(Glow(view).Find(GroundRingName), Is.Not.Null, itemName + " has the red ground ring");
+                var collider = view.GetComponent<BoxCollider>();
+                Assert.That(collider, Is.Not.Null, itemName + ": the imported model ships no collider");
+                Assert.That(collider.size, Is.Not.EqualTo(Vector3.zero));
+            }
+        }
+
+        [Test]
+        public void SpawnForAToyOrABall_TheForgivingTapZoneStillCollects()
+        {
+            // #311: a tap within the model's padded projected bounds completes,
+            // and a tap on the ring but off the item does not.
+            foreach (var itemName in PlayItems)
+            {
+                var view = LostItemView.Spawn(state, LostItemQuest(itemName), parent.transform);
+                view.transform.position = new Vector3(500f, 0f, 500f);
+
+                var camGo = new GameObject("tap-cam", typeof(Camera));
+                var cam = camGo.GetComponent<Camera>();
+                cam.orthographic = true;
+                cam.orthographicSize = 3f;
+                var texture = new RenderTexture(1920, 1080, 0);
+                cam.targetTexture = texture;
+                try
+                {
+                    var bounds = CombinedRendererBounds(view.transform.Find(LostItemView.ModelChildName));
+                    cam.transform.position = bounds.center + new Vector3(0f, 6f, -6f);
+                    cam.transform.LookAt(bounds.center);
+                    Physics.SyncTransforms();
+
+                    var offItem = cam.WorldToScreenPoint(bounds.center + new Vector3(bounds.extents.x + 0.5f, 0f, 0f));
+                    Assert.That(view.TryHandleLostItemTap(cam, new Vector2(offItem.x, offItem.y)), Is.False,
+                        itemName + ": the ring is decoration, not part of the tap zone");
+
+                    var centre = cam.WorldToScreenPoint(bounds.center);
+                    Assert.That(view.TryHandleLostItemTap(cam, new Vector2(centre.x, centre.y)), Is.True,
+                        itemName + ": a tap on the model collects it");
+                }
+                finally
+                {
+                    cam.targetTexture = null;
+                    UnityEngine.Object.DestroyImmediate(texture);
+                    UnityEngine.Object.DestroyImmediate(camGo);
+                }
+            }
         }
 
         [Test]
@@ -345,7 +461,7 @@ namespace Doggiehood.Unity.EditModeTests
             // #535 core fix: the item itself is untouched — it renders at its
             // own graybox scale and its own material colour, NOT scaled up or
             // recoloured the finder-glow red.
-            var view = LostItemView.Spawn(state, LostItemQuest("ball"), parent.transform);
+            var view = LostItemView.Spawn(state, LostItemQuest(NoModelSubject), parent.transform);
 
             Assert.That(view.transform.localScale, Is.EqualTo(Vector3.one * LostItemView.SphereScale),
                 "the lost item keeps its own size — the glow never scales it");
@@ -397,7 +513,7 @@ namespace Doggiehood.Unity.EditModeTests
             // The glow's child renderers must not expand the #311 padded tap
             // zone — a tap well outside the item but within the glow's ground
             // ring must NOT register, so the glow stays purely decorative.
-            var quest = LostItemQuest("ball");
+            var quest = LostItemQuest(NoModelSubject);
             var view = LostItemView.Spawn(state, quest, parent.transform);
             view.transform.position = new Vector3(500f, 0f, 500f);
 
