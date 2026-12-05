@@ -1,0 +1,100 @@
+
+s        522 Sat Dec 05 02:28:24 UTC 2026 META-INF/MANIFEST.MF
+
+      >>> Signer
+      X.509, C=US, O=Android, CN=Android Debug
+      Signature algorithm: SHA384withRSA, 2048-bit key
+      [certificate is valid from 12/5/26, 2:28?AM to 4/22/54, 2:28?AM]
+      [Invalid certificate chain: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target]
+
+      >>> Signer
+      X.509, CN=Doggiehood AAB Fixture, O=Throwaway, C=US
+      Signature algorithm: SHA384withRSA, 2048-bit key
+      [certificate is valid from 12/5/26, 2:28?AM to 4/22/54, 2:28?AM]
+      [Invalid certificate chain: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target]
+
+         727 Sat Dec 05 02:28:26 UTC 2026 META-INF/ANDROIDD.SF
+        1392 Sat Dec 05 02:28:26 UTC 2026 META-INF/ANDROIDD.RSA
+         727 Sat Dec 05 02:28:24 UTC 2026 META-INF/DOGGIEHO.SF
+        1427 Sat Dec 05 02:28:24 UTC 2026 META-INF/DOGGIEHO.RSA
+sm         1 Sat Dec 05 02:27:04 UTC 2026 BundleConfig.pb
+
+      >>> Signer
+      X.509, C=US, O=Android, CN=Android Debug
+      Signature algorithm: SHA384withRSA, 2048-bit key
+      [certificate is valid from 12/5/26, 2:28?AM to 4/22/54, 2:28?AM]
+      [Invalid certificate chain: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target]
+
+      >>> Signer
+      X.509, CN=Doggiehood AAB Fixture, O=Throwaway, C=US
+      Signature algorithm: SHA384withRSA, 2048-bit key
+      [certificate is valid from 12/5/26, 2:28?AM to 4/22/54, 2:28?AM]
+      [Invalid certificate chain: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target]
+
+sm        12 Sat Dec 05 02:27:04 UTC 2026 base/manifest/AndroidManifest.xml
+
+      >>> Signer
+      X.509, C=US, O=Android, CN=Android Debug
+      Signature algorithm: SHA384withRSA, 2048-bit key
+      [certificate is valid from 12/5/26, 2:28?AM to 4/22/54, 2:28?AM]
+      [Invalid certificate chain: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target]
+
+      >>> Signer
+      X.509, CN=Doggiehood AAB Fixture, O=Throwaway, C=US
+      Signature algorithm: SHA384withRSA, 2048-bit key
+      [certificate is valid from 12/5/26, 2:28?AM to 4/22/54, 2:28?AM]
+      [Invalid certificate chain: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target]
+
+sm         5 Sat Dec 05 02:27:04 UTC 2026 base/assets/a.txt
+
+      >>> Signer
+      X.509, C=US, O=Android, CN=Android Debug
+      Signature algorithm: SHA384withRSA, 2048-bit key
+      [certificate is valid from 12/5/26, 2:28?AM to 4/22/54, 2:28?AM]
+      [Invalid certificate chain: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target]
+
+      >>> Signer
+      X.509, CN=Doggiehood AAB Fixture, O=Throwaway, C=US
+      Signature algorithm: SHA384withRSA, 2048-bit key
+      [certificate is valid from 12/5/26, 2:28?AM to 4/22/54, 2:28?AM]
+      [Invalid certificate chain: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target]
+
+sm        64 Sat Dec 05 02:27:04 UTC 2026 base/dex/classes.dex
+
+      >>> Signer
+      X.509, C=US, O=Android, CN=Android Debug
+      Signature algorithm: SHA384withRSA, 2048-bit key
+      [certificate is valid from 12/5/26, 2:28?AM to 4/22/54, 2:28?AM]
+      [Invalid certificate chain: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target]
+
+      >>> Signer
+      X.509, CN=Doggiehood AAB Fixture, O=Throwaway, C=US
+      Signature algorithm: SHA384withRSA, 2048-bit key
+      [certificate is valid from 12/5/26, 2:28?AM to 4/22/54, 2:28?AM]
+      [Invalid certificate chain: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target]
+
+           0 Sat Dec 05 02:27:04 UTC 2026 base/
+           0 Sat Dec 05 02:27:04 UTC 2026 base/manifest/
+           0 Sat Dec 05 02:27:04 UTC 2026 base/assets/
+           0 Sat Dec 05 02:27:04 UTC 2026 base/dex/
+
+  s = signature was verified 
+  m = entry is listed in manifest
+  k = at least one certificate was found in keystore
+
+- Signed by "C=US, O=Android, CN=Android Debug"
+    Digest algorithm: SHA-384
+    Signature algorithm: SHA384withRSA, 2048-bit key
+- Signed by "CN=Doggiehood AAB Fixture, O=Throwaway, C=US"
+    Digest algorithm: SHA-384
+    Signature algorithm: SHA384withRSA, 2048-bit key
+
+jar verified.
+
+Warning: 
+This jar contains entries whose certificate chain is invalid. Reason: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target
+This jar contains entries whose signer certificate is self-signed.
+This jar contains signatures that do not include a timestamp. Without a timestamp, users may not be able to validate this jar after any of the signer certificates expire (as early as 2054-04-22).
+POSIX file permission and/or symlink attributes detected. These attributes are ignored when signing and are not protected by the signature.
+
+The signer certificate will expire on 2054-04-22.

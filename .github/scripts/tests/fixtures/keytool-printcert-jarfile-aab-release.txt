@@ -1,0 +1,25 @@
+Signer #1:
+
+Certificate #1:
+Owner: CN=Doggiehood AAB Fixture, O=Throwaway, C=US
+Issuer: CN=Doggiehood AAB Fixture, O=Throwaway, C=US
+Serial number: e6419f7f3cee6f6a
+Valid from: Sat Dec 05 02:28:24 UTC 2026 until: Wed Apr 22 02:28:24 UTC 2054
+Certificate fingerprints:
+	 SHA1: 85:CA:C4:B7:5F:70:E1:D3:55:FC:15:6E:75:5A:8C:69:9B:C9:47:D2
+	 SHA256: 67:65:79:CB:E2:E0:6B:AF:7C:26:7F:1E:9D:9C:44:99:A9:64:B3:92:7A:32:3F:71:A6:0E:40:85:18:B5:C0:10
+Signature algorithm name: SHA384withRSA
+Subject Public Key Algorithm: 2048-bit RSA key
+Version: 3
+
+Extensions: 
+
+#1: ObjectId: 2.5.29.14 Criticality=false
+SubjectKeyIdentifier [
+KeyIdentifier [
+0000: 58 25 CC 7C C3 E8 FD 45   1B 47 46 5C 4C 27 2D F1  X%.....E.GF\L'-.
+0010: E5 60 F2 6D                                        .`.m
+]
+]
+
+

@@ -30,6 +30,16 @@ passwords are the secrets (#629).
 The decisions are pure functions so they unit-test without an Android SDK or a
 real build: `normalize_fingerprint`, `parse_apksigner_certs`, and `assess`.
 `main` wires them to apksigner and the filesystem.
+
+**App bundles (#863).** Google Play accepts only app bundles, so every release
+also attaches a release-signed `.aab`, and the same invariant holds for it: an
+unsigned or debug-signed bundle is never attached. A bundle is JAR-signed, so
+apksigner cannot read it; any argument ending in `.aab` is read with two JDK
+tools instead. `jarsigner -verify -verbose -certs` proves the signature
+verifies and names each signer, but prints no fingerprint; `keytool -printcert
+-jarfile` prints each signer's SHA-256. `parse_jarsigner_verify`,
+`parse_keytool_jar_certs` and `assess_bundle` are the pure halves, and
+`assess_bundle` fails closed when the two tools disagree about who signed.
 """
 
 import argparse
@@ -78,6 +88,28 @@ RAW_OUTPUT_END = "----- END apksigner output for {0} -----"
 
 _FINGERPRINT_LABEL = re.compile(r"^\s*SHA-?256\s*:", re.IGNORECASE)
 
+# --- App bundle tool output (#863) ------------------------------------------
+# What `jarsigner -verify -verbose -certs` says about a bundle as a whole.
+JarsignerFacts = namedtuple("JarsignerFacts", "verified signer_dns unsigned_entries")
+
+BUNDLE_SUFFIX = ".aab"
+_JARSIGNER_VERIFIED = "jar verified."
+_JARSIGNER_UNSIGNED = "jar is unsigned."
+_JARSIGNER_SIGNED_BY = re.compile(r'^- Signed by "(.*)"$')
+_JARSIGNER_UNSIGNED_ENTRIES = "This jar contains unsigned entries"
+
+_KEYTOOL_UNSIGNED = "Not a signed jar file"
+_KEYTOOL_SIGNER = re.compile(r"^Signer #(\d+):$")
+_KEYTOOL_CERTIFICATE = re.compile(r"^Certificate #(\d+):$")
+_KEYTOOL_OWNER = re.compile(r"^Owner:\s*(.*)$")
+_KEYTOOL_SHA256 = re.compile(r"^SHA256:\s*(.*)$")
+# keytool lists a signer's whole chain; certificate #1 is the signer's own.
+_SIGNER_OWN_CERTIFICATE = 1
+
+# Each tool's raw stdout, delimited like apksigner's (#764): tool, file name.
+BUNDLE_RAW_OUTPUT_BEGIN = "----- BEGIN {0} output for {1} -----"
+BUNDLE_RAW_OUTPUT_END = "----- END {0} output for {1} -----"
+
 
 class MalformedFingerprint(ValueError):
     """A certificate fingerprint that is not 32 hex-encoded bytes."""
@@ -85,6 +117,10 @@ class MalformedFingerprint(ValueError):
 
 class MalformedApksignerOutput(ValueError):
     """apksigner output this parser cannot read with confidence."""
+
+
+class MalformedBundleOutput(ValueError):
+    """jarsigner or keytool output for a bundle this gate cannot trust."""
 
 
 # --- Pure decisions ---------------------------------------------------------
@@ -177,21 +213,21 @@ def parse_apksigner_certs(text):
     ]
 
 
-def assess(signers, expected_sha256):
+def assess(signers, expected_sha256, asset="APK"):
     """Whether these signers are exactly the pinned release certificate."""
     expected = normalize_fingerprint(expected_sha256)
     reasons = []
 
     if not signers:
         reasons.append(
-            "the APK is unsigned — a release asset must carry the release "
-            "certificate {0}".format(expected))
+            "the {0} is unsigned — a release asset must carry the release "
+            "certificate {1}".format(asset, expected))
         return Verdict(ok=False, reasons=reasons)
 
     if len(signers) != 1:
         reasons.append(
-            "the APK has {0} signers; a release asset is signed by the release key "
-            "alone".format(len(signers)))
+            "the {0} has {1} signers; a release asset is signed by the release key "
+            "alone".format(asset, len(signers)))
 
     for signer in signers:
         if signer.sha256 == expected:
@@ -199,15 +235,131 @@ def assess(signers, expected_sha256):
         if ANDROID_DEBUG_DN_MARKER in signer.dn.lower():
             reasons.append(
                 "signer #{0} is the Android debug certificate ({1}) — the build fell "
-                "back to debug signing, so this APK can never be installed over a "
-                "release build. The keystore inputs did not reach Unity.".format(
-                    signer.index, signer.dn))
+                "back to debug signing, so this {2} is not signed by the release key "
+                "and nothing built from it can be installed over a release build. "
+                "The keystore inputs did not reach Unity.".format(
+                    signer.index, signer.dn, asset))
         else:
             reasons.append(
                 "signer #{0} certificate is {1}, expected the release certificate "
                 "{2} (DN: {3})".format(signer.index, signer.sha256, expected, signer.dn))
 
     return Verdict(ok=not reasons, reasons=reasons)
+
+
+def parse_jarsigner_verify(text):
+    """What `jarsigner -verify -verbose -certs` concluded about a bundle.
+
+    Requires exactly one verdict line — "jar verified." or "jar is unsigned." —
+    and, for a verified bundle, at least one `- Signed by "<DN>"` summary line
+    (printed only under `-verbose`). Anything else raises rather than
+    guessing: a silent "no signers" would read as an unsigned bundle.
+    """
+    lines = [line.strip() for line in text.splitlines()]
+    verified = _JARSIGNER_VERIFIED in lines
+    unsigned = _JARSIGNER_UNSIGNED in lines
+    if verified == unsigned:
+        raise MalformedBundleOutput(
+            "jarsigner output has {0} verdict line — expected exactly one of {1!r} "
+            "or {2!r}".format("no" if not verified else "more than one",
+                              _JARSIGNER_VERIFIED, _JARSIGNER_UNSIGNED))
+
+    signer_dns = []
+    for line in lines:
+        match = _JARSIGNER_SIGNED_BY.match(line)
+        if match:
+            signer_dns.append(match.group(1))
+
+    if verified and not signer_dns:
+        raise MalformedBundleOutput(
+            "jarsigner verified the bundle but no '- Signed by' line could be parsed — "
+            "the format this gate reads has changed")
+    if unsigned and signer_dns:
+        raise MalformedBundleOutput(
+            "jarsigner calls the bundle unsigned yet lists signers {0}".format(signer_dns))
+
+    return JarsignerFacts(
+        verified=verified,
+        signer_dns=signer_dns,
+        unsigned_entries=any(line.startswith(_JARSIGNER_UNSIGNED_ENTRIES) for line in lines))
+
+
+def parse_keytool_jar_certs(text):
+    """The signers `keytool -printcert -jarfile` lists, with SHA-256 digests.
+
+    Each `Signer #N:` block lists that signer's certificate chain; certificate
+    #1 is the signer's own, so its `Owner:` and `SHA256:` are the ones taken.
+    """
+    lines = [line.strip() for line in text.splitlines()]
+    if _KEYTOOL_UNSIGNED in lines:
+        return []
+
+    by_index = {}
+    signer = None
+    certificate = None
+    for line in lines:
+        signer_match = _KEYTOOL_SIGNER.match(line)
+        if signer_match:
+            signer = by_index.setdefault(int(signer_match.group(1)), {"dn": "", "sha256": ""})
+            certificate = None
+            continue
+        certificate_match = _KEYTOOL_CERTIFICATE.match(line)
+        if certificate_match:
+            certificate = int(certificate_match.group(1))
+            continue
+        if signer is None or certificate != _SIGNER_OWN_CERTIFICATE:
+            continue
+        owner_match = _KEYTOOL_OWNER.match(line)
+        if owner_match and not signer["dn"]:
+            signer["dn"] = owner_match.group(1).strip()
+        sha_match = _KEYTOOL_SHA256.match(line)
+        if sha_match and not signer["sha256"]:
+            signer["sha256"] = normalize_fingerprint(sha_match.group(1))
+
+    if not by_index:
+        raise MalformedBundleOutput(
+            "keytool output lists no 'Signer #N:' block and does not say the bundle is "
+            "unsigned — the format this gate reads has changed")
+    for index, facts in sorted(by_index.items()):
+        if not facts["dn"] or not facts["sha256"]:
+            raise MalformedBundleOutput(
+                "keytool signer #{0} has no {1} for its own certificate".format(
+                    index, "Owner" if not facts["dn"] else "SHA256 fingerprint"))
+
+    return [
+        SignerFacts(index=index, dn=by_index[index]["dn"], sha256=by_index[index]["sha256"])
+        for index in sorted(by_index)
+    ]
+
+
+def assess_bundle(jarsigner_facts, signers, expected_sha256):
+    """Whether a bundle verifies and is signed by the pinned release key alone.
+
+    `signers` comes from keytool. The two tools must agree on who signed —
+    jarsigner is what proves the signature verifies, keytool is what supplies
+    the fingerprint — so a disagreement raises rather than trusting either.
+    """
+    cross_check_bundle_signers(jarsigner_facts, signers)
+
+    verdict = assess(signers, expected_sha256, asset="bundle")
+    reasons = list(verdict.reasons)
+    if jarsigner_facts.unsigned_entries:
+        reasons.append(
+            "the bundle has unsigned entries that no signature covers — part of it was "
+            "added or changed after signing")
+    return Verdict(ok=not reasons, reasons=reasons)
+
+
+def cross_check_bundle_signers(jarsigner_facts, signers):
+    """Raise unless jarsigner and keytool describe the same signers."""
+    if not jarsigner_facts.verified and signers:
+        raise MalformedBundleOutput(
+            "jarsigner calls the bundle unsigned but keytool lists {0} signer(s)".format(
+                len(signers)))
+    if sorted(jarsigner_facts.signer_dns) != sorted(signer.dn for signer in signers):
+        raise MalformedBundleOutput(
+            "jarsigner and keytool disagree on the bundle's signers: {0} vs {1}".format(
+                sorted(jarsigner_facts.signer_dns), sorted(signer.dn for signer in signers)))
 
 
 def read_expected_fingerprint(path):
@@ -273,8 +425,79 @@ def print_raw_output(name, output):
     print(RAW_OUTPUT_END.format(name))
 
 
+def find_jdk_tool(name):
+    """A JDK tool (jarsigner, keytool) from PATH, else from JAVA_HOME."""
+    on_path = shutil.which(name)
+    if on_path:
+        return on_path
+    java_home = os.environ.get("JAVA_HOME")
+    if java_home:
+        candidate = os.path.join(java_home, "bin", name)
+        if os.access(candidate, os.X_OK):
+            return candidate
+    raise OSError("{0} not found on PATH or in JAVA_HOME/bin".format(name))
+
+
+def _run_bundle_tool(argv, aab):
+    result = subprocess.run(argv, capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        raise MalformedBundleOutput(
+            "{0} could not read {1} (exit {2}): {3}".format(
+                os.path.basename(argv[0]), os.path.basename(aab), result.returncode,
+                (result.stderr or result.stdout).strip()))
+    return result.stdout
+
+
+def print_bundle_certs(aab, jarsigner=None, keytool=None):
+    """(jarsigner, keytool) stdout for one bundle, with the fixtures' exact flags.
+
+    `-verbose` is what makes jarsigner print the `- Signed by "<DN>"` summary
+    `parse_jarsigner_verify` cross-checks against keytool's signers.
+    """
+    jarsigner_out = _run_bundle_tool(
+        [jarsigner or find_jdk_tool("jarsigner"), "-verify", "-verbose", "-certs", aab], aab)
+    keytool_out = _run_bundle_tool(
+        [keytool or find_jdk_tool("keytool"), "-printcert", "-jarfile", aab], aab)
+    return jarsigner_out, keytool_out
+
+
+def print_bundle_raw_output(name, jarsigner_out, keytool_out):
+    """Both tools' stdout for one bundle, delimited so it can be lifted verbatim."""
+    for tool, output in (("jarsigner", jarsigner_out), ("keytool", keytool_out)):
+        print(BUNDLE_RAW_OUTPUT_BEGIN.format(tool, name))
+        print(output.rstrip("\n"))
+        print(BUNDLE_RAW_OUTPUT_END.format(tool, name))
+
+
+_TOOL_ERRORS = (MalformedApksignerOutput, MalformedBundleOutput, OSError)
+_PARSE_ERRORS = (MalformedApksignerOutput, MalformedBundleOutput, MalformedFingerprint)
+
+
+def _fetch_asset(path):
+    """Run the signing tool(s) over one asset: (print_raw, parse).
+
+    `.aab` files go to jarsigner and keytool, anything else to apksigner.
+    `parse()` returns (signers, jarsigner facts or None for an APK); keeping
+    it separate from the tool run lets callers print the raw output whenever
+    the parse fails.
+    """
+    name = os.path.basename(path)
+    if path.lower().endswith(BUNDLE_SUFFIX):
+        jarsigner_out, keytool_out = print_bundle_certs(path)
+        return (
+            lambda: print_bundle_raw_output(name, jarsigner_out, keytool_out),
+            lambda: (parse_keytool_jar_certs(keytool_out), parse_jarsigner_verify(jarsigner_out)),
+        )
+
+    output = print_certs(path)
+    return (
+        lambda: print_raw_output(name, output),
+        lambda: (parse_apksigner_certs(output), None),
+    )
+
+
 def parse_only(apks):
-    """Prove the parser reads each APK's real apksigner output (#764).
+    """Prove the parser reads each asset's real tool output (#764, #863).
 
     Always logs the raw output and never compares the certificate: PR builds
     are debug-signed on purpose, so only the *parse* can be proven there.
@@ -283,16 +506,19 @@ def parse_only(apks):
     for apk in apks:
         name = os.path.basename(apk)
         try:
-            output = print_certs(apk)
-        except (MalformedApksignerOutput, OSError) as exc:
+            print_raw, parse = _fetch_asset(apk)
+        except _TOOL_ERRORS as exc:
             print("::error title=Release signature parse::{0}: {1}".format(name, exc))
             failed = True
             continue
 
-        print_raw_output(name, output)
+        print_raw()
         try:
-            signers = parse_apksigner_certs(output)
-        except (MalformedApksignerOutput, MalformedFingerprint) as exc:
+            signers, facts = parse()
+            if facts is not None:
+                # The two tools agreeing on the signers is part of the parse.
+                cross_check_bundle_signers(facts, signers)
+        except _PARSE_ERRORS as exc:
             print("::error title=Release signature parse::{0}: {1}".format(name, exc))
             failed = True
             continue
@@ -304,18 +530,18 @@ def parse_only(apks):
 
     if failed:
         print(
-            "\nThe release-signature gate cannot read apksigner's output for an APK "
-            "this repo built, so it would reject the next release. See issue #764 "
-            "and docs/engineering/ci-cd.md.")
+            "\nThe release-signature gate cannot read the signing tools' output for an "
+            "asset this repo built, so it would reject the next release. See issues "
+            "#764 and #863 and docs/engineering/ci-cd.md.")
         return 1
 
-    print("\nOK: the release-signature gate parses every APK given.")
+    print("\nOK: the release-signature gate parses every asset given.")
     return 0
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("apk", nargs="+", help="release APK(s) to check")
+    parser.add_argument("apk", nargs="+", help="release APK(s) and app bundle(s) (.aab) to check")
     parser.add_argument(
         "--expected-file", default=EXPECTED_FINGERPRINT_FILE,
         help="file holding the pinned release certificate fingerprint")
@@ -343,27 +569,28 @@ def main(argv=None):
     for apk in args.apk:
         name = os.path.basename(apk)
         try:
-            output = print_certs(apk)
-        except (MalformedApksignerOutput, OSError) as exc:
+            print_raw, parse = _fetch_asset(apk)
+        except _TOOL_ERRORS as exc:
             print("::error title=Release signature::{0}: {1}".format(name, exc))
             failed = True
             continue
 
         try:
-            signers = parse_apksigner_certs(output)
-        except (MalformedApksignerOutput, MalformedFingerprint) as exc:
+            signers, facts = parse()
+            verdict = (
+                assess(signers, expected) if facts is None
+                else assess_bundle(facts, signers, expected))
+        except _PARSE_ERRORS as exc:
             print("::error title=Release signature::{0}: {1}".format(name, exc))
             # The output the parser could not read is the only evidence of why,
             # and it is public certificate data — print it (#764).
-            print_raw_output(name, output)
+            print_raw()
             failed = True
             continue
 
         for signer in signers:
             print("{0}: signer #{1} {2}\n  DN: {3}".format(
                 name, signer.index, signer.sha256, signer.dn))
-
-        verdict = assess(signers, expected)
         if verdict.ok:
             print("OK: {0} is signed by the release certificate.".format(name))
             continue

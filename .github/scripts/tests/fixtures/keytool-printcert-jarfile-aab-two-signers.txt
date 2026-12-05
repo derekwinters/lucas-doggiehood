@@ -1,0 +1,50 @@
+Signer #1:
+
+Certificate #1:
+Owner: C=US, O=Android, CN=Android Debug
+Issuer: C=US, O=Android, CN=Android Debug
+Serial number: 40a1df94c671d350
+Valid from: Sat Dec 05 02:28:25 UTC 2026 until: Wed Apr 22 02:28:25 UTC 2054
+Certificate fingerprints:
+	 SHA1: 97:FD:7E:61:DE:C1:E8:AA:FB:25:1B:53:36:46:E0:C5:1E:01:41:F1
+	 SHA256: 41:B3:04:E4:7E:B8:61:87:40:EF:A5:83:91:DC:C4:4D:D6:B5:94:4C:3D:F6:08:F0:B0:07:3F:FB:BB:A0:4E:69
+Signature algorithm name: SHA384withRSA
+Subject Public Key Algorithm: 2048-bit RSA key
+Version: 3
+
+Extensions: 
+
+#1: ObjectId: 2.5.29.14 Criticality=false
+SubjectKeyIdentifier [
+KeyIdentifier [
+0000: 65 C2 CF C1 8A A2 37 D8   C3 34 DA 6E 9F E3 B8 45  e.....7..4.n...E
+0010: B5 E9 D1 5D                                        ...]
+]
+]
+
+
+Signer #2:
+
+Certificate #1:
+Owner: CN=Doggiehood AAB Fixture, O=Throwaway, C=US
+Issuer: CN=Doggiehood AAB Fixture, O=Throwaway, C=US
+Serial number: e6419f7f3cee6f6a
+Valid from: Sat Dec 05 02:28:24 UTC 2026 until: Wed Apr 22 02:28:24 UTC 2054
+Certificate fingerprints:
+	 SHA1: 85:CA:C4:B7:5F:70:E1:D3:55:FC:15:6E:75:5A:8C:69:9B:C9:47:D2
+	 SHA256: 67:65:79:CB:E2:E0:6B:AF:7C:26:7F:1E:9D:9C:44:99:A9:64:B3:92:7A:32:3F:71:A6:0E:40:85:18:B5:C0:10
+Signature algorithm name: SHA384withRSA
+Subject Public Key Algorithm: 2048-bit RSA key
+Version: 3
+
+Extensions: 
+
+#1: ObjectId: 2.5.29.14 Criticality=false
+SubjectKeyIdentifier [
+KeyIdentifier [
+0000: 58 25 CC 7C C3 E8 FD 45   1B 47 46 5C 4C 27 2D F1  X%.....E.GF\L'-.
+0010: E5 60 F2 6D                                        .`.m
+]
+]
+
+
