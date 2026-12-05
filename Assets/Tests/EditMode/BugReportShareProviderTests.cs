@@ -65,9 +65,13 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(manifest, Does.Contain(
                 "android:authorities=\"" + FileProviderAuthority.ManifestAuthority + "\""),
                 "the manifest defers to Gradle's ${applicationId} placeholder");
-            Assert.That(manifest, Does.Not.Contain("com.derekwinters.doggiehood"),
+            // #1065: both the current release id and the one it replaced, so a
+            // hard-coded authority cannot slip in under either name.
+            Assert.That(manifest, Does.Not.Contain("io.github.derekwinters.doggiehood"),
                 "no build's application id is baked in — the side-by-side .debug build " +
                 "(#80/#734) must get its own authority for free");
+            Assert.That(manifest, Does.Not.Contain("com.derekwinters.doggiehood"),
+                "no build's application id is baked in, including the pre-#1065 one");
         }
 
         [Test]

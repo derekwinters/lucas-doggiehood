@@ -9,16 +9,16 @@ namespace Doggiehood.Core.Tests.Versioning
         public void Apply_AppendsDebugSuffix_WhenDebugBuildRequested()
         {
             Assert.That(
-                ApplicationIdSuffix.Apply("com.derekwinters.doggiehood", isDebugBuild: true),
-                Is.EqualTo("com.derekwinters.doggiehood.debug"));
+                ApplicationIdSuffix.Apply("io.github.derekwinters.doggiehood", isDebugBuild: true),
+                Is.EqualTo("io.github.derekwinters.doggiehood.debug"));
         }
 
         [Test]
         public void Apply_LeavesIdentifierUnchanged_WhenDebugBuildNotRequested()
         {
             Assert.That(
-                ApplicationIdSuffix.Apply("com.derekwinters.doggiehood", isDebugBuild: false),
-                Is.EqualTo("com.derekwinters.doggiehood"));
+                ApplicationIdSuffix.Apply("io.github.derekwinters.doggiehood", isDebugBuild: false),
+                Is.EqualTo("io.github.derekwinters.doggiehood"));
         }
 
         [Test]
@@ -27,8 +27,8 @@ namespace Doggiehood.Core.Tests.Versioning
             // A postprocess restore that fails to run, or a double-invocation,
             // must not compound the suffix into ".debug.debug".
             Assert.That(
-                ApplicationIdSuffix.Apply("com.derekwinters.doggiehood.debug", isDebugBuild: true),
-                Is.EqualTo("com.derekwinters.doggiehood.debug"));
+                ApplicationIdSuffix.Apply("io.github.derekwinters.doggiehood.debug", isDebugBuild: true),
+                Is.EqualTo("io.github.derekwinters.doggiehood.debug"));
         }
 
         [TestCase(null)]
@@ -94,7 +94,7 @@ namespace Doggiehood.Core.Tests.Versioning
         public void IsDebugBuildRequested_IsFalse_WhenNeitherChannelRequestsIt()
         {
             // The release build passes no switch and sets no variable, and must
-            // keep shipping the bare com.derekwinters.doggiehood id.
+            // keep shipping the bare io.github.derekwinters.doggiehood id.
             var args = new[] { "unity-editor", "-batchmode" };
 
             Assert.That(

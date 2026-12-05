@@ -16,9 +16,13 @@ CI builds use [`game-ci/unity-builder`](https://github.com/game-ci/unity-builder
 
 ## Target platform
 
-Android. Application ID: **`com.derekwinters.doggiehood`** ([#80](https://github.com/derekwinters/lucas-doggiehood/issues/80)) — permanent once published, debug builds apply an `applicationIdSuffix` (e.g. `.debug`) so they can install side-by-side with release builds on the same device.
+Android. Application ID: **`io.github.derekwinters.doggiehood`** ([#80](https://github.com/derekwinters/lucas-doggiehood/issues/80), [#1065](https://github.com/derekwinters/lucas-doggiehood/issues/1065)) — fixed from the first Google Play upload, debug builds apply an `applicationIdSuffix` (e.g. `.debug`) so they can install side-by-side with release builds on the same device.
 
-Since CI builds APKs directly with `game-ci/unity-builder` (no exported Gradle project to add a `buildTypes { debug { ... } }` block to), the suffix is applied at Unity build time instead: an editor build hook (`Assets/Scripts/Unity/Editor/DebugApplicationIdBuildProcessor.cs`) appends `.debug` to `PlayerSettings.Android.applicationIdentifier` before the build and restores the permanent id afterward. Two channels can ask for it — the `DOGGIEHOOD_DEBUG_BUILD` environment variable for local and editor builds, and the `-doggiehoodDebugBuild` switch on Unity's command line for CI, which is the only one that reaches the editor inside game-ci's build container ([#734](https://github.com/derekwinters/lucas-doggiehood/issues/734); see [ci-cd.md](ci-cd.md#pr-debug-builds)). `pr-build.yml` and `rc-build.yml` pass the switch and then verify the finished APK's applicationId before uploading it; the release build asks through neither channel, so it always ships the bare `com.derekwinters.doggiehood` id.
+**Invariant — the release application ID never changes after the first Play upload.** Debug and emulator builds may add their suffixes; the release ID is fixed. `SceneContractTests.AndroidApplicationId_IsThePermanentOne` (EditMode) and `PermanentApplicationIdTests` in `.github/scripts/tests/test_verify_debug_application_id.py` (which reads `ProjectSettings.asset` directly, and checks the debug gate's constant against it) both pin it.
+
+> **How the spec is changing (#1065).** This page used to say the application ID is `com.derekwinters.doggiehood`, "permanent once published". It now says `io.github.derekwinters.doggiehood`, fixed from the first Play upload, with that rule stated as an invariant. The reason is that nothing had been published to Play yet, so this was the last point the ID could change, and the new one matches the owner's other app and the `derekwinters.github.io` docs domain. A build with the new ID installs as a separate app beside an old sideloaded one, starting with no save; carrying saves across is [#1069](https://github.com/derekwinters/lucas-doggiehood/issues/1069)'s job.
+
+Since CI builds APKs directly with `game-ci/unity-builder` (no exported Gradle project to add a `buildTypes { debug { ... } }` block to), the suffix is applied at Unity build time instead: an editor build hook (`Assets/Scripts/Unity/Editor/DebugApplicationIdBuildProcessor.cs`) appends `.debug` to `PlayerSettings.Android.applicationIdentifier` before the build and restores the permanent id afterward. Two channels can ask for it — the `DOGGIEHOOD_DEBUG_BUILD` environment variable for local and editor builds, and the `-doggiehoodDebugBuild` switch on Unity's command line for CI, which is the only one that reaches the editor inside game-ci's build container ([#734](https://github.com/derekwinters/lucas-doggiehood/issues/734); see [ci-cd.md](ci-cd.md#pr-debug-builds)). `pr-build.yml` and `rc-build.yml` pass the switch and then verify the finished APK's applicationId before uploading it; the release build asks through neither channel, so it always ships the bare `io.github.derekwinters.doggiehood` id.
 
 ### ABIs and build variants
 
@@ -29,7 +33,7 @@ The one exception is the **emulator build variant** ([#648](https://github.com/d
 | Setting | Emulator variant | Why |
 |---|---|---|
 | Android ABI | `X86_64` only | The variant exists to run on x86_64 emulators; carrying ARM64 too would only bloat it. |
-| applicationId | `com.derekwinters.doggiehood.emulator` | Installs side-by-side with the device build, like `.debug`. |
+| applicationId | `io.github.derekwinters.doggiehood.emulator` | Installs side-by-side with the device build, like `.debug`. |
 | Graphics APIs | Vulkan → GLES3 (Auto Graphics API off) | Unity's runtime backend auto-pick was hanging the render worker on the reported emulator host. Vulkan stays first so emulators that support it still exercise that path, with GLES3 as the fallback. |
 | Wide colour gamut | Off (sRGB only) | Emulator-safe rendering; the project's committed default is already sRGB. |
 | Multithreaded rendering | Off | The render worker is what hangs. |

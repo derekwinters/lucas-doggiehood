@@ -58,8 +58,16 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
 SUFFIX_SOURCE = os.path.join(
     REPO_ROOT, "Assets", "Scripts", "Core", "Versioning", "ApplicationIdSuffix.cs")
 
-BARE_ID = "com.derekwinters.doggiehood"
-DEBUG_ID = "com.derekwinters.doggiehood.debug"
+PROJECT_SETTINGS = os.path.join(REPO_ROOT, "ProjectSettings", "ProjectSettings.asset")
+
+# The permanent release id (#1065). Play fixes it forever at the first upload,
+# so it is spelled out here rather than read back from the gate's constant.
+BARE_ID = "io.github.derekwinters.doggiehood"
+DEBUG_ID = "io.github.derekwinters.doggiehood.debug"
+
+# The id the v0.14.0 fixture manifest really carries: builds before #1065 used
+# it. The fixture is a shipped artifact, so its id is history, not the target.
+FIXTURE_ID = "com.derekwinters.doggiehood"
 
 
 def _fixture_bytes():
@@ -95,6 +103,31 @@ class ParserReuseTests(unittest.TestCase):
         match = re.search(r'Debug\s*=\s*"([^"]+)"', source)
         self.assertIsNotNone(match, "ApplicationIdSuffix.Debug is no longer a string constant")
         self.assertEqual(DEBUG_APPLICATION_ID_SUFFIX, match.group(1))
+
+
+class PermanentApplicationIdTests(unittest.TestCase):
+    """Invariant — the release application ID never changes after the first
+    Play upload (#1065). Debug and emulator builds may add their suffixes; the
+    release ID is fixed. Pinned at the serialization level, so it holds without
+    a Unity editor and before any APK exists."""
+
+    def _serialized_android_application_id(self):
+        # ProjectSettings.asset stores it as a per-platform map:
+        #   applicationIdentifier:
+        #     Android: <id>
+        with open(PROJECT_SETTINGS, encoding="utf-8") as handle:
+            source = handle.read()
+        match = re.search(r"^  applicationIdentifier:\n    Android: (\S+)$", source, re.MULTILINE)
+        self.assertIsNotNone(
+            match, "ProjectSettings.asset no longer has an applicationIdentifier.Android entry")
+        return match.group(1)
+
+    def test_the_project_ships_the_permanent_release_id(self):
+        self.assertEqual(self._serialized_android_application_id(), BARE_ID)
+
+    def test_the_gate_checks_against_the_permanent_release_id(self):
+        self.assertEqual(verify_debug_application_id.PERMANENT_APPLICATION_ID, BARE_ID)
+        self.assertEqual(verify_debug_application_id.EXPECTED_APPLICATION_ID, DEBUG_ID)
 
 
 class AssessTests(unittest.TestCase):
@@ -140,7 +173,7 @@ class ReadApkFactsTests(unittest.TestCase):
             path = self._write_apk(directory, "Doggiehood.apk")
 
             facts = read_apk_facts(path)
-            self.assertEqual(facts.package, BARE_ID)
+            self.assertEqual(facts.package, FIXTURE_ID)
             self.assertFalse(assess(facts).ok)
 
     def test_an_unreadable_apk_is_never_treated_as_a_pass(self):

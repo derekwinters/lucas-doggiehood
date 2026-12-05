@@ -23,7 +23,7 @@ namespace Doggiehood.Core.Tests.Diagnostics
         {
             return new DiagnosticEnvironment(
                 appVersion: appVersion,
-                buildFlavor: "development com.derekwinters.doggiehood.debug",
+                buildFlavor: "development io.github.derekwinters.doggiehood.debug",
                 platform: "Android",
                 deviceModel: deviceModel,
                 operatingSystem: "Android OS 15",

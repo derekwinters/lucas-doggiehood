@@ -20,7 +20,7 @@ namespace Doggiehood.Core.Diagnostics
     /// <see cref="Doggiehood.Core.Versioning.ApplicationIdSuffix"/> exists (#80):
     /// the side-by-side <c>.debug</c> build has a different application id, and
     /// two apps sharing one authority string cannot both be installed. Hard-coding
-    /// <c>com.derekwinters.doggiehood.fileprovider</c> would break exactly the
+    /// <c>io.github.derekwinters.doggiehood.fileprovider</c> would break exactly the
     /// build Lucas is most likely to be running when he hits a bug (#734).</para>
     ///
     /// <para>Engine-free (rule #2): a string rule, unit-tested with no Unity

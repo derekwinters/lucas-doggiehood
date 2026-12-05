@@ -12,7 +12,7 @@ namespace Doggiehood.Core.Tests.Versioning
     /// </summary>
     public class EmulatorBuildProfileTests
     {
-        private const string PermanentApplicationId = "com.derekwinters.doggiehood";
+        private const string PermanentApplicationId = "io.github.derekwinters.doggiehood";
 
         [Test]
         public void Suffix_IsTheEmulatorSuffix()
@@ -25,7 +25,7 @@ namespace Doggiehood.Core.Tests.Versioning
         {
             Assert.That(
                 EmulatorBuildProfile.Apply(PermanentApplicationId, isEmulatorBuild: true),
-                Is.EqualTo("com.derekwinters.doggiehood.emulator"));
+                Is.EqualTo("io.github.derekwinters.doggiehood.emulator"));
         }
 
         [Test]
@@ -42,8 +42,8 @@ namespace Doggiehood.Core.Tests.Versioning
             // A postprocess restore that fails to run, or a double-invocation,
             // must not compound the suffix into ".emulator.emulator".
             Assert.That(
-                EmulatorBuildProfile.Apply("com.derekwinters.doggiehood.emulator", isEmulatorBuild: true),
-                Is.EqualTo("com.derekwinters.doggiehood.emulator"));
+                EmulatorBuildProfile.Apply("io.github.derekwinters.doggiehood.emulator", isEmulatorBuild: true),
+                Is.EqualTo("io.github.derekwinters.doggiehood.emulator"));
         }
 
         [Test]
@@ -52,8 +52,8 @@ namespace Doggiehood.Core.Tests.Versioning
             // The emulator variant is a debug-signed build; if a run ever sets
             // both env vars the two suffixes must compose rather than clash.
             Assert.That(
-                EmulatorBuildProfile.Apply("com.derekwinters.doggiehood.debug", isEmulatorBuild: true),
-                Is.EqualTo("com.derekwinters.doggiehood.debug.emulator"));
+                EmulatorBuildProfile.Apply("io.github.derekwinters.doggiehood.debug", isEmulatorBuild: true),
+                Is.EqualTo("io.github.derekwinters.doggiehood.debug.emulator"));
         }
 
         [TestCase(null)]

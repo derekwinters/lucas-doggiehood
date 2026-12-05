@@ -18,19 +18,19 @@ namespace Doggiehood.Core.Tests.Diagnostics
     /// <see cref="FileProviderAuthority.For"/> on the live application id.</para>
     ///
     /// <para>Deriving it (rather than hard-coding
-    /// <c>com.derekwinters.doggiehood.fileprovider</c>) is what keeps the
+    /// <c>io.github.derekwinters.doggiehood.fileprovider</c>) is what keeps the
     /// side-by-side <c>.debug</c> build working — see
     /// <see cref="ApplicationIdSuffix"/> (#80) and #734.</para>
     /// </summary>
     public class FileProviderAuthorityTests
     {
-        private const string ReleaseApplicationId = "com.derekwinters.doggiehood";
+        private const string ReleaseApplicationId = "io.github.derekwinters.doggiehood";
 
         [Test]
         public void TheAuthority_IsTheApplicationIdPlusTheSharedSuffix()
         {
             Assert.That(FileProviderAuthority.For(ReleaseApplicationId),
-                Is.EqualTo("com.derekwinters.doggiehood.fileprovider"));
+                Is.EqualTo("io.github.derekwinters.doggiehood.fileprovider"));
         }
 
         [Test]
@@ -42,7 +42,7 @@ namespace Doggiehood.Core.Tests.Diagnostics
             var debugId = ApplicationIdSuffix.Apply(ReleaseApplicationId, isDebugBuild: true);
 
             Assert.That(FileProviderAuthority.For(debugId),
-                Is.EqualTo("com.derekwinters.doggiehood.debug.fileprovider"));
+                Is.EqualTo("io.github.derekwinters.doggiehood.debug.fileprovider"));
             Assert.That(FileProviderAuthority.For(debugId),
                 Is.Not.EqualTo(FileProviderAuthority.For(ReleaseApplicationId)));
         }

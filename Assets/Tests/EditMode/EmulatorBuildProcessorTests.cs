@@ -21,7 +21,7 @@ namespace Doggiehood.Unity.EditModeTests
     /// </summary>
     public class EmulatorBuildProcessorTests
     {
-        private const string PermanentApplicationId = "com.derekwinters.doggiehood";
+        private const string PermanentApplicationId = "io.github.derekwinters.doggiehood";
         private const string ProjectSettingsPath = "ProjectSettings/ProjectSettings.asset";
         private const string CommittedDeviceArchitecturesEntry = "AndroidTargetArchitectures: 2";
 
@@ -101,7 +101,7 @@ namespace Doggiehood.Unity.EditModeTests
 
             Assert.That(
                 PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android),
-                Is.EqualTo("com.derekwinters.doggiehood.emulator"));
+                Is.EqualTo("io.github.derekwinters.doggiehood.emulator"));
         }
 
         [Test]
@@ -256,7 +256,7 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(PlayerSettings.Android.targetArchitectures, Is.EqualTo(AndroidArchitecture.X86_64));
             Assert.That(
                 PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android),
-                Is.EqualTo("com.derekwinters.doggiehood.emulator"));
+                Is.EqualTo("io.github.derekwinters.doggiehood.emulator"));
             Assert.That(PlayerSettings.GetUseDefaultGraphicsAPIs(BuildTarget.Android), Is.False);
             Assert.That(
                 PlayerSettings.GetGraphicsAPIs(BuildTarget.Android),

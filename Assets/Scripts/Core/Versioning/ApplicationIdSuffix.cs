@@ -5,7 +5,7 @@ namespace Doggiehood.Core.Versioning
 {
     /// <summary>
     /// Composes the Android application id used for debug builds. The
-    /// permanent id (<c>com.derekwinters.doggiehood</c>, see #80) is used
+    /// permanent id (<c>io.github.derekwinters.doggiehood</c>, see #80 and #1065) is used
     /// unchanged for release builds; debug builds append <c>.debug</c> so
     /// a debug build can be installed side-by-side with a release build on
     /// the same device.
