@@ -1,0 +1,2849 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Design contract and engineering docs for Doggiehood">
+      
+      
+      
+      
+        <link rel="prev" href="../art-style/">
+      
+      
+        <link rel="next" href="../world-art/">
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.49">
+    
+    
+      
+        <title>House Design - Doggiehood Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.6f8fc17f.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#house-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Doggiehood Docs" class="md-header__button md-logo" aria-label="Doggiehood Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Doggiehood Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              House Design
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/derekwinters/lucas-doggiehood" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.7.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    derekwinters/lucas-doggiehood
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../intro/vision/" class="md-tabs__link">
+          
+  
+  Introduction
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  Design & Architecture Specs
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../engineering/tech-stack/" class="md-tabs__link">
+          
+  
+  Engineering
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../tools/" class="md-tabs__link">
+          
+  
+  Tools
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Doggiehood Docs" class="md-nav__button md-logo" aria-label="Doggiehood Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Doggiehood Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/derekwinters/lucas-doggiehood" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.7.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    derekwinters/lucas-doggiehood
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Introduction
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            Introduction
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../intro/vision/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Vision
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../intro/how-to-play/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    How to Play
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../intro/conventions/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Project Conventions
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Design & Architecture Specs
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            Design & Architecture Specs
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    World
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            World
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../world/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    World & Neighborhood
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camera-controls/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Camera, Navigation & Controls
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../art-style/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Art & UI Style
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    House Design
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    House Design
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-models-are-made" class="md-nav__link">
+    <span class="md-ellipsis">
+      How the models are made
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anatomy-a-base-plus-pieces-at-attach-points" class="md-nav__link">
+    <span class="md-ellipsis">
+      Anatomy: a base plus pieces at attach points
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-10-bases" class="md-nav__link">
+    <span class="md-ellipsis">
+      The 10 bases
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The 10 bases">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#framing-and-finished-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      Framing and finished versions
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-states" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build states
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#upgrade-pieces-the-fixed-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      Upgrade pieces: the fixed path
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Upgrade pieces: the fixed path">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#garage-level-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      Garage (level 2)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deck-level-3" class="md-nav__link">
+    <span class="md-ellipsis">
+      Deck (level 3)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#patio-level-4" class="md-nav__link">
+    <span class="md-ellipsis">
+      Patio (level 4)
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#colour-schemes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Colour schemes
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-base-and-scheme-a-house-gets" class="md-nav__link">
+    <span class="md-ellipsis">
+      Which base and scheme a house gets
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#placement-on-the-lot" class="md-nav__link">
+    <span class="md-ellipsis">
+      Placement on the lot
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Placement on the lot">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#front-line-and-setback" class="md-nav__link">
+    <span class="md-ellipsis">
+      Front line and setback
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#clearances-on-the-tightest-starter-lot" class="md-nav__link">
+    <span class="md-ellipsis">
+      Clearances on the tightest starter lot
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lot-envelopes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Lot envelopes
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#piece-footprints" class="md-nav__link">
+    <span class="md-ellipsis">
+      Piece footprints
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      Open items
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../world-art/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    World Art
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sidewalks/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Sidewalks & Walk Network
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tile-catalog/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Tile Catalog (Design Reference)
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Dogs
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            Dogs
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dogs/behavior/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Dog Behavior
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dogs/roster-names/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Dog Roster & Names
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Conversation & Quests
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            Conversation & Quests
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quests/conversation-system/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Conversation System
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quests/economy/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Quest & Economy
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quests/quest-content/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Quest Content
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    UI Wireframes
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            UI Wireframes
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/shared-components/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Shared UI Components
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/hud/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    HUD
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/conversation-panel/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Conversation Panel
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/onboarding-overlay/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Onboarding Overlay
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/dog-profile/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Dog Profile
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/settings/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Settings menu
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/onboarding-reward/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Onboarding reward panel
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/welcome-popup/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Welcome pop-up
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/toast/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Toast notification
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/debug-tuning-menu/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Debug tuning menu
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/debug-performance-readout/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Debug performance readout
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/mockups/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Mockups
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decorations/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Decorations
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../expansion/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Neighborhood Expansion (Post-MVP)
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../audio/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Audio
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../onboarding/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Onboarding
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../product-scope/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Product Scope & Constraints
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../future-ideas/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Future Ideas
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Engineering
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            Engineering
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/tech-stack/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Tech Stack
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/input-authority/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Input Authority
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/testing/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Testing Strategy
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/bug-reports/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Bug Reports & Diagnostics
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/ui-design-process/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    UI Design Process
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/versioning/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Versioning & Releases
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/ci-cd/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    CI/CD
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/agent-workflow/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Development Agent & Workflow
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/issue-pipeline/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    AI Issue-Management Pipeline
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Tools
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../tools/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Map Builder
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/unity-serialization/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Hand-Authoring Unity Serialized Assets
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/blender-pipeline/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Blender Asset Pipeline
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-models-are-made" class="md-nav__link">
+    <span class="md-ellipsis">
+      How the models are made
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anatomy-a-base-plus-pieces-at-attach-points" class="md-nav__link">
+    <span class="md-ellipsis">
+      Anatomy: a base plus pieces at attach points
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-10-bases" class="md-nav__link">
+    <span class="md-ellipsis">
+      The 10 bases
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The 10 bases">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#framing-and-finished-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      Framing and finished versions
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-states" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build states
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#upgrade-pieces-the-fixed-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      Upgrade pieces: the fixed path
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Upgrade pieces: the fixed path">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#garage-level-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      Garage (level 2)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deck-level-3" class="md-nav__link">
+    <span class="md-ellipsis">
+      Deck (level 3)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#patio-level-4" class="md-nav__link">
+    <span class="md-ellipsis">
+      Patio (level 4)
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#colour-schemes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Colour schemes
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-base-and-scheme-a-house-gets" class="md-nav__link">
+    <span class="md-ellipsis">
+      Which base and scheme a house gets
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#placement-on-the-lot" class="md-nav__link">
+    <span class="md-ellipsis">
+      Placement on the lot
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Placement on the lot">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#front-line-and-setback" class="md-nav__link">
+    <span class="md-ellipsis">
+      Front line and setback
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#clearances-on-the-tightest-starter-lot" class="md-nav__link">
+    <span class="md-ellipsis">
+      Clearances on the tightest starter lot
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lot-envelopes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Lot envelopes
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#piece-footprints" class="md-nav__link">
+    <span class="md-ellipsis">
+      Piece footprints
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      Open items
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+    <a href="https://github.com/derekwinters/lucas-doggiehood/edit/main/docs/specs/world/house-design.md" title="Edit this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="house-design">House Design<a class="headerlink" href="#house-design" title="Permanent link">&para;</a></h1>
+<p><em>Epic: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/767">#767</a>. Spec: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/773">#773</a>. Decisions: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/768">#768</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/769">#769</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/770">#770</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/771">#771</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/772">#772</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/817">#817</a></em></p>
+<p>Houses are our own Blender models. A house is a <strong>base</strong> (the main shell) plus the <strong>upgrade pieces</strong> it has earned, each attached at a named point on the house. A newly built house shows only its <strong>framing</strong>, as if it is still being built, and becomes the <strong>finished</strong> house when a dog moves in. Each upgrade adds the next piece on one fixed path: a <strong>garage</strong>, then a <strong>deck</strong>, then a <strong>patio</strong>.</p>
+<div class="admonition warning">
+<p class="admonition-title">This is the contract, not yet the code</p>
+<p>This page describes the house system being built in epic <a href="https://github.com/derekwinters/lucas-doggiehood/issues/767">#767</a>. Since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a> every house draws its own finished Blender base (<code>base-NN-level1</code>) at its Blender placement, painted in its colour scheme, and since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/609">#609</a> a vacant house shows its framing (<code>base-NN-framing</code>) instead. Since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a> each installed piece is drawn beside its base. Until the remaining issues land, the Kenney house meshes stay in the project, unused by houses, until <a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a> removes them. No Unity work starts before Derek approves every model on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/784">#784</a>. The Core issues (#777, #778, #779) do not wait for it, because they use only data the approved concepts already fix.</p>
+</div>
+<p>The approved concept models, colour schemes and the measurements on this page are committed as source under <code>art-source/blender/</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/814">#814</a>); its <code>README.md</code> has the full dimensions, triangle counts and concerns.</p>
+<h2 id="how-the-models-are-made">How the models are made<a class="headerlink" href="#how-the-models-are-made" title="Permanent link">&para;</a></h2>
+<p>Every base and piece is a <strong>Blender Python script</strong> written by Claude and reviewed by Derek (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/768">#768</a>). How the scripts, exports and renders work is on <a href="../../../engineering/blender-pipeline/">Blender Asset Pipeline</a>. All models are built and approved before any Unity work starts. Core work does not wait on the models.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/777">#777</a>).</strong> This page used to say no Core or Unity work starts until every model is approved on #784 → it now says only Unity work waits, and the Core issues can go ahead → because Core needs only the base ids, footprints and front lines, which the concepts Derek approved on 2026-11-21 already fix. The pipeline conventions (export format, naming, axis convention, import settings) are <strong>Open</strong> on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/774">#774</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/775">#775</a> and <a href="https://github.com/derekwinters/lucas-doggiehood/issues/776">#776</a>. Every model stays within the <a href="../art-style/#art-budget">art budget</a>.</p>
+</blockquote>
+<p>Model conventions the concepts already follow:</p>
+<ul>
+<li>1 Blender unit is 1 m at in-game size. No kit scale factor is applied.</li>
+<li>A base's <strong>pivot</strong> is the centre of its wall footprint, on the ground.</li>
+<li>The <strong>front door faces the street</strong> (−Y in Blender). The piece side is +X and the back is +Y.</li>
+<li>Slab top 0.35 m, finished floor 0.65 m, walls 0.22 m thick, on every base.</li>
+</ul>
+<h2 id="anatomy-a-base-plus-pieces-at-attach-points">Anatomy: a base plus pieces at attach points<a class="headerlink" href="#anatomy-a-base-plus-pieces-at-attach-points" title="Permanent link">&para;</a></h2>
+<p>A house is one <strong>base</strong> plus zero to three <strong>upgrade pieces</strong>. Each piece sits at an <strong>attach point</strong>: a named position on the house where that piece's origin goes.</p>
+<table>
+<thead>
+<tr>
+<th>Attach point</th>
+<th>Declared by</th>
+<th>Where</th>
+<th>Piece</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Side</td>
+<td>every base</td>
+<td>on the ground at the piece-side wall (in the concepts, the addition's centre sits 3.75 m in front of the back wall)</td>
+<td>Garage (level 2)</td>
+</tr>
+<tr>
+<td>Back</td>
+<td>every base</td>
+<td>on the ground at the back wall's outer face, centred on the back door</td>
+<td>Deck (level 3)</td>
+</tr>
+<tr>
+<td>Patio</td>
+<td>the garage piece</td>
+<td>the back edge of the garage's slab, centred on it</td>
+<td>Patio (level 4)</td>
+</tr>
+</tbody>
+</table>
+<p>The concept scripts name these <code>ATTACH_ADDITION</code>, <code>ATTACH_DECK</code> and <code>ATTACH_PATIO</code>; each base's coordinates are in <code>art-source/blender/README.md</code>. In Core they are <strong>Side</strong>, <strong>Back</strong> and <strong>Patio</strong>, the names in the table above (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>).</p>
+<p><strong>Room for later.</strong> Toys, pools and real dog models will reuse the same Blender pipeline and conventions in their own milestones. This page does not specify any of them.</p>
+<h2 id="the-10-bases">The 10 bases<a class="headerlink" href="#the-10-bases" title="Permanent link">&para;</a></h2>
+<p>Ten bases replace the Kenney houses everywhere (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/769">#769</a>, raised from 5 to 10). Every base has a <strong>framing</strong> and a <strong>finished</strong> version built from the same dimensions.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Base</th>
+<th>Style</th>
+<th>Wall footprint (m)</th>
+<th>Front line (<code>FRONT_Y</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Side-gable cottage</td>
+<td>Small side-gabled cottage, shuttered windows, outside chimney</td>
+<td>7.5 × 7.0</td>
+<td>Facade, −3.5</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Ranch</td>
+<td>Long, low, hipped</td>
+<td>11.4 × 7.2</td>
+<td>Facade, −3.6</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Two-storey colonial</td>
+<td>Tall symmetrical box, full-width porch</td>
+<td>8.4 × 7.0, plus a 1.8 m porch</td>
+<td><strong>Porch front</strong>, −5.3</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Craftsman bungalow</td>
+<td>Front gable over an inset porch</td>
+<td>8.6 × 10.0 (includes a 2.2 m inset porch)</td>
+<td><strong>Porch front</strong>, −5.0</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Dutch colonial</td>
+<td>Gambrel roof with a front shed dormer</td>
+<td>8.4 × 8.0</td>
+<td>Facade, −4.0</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Split-level</td>
+<td>Tall front-gabled wing beside a low side-gabled wing</td>
+<td>11.0 × 7.8</td>
+<td>Tall wing's front wall, −3.9</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Modern farmhouse</td>
+<td>Steep front gable over a wrap porch</td>
+<td>7.2 × 9.0, plus a 2.0 m wrap porch</td>
+<td><strong>Porch front</strong>, −6.5</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Storybook Tudor</td>
+<td>Steep side gable, steeper front cross-gable</td>
+<td>9.6 × 7.6, plus a cross-gable 1.4 m forward</td>
+<td><strong>Cross-gable front</strong>, −5.2</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Spanish mission</td>
+<td>Low hip, arched loggia, curved parapet</td>
+<td>10.4 × 7.4, plus a 4.8 × 2.0 m loggia</td>
+<td><strong>Loggia / courtyard wall front</strong>, −5.7</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Queen Anne</td>
+<td>Two storeys, steep front gable, corner turret</td>
+<td>8.0 × 8.6, plus a turret and a 2.0 m porch</td>
+<td><strong>Porch front</strong>, −6.3</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The ranch changes (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/817">#817</a>).</strong> The concept ranch has a built-in garage. The base ranch loses it, and its garage arrives as the level-2 piece like on every other base. The rebuilt ranch is in <code>art-source/blender/</code> as a reference asset (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/785">#785</a>). It keeps its 11.4 × 7.2 m footprint: the old garage bay is living space with two front windows, so its front line and attach points are unchanged.</p>
+<h3 id="framing-and-finished-versions">Framing and finished versions<a class="headerlink" href="#framing-and-finished-versions" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Finished:</strong> the complete house: siding, roof covering, trim, windows, doors, chimney and porch.</li>
+<li><strong>Framing:</strong> the house mid-build: slab, floor framing, stud walls with plates and headers, gable studs, rafters and ridge board, and a few temporary braces. No siding, roof covering, trim or chimney.</li>
+</ul>
+<p>The slab, porch decks, steps and footings are identical in both versions, so the two line up exactly. Only the roof overhangs and exterior trim differ.</p>
+<h2 id="build-states">Build states<a class="headerlink" href="#build-states" title="Permanent link">&para;</a></h2>
+<p>A house is in one of two build states:</p>
+<ul>
+<li><strong>Framing</strong> while the house is <strong>vacant</strong>.</li>
+<li><strong>Finished</strong> once a dog <strong>moves in</strong>.</li>
+</ul>
+<p>Vacancy (<code>House.IsVacant</code>) stays the single source; the build state adds no new timers or saved state (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/777">#777</a>). Move-ins are permanent, so a house never goes back to framing.</p>
+<p><strong>Pieces appear finished right away</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/772">#772</a>). Only the base shows framing, and each piece needs only a finished model. The house profile offers no Upgrade for a vacant house (<a href="../../ui/house-profile/">House Profile</a>), so in practice a framing house has no pieces yet.</p>
+<p><strong>Invariant — a vacant house always renders its framing version, never the finished shell or a tint.</strong> This replaces the greyscale vacancy tint (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/58">#58</a>).</p>
+<p><strong>Invariant — a house's appearance is a pure function of its Core state.</strong> Its base, colour scheme, installed pieces and occupancy decide what it looks like. The view draws what Core resolves and never decides on its own.</p>
+<p><strong>Each base declares its footprint as its wall rectangle</strong> (the "Wall footprint" column above), centred on its pivot, rather than measured mesh bounds, because framing and finished meshes have different bounds (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/777">#777</a>). Overhangs, steps, porches and pieces count only in the level-4 footprint used to fit the lot (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>).</p>
+<p><strong>Core's resolved appearance carries the house's colour scheme id</strong> alongside its base, build state and pieces (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/777">#777</a>). Which scheme a house gets is decided by <a href="https://github.com/derekwinters/lucas-doggiehood/issues/1110">#1110</a> (see <a href="#which-base-and-scheme-a-house-gets">Which base and scheme a house gets</a>).</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/777">#777</a>).</strong> The footprint definition used to be Open between the slab and the wall rectangle, and no Core issue owned the scheme → the declared footprint is now the wall rectangle and #777 carries the scheme id → because Derek agreed on 2026-11-24; the wall rectangle matches the table above and the pivot.</p>
+</blockquote>
+<p><strong>Core stores each house's base id and colour scheme id on the house</strong> (<code>House.BaseId</code>, <code>House.SchemeId</code>), and <code>HouseAppearance.Resolve(house)</code> reads them with the vacancy flag (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/777">#777</a>). Since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/1110">#1110</a> each house is created with its own base and scheme (below), and <a href="https://github.com/derekwinters/lucas-doggiehood/issues/779">#779</a> saves them. The catalog (<code>HouseBases</code>) names each base's models <code>base-NN-framing</code> and <code>base-NN-level1</code> and declares its wall rectangle, front line and the Side and Back attach points.</p>
+<p><strong>Invariant — framing and finished versions share one footprint and pivot.</strong> Swapping one for the other never moves the house or changes where its pieces attach.</p>
+<h2 id="upgrade-pieces-the-fixed-path">Upgrade pieces: the fixed path<a class="headerlink" href="#upgrade-pieces-the-fixed-path" title="Permanent link">&para;</a></h2>
+<p>Every house follows one fixed path; the player never picks a piece (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/770">#770</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/771">#771</a>, changed by <a href="https://github.com/derekwinters/lucas-doggiehood/issues/817">#817</a>):</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Piece added</th>
+<th>Upgrade cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>none (the base)</td>
+<td>built for the <a href="../../expansion/#pricing">house build price</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Garage</strong></td>
+<td>100</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Deck</strong></td>
+<td>200</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Patio</strong></td>
+<td>400</td>
+</tr>
+</tbody>
+</table>
+<p>Costs are unchanged from <a href="../../expansion/#house-leveling">House leveling</a>. Levels add no decoration slots: a house holds one comfort item at any level (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>).</p>
+<blockquote>
+<p><strong>How the spec is changing (#968).</strong> This table used to carry a decoration-slots column (1/2/3/4) → the column is gone → because a house holds one comfort item at every level. A house at level N has the first N−1 pieces of the path. The existing Upgrade button on the <a href="../../ui/house-profile/">house profile</a> installs the next piece, so no new screen is needed.</p>
+</blockquote>
+<h3 id="garage-level-2">Garage (level 2)<a class="headerlink" href="#garage-level-2" title="Permanent link">&para;</a></h3>
+<p>Decided on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/817">#817</a>:</p>
+<ul>
+<li><strong>Attached</strong> to the house, on the piece side (where the concept addition went).</li>
+<li><strong>One car.</strong> The garage ships on its own; cars are a separate, later feature that will build on it.</li>
+<li><strong>The door faces the street</strong>, with a <strong>driveway</strong> from the curb across the front yard and sidewalk.</li>
+<li>The patio sits <strong>behind</strong> the garage.</li>
+<li>The driveway is <strong>ground decoration only</strong>, in front of the garage. It adds no walk-network edge; dogs still reach the front door by the front walkway (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/128">#128</a>). See <a href="../world-art/#sidewalks-front-walkways-and-driveways">World Art</a>.</li>
+</ul>
+<p><strong>Built:</strong> the garage model is in <code>art-source/blender/</code> as a reference asset (<code>piece_garage.py</code>, exported as <code>piece-garage.glb</code> and as level 2–4 of every base; <a href="https://github.com/derekwinters/lucas-doggiehood/issues/780">#780</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/817">#817</a>). It is 3.5 m out × 6.0 m along the wall, with a 2.6 × 2.3 m sectional door, a short sloped apron and a back door onto the patio. Its roof keeps each base's tie-in, with its pitch lowered so its ridge matches the concept addition's. It attaches at the existing side attach point, so it sits 0.25–4.25 m behind the front line rather than flush with it.</p>
+<p><strong>Driveway (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/803">#803</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/810">#810</a>):</strong> straight, 3.0 m wide (two 1.5 m concrete slabs), centred on the garage, from the garage apron to the sidewalk's outer edge, with an apron of the same width across the verge to the road edge. The sidewalk runs straight across it, and its two edges and centre joint fall on sidewalk joints. It appears when the garage is installed, and the sidewalk's joints move to meet it. See <a href="../world-art/#sidewalks-front-walkways-and-driveways">World Art</a>. The reference assets' separate <code>driveway-base-NN.glb</code> proposal stays in <code>art-source/</code> as reference.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/810">#810</a>).</strong> The driveway geometry used to be <strong>Open</strong>, with a reference proposal that skipped the sidewalk → it is now a straight 3.0 m concrete driveway the sidewalk runs across, its edges and centre on sidewalk joints → because Derek approved paving option P1 with aligned joints on #803 (2026-11-23).</p>
+</blockquote>
+<h3 id="deck-level-3">Deck (level 3)<a class="headerlink" href="#deck-level-3" title="Permanent link">&para;</a></h3>
+<p>A raised wooden deck at the back door: 6.0 × 4.0 m on every base, surface 0.60 m (just under the back door), railing in the trim colour. Its stairs leave the deck's piece-side edge and <strong>land on the patio</strong>. Each base solves the stair position so they do.</p>
+<h3 id="patio-level-4">Patio (level 4)<a class="headerlink" href="#patio-level-4" title="Permanent link">&para;</a></h3>
+<p>Pavers 8 cm tall, directly behind the garage at the garage's patio attach point. It takes the garage's width and keeps its 5.5 m depth: <strong>3.5 × 5.5 m</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/817">#817</a>).</p>
+<p><strong>The patio holds the house's comfort item (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>).</strong> A delivered bed, cushion or blanket stands in the patio corner next to the house, on the paver top (<code>HousePieces.PatioHeight</code>), turned with the house; see <a href="../../decorations/#placement">Decorations → Placement</a>. Only a house at level 4 is offered one, and an older save with a comfort item at a lower level loads that house at level 4 for free, as a fenced house gets its garage (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/907">#907</a>).</p>
+<p><strong>The stair landing.</strong> The deck's stairs come down onto the patio's house-side edge, <code>HousePieces.DeckStairWidth</code> (1.6 m) wide, centred where <code>dh_scene.fit_pieces</code> solves them: midway between the deck's and patio's shared depth range, each end inset by half the stair width plus <code>HousePieces.DeckStairEndClearance</code> (0.15 m). Core's <code>HousePieces.StairLanding</code> is that band taken across the whole patio, and a Core test pins its centre to each base's <code>stair_y</code> in <code>bases_stats.json</code>.</p>
+<p><strong>Invariant — a house with a comfort item is always at least level 4.</strong></p>
+<p><strong>Invariant — a comfort item never overlaps the house, its pieces, or the deck-stair landing.</strong></p>
+<blockquote>
+<p><strong>How the spec is changing (#967).</strong> The patio used to be only pavers the deck's stairs land on → it now also holds the house's comfort item, clear of the stair landing, and a house with a comfort item is always at level 4 → because Derek decided comfort items belong on the patio.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/817">#817</a>).</strong> This page used to list the garage model, the ranch rebuild and the patio's size with the garage as Open, and its clearances used the concept addition → it now says the garage and the garage-less ranch are built as reference assets, the patio is as wide as the garage (3.5 × 5.5 m), and the clearances below are measured with the garage → because Derek approved the garage concept as shown.</p>
+</blockquote>
+<p><strong>Pieces are fitted per base.</strong> The garage's roof pitch and wall height and the deck's stair position are solved for each base, so each piece is exported once per base (<code>piece-garage-base-NN.glb</code> and the same for the deck and patio) rather than as one shared model (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/780">#780</a>).</p>
+<p><strong>Invariant — a piece attaches only at an attach point its house declares.</strong> The garage and deck use points their base declares; the patio uses the point the garage declares. A base that does not declare a point cannot take that piece.</p>
+<p><strong>Invariant — an upgrade piece never extends outside its lot's envelope, and never covers the front walkway, the sidewalk or a neighbour's lot.</strong> The garage's driveway is the one planned crossing of the sidewalk, and its geometry is Open above. <strong>The driveway is not part of the garage piece's footprint</strong>, so this invariant applies to the garage in full; the driveway is a ground surface owned by <a href="https://github.com/derekwinters/lucas-doggiehood/issues/803">#803</a> and <a href="https://github.com/derekwinters/lucas-doggiehood/issues/810">#810</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>).</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/800">#800</a>).</strong> This page used to leave open how the garage's driveway joins the walk network → it now says the driveway is ground decoration only and adds no walk-network edge → because Derek confirmed that dogs keep reaching the door by the front walkway.</p>
+</blockquote>
+<h2 id="colour-schemes">Colour schemes<a class="headerlink" href="#colour-schemes" title="Permanent link">&para;</a></h2>
+<p>Every house is painted in one of <strong>12 realistic colour schemes</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/814">#814</a>), defined once as data in <code>art-source/blender/colour-schemes.json</code>. A base and its pieces paint only through the scheme's slots, so pieces always match their house. <strong>In the game, exports carry one material per scheme slot and Unity repaints them from the house's scheme</strong>; roofs use a neutral texture tinted by the scheme's roof colour (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/906">#906</a>).</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/906">#906</a>).</strong> How schemes are applied in Unity used to be Open (by material slot or by one export per scheme) → it is now by named material slot, repainted by Unity from <code>colour-schemes.json</code> → because Derek agreed on 2026-11-26; one export per scheme would multiply every model by 12.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Slot</th>
+<th>Paints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>siding</code></td>
+<td>Main wall colour</td>
+</tr>
+<tr>
+<td><code>roof</code>, <code>roof_style</code></td>
+<td>Roof colour, and <code>shingle</code>, <code>tile</code> or <code>metal</code></td>
+</tr>
+<tr>
+<td><code>trim</code></td>
+<td>Window and door frames, fascia, corner boards, deck railing</td>
+</tr>
+<tr>
+<td><code>shutter</code></td>
+<td>Window shutters</td>
+</tr>
+<tr>
+<td><code>door</code></td>
+<td>Front and back doors</td>
+</tr>
+<tr>
+<td><code>chimney</code></td>
+<td>Chimney masonry</td>
+</tr>
+<tr>
+<td><code>flowerbox</code>, <code>flower_a</code>, <code>flower_b</code></td>
+<td>Window boxes and their two flower colours</td>
+</tr>
+<tr>
+<td><code>deck</code></td>
+<td>Deck boards and stairs</td>
+</tr>
+<tr>
+<td><code>patio_a</code>, <code>patio_b</code></td>
+<td>The two paver tones</td>
+</tr>
+</tbody>
+</table>
+<p>The 12 schemes are Colonial White, Cream &amp; Forest, Adobe Tile, Greige Modern, Dove Gray, Charcoal Craftsman, Coastal Blue, Navy Saltbox, Sage Cottage, Red Farmhouse, Buttercream and Cedar Lodge. Their hex values are in the JSON file. Scheme ids 1–12 are their order in that file, and an unknown id paints as scheme 1, the default a save falls back to.</p>
+<p><strong>How a house is repainted (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/906">#906</a>).</strong> Every material in a house or piece export is named <code>DH_&lt;name&gt;</code>, where <code>&lt;name&gt;</code> is one of three kinds:</p>
+<ul>
+<li><strong>A colour slot</strong> from the table above (<code>DH_siding</code>, <code>DH_roof</code>, <code>DH_patio_a</code>, …). Unity sets it to the slot's colour in the house's scheme.</li>
+<li><strong>A derived shade</strong>, which is a slot colour times a factor: <code>roof_cap</code> and <code>door_panel</code> (× 0.8), <code>deck_dark</code> (× 0.78) and <code>roof_seam</code> (× 1.22). The factors are listed in <code>colour-schemes.json</code>, so Unity reads them from the same data. Unity repaints these too.</li>
+<li><strong>A scheme-independent material</strong>: <code>glass</code>, <code>concrete</code>, <code>metal</code>, <code>leaf</code>, <code>stone</code>, <code>stone_c</code> and the framing materials. Unity leaves these as exported.</li>
+</ul>
+<p>A shingle or tile roof embeds the neutral greyscale mask for its style, and the roof colour multiplies it, so one export serves every roof colour. Unity reads the schemes from a copy of <code>colour-schemes.json</code> in the house <code>Resources/</code> folder, which the one-command export writes and a test keeps identical to the source.</p>
+<p><strong>Simpler levels repaint the same way (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/972">#972</a>).</strong> A house's LOD1 and LOD2 (<a href="../art-style/#level-of-detail-on-zoom-out">art style</a>) keep these same slot materials. The facade detail they drop (windows, doors, shutters, trim) is baked into one <strong>colour-neutral greyscale detail texture</strong> per base, version and level, and every material of that level multiplies its scheme colour by it, the way the roof mask is tinted. So every level repaints with the house's scheme like LOD0, and the detail shows as darker siding rather than in its own colour. Driveways have no simpler levels.</p>
+<p><strong>Invariant — a house and its pieces are always painted from the one scheme Core resolved for that house.</strong> The view never chooses a colour on its own: Core maps each material name to its colour, and the view only applies it.</p>
+<h2 id="which-base-and-scheme-a-house-gets">Which base and scheme a house gets<a class="headerlink" href="#which-base-and-scheme-a-house-gets" title="Permanent link">&para;</a></h2>
+<p>Decided on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>:</p>
+<ul>
+<li><strong>The four starter houses</strong> stay on <strong>bases 1–4</strong>.</li>
+<li><strong>Zone-built houses</strong> roll from <strong>all 10 bases</strong> plus a <strong>random colour scheme</strong>. The pick is made once and kept through upgrades.</li>
+<li><strong>Existing saves:</strong> each of the 5 original house ladders maps to one base (ladder 1 → base 1 … ladder 5 → base 5), and a level-N house gets the first N−1 pieces. A zone house from an existing save gets a colour scheme picked from its house id, so it is the same on every load (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/779">#779</a>); a starter house keeps its approved scheme (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1110">#1110</a>).</li>
+</ul>
+<p><strong>What a save stores (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/779">#779</a>).</strong> Each house saves its <strong>base id</strong> and <strong>colour scheme id</strong>, added as new save lines that fall back to a default when missing, like the save's other additive fields. The line is <code>housedesign=houseId|baseId|schemeId</code>, one per house, and an unknown base or scheme id loads as the migrated default rather than failing. Installed pieces are <strong>not</strong> saved: the path is fixed, so they are derived from the house level, which the save already stores. <a href="https://github.com/derekwinters/lucas-doggiehood/issues/628">#628</a> folds these lines into the frozen v1.0 schema later.</p>
+<p><strong>Migration.</strong> A house with no <code>housedesign</code> line comes from a level-only save: a zone house's ladder becomes its base and its scheme is <code>(house id − 1) mod 12 + 1</code> (a starter keeps its fixed base and scheme, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/1110">#1110</a>), and a fenced level-1 house loads at level 2 at no cost, so it has the garage the fence needs (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/779">#779</a>).</p>
+<p><strong>Invariant — a house's installed pieces are always derived from its level, never stored separately.</strong> One source of truth means a save can never hold a level and a piece list that disagree.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/779">#779</a>).</strong> The Build checklist used to say bases, schemes and installed pieces all save and load, and #779 waited on the v1.0 save-format work in #628 → only the base and scheme are saved, pieces come from the level, and #779 adds its lines the existing additive way → because Derek agreed on 2026-11-24; it avoids two records that could disagree and keeps the house switch-over in v0.17.</p>
+</blockquote>
+<ul>
+<li><strong>Starter schemes:</strong> each starter house uses the scheme its base was approved in: base 1 Sage Cottage, base 2 Dove Gray, base 3 Colonial White, base 4 Charcoal Craftsman (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>).</li>
+<li><strong>When a zone house is picked:</strong> its base and scheme are rolled <strong>when its tile unlocks</strong>, as today's rule does (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/434">#434</a>), so the empty lot already knows its house's level-4 footprint for placement and fences. The pick is kept through building and upgrades.</li>
+<li><strong>How it is built (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1110">#1110</a>).</strong> Core's <code>HouseDesignAssignment.For(houseId)</code> gives a starter its fixed base and scheme and a zone house its roll. The roll is a seeded pick from the house id, like the Kenney variant roll, so it is the same whenever it is made. <code>GameState</code> makes it when a tile unlocks (<code>AssignedLotDesigns</code>, for the lots not yet built) and copies it onto the house when it is built (<code>House.BaseId</code>, <code>House.SchemeId</code>), which is where placement reads it. The roll is not saved for an unbuilt lot: reloading the tile makes the same pick. A built house saves its pick on its <code>housedesign</code> line, so a house migrated by #779 (base = its old ladder) keeps that base and is never re-rolled.</li>
+<li><strong>A starter's design is fixed</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1110">#1110</a>). A starter ignores the base and scheme on its <code>housedesign</code> line, so an older save that gave it a migrated scheme (<code>(house id − 1) mod 12 + 1</code>) loads it in its approved scheme. Its level and fence upgrade still migrate as usual.</li>
+</ul>
+<p><strong>Invariant — a house's base and scheme never change after its tile unlocks, and a starter's never change at all.</strong> Building, upgrading and save/load keep the pick, so the footprint placement relies on never moves. Core tests (<code>HouseDesignAssignmentTests</code>) check a zone house through building, every upgrade and a save/load, and a starter against an older save's migrated scheme.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1110">#1110</a>).</strong> The migration rule used to apply to every house, and it said #789 "may still set the starter houses' schemes on purpose" → a starter now always keeps base N and its approved scheme, whatever an older save says, while zone houses keep their saved or migrated design → because Derek split #789 on 2026-12-03 and settled that starters keep their fixed design.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>).</strong> The starter schemes and the roll timing used to be Open, with #789 saying "chosen once at build" → starters use their approved render schemes, and zone houses roll at tile unlock → because Derek agreed on 2026-11-26; placement needs the footprint before the house is built.</p>
+</blockquote>
+<p><strong>Mirroring (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/980">#980</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/981">#981</a>).</strong> Every base is modelled with its pieces on its +X side. A house can also be <strong>mirrored</strong> left to right, which puts the garage, deck and patio on its other side, for more variety from the same 10 models. The patio is always behind the garage either way.</p>
+<ul>
+<li><strong>Starter houses</strong> are never mirrored.</li>
+<li><strong>Zone houses</strong> roll their mirror 50/50 <strong>when their tile unlocks</strong>, at the same moment as their base and scheme, and save it with them. Corner lots and cul-de-sac lots roll the same way. Like the base and scheme, the roll is a pure function of the house id (<code>HouseDesignAssignment</code>), so an unbuilt lot gets the same roll back when a save is loaded. A built house saves its mirror on its own additive line (<code>housemirror=houseId|1</code> or <code>|0</code>). A save without the mirror line loads every house as not mirrored.</li>
+<li>Which side fence the piece side faces follows from that: the house's facing plus its mirror. Every base at level 4 fits its lot with its pieces on either side, mirrored or not.</li>
+<li><strong>The garage side is the house's mirror, never the side street</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/980">#980</a>). The <a href="../world/#lot-layout">lot layout</a> takes the house's rolled, saved mirror: unmirrored, the pieces are on the side its base was modelled with; mirrored, on the other side. So on a corner lot the garage may face the side street, and the driveway, walkway, fence connectors and yard slots follow the mirror. A starter house is never mirrored (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1034">#1034</a>), so starter lots 1 and 4 have their garage and driveway on the side-street side, and the open part of the back yard (the pool side) faces the neighbour.</li>
+</ul>
+<p><strong>Invariant — a house's mirror never changes after its tile unlocks.</strong> Building and upgrading never flip a house, so nothing moves. A Core test (<code>HouseMirrorTests.AZoneHousesMirror_IsRolledAtTileUnlock_AndKeptThroughBuildingEveryUpgradeAndSaveLoad</code>) checks it through building, every upgrade and a save and load.</p>
+<p><strong>Invariant — a lot's layout takes its house's mirror, never its side street.</strong> A Core test (<code>HouseMirrorTests.ALotLayout_TakesTheHousesSavedMirror_NeverItsSideStreet</code>) puts both mirrors on every corner lot and checks that the garage follows the mirror, including onto the side-street side (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/980">#980</a>).</p>
+<p><strong>Invariant — a starter house is never mirrored.</strong> Its lot layout keeps the garage, deck and patio on the side its base was modelled with, whichever side its side street is on (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1034">#1034</a>). Core tests check it at the roll and the save (<code>HouseMirrorTests.TheFourStarterHouses_AreNeverMirrored</code>) and in the layout, which never mirrors a starter lot even when handed a mirror (<code>LotLayoutTests.AStarterLayout_IsNeverMirrored_EvenWhenHandedAMirror</code>).</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/980">#980</a>).</strong> This section used to say the garage goes on the neighbour side, away from the side street, with a seeded pick on a lot with no side street → the garage side is now the house's own 50/50 mirror, rolled at tile unlock and saved, so on a corner lot the garage may face the side street → because Derek decided on 2026-12-01 that the spec's 50/50 roll wins over the "garage away from the side street" rule, for more variety.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1034">#1034</a>).</strong> This section used to say both that starter houses are never mirrored and that the garage always goes on the neighbour side, away from the side street, which contradict each other on starter lots 1 and 4 → on a starter lot the never-mirror rule now wins, so lots 1 and 4 have their garage on the side-street side → because Derek confirmed on 2026-12-01 that starter houses keep their approved renders.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>).</strong> Which side fence the piece side faces used to be Open, and nothing said whether a house could be flipped → bases stay as modelled, but a zone house can be mirrored by a roll at tile unlock that never changes afterwards, while starter houses are never mirrored → because Derek decided on 2026-11-28 after seeing every base rendered both ways; mirroring gives more variety at little cost, and a fixed roll keeps each house's side constant.</p>
+</blockquote>
+<h2 id="placement-on-the-lot">Placement on the lot<a class="headerlink" href="#placement-on-the-lot" title="Permanent link">&para;</a></h2>
+<p><strong>The lot positions the level-4 house</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/773">#773</a>). The house is placed by its <strong>level-4 footprint</strong>: the base plus every piece on the path, including roof overhangs, chimneys and steps.</p>
+<ul>
+<li><strong>Across the lot:</strong> that footprint sits <strong>1 m</strong> (<code>HouseLotPlacement.GarageSideFenceClearance</code>) from the side run of the backyard fence on its <strong>garage side</strong>, so the opposite side of the back yard is as wide as it can be (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>).</li>
+<li><strong>Front to back:</strong> the base's <strong>front line</strong> sits at the front setback.</li>
+<li><strong>Nothing moves when a piece is added.</strong> This replaces the old fixed lot anchor (<code>NeighborhoodLayout.LotDistanceFromCenter</code> = 14 m) and the per-level re-alignment of <a href="https://github.com/derekwinters/lucas-doggiehood/issues/454">#454</a>.</li>
+</ul>
+<p><strong>The real lot, not the worst case (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a>).</strong> In the world, each lot's envelope comes from the lot itself, and its garage side from its house's mirror (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/980">#980</a>): its side and rear fences are the road-aware fence rectangle of <a href="../world/#backyard-fences">Backyard fences</a>, traced from the lot's own roads (<code>LotBounds.RoadsFor</code>), and its front is the sidewalk's outer edge. A side edge that borders a road is the lot's side street. So a zone lot between two neighbours is 26 m wide, not the 20.25 m worst case in <a href="#lot-envelopes">Lot envelopes</a>, and its house still stands 1 m from its garage-side fence. Core's <code>LotFrame</code> derives this, and <code>HouseSite</code> turns the <a href="../world/#lot-layout">lot layout</a> into world positions.</p>
+<p><strong>The drawn house (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a>).</strong> Each house draws its base's finished model (<code>base-NN-level1</code>) at its placement, at 1 : 1 scale, turned to face its street with the Blender axis convention (<code>BlenderModelAxes</code>, no extra yaw), painted in its scheme. When the lot layout puts the pieces on the lot's other side, the base is drawn mirrored left to right, so the door the walkway meets is the door on screen. While the house is vacant it draws its base's framing model (<code>base-NN-framing</code>) in the same place, as exported, with no tint (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/609">#609</a>). The model name comes from Core's resolved appearance (<code>HouseModelResolver</code>, through <code>HouseAppearance</code>), so the world and the <a href="../../ui/house-profile/">house profile</a> thumbnail always draw the same model. The thumbnail is mirrored exactly when the world's house is: Core's <code>HouseModelResolver.ResolveMirrored</code> gives the house's saved mirror, never for a starter, which always matches its site's (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/981">#981</a>). A mirrored house, in the world and in the thumbnail, is its base and pieces drawn under a frame with X scale −1, so Unity reverses the triangle winding with the scale and every face lights and casts shadows the right way out, with no extra meshes. When a household moves in, that same house view swaps its framing for the finished model in place: nothing is rebuilt and nothing around the house moves. The fence connectors and everything fitted around the house keep using the finished outline, because framing and finished share one footprint and pivot. If a house's model cannot load, a plain graybox stands in; a vacant house's graybox keeps the flat vacancy grey so it still reads as empty.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/609">#609</a>).</strong> This paragraph used to say a vacant house drew its finished model under the grey vacancy tint until #609 → a vacant house now draws its own framing model, untinted, and a move-in swaps it to the finished model in place → because #609 lands the framing that the <a href="#build-states">Build states</a> invariant asks for. The grey survives only on the graybox fallback, for when a model cannot load.</p>
+</blockquote>
+<p><strong>Invariant — a house sits 1 m from its garage-side fence.</strong> Its level-4 footprint's garage-side edge is <code>HouseLotPlacement.GarageSideFenceClearance</code> from that side fence on the real lot, whatever the lot's width.</p>
+<p><strong>Invariant — nothing placed around a house overlaps its level-4 outline.</strong> The front walkway, yard trees, the pool slot, the toy slots, the back-door spot and quest hiding spots all stay clear of the base, garage, deck and patio outlines, whether or not those pieces are built yet.</p>
+<p><strong>The drawn pieces (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a>).</strong> Beside its base, a house draws each installed piece's per-base fitted model (<code>piece-garage-base-NN</code>, <code>piece-deck-base-NN</code>, <code>piece-patio-base-NN</code>) with the model's origin on the piece's attach point, in the base model's own frame, so the pieces turn and mirror with the base. Core names each model and its position (<code>HouseModelResolver.ResolvePieceModels</code>, from <code>HouseAppearance</code>'s installed pieces), and the world and the house profile thumbnail both draw that list. Pieces are painted in the house's scheme like the base. Installing a piece rebuilds only that house's view (and its fence), never the whole world; nothing moves, because placement already allowed for the level-4 house.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a>).</strong> This section used to carry a temporary invariant that a fence connector ends at the drawn base's outline while the pieces were not drawn → the pieces are now drawn, and the connectors follow the garage and side-wall rule below → because the temporary rule only stood until the garage was on screen.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a>).</strong> This page used to say the game drew the Kenney houses at the old 14 m lot anchor until #789, and measured placement against a worst-case lot width → every house now draws its Blender base at its Blender placement, on its real lot's width and garage side, with everything around it fitted to its level-4 outline, and the fence connectors end at the drawn base until #783 → because Derek decided on 2026-12-03 to swap the house models together with the placement, so what is drawn matches what is fitted around it.</p>
+</blockquote>
+<p><strong>A fence needs a garage (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/907">#907</a>).</strong> The backyard fence quest is only offered to a house with a garage, and an older save with a fenced level-1 house loads that house at level 2 for free (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/779">#779</a>). So the piece-side fence connector always ends at the garage's outer wall and the garage forms part of the backyard enclosure; the other connector ends at the side wall (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a>). Both stay on the depth line through the middle of the base's finished outline, which meets the garage's end wall on every base, except where a side porch or outside chimney is in the way: there the connector moves back to the side wall just behind the porch (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/979">#979</a>). Only the modern farmhouse (base 7) has a side porch: its wrap porch runs 2.0 m out down the non-piece side and stops <code>wrap_back_gap</code> (3.5 m) in front of the back wall, so its connector meets the side wall at house-local y = +1.0, about 2 m further back than the depth line, and the whole porch sits outside the backyard. The base catalog declares the side porch (<code>HousePieces.SidePorch</code>), and a Core test checks it against the Blender source. An <strong>outside chimney</strong> in the way is treated the same (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/829">#829</a>): on the Colonial (base 3) and the Dutch colonial (base 5) the chimney stands on the non-piece side wall at its middle, its footing 1.0 m out and 1.6 m long (house-local y −0.8 to +0.8), so the connector meets the side wall at the footing's rear end, y = +0.8, and the chimney sits outside the backyard. The catalog declares that footing (<code>HousePieces.SideChimney</code>; <code>HousePieces.SideObstruction</code> is the porch or chimney the connector moves behind), and a Core test checks it against the base scripts. The cottage (base 1) and bases 4 and 8 also have an outside chimney on that wall, but it stands behind the connector, so their connectors keep the depth line and the chimney stays inside the backyard. Before the garage is installed the piece-side connector ends at the side wall; a level-1 house never shows its fence. On a mirrored house the connectors follow the mirror: the piece-side connector is on the other side and still ends at the garage's outer wall, and the other ends at the side wall, behind the porch or chimney on whichever side it now is (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/981">#981</a>). The details are in <a href="../world/#backyard-fences">World → Backyard fences</a>.</p>
+<p><strong>Invariant — a fenced house always has a garage.</strong></p>
+<p><strong>Invariant — a fence connector ends exactly at the house's current outline, never inside it and never short of it.</strong> Core tests (<code>FenceConnectorOutlineTests</code>) check every base, mirrored or not, against <code>bases_stats.json</code>.</p>
+<p><strong>Invariant — a fence connector never ends against a porch or an outside chimney. Where one stands in the connector's way, the connector meets the side wall just behind it.</strong> Ending at its back corner, where it meets the wall, is fine. Core tests (<code>FenceConnectorOutlineTests</code>) check every base, mirrored or not, at every level: no connector ends partway along a porch, the connector ends at the rear end of the porch or chimney the base declares, and no fence run passes through the house's walls, its installed pieces, a side porch or any outside chimney the Blender source builds.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/829">#829</a>).</strong> It used to say only a side porch moves the non-garage connector back, and the invariant covered porches alone → it now says a side porch or an outside chimney in the connector's way moves it back to the side wall just behind it, so on the Colonial and the Dutch colonial the chimney sits outside the back yard → because on those two bases the connector ran into the outside brick chimney, and Derek decided on 2026-11-29 that the fence should meet the wall just behind it, the same way it does behind the farmhouse porch.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/979">#979</a>).</strong> It used to say the non-piece-side connector ends at the side wall, or at the porch edge on the farmhouse's wrap porch, on the same depth line as every other house → it now says the connector ends at the side wall, and where a side porch is in the way, at the side wall just behind the porch (on the farmhouse, about 2 m further back than other houses' connectors) → because on the farmhouse that depth line met the porch partway along its side, and Derek decided on 2026-11-28 that a fence meeting the middle of the porch looks wrong.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/907">#907</a>).</strong> Where the side-fence connector meets a garage or the farmhouse's wrap porch used to be Open, and a fence could be bought for any house → a fence now needs a garage, so the piece-side connector ends at the garage's outer wall, and the other at the side wall or porch edge → because Derek decided on 2026-11-26 that the fence shouldn't exist as a quest request until a garage exists.</p>
+</blockquote>
+<p><strong>Invariant — a fully upgraded house always fits its lot.</strong> Placement uses the level-4 footprint, so the house fits before any piece is bought and no piece can push it out later.</p>
+<h3 id="front-line-and-setback">Front line and setback<a class="headerlink" href="#front-line-and-setback" title="Permanent link">&para;</a></h3>
+<p>Each base declares its <strong>front line</strong> (<code>FRONT_Y</code> in the table above): the facade on most bases, and the porch, cross-gable or loggia front where one stands forward. The front line, not the main wall, sits at the setback, so a porch never pokes into the front yard.</p>
+<p><strong>The front setback grows by 1.0 m, from 2.75 m to 3.75 m from the sidewalk's outer edge</strong> (9.5 m from the street centreline), to make room for front landscaping. Derek asked to push houses back "slightly" (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/773">#773</a>); 1.0 m is this spec's proposal for that.</p>
+<p><strong>Invariant — the front setback is set once, in this spec: Core and every Blender concept scene place a base's front line exactly 3.75 m from the sidewalk's outer edge, and neither may carry its own value</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/852">#852</a>). A Core test reads <code>FRONT_SETBACK</code> from <code>dh_scene.py</code> and checks it against <code>HouseLotPlacement.FrontSetback</code>, and checks every base at level 4, mirrored and not, on every lot kind: the front line at the setback, and the front-most point at the "Front → sidewalk" distance below. A plain-Python test in <code>art-source/blender/tests/</code> checks <code>dh_scene.py</code>'s <code>FRONT_SETBACK</code> (3.75) and <code>FRONT_D</code> (9.5) against this page. Since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a> no house is placed by the old 2.75 m Kenney facade setback (<code>HousePlacement.FrontSetback</code>).</p>
+<h3 id="clearances-on-the-tightest-starter-lot">Clearances on the tightest starter lot<a class="headerlink" href="#clearances-on-the-tightest-starter-lot" title="Permanent link">&para;</a></h3>
+<p>The "Each side fence" column below is the <strong>centred</strong> measurement from Blender. With the house moved to 1 m from its garage-side fence (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>), the garage side is 1.00 m and the open side is the two sides' total minus 1 m: for a Craftsman at a starter corner lot, 5.76 m instead of 3.38 m. The front and rear columns do not change.</p>
+<p>All 4 starting lots are corner lots with the same envelope. These are the clearances for each base at level 4 with the new 3.75 m setback, measured with <code>level4_placement()</code> in <code>art-source/blender/dh_scene.py</code>. They come out the same with the pieces on the road side or the neighbour side.</p>
+<table>
+<thead>
+<tr>
+<th>Base</th>
+<th>Level-4 width × depth (m)</th>
+<th>Each side fence</th>
+<th>Front → sidewalk</th>
+<th>Rear → fence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 Cottage</td>
+<td>12.39 × 13.50</td>
+<td>3.93</td>
+<td>2.15</td>
+<td>6.60</td>
+</tr>
+<tr>
+<td>2 Ranch</td>
+<td>15.92 × 13.50</td>
+<td><strong>2.17</strong></td>
+<td>2.35</td>
+<td>6.40</td>
+</tr>
+<tr>
+<td>3 Colonial</td>
+<td>13.29 × 14.34</td>
+<td>3.48</td>
+<td>3.11</td>
+<td>4.80</td>
+</tr>
+<tr>
+<td>4 Craftsman</td>
+<td>13.49 × 15.54</td>
+<td>3.38</td>
+<td>3.11</td>
+<td>3.60</td>
+</tr>
+<tr>
+<td>5 Dutch colonial</td>
+<td>13.29 × 14.30</td>
+<td>3.48</td>
+<td>2.35</td>
+<td>5.60</td>
+</tr>
+<tr>
+<td>6 Split-level</td>
+<td>15.39 × 13.09</td>
+<td>2.43</td>
+<td>3.36</td>
+<td>5.80</td>
+</tr>
+<tr>
+<td>7 Farmhouse</td>
+<td>13.43 × 16.54</td>
+<td>3.41</td>
+<td>3.11</td>
+<td><strong>2.60</strong></td>
+</tr>
+<tr>
+<td>8 Tudor</td>
+<td>14.49 × 15.20</td>
+<td>2.88</td>
+<td>2.45</td>
+<td>4.60</td>
+</tr>
+<tr>
+<td>9 Mission</td>
+<td>14.86 × 14.70</td>
+<td>2.69</td>
+<td>3.35</td>
+<td>4.20</td>
+</tr>
+<tr>
+<td>10 Queen Anne</td>
+<td>13.40 × 16.14</td>
+<td>3.43</td>
+<td>3.11</td>
+<td>3.00</td>
+</tr>
+</tbody>
+</table>
+<p>"Front → sidewalk" is measured from the front-most thing (steps, stoop or porch front); a base's front line itself is 3.75 m from the sidewalk. These numbers use the <strong>garage</strong> as the level-2 piece (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/817">#817</a>). Every base still fits. The tightest side clearance is the ranch at 2.17 m, and the tightest rear clearance is the farmhouse at 2.60 m. Compared with the concept addition, every base gains 0.25 m per side (the garage is 0.5 m narrower) and loses 0.75 m at the rear (the garage is 1.5 m deeper, so the patio behind it starts further back). Zone and cul-de-sac lots are derived in <a href="#lot-envelopes">Lot envelopes</a> below, and <a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a> adds a Core test that every base at level 4 fits every lot kind; if one does not, the build stops and flags it to Derek rather than shrinking or moving anything.</p>
+<p><strong>Core computes each house's placement</strong> from its level-4 footprint, 1 m from its garage-side fence with its front line at the setback (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>); the Unity issues draw the house at that position.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>).</strong> The attach-point names in Core and the zone and cul-de-sac lot check used to be Open, and the driveway's relation to the no-sidewalk rule was unstated → Core names the points Side, Back and Patio, a Core test checks every lot kind, the driveway sits outside the garage's footprint, and Core owns the placement calculation → because Derek agreed on 2026-11-24.</p>
+</blockquote>
+<h3 id="lot-envelopes">Lot envelopes<a class="headerlink" href="#lot-envelopes" title="Permanent link">&para;</a></h3>
+<p>The <strong>lot envelope</strong> is the rectangle a house and its pieces must stay inside: between the two side runs of the backyard fence, from the sidewalk's outer edge to the rear fence. It is derived from the same numbers the fence and the walk network already use, so Core never invents a lot size (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>, Derek 2026-11-29: "figure them out").</p>
+<table>
+<thead>
+<tr>
+<th>Number</th>
+<th>Value</th>
+<th>Where it comes from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Quadrant side</td>
+<td>30 m</td>
+<td><code>WorldDimensions.TileSize</code> / 2; every lot is one tile quadrant (<code>LotBounds.QuadrantBounds</code>)</td>
+</tr>
+<tr>
+<td>Sidewalk's outer edge, from the faced road's centreline</td>
+<td>5.75 m</td>
+<td><code>LotBounds.StreetCorridorInset</code> (road half-width 3 + verge 0.75 + sidewalk 2); <code>SIDEWALK_D</code> in <code>dh_scene.py</code></td>
+</tr>
+<tr>
+<td>Fence offset from a quadrant edge</td>
+<td>2 m</td>
+<td><code>LotFence.BoundaryOffset</code></td>
+</tr>
+<tr>
+<td>Rear fence, from the faced road's centreline</td>
+<td>28 m</td>
+<td>quadrant side − fence offset (<code>FENCE_D_REAR</code>)</td>
+</tr>
+<tr>
+<td>Side fence next to a side road</td>
+<td>7.75 m from that road's centreline</td>
+<td>corridor 5.75 + fence offset (<code>FENCE_S_ROAD</code>)</td>
+</tr>
+<tr>
+<td>Side fence next to a neighbour or open space</td>
+<td>2 m inside the quadrant edge</td>
+<td>fence offset</td>
+</tr>
+<tr>
+<td>Front line</td>
+<td>9.5 m from the faced road's centreline</td>
+<td>sidewalk's outer edge + the 3.75 m setback (<code>FRONT_D</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Three lot kinds, by what borders the lot's two side edges:</p>
+<table>
+<thead>
+<tr>
+<th>Lot kind</th>
+<th>Which lots</th>
+<th>Side edges</th>
+<th>Envelope width</th>
+<th>Depth, sidewalk edge to rear fence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Starter</strong></td>
+<td>The 4 lots on the origin four-way</td>
+<td>A side road on one edge, a neighbour on the other</td>
+<td><strong>20.25 m</strong> (28 − 7.75)</td>
+<td>22.25 m (5.75 → 28)</td>
+</tr>
+<tr>
+<td><strong>Zone</strong></td>
+<td>Lots on unlocked tiles that are not dead ends</td>
+<td>Worst case a corner lot at a four-way or tee, which is geometrically the starter lot</td>
+<td><strong>20.25 m</strong>; a lot between two neighbours (straight, bend) is wider at 26 m, so the corner case governs</td>
+<td>22.25 m</td>
+</tr>
+<tr>
+<td><strong>Cul-de-sac</strong></td>
+<td>The two kept quadrants of a dead-end tile</td>
+<td>A neighbour or open space on both edges: the cul-de-sac's bulb and its sidewalk arc lie entirely on the tile's open-space side of the quadrant edge (the arc bulges 1.36 m past the stub's end, away from the lots), so no road borders the lot's sides</td>
+<td><strong>26 m</strong> (30 − 2 × 2)</td>
+<td>22.25 m</td>
+</tr>
+</tbody>
+</table>
+<p>The envelope is symmetric, and mirroring changes only which side the pieces are on. The house is not centred in it: it stands 1 m from its garage-side fence (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>). The values are the named constants in <code>LotEnvelopes</code> (Core). Starter and zone are the same size, because a zone corner lot has the same quadrant, road corridor and fence offsets as a starter lot; they are separate kinds so a later change to either lot is a one-line edit.</p>
+<p><strong>Invariant — a lot envelope is derived from the fence and street numbers, never typed in.</strong> Its width and depth are computed from <code>WorldDimensions</code>, <code>LotBounds.StreetCorridorInset</code> and <code>LotFence.BoundaryOffset</code>, and a test pins the starter envelope against the real fence geometry of a starting lot.</p>
+<p><strong>The front walkway</strong> is the door-to-sidewalk strip: 2 m wide (<code>WorldDimensions.SidewalkWidth</code>), centred on the base's front door, from the sidewalk's outer edge to the house's front-most step (or stoop, or porch front), so its length is the "Front → sidewalk" column in <a href="#clearances-on-the-tightest-starter-lot">Clearances on the tightest starter lot</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/852">#852</a>). The door's position across the house is per base in the base scripts (<code>DOOR_X</code>: ranch +0.3 m, split-level +4.0 m, Tudor −3.45 m, Queen Anne +0.9 m, the others centred), and flips with a mirrored house. In the walk network the front walkway's house end is this strip's house end, on the door's line at the front-most step (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a>), so dogs reach the door along the drawn walkway and the walkway never runs under the house.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/852">#852</a>).</strong> The front walkway used to run from the sidewalk to the front line → it now runs from the sidewalk to the front-most step, stoop or porch front, which is the "Front → sidewalk" distance in the clearances table → because on bases whose steps stand forward of the front line (the ranch's step is 1.4 m forward), a walkway ending at the front line would run under the steps; the concept scenes and the paving concept already end it at the bottom step. Derek also confirmed that this spec's 3.75 m setback, not the concept scenes' own numbers, is the one source of truth; the scenes already matched it.</p>
+</blockquote>
+<h3 id="piece-footprints">Piece footprints<a class="headerlink" href="#piece-footprints" title="Permanent link">&para;</a></h3>
+<p>Each piece's footprint is a rectangle in house-local metres (X across, piece side +X; Y front to back), derived per base from the committed numbers in <code>art-source/blender/bases_stats.json</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>, Derek 2026-11-29):</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Footprint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base</td>
+<td><code>bounds_finished</code> (X and Y): the finished mesh with its roof overhangs, chimney, steps and porch</td>
+</tr>
+<tr>
+<td>Garage</td>
+<td>From the Side attach point out to its end wall plus 0.39 m of roof and slab (the 0.24 m roof past the 0.15 m slab, the same on every base); from its apron's front edge (0.8 m apron + 0.15 m slab) to 0.40 m of eave past the back wall</td>
+</tr>
+<tr>
+<td>Deck</td>
+<td>6.0 × 4.0 m at the Back attach point, plus the stair gap (0.9 m) on the piece side, where the stairs land on the patio</td>
+</tr>
+<tr>
+<td>Patio</td>
+<td>3.5 × 5.5 m at the garage's Patio attach point, the back edge of the garage's slab</td>
+</tr>
+</tbody>
+</table>
+<p>The union of these four is the <strong>level-4 footprint</strong>, and a test pins its outline to the <code>composite</code> bounds that <code>dh_scene.level4_placement()</code> measured for every base, so the Core numbers and the Blender numbers cannot drift apart.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>).</strong> Placement used to centre the level-4 house between the side fences, a 1 m offset from the garage-side fence had been dropped on 2026-11-29, and which side fence the piece side faces was left to the mirror flag → the house now stands 1 m from its garage-side fence, and the garage goes on the neighbour side, away from the side street → because Derek's decision on #978 (2026-11-28, approved after the 2026-11-29 note below) makes the open side of the back yard as wide as possible for the pool and toys, and puts it on the side street where the player can see it. This supersedes the note below that dropped the offset.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>).</strong> The zone and cul-de-sac lots used to be "not measured yet", and the lot envelope and the piece footprints were not written down anywhere Core could read → they are now derived above (starter and zone 20.25 m wide, cul-de-sac 26 m wide, all 22.25 m deep) and the footprints come from <code>bases_stats.json</code> → because Derek asked on 2026-11-29 for them to be worked out from the existing fence, street and Blender numbers. The earlier idea from <a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a> of putting the house 1 m from the garage-side fence was dropped the same day: the house stays centred between the side fences, and the <code>Mirrored</code> flag alone decides which side the pieces are on.</p>
+</blockquote>
+<h2 id="open-items">Open items<a class="headerlink" href="#open-items" title="Permanent link">&para;</a></h2>
+<p>Besides those marked above:</p>
+<ul>
+<li><strong>Axis convention</strong> between Blender and the game's model yaw (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/774">#774</a>).</li>
+<li><strong>Roof style in another scheme.</strong> Each export keeps the roof style of the scheme it was exported in: shingle or tile texture, or the raised seams of a metal roof, which are geometry. Repainting changes only the roof's colour. So a house in Adobe Tile shows tile only on a base exported with tile, and a metal-roof scheme shows its colour on shingles elsewhere. Whether the roof style should follow the house's scheme, and how (swap the mask, export a roof per style), is not decided (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/906">#906</a>).</li>
+</ul>
+<h2 id="build-checklist">Build checklist<a class="headerlink" href="#build-checklist" title="Permanent link">&para;</a></h2>
+<ul>
+<li>[x] Concept models for all 10 bases and the 3 pieces, and the 12 colour schemes, committed as source (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/814">#814</a>)</li>
+<li>[ ] Blender pipeline conventions page and one-command export (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/774">#774</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/775">#775</a>)</li>
+<li>[ ] Garage model replaces the addition (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/780">#780</a>), and the ranch's built-in garage moves to its level-2 piece (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/785">#785</a>)</li>
+<li>[ ] Derek approves every house model (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/784">#784</a>)</li>
+<li>[x] Unity import settings and load checks for house parts (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/776">#776</a>)</li>
+<li>[x] Core resolves each house's appearance (base, scheme, build state); a vacant house resolves to framing, an occupied one to finished. Installed pieces join the appearance in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/777">#777</a>)</li>
+<li>[x] A vacant house renders its own framing version, not a tint, in the world and the profile thumbnail, and swaps to its finished model in place on move-in (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/609">#609</a>)</li>
+<li>[x] Each upgrade installs the next piece on the fixed path (garage, deck, patio) at its attach point; costs unchanged (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>)</li>
+<li>[x] Houses are placed by their level-4 footprint, 1 m from the garage-side fence (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>), front line at the 3.75 m setback; nothing moves on upgrade (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>)</li>
+<li>[x] Installed pieces draw in the world and the house-profile thumbnail, with fences, walkway and trees fitting around them (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a>)</li>
+<li>[x] Bases and schemes save and load, and installed pieces are derived from the level (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/779">#779</a>)</li>
+<li>[x] Starters on bases 1–4 in their approved schemes; zone houses roll a base from all 10 and a scheme from all 12 at tile unlock and keep them; migrated saves keep their base (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1110">#1110</a>)</li>
+<li>[x] Every house draws its Blender base at its Blender placement on its real lot, with the door, walkway, fence connectors, trees, pool, back-door spot and quest hiding spots fitted around it (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a>)</li>
+<li>[x] The Kenney house meshes and <code>HouseLevelModelTable</code> are retired (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>)</li>
+<li>[x] Placement, attach points and lot validation handle a mirrored house (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a>)</li>
+<li>[x] A starter house is never mirrored in its lot layout, whichever side its side street is on (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1034">#1034</a>)</li>
+<li>[x] Zone houses roll and save their mirror at tile unlock, starters never mirror, and the lot layout takes the saved mirror rather than the side street (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/980">#980</a>)</li>
+<li>[x] Mirrored houses draw correctly with fences, walkway and driveway following them (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/981">#981</a>)</li>
+<li>[x] No fence connector ends partway along a porch: the farmhouse's porch-side connector meets the side wall just behind its side porch, mirrored or not, and the base catalog declares the side porch, checked against the Blender source (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/979">#979</a>)</li>
+<li>[x] No fence connector ends against an outside chimney: on the Colonial and the Dutch colonial the chimney-side connector meets the side wall at the chimney footing's rear end, mirrored or not, with the chimney outside the backyard; the base catalog declares that chimney, checked against the base scripts; every other base keeps its connector depth; and no fence run passes through the house, its pieces, a porch or a chimney (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/829">#829</a>)</li>
+<li>[x] Exports carry one material per scheme slot, roofs use the neutral mask, and Unity repaints a house and its pieces from the scheme Core resolved (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/906">#906</a>)</li>
+<li>[x] Every base (framing and levels 1–4) and piece has a LOD1 and a LOD2 in the house kit, within their ceilings, keeping LOD0's pivot and footprint, and tinted by the scheme through a neutral detail texture (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/972">#972</a>)</li>
+<li>[ ] Every invariant on this page has a test that enforces it</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../../..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.top", "content.action.edit", "content.code.copy", "toc.follow"], "search": "../../../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.88dd0f4e.min.js"></script>
+      
+    
+  </body>
+</html>

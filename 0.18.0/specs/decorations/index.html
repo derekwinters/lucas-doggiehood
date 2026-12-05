@@ -1,0 +1,2145 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Design contract and engineering docs for Doggiehood">
+      
+      
+      
+      
+        <link rel="prev" href="../ui/mockups/">
+      
+      
+        <link rel="next" href="../expansion/">
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.49">
+    
+    
+      
+        <title>Decorations - Doggiehood Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.6f8fc17f.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#decorations" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Doggiehood Docs" class="md-header__button md-logo" aria-label="Doggiehood Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Doggiehood Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Decorations
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/derekwinters/lucas-doggiehood" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.7.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    derekwinters/lucas-doggiehood
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../intro/vision/" class="md-tabs__link">
+          
+  
+  Introduction
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Design & Architecture Specs
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../engineering/tech-stack/" class="md-tabs__link">
+          
+  
+  Engineering
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tools/" class="md-tabs__link">
+          
+  
+  Tools
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Doggiehood Docs" class="md-nav__button md-logo" aria-label="Doggiehood Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Doggiehood Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/derekwinters/lucas-doggiehood" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.7.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    derekwinters/lucas-doggiehood
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Introduction
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            Introduction
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../intro/vision/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Vision
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../intro/how-to-play/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    How to Play
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../intro/conventions/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Project Conventions
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Design & Architecture Specs
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            Design & Architecture Specs
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    World
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            World
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../world/world/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    World & Neighborhood
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../world/camera-controls/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Camera, Navigation & Controls
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../world/art-style/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Art & UI Style
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../world/house-design/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    House Design
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../world/world-art/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    World Art
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../world/sidewalks/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Sidewalks & Walk Network
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../world/tile-catalog/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Tile Catalog (Design Reference)
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Dogs
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            Dogs
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dogs/behavior/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Dog Behavior
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dogs/roster-names/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Dog Roster & Names
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Conversation & Quests
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            Conversation & Quests
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quests/conversation-system/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Conversation System
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quests/economy/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Quest & Economy
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quests/quest-content/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Quest Content
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    UI Wireframes
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            UI Wireframes
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/shared-components/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Shared UI Components
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/hud/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    HUD
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/conversation-panel/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Conversation Panel
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/onboarding-overlay/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Onboarding Overlay
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/dog-profile/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Dog Profile
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/settings/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Settings menu
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/onboarding-reward/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Onboarding reward panel
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/welcome-popup/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Welcome pop-up
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/toast/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Toast notification
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/debug-tuning-menu/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Debug tuning menu
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/debug-performance-readout/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Debug performance readout
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/mockups/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Mockups
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    Decorations
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    Decorations
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      Scope
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#effect" class="md-nav__link">
+    <span class="md-ellipsis">
+      Effect
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#placement" class="md-nav__link">
+    <span class="md-ellipsis">
+      Placement
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#capacity-one-comfort-item-per-house" class="md-nav__link">
+    <span class="md-ellipsis">
+      Capacity (one comfort item per house)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#acquisition" class="md-nav__link">
+    <span class="md-ellipsis">
+      Acquisition
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#v10-category-comfort-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      v1.0 category: comfort items
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="v1.0 category: comfort items">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#comfort-item-models-in-the-game-932" class="md-nav__link">
+    <span class="md-ellipsis">
+      Comfort item models in the game (#932)
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../expansion/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Neighborhood Expansion (Post-MVP)
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../audio/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Audio
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../onboarding/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Onboarding
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../product-scope/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Product Scope & Constraints
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../future-ideas/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Future Ideas
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Engineering
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            Engineering
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../engineering/tech-stack/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Tech Stack
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../engineering/input-authority/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Input Authority
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../engineering/testing/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Testing Strategy
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../engineering/bug-reports/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Bug Reports & Diagnostics
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../engineering/ui-design-process/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    UI Design Process
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../engineering/versioning/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Versioning & Releases
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../engineering/ci-cd/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    CI/CD
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../engineering/agent-workflow/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Development Agent & Workflow
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../engineering/issue-pipeline/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    AI Issue-Management Pipeline
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Tools
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Map Builder
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../engineering/unity-serialization/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Hand-Authoring Unity Serialized Assets
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../engineering/blender-pipeline/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Blender Asset Pipeline
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      Scope
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#effect" class="md-nav__link">
+    <span class="md-ellipsis">
+      Effect
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#placement" class="md-nav__link">
+    <span class="md-ellipsis">
+      Placement
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#capacity-one-comfort-item-per-house" class="md-nav__link">
+    <span class="md-ellipsis">
+      Capacity (one comfort item per house)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#acquisition" class="md-nav__link">
+    <span class="md-ellipsis">
+      Acquisition
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#v10-category-comfort-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      v1.0 category: comfort items
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="v1.0 category: comfort items">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#comfort-item-models-in-the-game-932" class="md-nav__link">
+    <span class="md-ellipsis">
+      Comfort item models in the game (#932)
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+    <a href="https://github.com/derekwinters/lucas-doggiehood/edit/main/docs/specs/decorations.md" title="Edit this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="decorations">Decorations<a class="headerlink" href="#decorations" title="Permanent link">&para;</a></h1>
+<p><em>Epic: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/45">#45</a></em></p>
+<h2 id="scope">Scope<a class="headerlink" href="#scope" title="Permanent link">&para;</a></h2>
+<p>Decorations apply to a specific dog's own yard/house only. No decorating shared public spaces (streets, the intersection) for v1.0. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/46">#46</a>)</p>
+<h2 id="effect">Effect<a class="headerlink" href="#effect" title="Permanent link">&para;</a></h2>
+<p>Decorations are cosmetic but also raise a dog's happiness. Happiness affects animations (more wagging), idle behavior, and dialogue tone/mood <strong>only</strong> — it never gates or unlocks quests, dialogue, or rewards. This keeps the no-fail, low-pressure design intact. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/47">#47</a>)</p>
+<h2 id="placement">Placement<a class="headerlink" href="#placement" title="Permanent link">&para;</a></h2>
+<p>Decorations are placed automatically — no drag-and-drop or arranging UI for v1.0. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/48">#48</a>)</p>
+<p><strong>Comfort items go on the patio (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>).</strong> A delivered bed, cushion or blanket goes in the patio corner next to the house, the corner the <a href="../world/world/#lot-layout">lot layout</a> reserves for it. The item is <strong>turned with its house</strong>: it takes the house's yaw, so its long side runs across the patio (lot X), whichever way the lot faces. Its spot is <strong>sized per item</strong>: the item's own footprint sits flush in that corner, wholly on the pavers. In Core, <code>LotLayout.ComfortSpotFor(itemName)</code> gives the lot-space footprint, and <code>HouseSite.ComfortSpotFor(itemName)</code> and <code>HouseSite.YawDegrees</code> give the world position and yaw the view draws it at. It stands on the paver top, <code>HousePieces.PatioHeight</code> (0.08 m) above the grass, so it neither floats nor sinks.</p>
+<p><strong>Invariant — a comfort item is only ever placed on its own house's patio.</strong></p>
+<p><strong>Invariant — a comfort item never overlaps the house, its pieces, or the deck-stair landing.</strong> The landing is the band the deck's stairs come down in: the stair width (<code>HousePieces.DeckStairWidth</code>, 1.6 m) at the base's solved stair position, across the whole patio (<code>HousePieces.StairLanding</code>). A Core test checks the bed, the cushion and the blanket on every base, mirror state and lot seed. If a base ever has no such spot, the layout stops and flags it to Derek; nothing is shrunk or moved.</p>
+<blockquote>
+<p><strong>How the spec is changing (#967).</strong> Placement used to say a decoration goes "in a sensible spot in the yard", which in practice was a fixed slot 4.5 m out beside the house, drawn square to the world; on starter houses 3 and 4 that slot fell inside the drawn house → it now says a comfort item goes in the patio corner next to the house, sized to its own footprint and turned with the house, never over the house, its pieces or the stair landing → because Derek decided comfort items belong on the patio, and turned square to the world the blanket reached 2 cm into the stair landing on every lot facing east or west.</p>
+</blockquote>
+<p>A decoration is never placed in its lot's reserved pool slot, whether or not a pool has been delivered; a spot that would reach into it moves to the nearest spot clear of it, and an older save's decoration already inside it is moved out the same way on load (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1115">#1115</a>, see <a href="../world/world/#lot-layout">World → Lot layout</a>).</p>
+<h2 id="capacity-one-comfort-item-per-house">Capacity (one comfort item per house)<a class="headerlink" href="#capacity-one-comfort-item-per-house" title="Permanent link">&para;</a></h2>
+<p>A house holds <strong>one comfort item</strong> (a bed, a cushion or a blanket), shared by everyone who lives there, at every <a href="../expansion/#house-leveling">house level</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>). Upgrading a house adds no decoration slots. In Core, <code>GameState.TryAddDecoration</code> rejects a placement when the house already holds its comfort item.</p>
+<p><strong>Invariant — a house never holds more than one comfort item.</strong> Housemates share one yard, so the limit is per house, not per dog.</p>
+<p><strong>Older saves.</strong> A save that already holds more than one comfort item for a house keeps the <strong>first one delivered</strong> (the earliest in the saved decoration list). Each extra is removed and its catalog cost is added back to the player's coins, silently, with no message. A house with one is unchanged, and loading again refunds nothing more. In Core this is <code>GameState.TrimExtraComfortItems</code>, run by <code>SaveCodec.Load</code>.</p>
+<p><strong>Invariant — removing an extra comfort item from an older save always refunds its cost.</strong></p>
+<p><strong>Older saves on the patio (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>).</strong> On load, a house that holds a comfort item and is below level 4 is raised to level 4 for free, so it has its patio (its pieces follow from the level), the same way a fenced house gets its garage (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/907">#907</a>). Every comfort item, including one already at a level-4 house, then moves to its house's patio spot, keeping its item and colour. A request accepted before this rule that delivers to a house below level 4 raises that house the same way. In Core this is <code>GameState.MoveComfortItemsOntoPatios</code>, run by <code>SaveCodec.Load</code>.</p>
+<p><strong>Invariant — a house with a comfort item is always at least level 4.</strong></p>
+<p>A house's comfort item is permanent here. Wearing out and replacing it is a separate issue (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/977">#977</a>).</p>
+<blockquote>
+<p><strong>How the spec is changing (#968).</strong> This section used to say a yard holds as many decorations as its house level (1 to 4), and that yards already over the cap keep everything → it now says a house holds one comfort item at any level, and an older save keeps its first and silently refunds the rest → because comfort items move to the patio (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>), which has one spot, and Derek decided to retire the level-based cap.</p>
+</blockquote>
+<h2 id="acquisition">Acquisition<a class="headerlink" href="#acquisition" title="Permanent link">&para;</a></h2>
+<p>There is <strong>no standalone decoration shop</strong>. Decorations are requested by dogs the same way other gifts are, as part of the normal quest rotation, fulfilled via the delivery truck (see <a href="../quests/quest-content/">Quest Content</a>). (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/49">#49</a>)</p>
+<p>A decoration request is <strong>generic</strong> (e.g. "my yard could use something comfy") rather than naming one specific item — the player picks which item to send from a small set of options. This differs from the toy/pool quest, which asks for one specific named thing. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/50">#50</a>)</p>
+<p>A house that already has a comfort item, or has a decoration request on the way (offered or accepted, not yet delivered, on any of its dogs), is <strong>not offered another</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>). Nothing takes the request's place: the dog's quest type is not swapped and the other quest types are not made more likely, so a full house is not pushed toward bug removal. If a request accepted before this rule would deliver a second item, it is not placed and its cost is refunded.</p>
+<blockquote>
+<p><strong>How the spec is changing (#968).</strong> Acquisition used to say nothing about what a house that already has a comfort item is offered → it now says such a house is not offered another and nothing replaces the request → because a house holds one comfort item.</p>
+</blockquote>
+<p><strong>Only a house with a patio is asked (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>).</strong> A decoration request is offered only to a dog whose house is at <strong>level 4</strong>, the level that installs the patio (<a href="../world/house-design/#patio-level-4">House Design → Patio</a>). This applies on top of the population gate (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/317">#317</a>) and the one-per-house rule above. A house below level 4 is declined the same way as a house that already has its comfort item: nothing takes the request's place, and no other quest type is made more likely. So until the first house reaches level 4, nobody asks for a comfort item. Nothing in the UI says that a patio unlocks them.</p>
+<blockquote>
+<p><strong>How the spec is changing (#967).</strong> Acquisition used to let any dog, at any house level, get a decoration request → it now offers one only to a dog whose house is at level 4 → because comfort items go on the patio, which arrives at level 4. The approved plan said a house that can't be offered one "gets a different quest type, as #742 already does"; that was out of date, and the request is declined with nothing substituted, as #968 and #949 already do.</p>
+</blockquote>
+<h2 id="v10-category-comfort-items">v1.0 category: comfort items<a class="headerlink" href="#v10-category-comfort-items" title="Permanent link">&para;</a></h2>
+<p>Starting scope is <strong>comfort items</strong> — dog beds, cushions, blankets. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/51">#51</a>) Other categories considered for later: play items (pool, sprinkler), yard dressing (flowers, fence), food/bowls.</p>
+<p>Once delivered, the dog periodically decides — on its own, no player tap/trigger, consistent with dogs already behaving autonomously — to go to the comfort item and settle onto it. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/52">#52</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/112">#112</a>) Since the item is on the patio (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>), the dog gets there the way it reaches its pool or its toys: a <a href="../dogs/behavior/#going-into-the-back-yard">back-yard trip</a> through its own house to the comfort approach just off the patio (<code>LotLayout.ComfortApproaches</code>), then a short step onto the pavers to the item. It enters the "Rest" pose <strong>on arrival</strong> — it never teleports into the pose — and lies on the item's rest spot (see <a href="#comfort-item-models-in-the-game-932">Comfort item models in the game</a>), on top of the paver height. After <code>RestVisit.RestSeconds</code> it gets up, steps back off the patio and goes home through its house, as a swim or play visit does. In Core this is <code>RestVisit</code>. See the "Rest" pose in <a href="../dogs/behavior/#animations">Dog Behavior</a>.</p>
+<p>A dog on a rest visit is <strong>not handed a quest</strong> until it is back out front, and a dog with a quest (offered or accepted) does not set off to rest, so a quest walk or a delivery never starts from the back yard. Only a dog free to wander may set off: the same rule as play (<code>RestBehavior.CanRest</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RestVisit.RestSeconds</code></td>
+<td><code>20</code></td>
+<td>How long a dog lies on its comfort item before it goes home (first-pass value)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>How the spec is changing (#967).</strong> Resting used to mean walking the walk network to the item's slot beside the house and lying there until something else moved the dog → it now goes through the house into the back yard, lies on the item on the patio for a fixed time, then goes home through the house, and a resting dog is not handed a quest until it is back out front → because the item moved to the patio, and Derek decided (2026-12-04) that rest ends on its own like swimming and play, so a quest walk never starts from the back yard (#937).</p>
+</blockquote>
+<p>The same autonomous roll also sends a dog with a delivered pool for a swim (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/921">#921</a>): a dog whose house has both a comfort item and a pool picks one of the two on a hit, so it rests or swims, never both at once. See <a href="../dogs/behavior/#swimming-in-the-pool">Dog Behavior → Swimming in the pool</a>.</p>
+<p><strong>The blanket model</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/413">#413</a>). The blanket is a soft wool plaid throw built as a Blender source asset in <code>art-source/blender/items/blanket/</code>, outside <code>Assets/</code>. It lies gently rumpled on the grass, with a short fringe on its short ends and a cream fleece underside. The cloth is <strong>2.0 × 1.4 m</strong>, big enough for an adult Golden Retriever lying flat. With the fringe it covers a <strong>2.12 × 1.40 m</strong> footprint and stands at most 4 cm tall. It has 2,080 triangles, and its <strong>pivot is on the ground</strong> at the centre of its footprint. That footprint is larger than the old 1.4 × 1.0 m graybox slab, so the game reserves the larger footprint (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a>; see <a href="#comfort-item-models-in-the-game-932">Comfort item models in the game</a>).</p>
+<p><strong>Blanket colourways</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/413">#413</a>). The blanket comes in four colourways: navy &amp; blue, red &amp; green tartan, green &amp; cream, and grey &amp; purple. They share one mesh, and only the plaid differs. <strong>A gifted blanket picks one colourway at random when it is delivered</strong> (Derek, 2026-11-27). The pick is game code (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a>), not part of the asset, and the colourway is stored in the save so the blanket stays the same colour after a relaunch (see <a href="#comfort-item-models-in-the-game-932">Comfort item models in the game</a>).</p>
+<blockquote>
+<p><strong>How the spec is changing (#413).</strong> It used to say the blanket stays inside today's 1.4 × 1.0 m graybox slab, so placement would not change → it now says the cloth is about 2.0 × 1.4 m (a 2.12 × 1.40 m footprint with the fringe), and that the game must reserve that larger footprint → because Derek asked for a bigger blanket that an adult dog can lie flat on.</p>
+</blockquote>
+<p><strong>Invariant — the blanket never leaves its placement footprint</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/413">#413</a>). Every vertex of every colourway's export lies inside the 2.12 × 1.40 m footprint, centred on the item's position and on or above the ground. That rectangle is the footprint the game places the blanket by. The export's read-back check and <code>tests/test_blanket.py</code> enforce this, and the size lives in one constant (<code>blanket_spec.py</code>).</p>
+<p><strong>The bed model</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/411">#411</a>). The dog bed is a padded bolster bed built as a Blender source asset in <code>art-source/blender/items/bed/</code>, outside <code>Assets/</code>. It has a low padded base, a soft bolster round the rim that dips at the front where a dog steps in, and a flat cream fleece cushion. Its footprint is <strong>1.60 × 1.15 m</strong>, with the long side along X like today's slab. It stands 0.36 m tall at the back and has 1,792 triangles. Its <strong>pivot is on the ground</strong> at the centre of its footprint. A dog lies on the cushion top, <strong>0.18 m</strong> up, at the <code>ATTACH_REST</code> point the export carries, over a flat area of at least 0.95 × 0.50 m. The footprint is larger than the old 1.4 × 1.0 m graybox slab, so the game reserves the larger footprint, including the pool's clearance around a decoration (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a>). A house holds one comfort item (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>), so no second bed ever stands in a neighbouring slot.</p>
+<p><strong>Bed colours</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/411">#411</a>). The bed comes in ten cover colours: Heather Plum, Denim Blue, Dove Grey, Charcoal, Rust, Cranberry, Mustard, Dusty Rose, Teal and Cocoa. They share one mesh and one set of textures. A colour is just the base colour of the cover and base materials, and the cream cushion never changes. <code>art-source/blender/items/bed/bed_colours.json</code> lists the colours and how to apply them. <strong>A gifted bed picks one colour at random when it is delivered</strong> (Derek, 2026-11-27). The pick is game code (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a>), not part of the asset, and the colour is stored in the save, as for the blanket.</p>
+<blockquote>
+<p><strong>How the spec is changing (#411).</strong> It used to say the bed stays inside today's 1.4 × 1.0 m graybox slab, so placement would not change → it now says the bed's footprint is 1.60 × 1.15 m, and that the game must reserve that larger footprint → because Derek asked for a slightly bigger bed so an adult dog fits it better.</p>
+</blockquote>
+<p><strong>The cushion model</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/412">#412</a>). The cushion is a puffy, tufted floor cushion built as a Blender source asset in <code>art-source/blender/items/cushion/</code>, outside <code>Assets/</code>. Two soft fabric panels are sewn together at a seam 0.11 m off the ground, with cream piping round the seam, six cream tufting buttons and no raised rim. Its footprint is <strong>1.60 × 1.15 m</strong>, the same as the bed's, with the long side along X like today's slab (Derek asked for it "bigger like the blanket or dog bed"). It stands 0.32 m tall and has 4,732 triangles. Its <strong>pivot is on the ground</strong> at the centre of its footprint. A dog lies on the top, <strong>0.32 m</strong> up, a near-level plateau over at least the middle 0.8 × 0.5 m. The export carries no rest point. Like the bed, the footprint is larger than the old 1.4 × 1.0 m graybox slab, so the game reserves the larger footprint (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a>).</p>
+<p><strong>Cushion colours</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/412">#412</a>). The cushion comes in the bed's ten cover colours: Heather Plum, Denim Blue, Dove Grey, Charcoal, Rust, Cranberry, Mustard, Dusty Rose, Teal and Cocoa (Derek: "10 random colors matching the bed"). They share one mesh and one export. A colour is just the base colour of the fabric material, and the cream piping and buttons never change. The colours are read from the bed's palette, so the two cannot drift apart. <code>art-source/blender/items/cushion/cushion_colours.json</code> lists the colours and how to apply them. <strong>A gifted cushion picks one colour at random when it is delivered</strong>, as the bed does. The pick is game code (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a>), not part of the asset.</p>
+<p><strong>Invariant — the bed never leaves its placement footprint</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/411">#411</a>). Every vertex of the bed's export lies inside the 1.60 × 1.15 m footprint, centred on the item's position and on the ground. That rectangle is the footprint the game places the bed by. The export's checks and <code>tests/test_bed_model.py</code> enforce this, and the size lives in one place (<code>check_bed.py</code>).</p>
+<h3 id="comfort-item-models-in-the-game-932">Comfort item models in the game (#932)<a class="headerlink" href="#comfort-item-models-in-the-game-932" title="Permanent link">&para;</a></h3>
+<p>A delivered bed, cushion or blanket shows its Blender model in the yard, in place of the graybox slab (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a>). The one-command export copies the approved models into <code>Assets/Art/Items/&lt;item&gt;/Resources/</code>, keeping the art kit's <code>exports/</code> and <code>textures/</code> folders side by side so the bed's textures resolve. Each model's pivot is on the ground at the item's position, with the long side along X, as the slab's was. Placement, the one-item-per-house limit and the walk over to rest are unchanged. If a model can't load, the old slab is drawn instead.</p>
+<ul>
+<li><strong>Model lookup.</strong> In Core, <code>ComfortItemModels</code> maps each <code>ItemCatalog</code> comfort name to its model, its footprint, its rest height and its colours. Every figure is checked against the committed exports and the kit's colour lists by a Core test.</li>
+<li><strong>Colour, stored in the save.</strong> On delivery, Core picks one of the item's colours at random with the <code>QuestManager</code>'s injectable <code>Random</code>: one of the bed's or cushion's ten colours, or one of the blanket's four colourways. The pick is saved as a stable id, a slug of the colour's name (<code>heather-plum</code>, <code>red-green-tartan</code>), as the 5th field of the decoration's save line: <code>deco=houseId|itemName|x|z|colourId</code>. A line with no colour (an older save), or with an id no colour has any more, gets a colour derived from the house id, the same on every load, and is written with it on the next save. Whichever of #932 and <a href="https://github.com/derekwinters/lucas-doggiehood/issues/977">#977</a> lands second appends its field after the other's.</li>
+<li><strong>Footprints.</strong> The bed and cushion reserve 1.60 × 1.15 m and the blanket 2.12 × 1.40 m. The pool keeps clear of a comfort item by half the diagonal of that item's own footprint (<code>PoolPlacement.DecorationFootprintRadiusFor</code>): about 0.985 m for the bed and cushion and 1.270 m for the blanket. A decoration with no model reserves the largest of these. The patio's comfort spot is sized to these footprints (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>, see <a href="#placement">Placement</a>).</li>
+<li><strong>Rest spot.</strong> A dog that walks over to its comfort item lies at the item's position, at the model's rest height above the ground: 0.18 m on the bed (its <code>ATTACH_REST</code> point, on the cushion inside the bolster), 0.32 m on the cushion's top, and 0.036 m on the blanket. It never floats above the model or sinks into it.</li>
+</ul>
+<p><strong>Invariant — a delivered comfort item keeps the colour it was delivered with for as long as it exists</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a>). The colour is picked once, on delivery, and only ever read back after that. A save-and-load round trip keeps every bed, cushion and blanket colour, and a decoration line with no colour loads with the same derived colour every time. <code>ComfortItemColourTests</code> enforces this.</p>
+<blockquote>
+<p><strong>How the spec is changing (#932).</strong> It used to say each comfort item picks a colour at random on delivery, and left to #932 how that pick survives a relaunch, and that the game still showed the graybox slab → it now says the colour is stored in the save as a 5th field of the decoration line (derived from the house id for an older save), the real models are shown, and the pool clears each item's real footprint → because Derek chose storing over deriving (2026-12-02): a derived colour would bring a worn-out bed's replacement (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/977">#977</a>) back in the same colour every time.</p>
+</blockquote>
+<h2 id="build-checklist">Build checklist<a class="headerlink" href="#build-checklist" title="Permanent link">&para;</a></h2>
+<ul>
+<li>[ ] Decoration requests are scoped to a single dog's own yard; no shared-space decorating exists</li>
+<li>[ ] Delivering a decoration raises the dog's happiness value; happiness only affects animation/dialogue tone, never gameplay gating</li>
+<li>[ ] Decorations auto-place in the yard on delivery — no placement UI</li>
+<li>[ ] Decoration requests come from the same quest rotation as other requests, not a separate shop screen</li>
+<li>[ ] A decoration request presents a small set of item choices (not one named item) for the player to pick from</li>
+<li>[ ] At least the 3 comfort items (bed, cushion, blanket) exist as deliverable decorations</li>
+<li>[ ] A gifted blanket gets one of its colourways at random on delivery (#932)</li>
+<li>[ ] A gifted bed gets one of its ten colours at random on delivery (#932)</li>
+<li>[ ] A gifted cushion gets one of its ten colours at random on delivery (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a>)</li>
+<li>[ ] A delivered comfort item keeps its colour across save and load; an older save with no colour gets the same derived colour every time (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a>)</li>
+<li>[ ] Bed, cushion and blanket each render their Blender model at their placed position, with the slab as the fallback when the model can't load (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a>)</li>
+<li>[ ] The pool keeps clear of each comfort item's real footprint (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a>)</li>
+<li>[ ] A resting dog lies on the comfort item model's rest spot, not floating above it or sunk into it (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/932">#932</a>)</li>
+<li>[ ] A house with a comfort item, or one on the way, is never offered a decoration request, and no other quest type is substituted or boosted (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>)</li>
+<li>[ ] A house never holds more than one comfort item, at any house level (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>)</li>
+<li>[ ] Loading an older save with several comfort items in one house keeps the first and silently refunds the others' catalog cost (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/968">#968</a>)</li>
+<li>[ ] A dog with a comfort decoration periodically and automatically goes to it through its house and back yard, uses the "Rest" pose on it on arrival (no teleport into the pose), and goes home after <code>RestVisit.RestSeconds</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>)</li>
+<li>[ ] A house below level 4 is never offered a decoration request, past the population gate too; upgrading it to level 4 makes it eligible on the next offer (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>)</li>
+<li>[ ] A delivered comfort item is placed at its house's patio spot, turned with the house, and never overlaps the house, its pieces or the stair landing, on every base, mirror state and seed (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>)</li>
+<li>[ ] An older save with a comfort item at a level 1–3 house loads that house at level 4 for free, and every comfort item moves to its patio spot (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>)</li>
+<li>[ ] A dog on a rest visit is not handed a quest, and a dog with a quest does not set off to rest (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>)</li>
+<li>[ ] A comfort item draws at its patio spot on the paver surface, neither floating nor sunk (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>)</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.top", "content.action.edit", "content.code.copy", "toc.follow"], "search": "../../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.88dd0f4e.min.js"></script>
+      
+    
+  </body>
+</html>
