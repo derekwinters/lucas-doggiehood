@@ -43,8 +43,8 @@ from verify_emulator_build_variant import (  # noqa: E402
 
 # ApplicationIdSuffix.Apply appends this for debug builds only
 # (Assets/Scripts/Core/Versioning/ApplicationIdSuffix.cs). The permanent id is
-# the release one, unchanged (#80).
-PERMANENT_APPLICATION_ID = "com.derekwinters.doggiehood"
+# the release one, fixed from the first Play upload (#80, #1065).
+PERMANENT_APPLICATION_ID = "io.github.derekwinters.doggiehood"
 DEBUG_APPLICATION_ID_SUFFIX = ".debug"
 
 EXPECTED_APPLICATION_ID = PERMANENT_APPLICATION_ID + DEBUG_APPLICATION_ID_SUFFIX

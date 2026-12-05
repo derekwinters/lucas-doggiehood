@@ -46,8 +46,12 @@ SHIPPED_EMULATOR_MANIFEST = os.path.join(
     FIXTURES, "doggiehood-v0.14.0-emulator-AndroidManifest.axml"
 )
 
-DEVICE_ID = "com.derekwinters.doggiehood"
-EMULATOR_ID = "com.derekwinters.doggiehood.emulator"
+DEVICE_ID = "io.github.derekwinters.doggiehood"
+EMULATOR_ID = "io.github.derekwinters.doggiehood.emulator"
+
+# The id the v0.14.0 fixture manifest really carries: builds before #1065 used
+# it. The fixture is a shipped artifact, so its id is history, not the target.
+FIXTURE_ID = "com.derekwinters.doggiehood"
 
 
 def _fixture_bytes():
@@ -76,7 +80,7 @@ class ReadManifestPackageTests(unittest.TestCase):
     def test_reads_application_id_from_a_real_shipped_manifest(self):
         # The shipped v0.14.0 emulator asset carries the *bare* id — this is
         # the defect #706 reports, pinned here as the parser's real-world case.
-        self.assertEqual(read_manifest_package(_fixture_bytes()), DEVICE_ID)
+        self.assertEqual(read_manifest_package(_fixture_bytes()), FIXTURE_ID)
 
     def test_rejects_a_document_that_is_not_binary_xml(self):
         with self.assertRaises(MalformedManifest):
@@ -101,7 +105,7 @@ class ReadApkFactsTests(unittest.TestCase):
             path = self._write_apk(directory, "sample.apk", ["arm64-v8a"])
             facts = read_apk_facts(path)
 
-            self.assertEqual(facts.package, DEVICE_ID)
+            self.assertEqual(facts.package, FIXTURE_ID)
             self.assertEqual(facts.abis, frozenset({"arm64-v8a"}))
             with open(path, "rb") as handle:
                 self.assertEqual(facts.digest, hashlib.sha256(handle.read()).hexdigest())

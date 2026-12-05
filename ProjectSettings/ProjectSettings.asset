@@ -14,7 +14,7 @@ PlayerSettings:
   allowedAutorotateToLandscapeRight: 1
   allowedAutorotateToLandscapeLeft: 1
   applicationIdentifier:
-    Android: com.derekwinters.doggiehood
+    Android: io.github.derekwinters.doggiehood
   AndroidBundleVersionCode: 1
   AndroidMinSdkVersion: 23
   AndroidTargetSdkVersion: 0

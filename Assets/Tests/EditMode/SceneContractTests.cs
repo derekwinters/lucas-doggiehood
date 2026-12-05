@@ -52,9 +52,12 @@ namespace Doggiehood.Unity.EditModeTests
         [Test]
         public void AndroidApplicationId_IsThePermanentOne()
         {
+            // #1065: the release application ID never changes after the first
+            // Play upload. Debug and emulator builds add their suffixes at
+            // build time; the project setting stays the bare release ID.
             Assert.That(
                 PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android),
-                Is.EqualTo("com.derekwinters.doggiehood"));
+                Is.EqualTo("io.github.derekwinters.doggiehood"));
         }
     }
 }

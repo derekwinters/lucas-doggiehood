@@ -16,7 +16,7 @@ namespace Doggiehood.Unity.EditModeTests
     /// </summary>
     public class DebugApplicationIdBuildProcessorTests
     {
-        private const string PermanentApplicationId = "com.derekwinters.doggiehood";
+        private const string PermanentApplicationId = "io.github.derekwinters.doggiehood";
 
         private string _originalApplicationId;
         private string _originalEnvValue;
@@ -45,7 +45,7 @@ namespace Doggiehood.Unity.EditModeTests
 
             Assert.That(
                 PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android),
-                Is.EqualTo("com.derekwinters.doggiehood.debug"));
+                Is.EqualTo("io.github.derekwinters.doggiehood.debug"));
         }
 
         [Test]
@@ -109,7 +109,7 @@ namespace Doggiehood.Unity.EditModeTests
 
             Assert.That(
                 PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android),
-                Is.EqualTo("com.derekwinters.doggiehood.debug"));
+                Is.EqualTo("io.github.derekwinters.doggiehood.debug"));
         }
 
         [Test]
