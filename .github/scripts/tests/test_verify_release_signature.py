@@ -542,6 +542,72 @@ BUNDLE_DEBUG_SHA256 = "41b304e47eb8618740efa58391dcc44dd6b5944c3df608f0b0073ffbb
 
 UNPARSEABLE_TOOL_OUTPUT = "Some future report format nobody has seen yet\n"
 
+# The first transcripts of a bundle **this repo's CI built**: the verbatim
+# jarsigner and keytool stdout logged by PR #1158's `Debug APK` job (the
+# `Prove the release-signature gate parses the built app bundle` step) for a
+# Unity-built, debug-signed `Doggiehood.aab`, with the runner's timestamp
+# prefixes stripped. Besides the usual warnings, the runner's jarsigner
+# reports "internal inconsistencies ... when reading via JarFile and
+# JarInputStream": the manifest is not the bundle's first entry, so a
+# streaming reader misses it and lists every entry as "signed in JarFile but
+# is not signed in JarInputStream". That is how the Android build tools lay
+# out every bundle, not an entry added after signing.
+CI_BUNDLE_JARSIGNER = _captured("jarsigner-verify-verbose-certs-aab-ci-debug.txt")
+CI_BUNDLE_KEYTOOL = _captured("keytool-printcert-jarfile-aab-ci-debug.txt")
+CI_BUNDLE_SHA256 = "5341f8d0a0e4cd3b10070e29295de31a294595ded7d96cb12f3d613c357b62a7"
+CI_BUNDLE_DN = "C=US, O=Android, CN=Android Debug"
+JAR_INPUT_STREAM_NOTE = "is signed in JarFile but is not signed in JarInputStream"
+
+
+class CiBuiltBundleTests(unittest.TestCase):
+    """The gate on the real thing: a bundle Unity built on the CI runner (#863).
+
+    The only thing wrong with this bundle as a release asset is its key — it
+    is debug-signed because PR builds are. So with the pin set to its own
+    certificate the full gate must accept it: anything else it objects to
+    would equally block the first release-signed Unity bundle.
+    """
+
+    def _verdict(self, expected):
+        return assess_bundle(
+            parse_jarsigner_verify(CI_BUNDLE_JARSIGNER),
+            parse_keytool_jar_certs(CI_BUNDLE_KEYTOOL),
+            expected)
+
+    def test_the_capture_carries_the_jarfile_vs_jarinputstream_report(self):
+        self.assertIn(JAR_INPUT_STREAM_NOTE, CI_BUNDLE_JARSIGNER)
+        self.assertIn("jar verified.", CI_BUNDLE_JARSIGNER)
+
+    def test_it_parses_to_its_one_signer(self):
+        self.assertEqual(
+            parse_keytool_jar_certs(CI_BUNDLE_KEYTOOL),
+            [SignerFacts(index=1, dn=CI_BUNDLE_DN, sha256=CI_BUNDLE_SHA256)])
+        self.assertEqual(parse_jarsigner_verify(CI_BUNDLE_JARSIGNER).signer_dns, [CI_BUNDLE_DN])
+
+    def test_the_jarinputstream_report_is_not_read_as_unsigned_entries(self):
+        self.assertFalse(parse_jarsigner_verify(CI_BUNDLE_JARSIGNER).unsigned_entries)
+
+    def test_pinned_to_its_own_certificate_the_full_gate_accepts_it(self):
+        verdict = self._verdict(CI_BUNDLE_SHA256)
+        self.assertTrue(verdict.ok, verdict.reasons)
+
+    def test_the_full_gate_run_accepts_it_when_pinned_to_its_certificate(self):
+        stdout = io.StringIO()
+        with mock.patch("verify_release_signature.print_bundle_certs",
+                        return_value=(CI_BUNDLE_JARSIGNER, CI_BUNDLE_KEYTOOL)), \
+                contextlib.redirect_stdout(stdout):
+            code = main(["--expected", CI_BUNDLE_SHA256, "doggiehood-v9.9.9.aab"])
+        self.assertEqual(code, 0, stdout.getvalue()[-2000:])
+
+    def test_against_the_real_release_pin_it_is_refused_as_debug_signed(self):
+        expected_file = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+            "release-cert-sha256.txt")
+        verdict = self._verdict(read_expected_fingerprint(expected_file))
+        self.assertFalse(verdict.ok)
+        self.assertEqual(len(verdict.reasons), 1, verdict.reasons)
+        self.assertIn("Android debug certificate", verdict.reasons[0])
+
 
 class ParseJarsignerVerifyTests(unittest.TestCase):
     def test_a_signed_bundle_verifies_and_names_its_signer(self):
