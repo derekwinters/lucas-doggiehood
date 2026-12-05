@@ -148,3 +148,41 @@ jobs:
             exit 1
           fi
           python3 .github/scripts/verify_release_signature.py --parse-only "${APKS[@]}"
+
+      # The same #764 proof for the app bundle every release now attaches
+      # (#863). A bundle is JAR-signed, so the gate reads it with jarsigner
+      # and keytool rather than apksigner — a different parser that must also
+      # be proven against a bundle this repo's CI built, before a release
+      # depends on it. Debug-signed like the APK (no keystore, #630), with the
+      # .debug suffix, built into its own buildsPath after its own player
+      # reset (#706). It is not uploaded: only the parse is being proven.
+      - name: Reset the incremental Android player build (app bundle)
+        if: steps.license.outputs.present == 'true'
+        run: sudo rm -rf Library/Bee
+
+      - name: Build Android debug app bundle
+        if: steps.license.outputs.present == 'true'
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          buildName: Doggiehood
+          buildsPath: build-bundle
+          customParameters: -doggiehoodDebugBuild
+          versioning: Custom
+          version: ${{ steps.version.outputs.name }}
+          androidVersionCode: ${{ steps.version.outputs.code }}
+          androidExportType: androidAppBundle
+
+      - name: Prove the release-signature gate parses the built app bundle
+        if: steps.license.outputs.present == 'true'
+        run: |
+          mapfile -t AABS < <(find build-bundle/Android -name '*.aab' | sort)
+          if [ "${#AABS[@]}" -eq 0 ]; then
+            echo "::error::App bundle build completed but no .aab found under build-bundle/Android"
+            exit 1
+          fi
+          python3 .github/scripts/verify_release_signature.py --parse-only "${AABS[@]}"

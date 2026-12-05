@@ -7,7 +7,8 @@ name: release-build
 # is what lets a new version install over the old one instead of forcing an
 # uninstall that wipes the save. Both assets are verified as genuinely
 # distinct builds (#706) and as correctly signed (#630) before either is
-# uploaded.
+# uploaded. It also builds and attaches doggiehood-vX.Y.Z.aab, the
+# release-signed app bundle Google Play requires (#863), gated the same way.
 #
 # Automated releases no longer trigger this workflow. A release published by
 # release-please's GITHUB_TOKEN never fires a `release: published` event
@@ -34,7 +35,7 @@ concurrency:
 
 jobs:
   attach-apk:
-    name: Attach APK to release
+    name: Attach release assets
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -188,6 +189,48 @@ jobs:
           fi
           sudo mv "$APK" "doggiehood-${TAG}-emulator.apk"
 
+      - name: Reset the incremental Android player build (app bundle)
+        if: steps.license.outputs.present == 'true'
+        run: sudo rm -rf Library/Bee
+
+      # The app bundle Google Play requires (#863) — see the same step in
+      # release-please.yml.
+      - name: Build Android release app bundle
+        if: steps.license.outputs.present == 'true'
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          buildName: Doggiehood
+          buildsPath: build-bundle
+          versioning: Custom
+          version: ${{ steps.version.outputs.name }}
+          androidVersionCode: ${{ steps.version.outputs.code }}
+          androidExportType: androidAppBundle
+          # Sign with the stable release key (#630). Without these inputs Unity
+          # falls back to Android's debug key. The keystore itself is an
+          # encrypted secret (#629); nothing is committed.
+          androidKeystoreName: doggiehood-release.keystore
+          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          androidKeyaliasName: ${{ secrets.ANDROID_KEY_ALIAS }}
+          androidKeyaliasPass: ${{ secrets.ANDROID_KEY_ALIAS_PASSWORD }}
+
+      - name: Name the app bundle
+        if: steps.license.outputs.present == 'true'
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          AAB="$(find build-bundle/Android -name '*.aab' | head -n 1)"
+          if [ -z "$AAB" ]; then
+            echo "::error::App bundle build completed but no .aab found under build-bundle/Android"
+            exit 1
+          fi
+          sudo mv "$AAB" "doggiehood-${TAG}.aab"
+
       - name: Unit-test the emulator build gate
         if: steps.license.outputs.present == 'true'
         run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_emulator_build_variant.py"
@@ -206,18 +249,19 @@ jobs:
         if: steps.license.outputs.present == 'true'
         run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_release_signature.py"
 
-      # Nothing is uploaded until both assets are proven to carry the pinned
-      # release certificate. A debug-signed asset that reaches the release
-      # page cannot be taken back once someone installs it (#630).
+      # Nothing is uploaded until all three assets are proven to carry the
+      # pinned release certificate. A debug-signed asset that reaches the
+      # release page cannot be taken back once someone installs it (#630), and
+      # an unsigned or debug-signed bundle is never attached (#863).
       - name: Verify the release signature
         if: steps.license.outputs.present == 'true'
         env:
           TAG: ${{ inputs.tag }}
         run: |
           python3 .github/scripts/verify_release_signature.py \
-            "doggiehood-${TAG}.apk" "doggiehood-${TAG}-emulator.apk"
+            "doggiehood-${TAG}.apk" "doggiehood-${TAG}-emulator.apk" "doggiehood-${TAG}.aab"
 
-      - name: Attach both APKs to the release
+      - name: Attach the release assets
         if: steps.license.outputs.present == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -225,3 +269,4 @@ jobs:
         run: |
           gh release upload "$TAG" "doggiehood-${TAG}.apk" --clobber
           gh release upload "$TAG" "doggiehood-${TAG}-emulator.apk" --clobber
+          gh release upload "$TAG" "doggiehood-${TAG}.aab" --clobber

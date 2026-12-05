@@ -1,0 +1,13 @@
+Signer #1:
+
+Certificate #1:
+Owner: C=US, O=Android, CN=Android Debug
+Issuer: C=US, O=Android, CN=Android Debug
+Serial number: 1
+Valid from: Sat Dec 05 02:49:48 UTC 2026 until: Mon Nov 27 02:49:48 UTC 2056
+Certificate fingerprints:
+	 SHA1: 87:A1:32:77:48:B0:44:A4:3C:F6:53:E5:4E:01:C5:E9:FA:C4:75:F2
+	 SHA256: 53:41:F8:D0:A0:E4:CD:3B:10:07:0E:29:29:5D:E3:1A:29:45:95:DE:D7:D9:6C:B1:2F:3D:61:3C:35:7B:62:A7
+Signature algorithm name: SHA256withRSA
+Subject Public Key Algorithm: 2048-bit RSA key
+Version: 1
