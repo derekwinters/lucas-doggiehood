@@ -88,6 +88,19 @@ These rules cover the step that turns each raw capture (STORE-SHOT-015) into the
 
 Run locally: `python3 -m pip install -r art-source/store/requirements.txt`, then `python3 art-source/store/compose_screenshots.py` to write, or add `--check` to verify.
 
+## Re-recording the store images
+
+*Issue: [#987](https://github.com/derekwinters/lucas-doggiehood/issues/987). Follows [simple-stretch-android](https://github.com/derekwinters/simple-stretch-android)'s label-triggered flow (its STORE-SHOT-008, 009 and 015).*
+
+CI verifies only (STORE-SHOT-018, STORE-SHOT-022). When the showcase save, a caption or the game's look changes, a person re-records the images on purpose. How it runs is in [CI/CD → Re-recording the store images](../engineering/ci-cd.md#re-recording-the-store-images-record-store-screenshots).
+
+- **STORE-SHOT-023** Re-recording starts only when a person applies the **`record-store-screenshots`** label to a pull request from a branch of this repository, never from a fork. The label is removed at the end of every run, so applying it again records again, and only one recording runs at a time per pull request.
+- **STORE-SHOT-024** The recording renders the raw captures with the capture's Record entry point in the **same** container image, Unity version, renderer and settings as the verify step (STORE-SHOT-015, STORE-SHOT-018), then recomposes the finished screenshots and the feature graphic. It fails with an error naming the `UNITY_LICENSE` secret when that secret is missing.
+- **STORE-SHOT-025** The recording commits **only** the store images (`store/screenshots/raw/` and `fastlane/metadata/android/en-US/images/`) on top of the pull request's head and force-pushes that commit to the side branch **`store-screenshots/pr-<number>`**. A person brings the commit into the pull request with their own push. Anyone with a Unity licence and Docker can record the same way locally with `store/record-screenshots.sh`.
+- **STORE-SHOT-026** The side branch is deleted when its pull request closes, merged or not.
+
+**Invariant — The recording workflow never pushes to the pull request's branch.** Store images reach `main` only through a pull request diff that a person pushed, so the pull request's head is always verified by the normal checks and shows the new images as an image diff. `.github/scripts/tests/test_record_store_screenshots_workflow.py` fails if any push in the workflow names anything but the side branch.
+
 ## Notes
 
 - **Placeholders.** The mockup's game frames are labelled placeholder blocks showing where each shot's subject and overlays sit. The real frames come from the staged scenes of #868.
@@ -103,6 +116,7 @@ Run locally: `python3 -m pip install -r art-source/store/requirements.txt`, then
 - [x] Derek picks a style and approves the shot list and captions on #861; this page records the choice and the approval (Style B, Derek, 2026-12-06).
 - [x] The scenes are staged and rendered ([#868](https://github.com/derekwinters/lucas-doggiehood/issues/868)): `store/screenshots/raw/STORE-SHOT-001.png` to `006.png`, verified by `store-screenshots.yml`.
 - [x] The images are composed and checked against these rules ([#869](https://github.com/derekwinters/lucas-doggiehood/issues/869)): `fastlane/metadata/android/en-US/images/{phone,sevenInch,tenInch}Screenshots/`, composed by `art-source/store/compose_screenshots.py` and verified in `ci-tests.yml` (STORE-SHOT-019 to STORE-SHOT-022).
+- [x] Re-recording is a label-triggered flow whose output reaches the pull request only through a person's push ([#987](https://github.com/derekwinters/lucas-doggiehood/issues/987)): `record-store-screenshots.yml`, `delete-store-screenshots-branch.yml` and `store/record-screenshots.sh` (STORE-SHOT-023 to STORE-SHOT-026).
 
 ## Feature graphic
 

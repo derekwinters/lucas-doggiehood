@@ -1,0 +1,143 @@
+name: record-store-screenshots
+
+# Re-records the store images on purpose (#987, docs/specs/store-listing.md
+# STORE-SHOT-023..026). A person applies the `record-store-screenshots` label
+# to a pull request from a branch of this repository; this job renders every
+# STORE-SHOT with the capture's Record entry point (#868) in exactly the
+# container, renderer and settings the verify job uses (store-screenshots.yml),
+# recomposes the finished screenshots and the feature graphic (#869, #871), and
+# commits only those store image paths on top of the pull request's head.
+#
+# Invariant — the recording workflow never pushes to the pull request's branch.
+# The commit is force-pushed to the bot-owned side branch
+# `store-screenshots/pr-<number>` only. A push made with GITHUB_TOKEN starts no
+# CI run, so pushing to the pull request's branch would leave its head
+# unverified; instead a person brings the commit in with their own push, which
+# runs the normal verify-only checks and shows the new images as an image diff.
+# .github/scripts/tests/test_record_store_screenshots_workflow.py pins all of
+# this, and delete-store-screenshots-branch.yml removes the side branch when
+# the pull request closes.
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+# One recording at a time per pull request. Keyed on the label name too, so a
+# different label applied meanwhile (whose run is skipped) never cancels or
+# queues behind a recording.
+concurrency:
+  group: record-store-screenshots-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  cancel-in-progress: false
+
+env:
+  # Must stay identical to store-screenshots.yml (STORE-SHOT-015, 024).
+  EDITOR_IMAGE_SUFFIX: android-3
+  STORE_IMAGE: doggiehood-store-screenshots:local
+
+jobs:
+  record:
+    name: Record store screenshots (label-triggered)
+    # Fork pull requests never reach a job that can push.
+    if: >-
+      github.event.label.name == 'record-store-screenshots' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          lfs: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # A silent skip here would read as "nothing changed", so a missing
+      # licence fails the run by name (the ci-tests.yml pattern).
+      - name: Check for Unity license secret
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ]; then
+            echo "::error title=Store screenshots cannot be recorded::UNITY_LICENSE secret is not configured (issue #71)."
+            exit 1
+          fi
+
+      - name: Build the store screenshot image
+        run: |
+          UNITY_VERSION="$(awk '/^m_EditorVersion:/ {print $2}' ProjectSettings/ProjectVersion.txt)"
+          docker build \
+            --build-arg "EDITOR_IMAGE=unityci/editor:ubuntu-${UNITY_VERSION}-${EDITOR_IMAGE_SUFFIX}" \
+            -t "$STORE_IMAGE" .github/store-screenshots
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: unity-library-store-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: |
+            unity-library-store-
+            unity-library-android-
+
+      # Same action, image, platform, versioning and renderer as the verify
+      # render; only the entry point differs.
+      - name: Render and record the raw captures
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          customImage: ${{ env.STORE_IMAGE }}
+          targetPlatform: Android
+          buildMethod: Doggiehood.Unity.Editor.StoreScreenshotCapture.Record
+          versioning: None
+          customParameters: -force-glcore
+
+      - name: Recompose the screenshots and the feature graphic
+        run: |
+          python3 -m pip install -r art-source/store/requirements.txt
+          python3 art-source/store/compose_screenshots.py
+          python3 art-source/store/compose_feature_graphic.py
+
+      - name: Commit the store images to the side branch
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- store/screenshots/raw fastlane/metadata/android/en-US/images
+          side="store-screenshots/pr-${PR_NUMBER}"
+          if git diff --cached --quiet; then
+            echo "The recorded store images match the ones on this pull request; nothing was pushed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git commit -m "chore: re-record the store screenshots" -m "Recorded by the record-store-screenshots label on #${PR_NUMBER}."
+          git push --force origin "HEAD:refs/heads/store-screenshots/pr-${{ github.event.pull_request.number }}"
+          {
+            echo "### Store images recorded"
+            echo
+            echo "The new images are on the side branch \`${side}\`, one commit on top of this pull request's head."
+            echo "Bring it into the pull request with your own push, so the verify-only checks run on it:"
+            echo
+            echo '```'
+            echo "git fetch origin ${side} && git merge --ff-only FETCH_HEAD"
+            echo '```'
+            echo
+            echo "then push your branch as usual. If it has moved on since, use \`git cherry-pick FETCH_HEAD\` instead of the merge."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Removing the label means applying it again records again.
+      - name: Remove the record label
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/record-store-screenshots" \
+            || echo "The label was already removed."
