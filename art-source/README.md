@@ -42,5 +42,13 @@ background, with 1024 px PNGs at today's names and a mask preview sheet, built b
 (`Assets/Art/Icon/`, copied by `ui/icon/import_icon.py`); the legacy raster icon they were
 traced from is kept in `ui/icon/original/`.
 
+### `store/` — the Google Play screenshot composer (#869)
+`store/compose_screenshots.py` turns each raw store capture (`store/screenshots/raw/`, #868)
+into the finished Play screenshot: the caption from `docs/store/captions.md` above the game
+shown in a plain tablet, on cream, laid out exactly as `docs/specs/store-listing.md`
+(Style B, STORE-SHOT-019 to 022) says. It writes to the three fastlane screenshot folders under
+`fastlane/metadata/android/en-US/images/`. Pillow is pinned in `store/requirements.txt` so the
+output is byte-identical; CI runs it with `--check` only and never commits.
+
 ### `dejavu/` — the DejaVu Sans font (third-party)
 Provenance and licence of the bundled UI font (#291). Details: `dejavu/README.md`.

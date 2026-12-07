@@ -176,3 +176,30 @@ jobs:
       - name: Verify EditMode results
         if: steps.license.outputs.present == 'true'
         run: python3 .github/scripts/verify_editmode_results.py artifacts
+
+  # Store screenshots (#869, docs/specs/store-listing.md STORE-SHOT-019..022).
+  # Not a required check. Runs the composer's tests (spec constants, layout,
+  # caption fit, traceability, Play rules) and recomposes every screenshot from
+  # the committed raw captures, failing if any committed file differs by a
+  # byte. Verify only: read-only permissions, and the composer runs only with
+  # --check. A store screenshot is never re-recorded by CI.
+  store-screenshot-compose:
+    name: Store screenshots composed (verify only)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the pinned Pillow
+        run: python3 -m pip install -r art-source/store/requirements.txt
+
+      - name: Test the store screenshot composer
+        run: python3 -m unittest discover -s art-source/store -p "test_*.py"
+
+      - name: Check the committed screenshots are up to date
+        run: python3 art-source/store/compose_screenshots.py --check

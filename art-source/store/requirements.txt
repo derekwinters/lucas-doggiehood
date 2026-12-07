@@ -1,0 +1,2 @@
+# Pinned so the composed store screenshots are byte-identical run to run (#869).
+Pillow==13.0.0
