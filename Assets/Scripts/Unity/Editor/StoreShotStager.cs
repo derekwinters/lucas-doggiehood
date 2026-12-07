@@ -143,6 +143,13 @@ namespace Doggiehood.Unity.Editor
             created.Add(root);
             DogSpawner.SpawnDogs(state, root.transform);
             BuildExpansionLocks(root.transform, state);
+            foreach (var decoration in state.Decorations)
+            {
+                // #967: on its patio, on the paver top, turned with its house —
+                // the same spawn the game's QuestDirector does on load.
+                DecorationView.Spawn(decoration, root.transform, state);
+            }
+
             PoseDogs(root.transform, shot);
 
             PlaceCamera(rig, shot.Camera);

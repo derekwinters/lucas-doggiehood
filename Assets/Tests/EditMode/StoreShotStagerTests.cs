@@ -108,6 +108,16 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(truck.DroppedPackage.enabled, Is.False, "the package stays where it landed");
         }
 
+        [Test]
+        public void ThePatioShot_DrawsTheDeliveredBed()
+        {
+            var shot = Stage(ShowcaseShots.Patio);
+            var views = shot.WorldRoot.GetComponentsInChildren<DecorationView>(true);
+
+            Assert.That(views.Select(v => v.Decoration), Is.EquivalentTo(shot.State.Decorations),
+                "every delivered decoration is drawn, as the game draws it on load");
+        }
+
         [TestCaseSource(nameof(Ids))]
         public void EachFeaturedDog_HoldsItsPose(string id)
         {

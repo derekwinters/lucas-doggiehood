@@ -89,8 +89,59 @@ namespace Doggiehood.Core.Tests.Showcase
                 Does.Contain(ShowcaseSave.DeliveryDogName));
             var resting = shots["STORE-SHOT-004"].FeaturedDogs.Single(p => p.DogName == ShowcaseSave.RestingDogName);
             Assert.That(resting.Clip, Is.EqualTo(Doggiehood.Core.Dogs.DogClip.LieIdle), "lying on the bed");
+            Assert.That(resting.Height, Is.EqualTo(Doggiehood.Core.World.WorldDimensions.RoadSurfaceHeight
+                    + Doggiehood.Core.World.HousePieces.PatioHeight
+                    + Doggiehood.Core.Art.ComfortItemModels.RestHeightFor(Doggiehood.Core.Art.ComfortItemModels.BedItemName))
+                .Within(1e-6f), "on the bed at the height a resting dog lies in play");
             Assert.That(shots["STORE-SHOT-005"].FeaturedDogs.Select(p => p.DogName),
                 Is.EquivalentTo(ShowcaseSave.NewestHousehold(state).Select(d => d.Name)));
+        }
+
+        /// <summary>STORE-SHOT-004: the camera looks at the bed with the house
+        /// behind it, and no yard tree of that house stands in front of it.</summary>
+        [Test]
+        public void ThePatioShot_LooksAtTheBed_WithTheHouseBehind_AndNoTreeInFront()
+        {
+            var state = ShowcaseSave.Build(ShowcaseSaveTests.AuthoredTargetMap());
+            var shot = ShowcaseShots.For(state).Single(s => s.Id == ShowcaseShots.Patio);
+            var bed = shot.FeaturedDogs.Single(p => p.DogName == ShowcaseSave.RestingDogName).Position;
+            var site = Doggiehood.Core.World.HouseSite.For(state.GetHouseLot(ShowcaseSave.PatioHouseId), state);
+            var yaw = shot.Camera.YawDegrees * System.Math.PI / 180d;
+            var forwardX = System.Math.Sin(yaw);
+            var forwardZ = System.Math.Cos(yaw);
+
+            var houseAhead = (site.Position.X - bed.X) * forwardX + (site.Position.Z - bed.Z) * forwardZ;
+            Assert.That(houseAhead, Is.GreaterThan(0d), "the house is behind the bed, not between it and the camera");
+
+            foreach (var tree in site.Trees)
+            {
+                var ahead = (tree.Position.X - bed.X) * forwardX + (tree.Position.Z - bed.Z) * forwardZ;
+                var across = (tree.Position.X - bed.X) * forwardZ - (tree.Position.Z - bed.Z) * forwardX;
+                var inFront = ahead < 0d && -ahead < ShowcaseShots.TreeOcclusionReachMeters
+                    && System.Math.Abs(across) < ShowcaseShots.TreeOcclusionHalfWidthMeters;
+                Assert.That(inFront, Is.False, $"the tree at {tree.Position} hides the bed");
+            }
+        }
+
+        /// <summary>STORE-SHOT-006: the gold lock sits to the side of the
+        /// centred dialog, so both show.</summary>
+        [Test]
+        public void TheUnlockShot_PutsTheLockBesideTheDialog_NotBehindIt()
+        {
+            var state = ShowcaseSave.Build(ShowcaseSaveTests.AuthoredTargetMap());
+            var shot = ShowcaseShots.For(state).Single(s => s.Id == ShowcaseShots.Unlock);
+            var offer = ShowcaseSave.UnlockOffer(state);
+            var lockAt = Doggiehood.Core.Expansion.ExpansionIndicator.ResolveAll(state)
+                .Single(e => e.Coordinate.Equals(offer)).State.Position;
+            var yaw = shot.Camera.YawDegrees * System.Math.PI / 180d;
+            var rightX = System.Math.Cos(yaw);
+            var rightZ = -System.Math.Sin(yaw);
+            var halfWidth = shot.Camera.Zoom * ShowcaseShots.WidthPx / (double)ShowcaseShots.HeightPx;
+
+            var across = ((lockAt.X - shot.Camera.Focus.X) * rightX + (lockAt.Z - shot.Camera.Focus.Z) * rightZ) / halfWidth;
+            Assert.That(across, Is.EqualTo(ShowcaseShots.UnlockLockScreenOffset).Within(1e-3),
+                "the lock sits at its fixed place right of centre");
+            Assert.That(across, Is.LessThan(1d), "and still inside the frame");
         }
 
         [Test]

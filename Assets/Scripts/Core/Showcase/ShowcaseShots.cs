@@ -31,7 +31,7 @@ namespace Doggiehood.Core.Showcase
         public const string Unlock = "STORE-SHOT-006";
 
         // Camera zooms (the controller's zoom, as the game's pinch sets it).
-        public const float NeighborhoodZoom = 34f;
+        public const float NeighborhoodZoom = 26f;
         public const float ConversationZoom = 16f;
         public const float DeliveryZoom = 16f;
         public const float PatioZoom = 9f;
@@ -51,6 +51,25 @@ namespace Doggiehood.Core.Showcase
 
         /// <summary>A welcome-household dog stands this far from its housemate.</summary>
         public const float HouseholdSpacingMeters = 1.2f;
+
+        /// <summary>STORE-SHOT-004: a yard tree hides the bed when it stands
+        /// between the bed and the camera, nearer than this along the view
+        /// (taller than any yard tree's crown reaches on screen)...</summary>
+        public const float TreeOcclusionReachMeters = 12f;
+
+        /// <summary>...and within this far across the view (half the widest
+        /// yard-tree crown plus a dog's length).</summary>
+        public const float TreeOcclusionHalfWidthMeters = 6f;
+
+        /// <summary>The patio camera tries yaws in steps of this many degrees.</summary>
+        public const float PatioYawStepDegrees = 45f;
+
+        /// <summary>Degrees in a full turn.</summary>
+        private const float FullTurnDegrees = 360f;
+
+        /// <summary>STORE-SHOT-006: the lock sits this fraction of the frame's
+        /// half-width right of centre, clear of the centred dialog.</summary>
+        public const float UnlockLockScreenOffset = 0.7f;
 
         /// <summary>Degrees in a half turn, for atan2 → degrees.</summary>
         private const float DegreesPerRadian = 180f / (float)Math.PI;
@@ -86,7 +105,8 @@ namespace Doggiehood.Core.Showcase
             var welcome = household.Select((dog, i) => Standing(showcase, network, dog.Name, DogClip.TailWag, i * HouseholdSpacingMeters)).ToList();
             var welcomeHouse = showcase.GetHouseLot(household[0].HouseId).Position;
 
-            var unlockFocus = TileGeometry.CenterOf(ShowcaseSave.UnlockOffer(showcase));
+            var unlockFocus = BesideTheDialog(showcase, yaw);
+            var patioYaw = PatioYaw(showcase, resting.Position);
 
             return new[]
             {
@@ -96,13 +116,53 @@ namespace Doggiehood.Core.Showcase
                     ShowcaseShotOverlay.Conversation, new[] { asking }),
                 new ShowcaseShotDefinition(Delivery, new ShowcaseCameraPose(delivery.Position, DeliveryZoom, yaw),
                     ShowcaseShotOverlay.QuestCompleteToast, new[] { delivery }),
-                new ShowcaseShotDefinition(Patio, new ShowcaseCameraPose(resting.Position, PatioZoom, yaw),
+                new ShowcaseShotDefinition(Patio, new ShowcaseCameraPose(resting.Position, PatioZoom, patioYaw),
                     ShowcaseShotOverlay.None, new[] { resting }),
                 new ShowcaseShotDefinition(Welcome, new ShowcaseCameraPose(welcomeHouse, WelcomeZoom, yaw),
                     ShowcaseShotOverlay.WelcomePopup, welcome),
                 new ShowcaseShotDefinition(Unlock, new ShowcaseCameraPose(unlockFocus, UnlockZoom, yaw),
                     ShowcaseShotOverlay.UnlockDialog, walkers),
             };
+        }
+
+        /// <summary>STORE-SHOT-004: the first yaw, stepping round from the
+        /// default, that looks at the bed with the house behind it and none of
+        /// its yard trees in front of it.</summary>
+        private static float PatioYaw(GameState state, GridPoint bed)
+        {
+            var site = HouseSite.For(state.GetHouseLot(ShowcaseSave.PatioHouseId), state);
+            for (var yaw = CameraController.DefaultYaw; yaw < CameraController.DefaultYaw + FullTurnDegrees; yaw += PatioYawStepDegrees)
+            {
+                var radians = yaw / DegreesPerRadian;
+                var forwardX = (float)Math.Sin(radians);
+                var forwardZ = (float)Math.Cos(radians);
+                var houseAhead = (site.Position.X - bed.X) * forwardX + (site.Position.Z - bed.Z) * forwardZ;
+                var treeInFront = site.Trees.Any(tree =>
+                {
+                    var ahead = (tree.Position.X - bed.X) * forwardX + (tree.Position.Z - bed.Z) * forwardZ;
+                    var across = (tree.Position.X - bed.X) * forwardZ - (tree.Position.Z - bed.Z) * forwardX;
+                    return ahead < 0f && -ahead < TreeOcclusionReachMeters && Math.Abs(across) < TreeOcclusionHalfWidthMeters;
+                });
+                if (houseAhead > 0f && !treeInFront)
+                {
+                    return yaw % FullTurnDegrees;
+                }
+            }
+
+            throw new InvalidOperationException("ShowcaseShots: no camera yaw shows the patio bed unobstructed.");
+        }
+
+        /// <summary>STORE-SHOT-006: the focus that puts the offered zone's lock
+        /// <see cref="UnlockLockScreenOffset"/> of the half-width right of centre.</summary>
+        private static GridPoint BesideTheDialog(GameState state, float yaw)
+        {
+            var offer = ShowcaseSave.UnlockOffer(state);
+            var lockAt = Expansion.ExpansionIndicator.ResolveAll(state).Single(e => e.Coordinate.Equals(offer)).State.Position;
+            var radians = yaw / DegreesPerRadian;
+            var rightX = (float)Math.Cos(radians);
+            var rightZ = -(float)Math.Sin(radians);
+            var shift = UnlockLockScreenOffset * UnlockZoom * WidthPx / HeightPx;
+            return new GridPoint(lockAt.X - rightX * shift, lockAt.Z - rightZ * shift);
         }
 
         /// <summary>A dog out on the sidewalk past its house's walkway, mid-stride, facing along it.</summary>
