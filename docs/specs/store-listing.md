@@ -76,9 +76,9 @@ There is no status bar, navigation bar, camera dot or other device chrome, so th
 
 *Wireframe issue: [#862](https://github.com/derekwinters/lucas-doggiehood/issues/862) (final art: [#871](https://github.com/derekwinters/lucas-doggiehood/issues/871)). Mockup: [ui/mockups/feature-graphic.html](ui/mockups/feature-graphic.html).*
 
-**Chosen direction: pending.**
+**Chosen direction: STORE-GRAPHIC-C, Simple Stretch style** (Derek, 2026-12-06). #871 renders the graphic from [#868](https://github.com/derekwinters/lucas-doggiehood/issues/868)'s showcase captures, not from `art-source/`.
 
-The feature graphic is the banner at the top of the Google Play listing, also used in some promotions. Three directions are proposed below, each drawn at full size and at thumbnail size, with the safe area overlaid, in the [mockup](ui/mockups/feature-graphic.html). Derek and Lucas pick one, and its ID goes on the **Chosen direction** line above before #871 starts.
+The feature graphic is the banner at the top of the Google Play listing, also used in some promotions. Three directions were proposed below, each drawn at full size and at thumbnail size, with the safe area overlaid, in the [mockup](ui/mockups/feature-graphic.html). Derek chose Direction C; A and B were not chosen and stay in the mockup for reference.
 
 ### Size and format
 
@@ -107,8 +107,9 @@ Google's guidance, from the same page:
 Notes on the mockup:
 
 - **No new art.** Every image in the mockup is a trim, downscale or background key of art already in the repository, embedded in the HTML so it opens offline.
-- **Direction C uses stand-ins.** Its two screens are Blender review renders, labelled as stand-ins, because there are no showcase captures yet. Its headline and supporting line are marked as placeholder text (the draft wording proposed on #861) until #861's captions are approved. Its background is the cream `#FFF6E5` proposed for the screenshots on #861, which is also pending.
-- **If C is chosen**, #871 renders the graphic from [#868](https://github.com/derekwinters/lucas-doggiehood/issues/868)'s showcase captures and the approved captions, not from `art-source/`.
+- **Direction C uses stand-ins.** Its two screens are Blender review renders, labelled as stand-ins, because there are no showcase captures yet. Its headline and supporting line are marked as placeholder text (the wording proposed on #861); #871 uses the approved captions.
+- **Background colour.** Direction C's background follows the screenshots' background. The chosen screenshot style, [Style B](#caption-style-style-b-caption-above-a-tablet) on [#861](https://github.com/derekwinters/lucas-doggiehood/issues/861), uses cream `#FFF6E5` (`StoreShot.BackgroundHex`), so the feature graphic's background is `#FFF6E5`, matching the chosen screenshot style.
+- **Because C is chosen**, #871 renders the graphic from [#868](https://github.com/derekwinters/lucas-doggiehood/issues/868)'s showcase captures and the approved captions, not from `art-source/`.
 
 ### Build checklist
 
@@ -117,4 +118,4 @@ Notes on the mockup:
 - [x] C labels its stand-in screens and marks its headline as placeholder.
 - [x] Every image the mockup uses is embedded; it opens offline and makes no network calls.
 - [ ] The cut-off zone margins are read off Google's picture and replace the illustrative ones.
-- [ ] Derek and Lucas pick a direction, and it is written on the **Chosen direction** line before #871 starts.
+- [x] Derek picks a direction, and it is written on the **Chosen direction** line before #871 starts (C, Derek, 2026-12-06).
