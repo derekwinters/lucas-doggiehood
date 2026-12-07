@@ -189,3 +189,21 @@ jobs:
             exit 1
           fi
           python3 .github/scripts/verify_release_signature.py --parse-only "${AABS[@]}"
+
+      # The 16 KB alignment gate (#866) is proven against the real thing, the
+      # same #764 posture as the signature gate: on every PR it reads every
+      # native library in the debug APK and debug bundle this job just built.
+      # It runs after the upload so the APK is kept even when the gate fails.
+      - name: Unit-test the 16 KB alignment gate
+        if: steps.license.outputs.present == 'true'
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_16kb_alignment.py"
+
+      - name: Prove the 16 KB alignment gate on the built APK and app bundle
+        if: steps.license.outputs.present == 'true'
+        run: |
+          mapfile -t ASSETS < <(find build/Android -name '*.apk' | sort; find build-bundle/Android -name '*.aab' | sort)
+          if [ "${#ASSETS[@]}" -lt 2 ]; then
+            echo "::error::Expected a debug APK under build/Android and an app bundle under build-bundle/Android"
+            exit 1
+          fi
+          python3 .github/scripts/verify_16kb_alignment.py "${ASSETS[@]}"

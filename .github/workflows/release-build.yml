@@ -303,6 +303,24 @@ jobs:
           python3 .github/scripts/verify_target_sdk.py \
             "doggiehood-${TAG}.apk" "doggiehood-${TAG}-emulator.apk"
 
+      # The gate's own decision logic is unit-tested before it is trusted,
+      # same posture as the gates above.
+      - name: Unit-test the 16 KB alignment gate
+        if: steps.license.outputs.present == 'true'
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_16kb_alignment.py"
+
+      # Nothing is uploaded until every native library in all three assets is
+      # proven 16 KB aligned (#866): Play rejects an app targeting Android 15+
+      # whose .so files aren't built for 16 KB memory pages. A failure is fixed
+      # at the library's source, never by loosening the gate.
+      - name: Verify 16 KB alignment
+        if: steps.license.outputs.present == 'true'
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 .github/scripts/verify_16kb_alignment.py \
+            "doggiehood-${TAG}.apk" "doggiehood-${TAG}-emulator.apk" "doggiehood-${TAG}.aab"
+
       - name: Attach the release assets
         if: steps.license.outputs.present == 'true'
         env:
