@@ -158,7 +158,31 @@ The full licence texts are committed in `Assets/StreamingAssets/ThirdPartyNotice
 - **Source tree:** `ThirdPartyNoticesTests` (Core suite) fails unless both licence texts are committed in full with their `.meta` files, and `THIRD_PARTY_NOTICES.md` lists DejaVu Sans and androidx.core, with the androidx.core version equal to the `implementation 'androidx.core:core:X'` line in `doggiehood-share.androidlib/build.gradle`, so a version bump can't leave a stale entry.
 - **Built output:** `.github/scripts/verify_third_party_notices.py` fails a release, RC or PR build whose APK or bundle is missing either text (see [CI/CD → Release builds](ci-cd.md#release-builds)).
 
-A new third-party file that carries a notice obligation adds its licence text to that folder, an entry to `THIRD_PARTY_NOTICES.md`, and its path to the gate's list.
+A new third-party file that carries a notice obligation adds its licence text to that folder and its path to the gate's list, as well as its manifest entry (below).
+
+## Adding a third-party asset or dependency
+
+*[#991](https://github.com/derekwinters/lucas-doggiehood/issues/991)*
+
+> **How the spec is changing (#991).** It used to say a new third-party file gets a hand-written entry in `THIRD_PARTY_NOTICES.md` → it now says the entry goes in the machine-readable manifest `third-party.toml`, and `THIRD_PARTY_NOTICES.md` is generated from it → because DejaVu Sans and androidx.core shipped without their notices and nothing noticed; a manifest a script can read is what lets CI notice.
+
+**Invariant — nothing ships in the game unless the manifest says where it came from and under which licence.** Adding a third-party file or dependency and its manifest entry happen in the same pull request, and the obligations the entry names are met in that pull request too.
+
+The manifest is [`third-party.toml`](https://github.com/derekwinters/lucas-doggiehood/blob/main/third-party.toml) at the repository root (TOML because the check is standard-library Python, which reads TOML but not YAML). It holds:
+
+- **`[licences] allowed`** — the free, open licences compatible with how the game ships: `CC0-1.0`, `MIT`, `BSD-2-Clause`, `BSD-3-Clause`, `Apache-2.0`, `OFL-1.1`, `Bitstream-Vera`. A licence not on the list fails the check. **Only Derek adds one.**
+- **`[[own_work]]`** — path globs for our own work, so every file is accounted for: `Assets/Art/**` (the Blender exports built from `art-source/`, the UI chrome, the app icon and the splash). Own work is not listed in the notices file.
+- **`[[component]]`** — one entry per third-party asset or dependency: `name`, `author`, `copyright` (the notice lines), `source`, `version`, `licence` (SPDX ID), `licence_url`, `obligations` (any of `credit`, `licence-text`, `notice-file`, `none`), the `paths` (globs) or `packages` (UPM name or Gradle `group:artifact`) it covers, and optionally `used_by`, `bundled_notice` and `notes`. Today: Lilita One, Nunito and Baloo 2 (OFL-1.1), DejaVu Sans (Bitstream-Vera), androidx.core and glTFast (Apache-2.0). The androidx.core entry covers the Apache-2.0 AndroidX and kotlinx libraries it pulls in transitively; the check reads only the coordinates `build.gradle` declares.
+- **`[[platform]]`** — the Unity engine and its `com.unity.*` packages, under Unity's own terms, listed apart from the components and never checked against the allow-list. A `com.unity.*` package under an open licence of its own (glTFast, Apache-2.0 per its `LICENSE.md`) gets its own `[[component]]` too.
+
+To add a third-party asset or dependency, in one pull request:
+
+1. Add the file under `Assets/`, or the dependency to `Packages/manifest.json` or an `Assets/Plugins/**/build.gradle`.
+2. Add its `[[component]]` entry to `third-party.toml`. If its licence is not on the allow-list, stop and ask Derek.
+3. Meet the obligations the entry names. `licence-text` or `notice-file` means committing the text in `Assets/StreamingAssets/ThirdPartyNotices/` (with a `.meta`), naming it as `bundled_notice`, and adding it to the release gate's list above.
+4. Regenerate the notices file with `python3 .github/scripts/check_third_party.py` and commit `THIRD_PARTY_NOTICES.md`. Never edit that file by hand.
+
+The `third-party-lint` workflow fails a pull request that skips any of these (see [CI/CD → Third-party licence check](ci-cd.md#third-party-licence-check)).
 
 ## Repo hygiene
 

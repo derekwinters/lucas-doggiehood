@@ -182,6 +182,18 @@ Neither new gate is a required check yet. Doggiehood's issue pipeline (`gatekeep
 
 **`geometry-lint.yml`** enforces the [named-values rule](tech-stack.md#geometry-layout-and-tuning-values-are-named-variables) ([#161](https://github.com/derekwinters/lucas-doggiehood/issues/161)): on any PR touching `Assets/**` (or the check itself), it runs `.github/scripts/check_geometry_literals.py`, a conservative backstop that flags f-suffixed float literals of magnitude ≥ 3 sitting in method bodies rather than named declarations. It ratchets against `.github/scripts/geometry_literals_baseline.txt` so pre-existing literals are tolerated while newly introduced ones fail the job; the check's own stdlib-only unit tests run in the same job. Regenerate the baseline as literals get named with `--update-baseline`.
 
+## Third-party licence check
+
+**`third-party-lint.yml`** enforces the [third-party manifest invariant](tech-stack.md#adding-a-third-party-asset-or-dependency) ([#991](https://github.com/derekwinters/lucas-doggiehood/issues/991)): nothing ships in the game unless `third-party.toml` says where it came from and under which licence. On any PR touching `Assets/**`, `Packages/manifest.json`, `third-party.toml`, `THIRD_PARTY_NOTICES.md` or the check itself, it first runs the check's own unit tests (`.github/scripts/tests/test_check_third_party.py`, small fixture trees), then `.github/scripts/check_third_party.py --check`, which fails when:
+
+- a font, model, texture, image, audio file or native plug-in under `Assets/` matches no `[[component]]` path and no `[[own_work]]` glob (`.meta` files and code are never checked);
+- a dependency in `Packages/manifest.json`, or an `implementation`/`api` coordinate in any `Assets/Plugins/**/build.gradle`, matches no `[[component]]` package and no `[[platform]]` entry;
+- a component's licence is not on `licences.allowed`;
+- a component that must ship a licence or NOTICE text names no committed `bundled_notice`;
+- `THIRD_PARTY_NOTICES.md` differs from what the manifest generates. `--check` writes nothing; run the script without it to regenerate the file, then commit it.
+
+Each problem is printed on its own line as a GitHub error annotation. Pure Python, standard library only (`tomllib`). Like `geometry-lint`, it is path-filtered, so it is not a required status check. It complements the release gate [`verify_third_party_notices.py`](#release-builds), which proves the bundled licence texts made it into the built APK and bundle.
+
 ## Test suites (`tests`)
 
 **`ci-tests.yml`** runs the two suites from [Testing strategy](testing.md): a **Core NUnit** job (plain `dotnet test`, no Unity) and a headless **Unity EditMode** job via `game-ci/unity-test-runner`. Both are required status checks on `main`, so the workflow runs on **every** PR with no path filter ([#751](https://github.com/derekwinters/lucas-doggiehood/issues/751)), and its `push:` trigger on `main` is unfiltered too so the commit that lands is covered by the same suites that gated it. The EditMode job still fails outright when the `UNITY_LICENSE` secret is missing, so a required check can't go green without the suite actually running ([#163](https://github.com/derekwinters/lucas-doggiehood/issues/163)).
