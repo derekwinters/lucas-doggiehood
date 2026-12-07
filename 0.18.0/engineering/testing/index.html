@@ -1662,6 +1662,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Where tests live">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-one-rendering-job-store-screenshots" class="md-nav__link">
+    <span class="md-ellipsis">
+      The one rendering job: store screenshots
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1974,6 +1989,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Where tests live">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-one-rendering-job-store-screenshots" class="md-nav__link">
+    <span class="md-ellipsis">
+      The one rendering job: store screenshots
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2035,6 +2065,13 @@
 <li><strong>Core logic</strong> (quests, economy, dog state, name pool, house leveling, etc.): plain NUnit tests, no Unity dependency. These run anywhere, instantly — the primary source of coverage.</li>
 <li><strong>Unity integration layer</strong> (<code>MonoBehaviour</code> wiring, scene setup): Unity Test Framework EditMode tests, run headless in CI via <code>-batchmode -nographics</code>. No PlayMode tests and no on-device/emulator testing are required for v1.0 — the thin Unity layer should have as little untested logic in it as possible by design (push everything possible into Core).</li>
 </ul>
+<h3 id="the-one-rendering-job-store-screenshots">The one rendering job: store screenshots<a class="headerlink" href="#the-one-rendering-job-store-screenshots" title="Permanent link">&para;</a></h3>
+<p><em>Issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/868">#868</a>. Decided: Derek, 2026-12-05.</em></p>
+<p>Exactly one CI job runs Unity <strong>with</strong> graphics: <strong><code>store-screenshots.yml</code></strong>, which verifies the committed raw store screenshots (<a href="../../specs/store-listing/#recording-and-verifying-the-raw-captures">Store Listing → Recording and verifying the raw captures</a>, STORE-SHOT-015 to 018). It runs an Editor script (<code>StoreScreenshotCapture.Verify</code>, through <code>-executeMethod</code>), not a PlayMode test, in the game-ci editor container on its <strong>software renderer</strong>: OpenGL Core on Mesa's <code>llvmpipe</code>, under <code>xvfb</code> with a 2560×1440 screen. Each shot is staged in edit mode as a frozen scene from Core's showcase save, rendered fresh, and compared with the committed image within the spec's tolerance; the job never writes to the repository. Everything else about the Unity layer stays as above: the EditMode suite runs with <code>-nographics</code>, and there are still no PlayMode tests.</p>
+<p>The logic behind the job is covered like any other: the showcase save, the staging table and the image comparison are Core NUnit tests, the stager and the PNG encoding are EditMode tests, and the workflow's verify-only shape is pinned by <code>.github/scripts/tests/test_store_screenshots_workflow.py</code>. The renderer was proven first: two editor processes in the same container drew the same frames bit for bit.</p>
+<blockquote>
+<p><strong>How the spec is changing (#868).</strong> This page used to say the Unity layer is tested only headless with <code>-batchmode -nographics</code>, with no exceptions → it now allows one job, the store screenshot verify job, to render on the container's software renderer → because store screenshots have to be real frames of the game, and a renderer-less editor cannot draw one. The EditMode suite and the "no PlayMode tests" rule are unchanged.</p>
+</blockquote>
 <h2 id="what-this-means-for-new-features">What this means for new features<a class="headerlink" href="#what-this-means-for-new-features" title="Permanent link">&para;</a></h2>
 <p>When implementing anything from the <a href="../../specs/">specs</a>, default to:</p>
 <ol>

@@ -1371,6 +1371,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#recording-and-verifying-the-raw-captures" class="md-nav__link">
+    <span class="md-ellipsis">
+      Recording and verifying the raw captures
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#caption-style-style-b-caption-above-a-tablet" class="md-nav__link">
     <span class="md-ellipsis">
       Caption style — Style B, caption above a tablet
@@ -2057,6 +2066,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#recording-and-verifying-the-raw-captures" class="md-nav__link">
+    <span class="md-ellipsis">
+      Recording and verifying the raw captures
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#caption-style-style-b-caption-above-a-tablet" class="md-nav__link">
     <span class="md-ellipsis">
       Caption style — Style B, caption above a tablet
@@ -2224,6 +2242,18 @@
 </tbody>
 </table>
 <p>IDs <code>STORE-SHOT-007</code> and <code>STORE-SHOT-008</code> are left for up to two more shots; the format rules start at <code>STORE-SHOT-010</code>.</p>
+<h2 id="recording-and-verifying-the-raw-captures">Recording and verifying the raw captures<a class="headerlink" href="#recording-and-verifying-the-raw-captures" title="Permanent link">&para;</a></h2>
+<p><em>Issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/868">#868</a>. Decisions: Derek, 2026-12-05 (renderer, frozen scene, tolerance) on #868.</em></p>
+<p>These rules cover the <strong>raw captures</strong>: the full-frame game images that <a href="https://github.com/derekwinters/lucas-doggiehood/issues/869">#869</a> later scales into the tablet frame and captions. They follow <a href="https://github.com/derekwinters/simple-stretch-android">simple-stretch-android</a>'s store screenshots in everything but the renderer.</p>
+<ul>
+<li><strong>STORE-SHOT-015</strong> Each shot's raw capture is committed at <strong><code>store/screenshots/raw/&lt;shot-id&gt;.png</code></strong>, for example <code>store/screenshots/raw/STORE-SHOT-003.png</code>: a full-frame <strong>2560×1440</strong> 8-bit <strong>RGB</strong> PNG with <strong>no alpha</strong>, HUD included, composed at 16:9 (STORE-SHOT-010). It is rendered by a Unity Editor script, run headlessly in the game-ci editor container (<code>unityci/editor</code>, the project's Unity version, Android target) on its <strong>software renderer</strong>: OpenGL Core on Mesa's <code>llvmpipe</code>, under <code>xvfb</code> with a 2560×1440 screen, never with <code>-nographics</code>. Recording (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/987">#987</a>) and verifying use that same container image, so they draw the same pixels.</li>
+<li><strong>STORE-SHOT-016</strong> Every capture is staged from <strong>frozen inputs</strong>. The showcase save is built in Core (<code>ShowcaseSave</code>) through the game's own rules, from one fixed seed and one fixed time, and reads no clock. Each shot's camera pose, posed dogs and overlay come from Core's staging table (<code>ShowcaseShots</code>). The scene is staged with the simulation paused: no AI ticks, no wandering, no quest timers. Each posed dog stands at a fixed spot and facing, on a fixed animation clip sampled at a fixed time. Anything still random is seeded, the lighting is the scene's fixed lighting, and there is no motion blur or temporal anti-aliasing.</li>
+<li><strong>STORE-SHOT-017</strong> A fresh capture <strong>matches</strong> the committed one when each colour channel is within <strong>2</strong> (of 255) on every pixel, except on at most <strong>0.1%</strong> of the frame's pixels. A capture of a different size never matches. The renderer is not promised to be bit-for-bit repeatable, so this is not an exact match; re-tune these two numbers here, and only here, if real captures vary more.</li>
+<li><strong>STORE-SHOT-018</strong> CI <strong>verifies only</strong>. On every pull request it renders each shot fresh and compares it with the committed capture under STORE-SHOT-017. It fails when a committed capture is missing, is the wrong size, or differs beyond the tolerance, and it uploads the fresh frames and a difference image for each failing shot as a workflow artifact. It never writes to the repository.</li>
+</ul>
+<p><strong>Invariant — A store screenshot is never re-recorded by CI.</strong> CI only renders and compares. A changed image reaches <code>main</code> only as an image diff in a pull request, recorded on purpose (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/987">#987</a>), where a person sees it.</p>
+<p><strong>Invariant — A staged shot reads no clock and no unseeded randomness.</strong> The same commit always stages the same scene. A Core test builds the showcase twice and requires identical save bytes, and fails if any store staging code names a clock or an unseeded random source.</p>
+<p>Each capture is named by its shot ID, and the capture tool renders only the IDs in Core's staging table, which a Core test pins to <a href="#the-shots">The shots</a> above, so every raw capture traces to a row of this page.</p>
 <h2 id="caption-style-style-b-caption-above-a-tablet">Caption style — Style B, caption above a tablet<a class="headerlink" href="#caption-style-style-b-caption-above-a-tablet" title="Permanent link">&para;</a></h2>
 <p>A headline and one supporting line, centred above the game, on a plain cream background, with the game shown inside a tablet. All sizes are pixels of the final 2560×1440 image. Colours and type come from the default UI theme, Collar &amp; Tag (<a href="../world/art-style/#theme-1-collar-tag-default">Art &amp; UI Style → Theme 1</a>): cream <code>#FFF6E5</code>, collar red <code>#D64545</code> headings, navy <code>#22313F</code> text, Lilita One headlines and Nunito body. The game inside the tablet is the staged scene of STORE-SHOT-014, with the HUD composed at 16:9.</p>
 <table>
@@ -2297,7 +2327,7 @@
 <li>[x] Six shots, each with a stable ID, its moment, its source spec page and its caption.</li>
 <li>[x] The traceability invariant is stated, linking #868 and #869.</li>
 <li>[x] Derek picks a style and approves the shot list and captions on #861; this page records the choice and the approval (Style B, Derek, 2026-12-06).</li>
-<li>[ ] The scenes are staged and rendered (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/868">#868</a>).</li>
+<li>[x] The scenes are staged and rendered (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/868">#868</a>): <code>store/screenshots/raw/STORE-SHOT-001.png</code> to <code>006.png</code>, verified by <code>store-screenshots.yml</code>.</li>
 <li>[ ] The images are composed and checked against these rules (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/869">#869</a>).</li>
 </ul>
 <h2 id="feature-graphic">Feature graphic<a class="headerlink" href="#feature-graphic" title="Permanent link">&para;</a></h2>
