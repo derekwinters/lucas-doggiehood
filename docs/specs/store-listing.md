@@ -86,7 +86,7 @@ There is no status bar, navigation bar, camera dot or other device chrome, so th
 - [x] Six shots, each with a stable ID, its moment, its source spec page and its caption.
 - [x] The traceability invariant is stated, linking #868 and #869.
 - [x] Derek picks a style and approves the shot list and captions on #861; this page records the choice and the approval (Style B, Derek, 2026-12-06).
-- [ ] The scenes are staged and rendered ([#868](https://github.com/derekwinters/lucas-doggiehood/issues/868)).
+- [x] The scenes are staged and rendered ([#868](https://github.com/derekwinters/lucas-doggiehood/issues/868)): `store/screenshots/raw/STORE-SHOT-001.png` to `006.png`, verified by `store-screenshots.yml`.
 - [ ] The images are composed and checked against these rules ([#869](https://github.com/derekwinters/lucas-doggiehood/issues/869)).
 
 ## Feature graphic
