@@ -38,6 +38,7 @@ v1.0 — the first complete release — integrates all mainline functionality in
 **Other systems**
 
 - [Decorations](decorations.md)
+- [Store Listing](store-listing.md) — the Google Play screenshots: format, shot list and caption style
 - [Neighborhood Expansion](expansion.md) *(v0.4)*
 - [Audio](audio.md)
 - [Onboarding](onboarding.md)
