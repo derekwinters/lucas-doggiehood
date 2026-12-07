@@ -1493,6 +1493,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#re-recording-the-store-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      Re-recording the store images
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#notes" class="md-nav__link">
     <span class="md-ellipsis">
       Notes
@@ -2329,6 +2338,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#re-recording-the-store-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      Re-recording the store images
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#notes" class="md-nav__link">
     <span class="md-ellipsis">
       Notes
@@ -2661,6 +2679,16 @@
 <li><strong>STORE-SHOT-022</strong> CI <strong>verifies only</strong>. On every pull request the <code>Store screenshots composed (verify only)</code> job in <code>ci-tests.yml</code> runs the composer's tests (constants, layout, caption fit, traceability, Play's format rules) and recomposes every shot with <code>--check</code>, failing on any difference. It has read-only permissions and never writes to the repository. Screenshots are re-composed by running the script without <code>--check</code> and committing the result in a pull request.</li>
 </ul>
 <p>Run locally: <code>python3 -m pip install -r art-source/store/requirements.txt</code>, then <code>python3 art-source/store/compose_screenshots.py</code> to write, or add <code>--check</code> to verify.</p>
+<h2 id="re-recording-the-store-images">Re-recording the store images<a class="headerlink" href="#re-recording-the-store-images" title="Permanent link">&para;</a></h2>
+<p><em>Issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/987">#987</a>. Follows <a href="https://github.com/derekwinters/simple-stretch-android">simple-stretch-android</a>'s label-triggered flow (its STORE-SHOT-008, 009 and 015).</em></p>
+<p>CI verifies only (STORE-SHOT-018, STORE-SHOT-022). When the showcase save, a caption or the game's look changes, a person re-records the images on purpose. How it runs is in <a href="../../engineering/ci-cd/#re-recording-the-store-images-record-store-screenshots">CI/CD → Re-recording the store images</a>.</p>
+<ul>
+<li><strong>STORE-SHOT-023</strong> Re-recording starts only when a person applies the <strong><code>record-store-screenshots</code></strong> label to a pull request from a branch of this repository, never from a fork. The label is removed at the end of every run, so applying it again records again, and only one recording runs at a time per pull request.</li>
+<li><strong>STORE-SHOT-024</strong> The recording renders the raw captures with the capture's Record entry point in the <strong>same</strong> container image, Unity version, renderer and settings as the verify step (STORE-SHOT-015, STORE-SHOT-018), then recomposes the finished screenshots and the feature graphic. It fails with an error naming the <code>UNITY_LICENSE</code> secret when that secret is missing.</li>
+<li><strong>STORE-SHOT-025</strong> The recording commits <strong>only</strong> the store images (<code>store/screenshots/raw/</code> and <code>fastlane/metadata/android/en-US/images/</code>) on top of the pull request's head and force-pushes that commit to the side branch <strong><code>store-screenshots/pr-&lt;number&gt;</code></strong>. A person brings the commit into the pull request with their own push. Anyone with a Unity licence and Docker can record the same way locally with <code>store/record-screenshots.sh</code>.</li>
+<li><strong>STORE-SHOT-026</strong> The side branch is deleted when its pull request closes, merged or not.</li>
+</ul>
+<p><strong>Invariant — The recording workflow never pushes to the pull request's branch.</strong> Store images reach <code>main</code> only through a pull request diff that a person pushed, so the pull request's head is always verified by the normal checks and shows the new images as an image diff. <code>.github/scripts/tests/test_record_store_screenshots_workflow.py</code> fails if any push in the workflow names anything but the side branch.</p>
 <h2 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Placeholders.</strong> The mockup's game frames are labelled placeholder blocks showing where each shot's subject and overlays sit. The real frames come from the staged scenes of #868.</li>
@@ -2676,6 +2704,7 @@
 <li>[x] Derek picks a style and approves the shot list and captions on #861; this page records the choice and the approval (Style B, Derek, 2026-12-06).</li>
 <li>[x] The scenes are staged and rendered (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/868">#868</a>): <code>store/screenshots/raw/STORE-SHOT-001.png</code> to <code>006.png</code>, verified by <code>store-screenshots.yml</code>.</li>
 <li>[x] The images are composed and checked against these rules (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/869">#869</a>): <code>fastlane/metadata/android/en-US/images/{phone,sevenInch,tenInch}Screenshots/</code>, composed by <code>art-source/store/compose_screenshots.py</code> and verified in <code>ci-tests.yml</code> (STORE-SHOT-019 to STORE-SHOT-022).</li>
+<li>[x] Re-recording is a label-triggered flow whose output reaches the pull request only through a person's push (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/987">#987</a>): <code>record-store-screenshots.yml</code>, <code>delete-store-screenshots-branch.yml</code> and <code>store/record-screenshots.sh</code> (STORE-SHOT-023 to STORE-SHOT-026).</li>
 </ul>
 <h2 id="feature-graphic">Feature graphic<a class="headerlink" href="#feature-graphic" title="Permanent link">&para;</a></h2>
 <p><em>Wireframe issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/862">#862</a> (final art: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/871">#871</a>). Mockup: <a href="../ui/mockups/feature-graphic.html">ui/mockups/feature-graphic.html</a>.</em></p>

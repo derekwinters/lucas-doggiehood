@@ -1973,6 +1973,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#re-recording-the-store-images-record-store-screenshots" class="md-nav__link">
+    <span class="md-ellipsis">
+      Re-recording the store images (record-store-screenshots)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#docs-site-build-publish" class="md-nav__link">
     <span class="md-ellipsis">
       Docs site build &amp; publish
@@ -2288,6 +2297,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#re-recording-the-store-images-record-store-screenshots" class="md-nav__link">
+    <span class="md-ellipsis">
+      Re-recording the store images (record-store-screenshots)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#docs-site-build-publish" class="md-nav__link">
     <span class="md-ellipsis">
       Docs site build &amp; publish
@@ -2482,6 +2500,19 @@
 <p><strong><code>store-screenshots.yml</code></strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/868">#868</a>) verifies the committed raw store screenshots in <code>store/screenshots/raw/</code>. It builds the one store screenshot image from <code>.github/store-screenshots/Dockerfile</code> (game-ci's <code>unityci/editor</code> image for the project's Unity version and the Android target, with <code>xvfb</code> given a 2560×1440 screen), then runs <code>game-ci/unity-builder</code> with <code>buildMethod: Doggiehood.Unity.Editor.StoreScreenshotCapture.Verify</code> and <code>-force-glcore</code>. Every shot is rendered fresh and compared with its committed capture; a missing capture, a size mismatch or a difference beyond the tolerance fails the job and uploads the fresh frame and a difference image as the <code>store-screenshots-differences</code> artifact. See <a href="../testing/#the-one-rendering-job-store-screenshots">Testing → The one rendering job</a> and <a href="../../specs/store-listing/#recording-and-verifying-the-raw-captures">Store Listing → Recording and verifying</a>.</p>
 <p><strong>Invariant — a store screenshot is never re-recorded by CI.</strong> The workflow has read-only repository permissions and only ever runs the Verify entry point; <code>test_store_screenshots_workflow.py</code>, run at the start of the job, fails if it gains write permission, a <code>git commit</code>/<code>git push</code>, the Record entry point, <code>-nographics</code>, or loses the custom image. Re-recording is a separate, label-triggered flow whose output lands in a pull request (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/987">#987</a>).</p>
 <p>It is <strong>not</strong> a required check, so it carries a path filter (<code>Assets/**</code>, <code>Packages/**</code>, <code>ProjectSettings/**</code>, <code>store/**</code> and its own files): those are the only paths that can change what a store screenshot shows. If it is ever made required, the filter has to go, per the reachability rule above.</p>
+<h2 id="re-recording-the-store-images-record-store-screenshots">Re-recording the store images (<code>record-store-screenshots</code>)<a class="headerlink" href="#re-recording-the-store-images-record-store-screenshots" title="Permanent link">&para;</a></h2>
+<p>CI only ever verifies the store images. When the showcase save, a caption or the game's look changes, a person re-records them on purpose (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/987">#987</a>, <a href="../../specs/store-listing/#re-recording-the-store-images">Store Listing → Re-recording the store images</a>):</p>
+<ol>
+<li><strong>Apply the <code>record-store-screenshots</code> label</strong> to a pull request from a branch of this repository. <strong><code>record-store-screenshots.yml</code></strong> runs only for that label, and never for a pull request from a fork, because its job can push.</li>
+<li>The job checks out the pull request's <strong>head commit</strong>, builds the same store screenshot image as the verify job, and runs <code>game-ci/unity-builder</code> with <code>buildMethod: Doggiehood.Unity.Editor.StoreScreenshotCapture.Record</code> and otherwise the <strong>exact same</strong> action, image, platform, versioning and <code>-force-glcore</code> renderer as <code>store-screenshots.yml</code>. A recording made any other way would never pass verification. It then recomposes the finished screenshots and the feature graphic (<code>compose_screenshots.py</code>, <code>compose_feature_graphic.py</code>).</li>
+<li>It commits <strong>only</strong> <code>store/screenshots/raw/</code> and <code>fastlane/metadata/android/en-US/images/</code> on top of the head commit and <strong>force-pushes</strong> that one commit to the bot-owned side branch <strong><code>store-screenshots/pr-&lt;number&gt;</code></strong>. If nothing changed, it pushes nothing and says so. The run's summary gives the command to bring the commit in: <code>git fetch origin store-screenshots/pr-&lt;number&gt; &amp;&amp; git merge --ff-only FETCH_HEAD</code> (or <code>git cherry-pick FETCH_HEAD</code> if the branch has moved on), then push as usual.</li>
+<li>The label is <strong>removed at the end of every run</strong>, pass or fail, so applying it again records again. One recording runs at a time per pull request: the concurrency group is keyed on the pull request number and the label name, with <code>cancel-in-progress: false</code>, so other labels never cancel a recording.</li>
+<li><strong><code>delete-store-screenshots-branch.yml</code></strong> deletes <code>store-screenshots/pr-&lt;number&gt;</code> when the pull request closes, merged or not, and treats a missing branch as success.</li>
+</ol>
+<p><strong>Invariant — the recording workflow never pushes to the pull request's branch.</strong> A push made with <code>GITHUB_TOKEN</code> starts no CI run, so a bot push to the pull request's branch would leave its head unverified. The new images reach <code>main</code> only through a pull request diff that a person pushed: that push runs the normal verify-only checks and shows the new images as an image diff. The job's <code>contents: write</code> permission is scoped to that one job; the workflow default stays read-only.</p>
+<p>The job needs the <strong><code>UNITY_LICENSE</code></strong> secret (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/71">#71</a>) and <strong>fails</strong> with an error naming it when it is missing, rather than skipping, because a silent skip would read as "nothing changed".</p>
+<p><strong>Recording locally</strong> stays possible for anyone with a Unity licence and Docker, in the same container image so the result passes verification: <code>UNITY_LICENSE_FILE=&lt;path to your .ulf&gt; store/record-screenshots.sh</code>. It records the raw captures and recomposes the store images; commit the changes in a pull request.</p>
+<p><code>.github/scripts/tests/test_record_store_screenshots_workflow.py</code>, run by the <code>Store screenshots composed (verify only)</code> job in <code>ci-tests.yml</code>, pins all of this: the label and same-repository guard, the side-branch-only push, the store-image-only commit, the concurrency group, the always-run label removal, the licence check, the render settings matching the verify job, the cleanup workflow and the local command.</p>
 <h2 id="docs-site-build-publish">Docs site build &amp; publish<a class="headerlink" href="#docs-site-build-publish" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong><code>docs-test.yml</code></strong>: runs its <code>build</code> job on <strong>every</strong> PR (no path filter) so it can report a status on code-only PRs too, backing the <a href="../agent-workflow/">docs-reconciliation rule</a>:<ul>
