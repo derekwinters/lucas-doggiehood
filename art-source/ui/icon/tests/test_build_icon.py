@@ -7,7 +7,10 @@ They pin the exports to today's icon files (names, 1024 px, opaque legacy icon o
 flat blue adaptive background, foreground transparent around the rounded picture), the
 named layers of both SVGs, the adaptive-icon safe-zone invariant (the dog's face always
 sits inside the central 66/108 circle), the mask preview sheet, the closeness of the
-rebuild to the original icon, the README notes and the byte-for-byte rebuild.
+rebuild to the original icon, the README notes and the byte-for-byte rebuild. Since #870
+they also pin the 512 px Google Play store icon (STORE-ICON-001 to 004 in
+docs/specs/store-listing.md): its format, its framing (the launcher's visible area) and
+its copy in the fastlane listing folder.
 """
 from __future__ import annotations
 
@@ -41,6 +44,13 @@ DOG_PARTS = ["dog-fur", "dog-face-details", "dog-eyes", "dog-nose", "dog-mouth",
 FACE_PARTS = ["dog-eyes", "dog-nose", "dog-mouth", "dog-tongue"]
 BACKGROUND_BLUE = (0x84, 0xC1, 0xD2)
 SIZE = 1024
+
+# The Google Play store icon (#870, STORE-ICON-001 to 004)
+STORE_ICON = "play-store-icon.png"
+STORE_ICON_SIZE = 512                    # Play's listing icon, px
+STORE_ICON_MAX_BYTES = 1024 * 1024       # Play's file-size limit, 1 MB
+LAUNCHER_VIEW = 72 / 108                 # the part of the adaptive canvas a launcher shows
+LISTING_ICON = REPO / "fastlane" / "metadata" / "android" / "en-US" / "images" / "icon.png"
 
 _BUILT: dict = {}
 
@@ -149,6 +159,51 @@ class Exports(unittest.TestCase):
     def test_picture_box_matches_todays_foreground(self):
         # today's foreground is the whole icon shrunk to 696 px at (164, 164)
         self.assertEqual(tuple(bi.PICTURE_BOX), (164, 164, 860, 860))
+
+
+class StoreIcon(unittest.TestCase):
+    """The 512 px Google Play store icon (#870): STORE-ICON-001 to 004."""
+
+    def path(self):
+        return built() / "png" / STORE_ICON
+
+    def test_build_writes_a_512_px_rgba_store_icon(self):
+        # STORE-ICON-001
+        self.assertTrue(self.path().is_file(), f"missing {STORE_ICON}")
+        with Image.open(self.path()) as im:
+            self.assertEqual(im.size, (STORE_ICON_SIZE, STORE_ICON_SIZE))
+            self.assertEqual(im.mode, "RGBA", "a 32-bit PNG")
+
+    def test_store_icon_is_a_full_opaque_square_with_blue_corners(self):
+        # STORE-ICON-001: no rounded mask, shadow or white corners baked in
+        a = rgba(self.path())
+        self.assertTrue((a[..., 3] == 255).all(), "fully opaque")
+        n = STORE_ICON_SIZE - 1
+        for y, x in ((0, 0), (0, n), (n, 0), (n, n)):
+            self.assertEqual(tuple(a[y, x, :3]), BACKGROUND_BLUE, (y, x))
+
+    def test_store_icon_is_at_most_1_mb(self):
+        # STORE-ICON-002
+        self.assertLessEqual(self.path().stat().st_size, STORE_ICON_MAX_BYTES)
+
+    def test_store_icon_is_the_launchers_visible_area_of_the_layers(self):
+        # STORE-ICON-003, invariant: rendered from the launcher icon's layers, never hand-edited.
+        # Rendered independently here: the whole adaptive canvas at the size where its central
+        # 72/108 is exactly 512 px, background under foreground, then that centre cropped out.
+        canvas = round(STORE_ICON_SIZE / LAUNCHER_VIEW)
+        lo = (canvas - STORE_ICON_SIZE) // 2
+        bg = render((built() / "icon-background.svg").read_text(encoding="utf-8"), canvas)
+        fg = render((built() / "icon-foreground.svg").read_text(encoding="utf-8"), canvas)
+        comp = Image.fromarray(bg.astype(np.uint8), "RGBA")
+        comp.alpha_composite(Image.fromarray(fg.astype(np.uint8), "RGBA"))
+        want = np.asarray(comp.crop((lo, lo, lo + STORE_ICON_SIZE, lo + STORE_ICON_SIZE))).astype(int)
+        want[..., 3] = 255
+        self.assertTrue(np.array_equal(rgba(self.path()), want),
+                        "the store icon is not the launcher's visible area of the icon layers")
+
+    def test_named_store_icon_constants(self):
+        self.assertEqual(bi.STORE_ICON_SIZE, STORE_ICON_SIZE)
+        self.assertEqual(bi.STORE_ICON_MAX_BYTES, STORE_ICON_MAX_BYTES)
 
 
 class Fidelity(unittest.TestCase):
@@ -263,6 +318,12 @@ class TraceSource(unittest.TestCase):
             self.assertEqual((SHIPPED_DIR / name).read_bytes(), (ICON / "png" / name).read_bytes(),
                              f"Assets/Art/Icon/{name} is not the vector export")
 
+    def test_play_listing_ships_the_committed_store_icon(self):
+        # STORE-ICON-004
+        self.assertTrue(LISTING_ICON.is_file(), "missing fastlane/metadata/android/en-US/images/icon.png")
+        self.assertEqual(LISTING_ICON.read_bytes(), (ICON / "png" / STORE_ICON).read_bytes(),
+                         "the listing icon is not the store icon export")
+
 
 class Docs(unittest.TestCase):
     def test_ui_readme_has_an_icon_section(self):
@@ -275,6 +336,11 @@ class Docs(unittest.TestCase):
         text = (ICON.parent / "README.md").read_text(encoding="utf-8")
         self.assertIn("`icon/original/`", text)
         self.assertIn("are exports of", text)
+
+    def test_ui_readme_describes_the_store_icon_export(self):
+        text = (ICON.parent / "README.md").read_text(encoding="utf-8")
+        self.assertIn(STORE_ICON, text)
+        self.assertIn("fastlane/metadata/android/en-US/images/icon.png", text)
 
     def test_art_source_readme_mentions_the_icon(self):
         text = (ICON.parent.parent / "README.md").read_text(encoding="utf-8")
