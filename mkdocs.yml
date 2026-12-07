@@ -37,6 +37,10 @@ extra:
     provider: mike
     default: latest
 
+# Rewrites links to the committed store images onto the docs/store/images symlink (#988).
+hooks:
+  - hooks/store_images.py
+
 markdown_extensions:
   - admonition
   - tables
@@ -88,6 +92,7 @@ nav:
       - Store Listing:
           - Store listing: specs/store-listing.md
           - Listing text: store/listing.md
+          - Store images: store/images.md
           - Play Console details: store/play-console.md
           - Screenshot captions: store/captions.md
           - Screenshot mockup: specs/ui/mockups/store-screenshots.html

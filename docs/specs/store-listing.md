@@ -307,3 +307,21 @@ The guidance does not contradict "no data collected, none shared", so the answer
 - [x] The Permissions row points at the committed allow-list instead of restating it.
 - [x] The Data safety CSV is recorded as deferred to #877.
 - [ ] Derek enters the answers in Play Console and the content rating certificate shows the expected rating ([#885](https://github.com/derekwinters/lucas-doggiehood/issues/885)).
+
+## Store images page
+
+*Issue: [#988](https://github.com/derekwinters/lucas-doggiehood/issues/988). Follows [simple-stretch-android](https://github.com/derekwinters/simple-stretch-android)'s "Store images" page (its STORE-DOCS-001).*
+
+Every store image can be reviewed in one place, without opening Play Console or digging through folders: the [Store images](../store/images.md) page on the docs site.
+
+**Invariant — The store images page shows the committed files, never copies of them.** What the page shows is exactly what would be uploaded to Play. No image is copied into `docs/` or generated at build time; the docs site reaches the images through one committed symlink. `.github/scripts/tests/test_store_images_page.py` fails if any file under `docs/` is a regular-file copy of a store image.
+
+- **STORE-DOCS-001** `docs/store/images.md` shows **every** image under `fastlane/metadata/android/en-US/images/`, and nothing else, in listing order: the phone screenshots, the 7-inch tablet screenshots and the 10-inch tablet screenshots, each in their listing position (STORE-SHOT-019), then the store icon (STORE-ICON-004) and the feature graphic (STORE-GRAPHIC-001).
+- **STORE-DOCS-002** Each image is linked by its **real committed path**, relative to the page (`../../fastlane/metadata/android/en-US/images/…`), so the page renders on github.com. On the docs site, the MkDocs hook `hooks/store_images.py` rewrites those links onto `docs/store/images`, a committed relative symlink to the same folder, and changes nothing else: never the file name, never any other link. MkDocs follows the symlink, so both `mkdocs serve` and the `mike` build that `docs-publish.yml` publishes contain the real files.
+- **STORE-DOCS-003** A change to the store images rebuilds the site: `fastlane/metadata/android/en-US/images/**` and `hooks/store_images.py` are in `docs-publish.yml`'s `paths:` and in `docs-test.yml`'s docs-changed pattern.
+
+### Build checklist
+
+- [x] The page shows every committed store image in listing order, linked by its real path (STORE-DOCS-001, STORE-DOCS-002, [#988](https://github.com/derekwinters/lucas-doggiehood/issues/988)).
+- [x] The hook's rewrite is a pure function, unit-tested, and the invariant is enforced by `test_store_images_page.py`.
+- [x] The docs workflows rebuild the site when the images or the hook change (STORE-DOCS-003).
