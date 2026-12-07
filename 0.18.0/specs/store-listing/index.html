@@ -1389,6 +1389,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#composing-the-finished-screenshots" class="md-nav__link">
+    <span class="md-ellipsis">
+      Composing the finished screenshots
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#notes" class="md-nav__link">
     <span class="md-ellipsis">
       Notes
@@ -2084,6 +2093,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#composing-the-finished-screenshots" class="md-nav__link">
+    <span class="md-ellipsis">
+      Composing the finished screenshots
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#notes" class="md-nav__link">
     <span class="md-ellipsis">
       Notes
@@ -2314,6 +2332,16 @@
 </table>
 <p>There is no status bar, navigation bar, camera dot or other device chrome, so the tablet is no particular make.</p>
 <p><strong>Not chosen.</strong> Style A (caption above a bare rounded game frame) and Style C (full-bleed game with a cream caption band across the bottom) were the other two proposals. Their constants are not part of this contract and #869 does not declare them; they are drawn only in the <a href="../ui/mockups/store-screenshots.html">mockup</a>, for reference.</p>
+<h2 id="composing-the-finished-screenshots">Composing the finished screenshots<a class="headerlink" href="#composing-the-finished-screenshots" title="Permanent link">&para;</a></h2>
+<p><em>Issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/869">#869</a>.</em></p>
+<p>These rules cover the step that turns each raw capture (STORE-SHOT-015) into the finished Play screenshot, using Style B above and the caption from <a href="../../store/captions/">Store screenshot captions</a>. The composer is <code>art-source/store/compose_screenshots.py</code>: Python with Pillow pinned to one version in <code>art-source/store/requirements.txt</code>, reading the game's own fonts in place from <code>Assets/UI/Fonts/Resources/</code> (<code>LilitaOne-Regular.ttf</code> for the headline, <code>Nunito-Bold.ttf</code> for the supporting line; SIL OFL 1.1, credited in <code>THIRD_PARTY_NOTICES.md</code>). Its named constants mirror the Style B table one for one, and a test fails if they drift apart.</p>
+<ul>
+<li><strong>STORE-SHOT-019</strong> For each shot ID in <a href="#the-shots">The shots</a>, in listing order, the composer draws the 2560×1440 cream canvas, the tablet centred horizontally at <code>DeviceTopPx</code> (outer size 1736×1001, <code>#1B232C</code> bezel, rounded corners), and the raw capture scaled into the 1680×945 screen with rounded screen corners. The headline's ascender line sits at <code>CaptionTopPx</code>; the supporting line's ascender line sits <code>SupportingGapPx</code> below the headline's descender line; both are centred. The tablet is drawn flat, with no drop shadow or inner edge line. It writes an 8-bit RGB PNG with no alpha to <code>fastlane/metadata/android/en-US/images/phoneScreenshots/&lt;n&gt;_&lt;shot-id&gt;.png</code>, where <code>&lt;n&gt;</code> is the shot's listing position (so Play shows them in this page's order), and byte-identical copies under the same names to <code>sevenInchScreenshots/</code> and <code>tenInchScreenshots/</code> (STORE-SHOT-011).</li>
+<li><strong>STORE-SHOT-020</strong> A caption <strong>fits</strong> when its headline and its supporting line are each non-empty, a single line, and no wider than the 2560 px canvas as rendered in their fonts and sizes, and the supporting line ends above the tablet. A caption that does not fit stops the composer and fails the check, naming the shot.</li>
+<li><strong>STORE-SHOT-021</strong> Composing is <strong>byte-identical</strong>: the same raw captures, captions and pinned Pillow always give the same PNG bytes. The committed screenshots are therefore checked byte for byte against a fresh composition, so a hand edit or a stale copy fails.</li>
+<li><strong>STORE-SHOT-022</strong> CI <strong>verifies only</strong>. On every pull request the <code>Store screenshots composed (verify only)</code> job in <code>ci-tests.yml</code> runs the composer's tests (constants, layout, caption fit, traceability, Play's format rules) and recomposes every shot with <code>--check</code>, failing on any difference. It has read-only permissions and never writes to the repository. Screenshots are re-composed by running the script without <code>--check</code> and committing the result in a pull request.</li>
+</ul>
+<p>Run locally: <code>python3 -m pip install -r art-source/store/requirements.txt</code>, then <code>python3 art-source/store/compose_screenshots.py</code> to write, or add <code>--check</code> to verify.</p>
 <h2 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Placeholders.</strong> The mockup's game frames are labelled placeholder blocks showing where each shot's subject and overlays sit. The real frames come from the staged scenes of #868.</li>
@@ -2328,7 +2356,7 @@
 <li>[x] The traceability invariant is stated, linking #868 and #869.</li>
 <li>[x] Derek picks a style and approves the shot list and captions on #861; this page records the choice and the approval (Style B, Derek, 2026-12-06).</li>
 <li>[x] The scenes are staged and rendered (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/868">#868</a>): <code>store/screenshots/raw/STORE-SHOT-001.png</code> to <code>006.png</code>, verified by <code>store-screenshots.yml</code>.</li>
-<li>[ ] The images are composed and checked against these rules (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/869">#869</a>).</li>
+<li>[x] The images are composed and checked against these rules (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/869">#869</a>): <code>fastlane/metadata/android/en-US/images/{phone,sevenInch,tenInch}Screenshots/</code>, composed by <code>art-source/store/compose_screenshots.py</code> and verified in <code>ci-tests.yml</code> (STORE-SHOT-019 to STORE-SHOT-022).</li>
 </ul>
 <h2 id="feature-graphic">Feature graphic<a class="headerlink" href="#feature-graphic" title="Permanent link">&para;</a></h2>
 <p><em>Wireframe issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/862">#862</a> (final art: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/871">#871</a>). Mockup: <a href="../ui/mockups/feature-graphic.html">ui/mockups/feature-graphic.html</a>.</em></p>
