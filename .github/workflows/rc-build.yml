@@ -127,6 +127,23 @@ jobs:
           fi
           python3 .github/scripts/verify_debug_application_id.py "$APK"
 
+      # The gate's own decision logic is unit-tested before it is trusted.
+      - name: Unit-test the third-party notices gate
+        if: steps.license.outputs.present == 'true'
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_third_party_notices.py"
+
+      # An RC is installed and shared like a release, so it carries the same
+      # licence texts (#990). Verified before upload, never after.
+      - name: Verify the third-party notices
+        if: steps.license.outputs.present == 'true'
+        run: |
+          APK="$(find build/Android -name '*.apk' | head -n 1)"
+          if [ -z "$APK" ]; then
+            echo "::error::Build completed but no APK found under build/Android"
+            exit 1
+          fi
+          python3 .github/scripts/verify_third_party_notices.py "$APK"
+
       - name: Upload APK artifact
         if: steps.license.outputs.present == 'true'
         uses: actions/upload-artifact@v4

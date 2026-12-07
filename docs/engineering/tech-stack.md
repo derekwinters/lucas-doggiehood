@@ -145,6 +145,21 @@ Editor menus above only help at an authoring machine. Debugging a **real build o
 
 **Standard:** a new debug affordance is a **toggle or action registered in the Debug tab**, never a temporary code edit (e.g. hand-setting a static seam and reverting it). Register it in `Doggiehood.Core.Debugging.DebugToggleRegistry` (name → bool, unknown names handled safely) and bind its effect in the thin Unity layer. The first toggle, **Show backyard fences**, drives the existing `WorldBuilder.ForceFencesVisible` seam and calls `WorldBuilder.RebuildFences` so the enclosures show/hide on a live build ([#152](https://github.com/derekwinters/lucas-doggiehood/issues/152)). The gesture and registry are unit-tested in the Core suite; the panel/toggle wiring is EditMode-tested against the wireframe constants.
 
+## Third-party notices
+
+*[#990](https://github.com/derekwinters/lucas-doggiehood/issues/990)*
+
+Some third-party pieces the game ships come under licences that require their text to travel with every copy of the app. Today that is two: the **DejaVu Sans** UI font (Bitstream Vera and Arev licences, DejaVu's own changes in the public domain) and the **androidx.core** library behind the share-bug-report row (Apache 2.0, which also covers the AndroidX and kotlinx libraries it pulls in). Each is credited in [`THIRD_PARTY_NOTICES.md`](https://github.com/derekwinters/lucas-doggiehood/blob/main/THIRD_PARTY_NOTICES.md) with its files, version, author, source, licence and obligation.
+
+The full licence texts are committed in `Assets/StreamingAssets/ThirdPartyNotices/` (`DejaVuSans-LICENSE.txt`, `androidx.core-LICENSE.txt`). Unity copies StreamingAssets untouched into the APK's `assets/` and the app bundle's `base/assets/`, so the shipped binary can be checked with a plain zip read. The Gradle build does not supply these texts on its own: Android's Gradle plugin strips dependency `META-INF/LICENSE*`/`NOTICE*` files, and the v0.18.0 release APK and bundle carry no licence or NOTICE file at all. The texts are not shown in the game; a licences screen would need its own wireframe first (CLAUDE.md rule #8).
+
+**Invariant — a release never ships a third-party file without the notice its licence requires.** Two guards enforce it:
+
+- **Source tree:** `ThirdPartyNoticesTests` (Core suite) fails unless both licence texts are committed in full with their `.meta` files, and `THIRD_PARTY_NOTICES.md` lists DejaVu Sans and androidx.core, with the androidx.core version equal to the `implementation 'androidx.core:core:X'` line in `doggiehood-share.androidlib/build.gradle`, so a version bump can't leave a stale entry.
+- **Built output:** `.github/scripts/verify_third_party_notices.py` fails a release, RC or PR build whose APK or bundle is missing either text (see [CI/CD → Release builds](ci-cd.md#release-builds)).
+
+A new third-party file that carries a notice obligation adds its licence text to that folder, an entry to `THIRD_PARTY_NOTICES.md`, and its path to the gate's list.
+
 ## Repo hygiene
 
 - **Git LFS** tracks common binary asset types (`.png`, `.psd`, `.fbx`, `.wav`, `.mp3`, `.ttf`, etc.) from the first commit. ([#79](https://github.com/derekwinters/lucas-doggiehood/issues/79))

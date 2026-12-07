@@ -206,6 +206,22 @@ jobs:
           fi
           python3 .github/scripts/verify_16kb_alignment.py "${ASSETS[@]}"
 
+      # The third-party notices gate (#990) is proven against the real thing,
+      # the same #764 posture as the gates above: on every PR it checks that
+      # the debug APK and bundle this job just built carry the licence texts
+      # from Assets/StreamingAssets/ThirdPartyNotices/, so a broken path shows
+      # up here rather than at release time. Its unit tests run in
+      # ci-tests.yml on every PR.
+      - name: Prove the third-party notices gate on the built APK and app bundle
+        if: steps.license.outputs.present == 'true'
+        run: |
+          mapfile -t ASSETS < <(find build/Android -name '*.apk' | sort; find build-bundle/Android -name '*.aab' | sort)
+          if [ "${#ASSETS[@]}" -lt 2 ]; then
+            echo "::error::Expected a debug APK under build/Android and an app bundle under build-bundle/Android"
+            exit 1
+          fi
+          python3 .github/scripts/verify_third_party_notices.py "${ASSETS[@]}"
+
       # The release permission gate (#867) is proven against the real thing,
       # the same #764 posture as the gates above: on every PR it reads the
       # debug APK this job just built and logs every permission it requests.
