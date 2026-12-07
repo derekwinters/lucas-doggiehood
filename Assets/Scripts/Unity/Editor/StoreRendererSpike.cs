@@ -222,7 +222,12 @@ namespace Doggiehood.Unity.Editor
             {
                 window.position = new Rect(0, 0, Width, Height);
                 window.ShowPopup();
-                window.RepaintImmediately();
+                window.SendEvent(new Event { type = EventType.Repaint });
+                Debug.Log($"[spike] imgui after SendEvent repaints={window.Repaints}");
+                var immediate = typeof(EditorWindow).GetMethod("RepaintImmediately",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+                immediate?.Invoke(window, null);
+                Debug.Log($"[spike] imgui after RepaintImmediately({immediate != null}) repaints={window.Repaints}");
             }
             catch (System.Exception e)
             {
