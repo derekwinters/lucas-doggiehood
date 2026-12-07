@@ -1453,6 +1453,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#composing-the-feature-graphic" class="md-nav__link">
+    <span class="md-ellipsis">
+      Composing the feature graphic
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#build-checklist_1" class="md-nav__link">
     <span class="md-ellipsis">
       Build checklist
@@ -2181,6 +2190,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#composing-the-feature-graphic" class="md-nav__link">
+    <span class="md-ellipsis">
+      Composing the feature graphic
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#build-checklist_1" class="md-nav__link">
     <span class="md-ellipsis">
       Build checklist
@@ -2465,6 +2483,103 @@
 <li><strong>Background colour.</strong> Direction C's background follows the screenshots' background. The chosen screenshot style, <a href="#caption-style-style-b-caption-above-a-tablet">Style B</a> on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/861">#861</a>, uses cream <code>#FFF6E5</code> (<code>StoreShot.BackgroundHex</code>), so the feature graphic's background is <code>#FFF6E5</code>, matching the chosen screenshot style.</li>
 <li><strong>Because C is chosen</strong>, #871 renders the graphic from <a href="https://github.com/derekwinters/lucas-doggiehood/issues/868">#868</a>'s showcase captures and the approved captions, not from <code>art-source/</code>.</li>
 </ul>
+<h3 id="composing-the-feature-graphic">Composing the feature graphic<a class="headerlink" href="#composing-the-feature-graphic" title="Permanent link">&para;</a></h3>
+<p><em>Issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/871">#871</a>. Decisions: Derek, 2026-12-06 on #871: the caption is STORE-SHOT-001's, STORE-SHOT-001 is the front screen and STORE-SHOT-002 the back one, and everything sits inside the safe area.</em></p>
+<p>The final graphic is Direction C, composed in code from the raw captures (STORE-SHOT-015) the same way as the screenshots. The composer is <code>art-source/store/compose_feature_graphic.py</code>, beside the screenshot composer: it uses the same pinned Pillow (<code>art-source/store/requirements.txt</code>), the same game fonts, the same tablet drawing and the same caption reader. Its named constants mirror the table below one for one, and a test fails if they drift apart.</p>
+<p><strong>Invariant — Nothing on the feature graphic enters the cut-off zones.</strong> Every screen corner and every line of text lies within the 720 × 350 safe area (STORE-GRAPHIC-SAFE), checked on the rendered geometry, not on the constants alone.</p>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+<th>Applies to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FeatureGraphic.SafeMarginXPx</code></td>
+<td><code>152</code></td>
+<td>Cut-off zone at the left and right (STORE-GRAPHIC-SAFE)</td>
+</tr>
+<tr>
+<td><code>FeatureGraphic.SafeMarginYPx</code></td>
+<td><code>75</code></td>
+<td>Cut-off zone at the top and bottom (STORE-GRAPHIC-SAFE)</td>
+</tr>
+<tr>
+<td><code>FeatureGraphic.TextWidthPx</code></td>
+<td><code>360</code></td>
+<td>Text block, from the safe area's left edge</td>
+</tr>
+<tr>
+<td><code>FeatureGraphic.HeadlineFontPx</code></td>
+<td><code>28</code></td>
+<td>Headline, Lilita One, collar red, left-aligned, exactly 1 line</td>
+</tr>
+<tr>
+<td><code>FeatureGraphic.SupportingGapPx</code></td>
+<td><code>10</code></td>
+<td>Headline → supporting line</td>
+</tr>
+<tr>
+<td><code>FeatureGraphic.SupportingFontPx</code></td>
+<td><code>14</code></td>
+<td>Supporting line, Nunito Bold, navy, left-aligned, exactly 1 line</td>
+</tr>
+<tr>
+<td><code>FeatureGraphic.BezelPx</code></td>
+<td><code>7</code></td>
+<td>Bezel on every side of both screens, <code>#1B232C</code></td>
+</tr>
+<tr>
+<td><code>FeatureGraphic.DeviceCornerRadiusPx</code></td>
+<td><code>14</code></td>
+<td>Outer corners of both screens (screen corners 7)</td>
+</tr>
+<tr>
+<td><code>FeatureGraphic.BackLeftPx</code> × <code>BackTopPx</code></td>
+<td><code>626</code> × <code>106</code></td>
+<td>Back screen's outer top-left corner, before rotating</td>
+</tr>
+<tr>
+<td><code>FeatureGraphic.BackScreenWidthPx</code> × <code>BackScreenHeightPx</code></td>
+<td><code>224</code> × <code>126</code></td>
+<td>The game inside the back screen's bezel (16:9)</td>
+</tr>
+<tr>
+<td><code>FeatureGraphic.BackRotationDeg</code></td>
+<td><code>6</code></td>
+<td>Back screen's tilt, clockwise</td>
+</tr>
+<tr>
+<td><code>FeatureGraphic.FrontLeftPx</code> × <code>FrontTopPx</code></td>
+<td><code>542</code> × <code>224</code></td>
+<td>Front screen's outer top-left corner, before rotating</td>
+</tr>
+<tr>
+<td><code>FeatureGraphic.FrontScreenWidthPx</code> × <code>FrontScreenHeightPx</code></td>
+<td><code>272</code> × <code>153</code></td>
+<td>The game inside the front screen's bezel (16:9)</td>
+</tr>
+<tr>
+<td><code>FeatureGraphic.FrontRotationDeg</code></td>
+<td><code>-4</code></td>
+<td>Front screen's tilt, anticlockwise</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>STORE-GRAPHIC-001</strong> The feature graphic is <strong><code>fastlane/metadata/android/en-US/images/featureGraphic.png</code></strong>: exactly <strong>1024 × 500 px</strong>, an 8-bit <strong>RGB</strong> PNG with <strong>no alpha</strong> (24-bit, as Play asks).</li>
+<li><strong>STORE-GRAPHIC-002</strong> The background is solid <code>StoreShot.BackgroundHex</code> (<code>#FFF6E5</code>), shared with the screenshots, edge to edge. On it, in drawing order: the text (STORE-GRAPHIC-003, 004), the back screen, then the front screen, so the front screen partly covers the back one (STORE-GRAPHIC-005). Nothing else is drawn: no app icon, app title, logo, drop shadow or device chrome.</li>
+<li><strong>STORE-GRAPHIC-003</strong> The text is the headline and supporting line of <strong>STORE-SHOT-001's entry</strong> in <a href="../../store/captions/">Store screenshot captions</a>, read by that ID every time the graphic is composed, never copied. A change to that entry changes STORE-SHOT-001's screenshot and the feature graphic together, both re-composed in the pull request that makes it.</li>
+<li><strong>STORE-GRAPHIC-004</strong> The text block starts at the safe area's left edge (x = <code>SafeMarginXPx</code>) and is <code>TextWidthPx</code> wide. The headline and the supporting line are each non-empty, <strong>exactly one line</strong>, and no wider than <code>TextWidthPx</code> as rendered in their fonts and sizes. The headline's ascender line is the block's top; the supporting line's ascender line sits <code>SupportingGapPx</code> below the headline's descender line. The block's height is the two lines' ascent plus descent plus the gap, and it is centred vertically in the safe area: its top is <code>SafeMarginYPx + (350 − height) / 2</code>, rounded down. A caption that does not fit stops the composer and fails the check, naming the line; nothing shrinks the text, widens the block or moves the screens to make it fit.</li>
+<li><strong>STORE-GRAPHIC-005</strong> Two screens, each drawn like Style B's tablet at a smaller size: a flat <code>#1B232C</code> bezel <code>BezelPx</code> thick with rounded outer corners, and the raw capture (STORE-SHOT-015) scaled into the 16:9 screen with rounded screen corners. The <strong>back</strong> screen shows <strong>STORE-SHOT-002</strong> (the conversation) and the <strong>front</strong> screen shows <strong>STORE-SHOT-001</strong> (the neighborhood). Each is drawn upright at its left, top and size above, then turned by its rotation about its own centre (clockwise positive, as in the mockup's CSS) with bicubic resampling.</li>
+<li><strong>STORE-GRAPHIC-006</strong> The safe-area check renders each element (the text, the back screen, the front screen) on its own and requires every pixel it draws to lie inside the safe area, <code>SafeMarginXPx</code> to <code>1024 − SafeMarginXPx</code> across and <code>SafeMarginYPx</code> to <code>500 − SafeMarginYPx</code> down; a failure names the element that crosses. The finished graphic is also checked whole: every pixel in the cut-off zones is the background colour.</li>
+<li><strong>STORE-GRAPHIC-007</strong> Composing is <strong>byte-identical</strong>: the same raw captures, caption and pinned Pillow always give the same PNG bytes. The committed graphic is checked byte for byte against a fresh composition, so a hand edit or a stale copy fails. The caption and both screens must name shot IDs in <a href="#the-shots">The shots</a> that have a caption and a raw capture.</li>
+<li><strong>STORE-GRAPHIC-008</strong> CI <strong>verifies only</strong>: the <code>Store screenshots composed (verify only)</code> job in <code>ci-tests.yml</code> (STORE-SHOT-022) runs this composer's tests and <code>compose_feature_graphic.py --check</code>, with read-only permissions. A changed caption, raw capture or constant reaches <code>main</code> only as an image diff in the pull request that causes it (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/987">#987</a>).</li>
+</ul>
+<p>Run locally: <code>python3 -m pip install -r art-source/store/requirements.txt</code>, then <code>python3 art-source/store/compose_feature_graphic.py</code> to write, or add <code>--check</code> to verify.</p>
+<p><strong>Sizes.</strong> The values start from the mockup's Direction C and are scaled down until everything fits the safe area. The text is smaller than the mockup's (28 and 14 px against 44 and 21 px) because each line must fit on one line in the space left of the screens, where the mockup wraps it; the tilts are the mockup's. Derek approves the final numbers from the rendered preview in #871's pull request.</p>
 <h3 id="build-checklist_1">Build checklist<a class="headerlink" href="#build-checklist_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li>[x] Three directions, <code>STORE-GRAPHIC-A/B/C</code>, each shown at 1024 × 500 and at thumbnail size with the safe area marked, in the <a href="../ui/mockups/feature-graphic.html">mockup</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/862">#862</a>).</li>
@@ -2473,6 +2588,9 @@
 <li>[x] Every image the mockup uses is embedded; it opens offline and makes no network calls.</li>
 <li>[x] The cut-off zone margins are read off Google's picture and replace the illustrative ones: <code>STORE-GRAPHIC-SAFE</code>, 152 px left and right, 75 px top and bottom (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1171">#1171</a>).</li>
 <li>[x] Derek picks a direction, and it is written on the <strong>Chosen direction</strong> line before #871 starts (C, Derek, 2026-12-06).</li>
+<li>[x] The <code>FeatureGraphic.*</code> constants, the caption-source and screen-choice rules and the safe-area invariant are written here (STORE-GRAPHIC-001 to 008, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/871">#871</a>).</li>
+<li>[x] <code>fastlane/metadata/android/en-US/images/featureGraphic.png</code> is composed from the committed raw captures by <code>art-source/store/compose_feature_graphic.py</code> and verified in <code>ci-tests.yml</code>: format, safe area, caption fit, traceability and a byte-identical recomposition.</li>
+<li>[ ] Derek signs off the final constants from the rendered preview in #871's pull request.</li>
 </ul>
 <h2 id="store-icon">Store icon<a class="headerlink" href="#store-icon" title="Permanent link">&para;</a></h2>
 <p><em>Issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/870">#870</a>. Framing decided by Derek, 2026-12-05 on #870: the launcher's visible area, as in <a href="https://github.com/derekwinters/simple-stretch-android">simple-stretch-android</a>'s STORE-ICON-003.</em></p>
