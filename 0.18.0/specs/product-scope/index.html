@@ -305,6 +305,23 @@
   
 
       
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../privacy/" class="md-tabs__link">
+        
+  
+    
+  
+  Privacy policy
+
+      </a>
+    </li>
+  
+
+      
     </ul>
   </div>
 </nav>
@@ -1596,6 +1613,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#privacy-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      Privacy policy
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#build-checklist" class="md-nav__link">
     <span class="md-ellipsis">
       Build checklist
@@ -1983,6 +2009,26 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../privacy/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Privacy policy
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -2040,6 +2086,15 @@
   <a href="#audience" class="md-nav__link">
     <span class="md-ellipsis">
       Audience
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#privacy-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      Privacy policy
     </span>
   </a>
   
@@ -2137,13 +2192,17 @@
 <li>The store graphics, the listing text and all in-game content must suit young children, including the 5 and under group.</li>
 <li>The expected content rating is <strong>Everyone / PEGI 3</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/875">#875</a>).</li>
 <li>No ads and no third-party SDKs, which <a href="#monetization">Monetization</a> and <a href="#connectivity">Connectivity</a> already require.</li>
-<li>A privacy policy is required (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/873">#873</a>).</li>
+<li>A privacy policy is required: see <a href="#privacy-policy">Privacy policy</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/873">#873</a>).</li>
 </ul>
 <p><strong>Teacher Approved</strong> is an optional Play programme for family apps. Whether to apply is <strong>not yet decided</strong>; nothing here commits the project either way.</p>
 <p><strong>Invariant — everything player-facing suits the youngest declared age group.</strong> Because the Play listing declares 5 and under, every store graphic, every line of listing text and all in-game content must be appropriate for a young child, and must stay within an Everyone / PEGI 3 rating. A change that would need a higher rating, or an ad or a non-Families-certified SDK, is out of scope. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/858">#858</a>)</p>
 <blockquote>
 <p><strong>How the spec is changing (#858).</strong> It used to say only "all-ages/family", not designed around any one age bracket → it now keeps that intent and adds the concrete Google Play declaration (all six age groups, 5 and under through 18 and over), the fact that this puts the game under Play's Families policy, and an invariant that everything player-facing suits the youngest group → because Play needs concrete age groups rather than "all-ages", and declaring children under 13 brings policy obligations that future store art, listing text and game content must respect.</p>
 </blockquote>
+<h2 id="privacy-policy">Privacy policy<a class="headerlink" href="#privacy-policy" title="Permanent link">&para;</a></h2>
+<p><em>Added by <a href="https://github.com/derekwinters/lucas-doggiehood/issues/873">#873</a>.</em></p>
+<p>The player-facing <a href="../../privacy/">privacy policy</a> lives on the docs site, outside these design specs, at a fixed address: <a href="https://derekwinters.github.io/lucas-doggiehood/latest/privacy/">https://derekwinters.github.io/lucas-doggiehood/latest/privacy/</a>. Google Play links to that address, so it uses <code>mike</code>'s <code>latest</code> alias and never a version-numbered path (<a href="../../engineering/ci-cd/#docs-site-build-publish">CI/CD → Docs site build &amp; publish</a>). The page also records the answers given in Play's data safety form, so the form and the policy are reviewed together.</p>
+<p><strong>Invariant — the policy states only what the game does.</strong> The policy describes this page's <a href="#connectivity">Connectivity</a>, <a href="#saved-state">Saved state</a> and <a href="#audience">Audience</a> rules, and the <a href="../../engineering/bug-reports/">bug report</a> contents, as they are, and promises nothing the code does not already do. A change that adds data leaving the device, a permission, or a network path updates <code>docs/privacy.md</code> and its data safety answers in the same pull request. <code>.github/scripts/tests/test_privacy_policy.py</code> fails if the page loses a required section (including the bug report section and the data safety answers), its effective date, its place in the site navigation, or its <code>latest</code> address.</p>
 <h2 id="build-checklist">Build checklist<a class="headerlink" href="#build-checklist" title="Permanent link">&para;</a></h2>
 <ul>
 <li>[ ] No ad SDK, IAP SDK, or monetization code paths exist anywhere in the project</li>
@@ -2153,6 +2212,7 @@
 <li>[x] Everything the player earned, spent, or was given survives a relaunch; only presentation is session-only — see <a href="#saved-state">Saved state</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/704">#704</a>)</li>
 <li>[x] The app saves on backgrounding and on quit, and on an interval while it runs, so a session is never rolled back (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/704">#704</a>)</li>
 <li>[ ] Play Console target audience declares all six age groups (Families policy) — a Console setting, verified by hand when the App content declarations are filled in (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/858">#858</a> / <a href="https://github.com/derekwinters/lucas-doggiehood/issues/875">#875</a>)</li>
+<li>[x] A privacy policy page (<code>docs/privacy.md</code>) states only what the game does, sits in the site navigation at the <code>latest/privacy/</code> address, and is guarded by <code>test_privacy_policy.py</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/873">#873</a>)</li>
 </ul>
 
 
