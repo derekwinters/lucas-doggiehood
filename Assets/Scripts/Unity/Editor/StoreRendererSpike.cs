@@ -35,6 +35,8 @@ namespace Doggiehood.Unity.Editor
             var ok = true;
             ok &= RenderPair(outDir, referenceDir, "primitives", BuildPrimitives);
             ok &= RenderPair(outDir, referenceDir, "world", BuildWorld);
+            ok &= RenderPair(outDir, referenceDir, "ugui", BuildUguiDialog);
+            ok &= ImguiProbe(outDir);
 
             Debug.Log(ok ? "[spike] RESULT: PASS" : "[spike] RESULT: FAIL");
             EditorApplication.Exit(ok ? 0 : 1);
@@ -155,6 +157,96 @@ namespace Doggiehood.Unity.Editor
             var rig = camera.GetComponent<CameraRig>() ?? camera.gameObject.AddComponent<CameraRig>();
             rig.ApplyConfiguration();
             return camera;
+        }
+
+        private static Camera BuildUguiDialog()
+        {
+            var camera = BuildWorld();
+            var canvasObject = new GameObject("UiCanvas", typeof(Canvas), typeof(UiCanvas));
+            canvasObject.GetComponent<UiCanvas>().Configure();
+            var canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = camera;
+            canvas.planeDistance = 1f;
+            var dialogObject = new GameObject("ConfirmationDialog");
+            dialogObject.transform.SetParent(canvas.transform, false);
+            var dialog = dialogObject.AddComponent<ConfirmationDialog>();
+            dialog.Init();
+            dialog.Open("Unlock this area?", "Spike body text", () => { }, 250);
+            Canvas.ForceUpdateCanvases();
+            Debug.Log($"[spike] edit-mode Screen: {Screen.width}x{Screen.height}");
+            return camera;
+        }
+
+        private sealed class ImguiProbeWindow : EditorWindow
+        {
+            public RenderTexture Target;
+            public int Repaints;
+            public string ScreenSeen;
+            public HudOverlay Hud;
+
+            private void OnGUI()
+            {
+                if (Event.current.type != EventType.Repaint || Target == null)
+                {
+                    return;
+                }
+
+                Repaints++;
+                ScreenSeen = $"{Screen.width}x{Screen.height}";
+                var previous = RenderTexture.active;
+                RenderTexture.active = Target;
+                GL.Clear(true, true, Color.black);
+                GUI.Box(new Rect(100, 100, 800, 200), "IMGUI probe box");
+                GUI.Label(new Rect(120, 140, 700, 100), "IMGUI probe label");
+                if (Hud != null)
+                {
+                    typeof(HudOverlay).GetMethod("OnGUI",
+                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                        .Invoke(Hud, null);
+                }
+
+                RenderTexture.active = previous;
+            }
+        }
+
+        private static bool ImguiProbe(string outDir)
+        {
+            var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+            var hud = new GameObject("Hud").AddComponent<HudOverlay>();
+            hud.Init(GameState.CreateNew());
+            var window = ScriptableObject.CreateInstance<ImguiProbeWindow>();
+            window.Target = rt;
+            window.Hud = hud;
+            try
+            {
+                window.position = new Rect(0, 0, Width, Height);
+                window.ShowPopup();
+                window.RepaintImmediately();
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[spike] imgui window threw: {e}");
+            }
+
+            Debug.Log($"[spike] imgui repaints={window.Repaints} screenSeen={window.ScreenSeen} pos={window.position}");
+            var previous = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = previous;
+            File.WriteAllBytes(Path.Combine(outDir, "imgui.png"), tex.EncodeToPNG());
+            var px = tex.GetPixels32();
+            var nonBlack = 0;
+            foreach (var p in px)
+            {
+                if (p.r + p.g + p.b > 0) nonBlack++;
+            }
+
+            Debug.Log($"[spike] imgui nonBlackPixels={nonBlack}");
+            // Report-only: the probe tells us whether IMGUI can be captured.
+            return true;
         }
 
         private static string ArgValue(string name)
