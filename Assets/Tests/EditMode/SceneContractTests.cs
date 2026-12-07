@@ -59,5 +59,16 @@ namespace Doggiehood.Unity.EditModeTests
                 PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android),
                 Is.EqualTo("io.github.derekwinters.doggiehood"));
         }
+
+        [Test]
+        public void AndroidMinSdk_IsApi26()
+        {
+            // #860: the committed minimum SDK is API 26 (Android 8.0); a build
+            // never ships a lower floor. No build hook touches it, so every
+            // variant inherits it.
+            Assert.That(
+                PlayerSettings.Android.minSdkVersion,
+                Is.EqualTo(AndroidSdkVersions.AndroidApiLevel26));
+        }
     }
 }

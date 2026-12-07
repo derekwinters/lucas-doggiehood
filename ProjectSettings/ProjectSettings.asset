@@ -16,7 +16,7 @@ PlayerSettings:
   applicationIdentifier:
     Android: io.github.derekwinters.doggiehood
   AndroidBundleVersionCode: 1
-  AndroidMinSdkVersion: 23
+  AndroidMinSdkVersion: 26
   AndroidTargetSdkVersion: 0
   AndroidTargetArchitectures: 2
   androidSplashScreen: {fileID: 2800000, guid: de77c4a46f2441dfa4bdebeccd7eaa25, type: 3}
