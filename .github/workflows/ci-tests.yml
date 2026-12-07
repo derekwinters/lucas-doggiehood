@@ -177,7 +177,8 @@ jobs:
         if: steps.license.outputs.present == 'true'
         run: python3 .github/scripts/verify_editmode_results.py artifacts
 
-  # Store screenshots (#869, docs/specs/store-listing.md STORE-SHOT-019..022).
+  # Store screenshots (#869, docs/specs/store-listing.md STORE-SHOT-019..022)
+  # and the feature graphic (#871, STORE-GRAPHIC-001..008).
   # Not a required check. Runs the composer's tests (spec constants, layout,
   # caption fit, traceability, Play rules) and recomposes every screenshot from
   # the committed raw captures, failing if any committed file differs by a
@@ -203,3 +204,8 @@ jobs:
 
       - name: Check the committed screenshots are up to date
         run: python3 art-source/store/compose_screenshots.py --check
+
+      # The feature graphic (#871, STORE-GRAPHIC-001..008): recomposed from the
+      # same raw captures and compared byte for byte. Verify only.
+      - name: Check the committed feature graphic is up to date
+        run: python3 art-source/store/compose_feature_graphic.py --check
