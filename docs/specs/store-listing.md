@@ -94,7 +94,12 @@ Google's guidance, from the same page:
 - Avoid fine detail, which will not show on many phone screens.
 - If the listing has a preview video, its **play button is drawn over the graphic**.
 
-**The cut-off zone margins are not verified.** Google shows the cut-off zones only as red areas in a picture and gives no pixel or percentage figures, and that picture could not be checked when the mockup was made. The red bands in the mockup (10% of the width at each side, 10% of the height at top and bottom) and its play-button circle are **illustrative placeholders, not Google's numbers**, and say so on the page. The real margins are read off Google's picture before #871 sets any constant.
+> **How the spec is changing (#1171).** It used to say the cut-off zone margins were unverified, and the mockup's 10% bands were illustrative placeholders → it now says the margins are about 15% of each dimension, a centred 720 × 350 px safe area, measured off Google's own picture → because the real zones are wider than the placeholders, so key elements have to sit further in from the edges.
+
+**STORE-GRAPHIC-SAFE — Cut-off zones.** Key elements sit inside a **centred 720 × 350 px safe area**: the cut-off zones are **152 px at the left and right** and **75 px at the top and bottom** of the 1024 × 500 graphic, about 15% of each dimension.
+
+- **How these were found.** Google gives no pixel or percentage figures; it shows the zones only in a picture. The numbers were measured pixel by pixel off that picture, the cut-off-zones example on [Play Console Help answer 9866151](https://support.google.com/googleplay/android-developer/answer/9866151), at its native 406 × 198 px, where the safe centre runs from x = 61 to 345 and y = 30 to 167. Scaled to 1024 × 500 that is about 154 px left, 151 px right and 76 px top and bottom; one source pixel is about 2.5 px at full size, so the figures are good to **±3 px**. The measurement is recorded on [#1171](https://github.com/derekwinters/lucas-doggiehood/issues/1171), and Derek chose to use these estimates (2026-12-06).
+- **The play-button circle stays illustrative.** Google's example picture shows no play button, so the circle in the mockup marks only where a preview video's play button would sit; its size is not Google's.
 
 ### Directions
 
@@ -117,5 +122,5 @@ Notes on the mockup:
 - [x] A is built from the separate #841 splash layers and B from existing breed art; no new art is drawn.
 - [x] C labels its stand-in screens and marks its headline as placeholder.
 - [x] Every image the mockup uses is embedded; it opens offline and makes no network calls.
-- [ ] The cut-off zone margins are read off Google's picture and replace the illustrative ones.
+- [x] The cut-off zone margins are read off Google's picture and replace the illustrative ones: `STORE-GRAPHIC-SAFE`, 152 px left and right, 75 px top and bottom ([#1171](https://github.com/derekwinters/lucas-doggiehood/issues/1171)).
 - [x] Derek picks a direction, and it is written on the **Chosen direction** line before #871 starts (C, Derek, 2026-12-06).
