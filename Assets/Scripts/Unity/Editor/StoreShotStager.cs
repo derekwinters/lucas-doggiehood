@@ -120,6 +120,7 @@ namespace Doggiehood.Unity.Editor
         /// <summary>Depth-buffer bits of the capture target.</summary>
         public const int FrameDepthBits = 24;
 
+        private const string MainCameraTag = "MainCamera";
         private const string StagedCameraName = "StoreShotCamera";
         private const string CanvasName = "UiCanvas";
         private const string HudName = "StoreShotHud";
@@ -139,6 +140,11 @@ namespace Doggiehood.Unity.Editor
             var rig = camera.GetComponent<CameraRig>() ?? camera.gameObject.AddComponent<CameraRig>();
             CameraReach.SyncToLiveMap(state);
 
+            // The camera takes its pose BEFORE anything is built: speech bubbles
+            // and lock markers face the rig's yaw as they are created, so they
+            // must see the shot's yaw, never a default or a previous shot's.
+            PlaceCamera(rig, shot.Camera);
+
             var root = WorldBuilder.Build(state);
             created.Add(root);
             DogSpawner.SpawnDogs(state, root.transform);
@@ -152,7 +158,7 @@ namespace Doggiehood.Unity.Editor
 
             PoseDogs(root.transform, shot);
 
-            PlaceCamera(rig, shot.Camera);
+            rig.enabled = false;
             var frame = new RenderTexture(ShowcaseShots.WidthPx, ShowcaseShots.HeightPx, FrameDepthBits,
                 RenderTextureFormat.ARGB32)
             {
@@ -210,7 +216,7 @@ namespace Doggiehood.Unity.Editor
                 return camera;
             }
 
-            var cameraObject = new GameObject(StagedCameraName, typeof(Camera));
+            var cameraObject = new GameObject(StagedCameraName, typeof(Camera)) { tag = MainCameraTag };
             created.Add(cameraObject);
             return cameraObject.GetComponent<Camera>();
         }
@@ -252,7 +258,6 @@ namespace Doggiehood.Unity.Editor
             controller.ZoomBy(pose.Zoom - controller.Zoom);
             controller.Rotate(pose.YawDegrees - controller.Yaw);
             rig.ApplyConfiguration();
-            rig.enabled = false;
         }
 
         /// <summary>The game's UI canvas, drawn by the store camera rather than

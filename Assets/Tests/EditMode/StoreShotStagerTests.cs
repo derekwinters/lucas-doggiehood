@@ -108,6 +108,24 @@ namespace Doggiehood.Unity.EditModeTests
             Assert.That(truck.DroppedPackage.enabled, Is.False, "the package stays where it landed");
         }
 
+        /// <summary>Lock markers face the shot's own camera yaw, never the
+        /// default yaw or a previous shot's (they are built after the camera
+        /// is placed).</summary>
+        [TestCaseSource(nameof(Ids))]
+        public void EveryLockMarker_FacesTheShotsCamera(string id)
+        {
+            var shot = Stage(id);
+            var facing = Doggiehood.Core.Cameras.CameraFacing.Resolve(shot.Definition.Camera.YawDegrees);
+            var locks = shot.WorldRoot.GetComponentsInChildren<ExpansionIndicatorView>(true);
+
+            Assert.That(locks, Is.Not.Empty, id);
+            foreach (var marker in locks)
+            {
+                Assert.That(Mathf.DeltaAngle(marker.transform.rotation.eulerAngles.y, facing.YawDegrees),
+                    Is.EqualTo(0f).Within(PositionTolerance * 10f), id);
+            }
+        }
+
         [Test]
         public void ThePatioShot_DrawsTheDeliveredBed()
         {
