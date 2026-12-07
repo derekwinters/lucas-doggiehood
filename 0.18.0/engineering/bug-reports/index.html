@@ -1874,6 +1874,30 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#crashes-and-anrs-from-store-builds-876" class="md-nav__link">
+    <span class="md-ellipsis">
+      Crashes and ANRs from store builds (#876)
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Crashes and ANRs from store builds (#876)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#native-debug-symbols" class="md-nav__link">
+    <span class="md-ellipsis">
+      Native debug symbols
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#privacy" class="md-nav__link">
     <span class="md-ellipsis">
       Privacy
@@ -2216,6 +2240,30 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#crashes-and-anrs-from-store-builds-876" class="md-nav__link">
+    <span class="md-ellipsis">
+      Crashes and ANRs from store builds (#876)
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Crashes and ANRs from store builds (#876)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#native-debug-symbols" class="md-nav__link">
+    <span class="md-ellipsis">
+      Native debug symbols
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#privacy" class="md-nav__link">
     <span class="md-ellipsis">
       Privacy
@@ -2257,7 +2305,7 @@
 
 
 <h1 id="bug-reports-diagnostics">Bug reports &amp; diagnostics<a class="headerlink" href="#bug-reports-diagnostics" title="Permanent link">&para;</a></h1>
-<p><em>Covers: the on-device <strong>bug report</strong> snapshot (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/692">#692</a>) — what it contains, the two rules it is built to, where the file lands, and why none of it leaves the device on its own — plus how it <strong>gets off the device</strong> when the player asks it to (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/695">#695</a>). The three buttons that produce it are specified in <a href="../../specs/ui/settings/#debug-sub-tabs-716">Settings menu</a>; this page is the payload and the plumbing.</em></p>
+<p><em>Covers: the on-device <strong>bug report</strong> snapshot (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/692">#692</a>) — what it contains, the two rules it is built to, where the file lands, and why none of it leaves the device on its own — plus how it <strong>gets off the device</strong> when the player asks it to (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/695">#695</a>), and where crashes and ANRs from store builds show up instead of a crash-reporting SDK (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/876">#876</a>). The three buttons that produce it are specified in <a href="../../specs/ui/settings/#debug-sub-tabs-716">Settings menu</a>; this page is the payload and the plumbing.</em></p>
 <p>When something goes wrong on the tablet there is otherwise no way to get the game's state off the device, so a nuanced bug ("the truck did a weird thing after I unlocked that tile") has to be described from memory. The <strong>Settings → Debug → Reports</strong> sub-tab snapshots everything the game knows about itself into one plain-text document, and then copies it to the clipboard (<strong>Copy bug report</strong>), writes it to a file (<strong>Save bug report</strong>), or hands that file to the Android share sheet (<strong>Share bug report</strong>).</p>
 <p>The value is the payload, not the button: the snapshot has to be complete enough to <em>reproduce</em> the bug.</p>
 <h2 id="where-the-work-lives">Where the work lives<a class="headerlink" href="#where-the-work-lives" title="Permanent link">&para;</a></h2>
@@ -2424,6 +2472,18 @@
 <p>Per <a href="../unity-serialization/">Hand-authoring Unity serialized assets</a>, every element, attribute and <code>.meta</code> above is pinned by text assertions in <code>Assets/Tests/EditMode/BugReportShareProviderTests.cs</code>, including the negative ones: the library manifest declares no <code>&lt;activity&gt;</code>, never claims the launcher, carries no <code>package=</code> attribute (AGP 8+ takes the namespace from <code>build.gradle</code>), and no custom main manifest exists to override Unity's.</p>
 <h3 id="what-only-a-device-can-confirm">What only a device can confirm<a class="headerlink" href="#what-only-a-device-can-confirm" title="Permanent link">&para;</a></h3>
 <p>The suite proves the file is written, the right path and summary cross the seam, the toast fires, the fallback holds, and the manifest says exactly what it should. CI additionally builds a real debug APK, so a broken Gradle module or malformed manifest fails there. <strong>None of that proves the intent resolves.</strong> That the share sheet actually opens, that the chooser lists apps, and that the receiving app can read the <code>content://</code> URI are only observable on real hardware — a wrong authority or an unserved path fails silently at that last step. That check is a physical one and is tracked separately for Derek.</p>
+<h2 id="crashes-and-anrs-from-store-builds-876">Crashes and ANRs from store builds (#876)<a class="headerlink" href="#crashes-and-anrs-from-store-builds-876" title="Permanent link">&para;</a></h2>
+<p>Store builds get crash and ANR (app not responding) visibility <strong>only</strong> from <strong>Play Console → Android vitals</strong>. Android collects this data at the operating-system level from players who have chosen to share usage and diagnostics data with Google, and Google Play services send it. The game links no SDK and sends nothing, so <a href="../../specs/product-scope/#connectivity">the game never makes a network call</a> stays exactly as strict as it was. The <a href="../../privacy/">privacy policy</a> already tells players this.</p>
+<p><strong>Invariant — no crash-reporting SDK is ever added.</strong> Crashlytics, Sentry, Unity Cloud Diagnostics, Bugsnag and every similar SDK upload crash data from <em>inside the app</em>, which breaks the no-network-call invariant and would also change the Play data safety answers (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/875">#875</a>). They are the obvious, one-package answer to "how do we see crashes?", and that is why this rule is written down: the answer is vitals, which needs no code at all. <code>.github/scripts/tests/test_crash_reporting.py</code> fails if a known crash-reporting SDK appears in <code>Packages/manifest.json</code> or in an Android plug-in's Gradle build.</p>
+<p>Vitals and the in-game report do different jobs. Vitals tells you <em>that</em> a store build crashed or froze, how often, on which devices, and at which point in the code. The in-game <strong>Share bug report</strong> (<a href="#sharing-a-report-off-the-device-695">above</a>) tells you <em>what state the game was in</em>, with the save blob to reproduce it. It stays the way to get a detailed report, and it is still started only by the player.</p>
+<h3 id="native-debug-symbols">Native debug symbols<a class="headerlink" href="#native-debug-symbols" title="Permanent link">&para;</a></h3>
+<p>The release build is compiled with IL2CPP, so game code runs as native code. Without symbols, a vitals stack trace for a native crash shows bare addresses instead of function names. To make the traces readable, upload the <strong>IL2CPP native debug symbols</strong> (Unity's <code>symbols.zip</code>) alongside each app bundle.</p>
+<ul>
+<li><strong>They must come from the same build as the AAB.</strong> Symbols only match the exact binary they were produced with. Symbols from a rebuild of the same commit do not reliably match, so keep the <code>symbols.zip</code> produced by the build that made the uploaded bundle.</li>
+<li><strong>While releases go up by hand</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/884">#884</a>), upload the file in Play Console under the release's <strong>App bundle explorer → Downloads → Native debug symbols</strong>.</li>
+<li><strong>Once the gated Play upload lands</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/877">#877</a>), CI uploads the symbols with the bundle.</li>
+</ul>
+<p><strong>Not wired up yet:</strong> nothing produces <code>symbols.zip</code> today. The release AAB job (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/863">#863</a>) builds the bundle without symbols, and the project does not yet set Unity's option to create them. Until a build issue adds that, vitals traces for native crashes will show addresses only. Crash and ANR <em>counts</em> and the Java/ANR traces are still useful without symbols.</p>
 <h2 id="privacy">Privacy<a class="headerlink" href="#privacy" title="Permanent link">&para;</a></h2>
 <p>The game has <strong>no accounts, no network calls and no location data</strong> (<a href="../../specs/product-scope/">product scope</a>), so there is nothing personal in the snapshot to leak. The only device-identifying values are the <strong>device model</strong> and <strong>OS version</strong>, which are exactly what makes an Android-specific bug diagnosable in the first place.</p>
 <p>A report goes only where the player sends it: the clipboard, a file in the app's own storage, or an app they pick themselves from the share sheet. Nothing here opens a socket — the clipboard and file destinations were chosen in #692 precisely because they need no credentials, no network and no manifest change, and #695's share hands a file to the OS rather than sending anything. It is <em>player-initiated</em>: it is not an automatic upload, and no issue should make it one (<a href="../../specs/product-scope/#connectivity">product scope</a>).</p>
