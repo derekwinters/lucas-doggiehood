@@ -1660,6 +1660,30 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#store-images-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      Store images page
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Store images page">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#build-checklist_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1681,6 +1705,27 @@
   
   <span class="md-ellipsis">
     Listing text
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../store/images/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Store images
   </span>
   
 
@@ -2505,6 +2550,30 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#store-images-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      Store images page
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Store images page">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#build-checklist_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3013,6 +3082,21 @@
 <li>[x] The Permissions row points at the committed allow-list instead of restating it.</li>
 <li>[x] The Data safety CSV is recorded as deferred to #877.</li>
 <li>[ ] Derek enters the answers in Play Console and the content rating certificate shows the expected rating (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/885">#885</a>).</li>
+</ul>
+<h2 id="store-images-page">Store images page<a class="headerlink" href="#store-images-page" title="Permanent link">&para;</a></h2>
+<p><em>Issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/988">#988</a>. Follows <a href="https://github.com/derekwinters/simple-stretch-android">simple-stretch-android</a>'s "Store images" page (its STORE-DOCS-001).</em></p>
+<p>Every store image can be reviewed in one place, without opening Play Console or digging through folders: the <a href="../../store/images/">Store images</a> page on the docs site.</p>
+<p><strong>Invariant — The store images page shows the committed files, never copies of them.</strong> What the page shows is exactly what would be uploaded to Play. No image is copied into <code>docs/</code> or generated at build time; the docs site reaches the images through one committed symlink. <code>.github/scripts/tests/test_store_images_page.py</code> fails if any file under <code>docs/</code> is a regular-file copy of a store image.</p>
+<ul>
+<li><strong>STORE-DOCS-001</strong> <code>docs/store/images.md</code> shows <strong>every</strong> image under <code>fastlane/metadata/android/en-US/images/</code>, and nothing else, in listing order: the phone screenshots, the 7-inch tablet screenshots and the 10-inch tablet screenshots, each in their listing position (STORE-SHOT-019), then the store icon (STORE-ICON-004) and the feature graphic (STORE-GRAPHIC-001).</li>
+<li><strong>STORE-DOCS-002</strong> Each image is linked by its <strong>real committed path</strong>, relative to the page (<code>../../fastlane/metadata/android/en-US/images/…</code>), so the page renders on github.com. On the docs site, the MkDocs hook <code>hooks/store_images.py</code> rewrites those links onto <code>docs/store/images</code>, a committed relative symlink to the same folder, and changes nothing else: never the file name, never any other link. MkDocs follows the symlink, so both <code>mkdocs serve</code> and the <code>mike</code> build that <code>docs-publish.yml</code> publishes contain the real files.</li>
+<li><strong>STORE-DOCS-003</strong> A change to the store images rebuilds the site: <code>fastlane/metadata/android/en-US/images/**</code> and <code>hooks/store_images.py</code> are in <code>docs-publish.yml</code>'s <code>paths:</code> and in <code>docs-test.yml</code>'s docs-changed pattern.</li>
+</ul>
+<h3 id="build-checklist_5">Build checklist<a class="headerlink" href="#build-checklist_5" title="Permanent link">&para;</a></h3>
+<ul>
+<li>[x] The page shows every committed store image in listing order, linked by its real path (STORE-DOCS-001, STORE-DOCS-002, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/988">#988</a>).</li>
+<li>[x] The hook's rewrite is a pure function, unit-tested, and the invariant is enforced by <code>test_store_images_page.py</code>.</li>
+<li>[x] The docs workflows rebuild the site when the images or the hook change (STORE-DOCS-003).</li>
 </ul>
 
 

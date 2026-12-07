@@ -1428,6 +1428,27 @@
   
   
     <li class="md-nav__item">
+      <a href="../../store/images/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Store images
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../store/play-console/" class="md-nav__link">
         
   
@@ -2517,13 +2538,15 @@
 <ul>
 <li><strong><code>docs-test.yml</code></strong>: runs its <code>build</code> job on <strong>every</strong> PR (no path filter) so it can report a status on code-only PRs too, backing the <a href="../agent-workflow/">docs-reconciliation rule</a>:<ul>
 <li>PR touches docs → runs <code>mkdocs build --strict</code> to catch broken links/config before merge. No deploy.</li>
+<li>The committed store images (<code>fastlane/metadata/android/en-US/images/</code>) and the MkDocs hook <code>hooks/store_images.py</code> count as docs, because the <a href="../../store/images/">Store images</a> page shows those files through a symlink (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/988">#988</a>).</li>
 <li>PR touches no docs → the reconciliation gate fails the PR unless it carries the <code>skip-docs</code> label (the deliberate escape hatch for a genuinely doc-irrelevant change).</li>
 <li><strong>release-please's auto-generated release PR is exempt.</strong> It only bumps <code>VERSION</code>/<code>CHANGELOG.md</code>/<code>manifest.json</code> and can neither reconcile docs nor self-apply a label, so without an exemption the gate would block every release. It's identified by its deterministic <code>release-please--branches--*</code> head branch or its <code>autorelease: pending</code> label — either match bypasses the gate.</li>
 <li><strong>No transient red on <code>skip-docs</code> PRs (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/254">#254</a>).</strong> <code>pipeline-dev</code> can't set <code>skip-docs</code> atomically at PR creation — it opens the PR, then labels it a moment later — and the workflow triggers on both <code>opened</code> and <code>labeled</code>. So the <code>opened</code> run would fire before the label lands and fail the gate, then the <code>labeled</code> run would re-run and pass; the PR ended green but the superseded failed run still fired a spurious CI-failure webhook on essentially every code-only/tooling PR. To stop that, the gate's decision is a unit-tested script, <code>.github/scripts/docs_reconciliation_gate.py</code>: when the triggering payload carries no <code>skip-docs</code>, it polls the PR's <strong>live</strong> labels for a short grace window (~45s) before failing, so the same <code>opened</code> run observes the just-applied label and passes — <strong>no failing run is ever produced.</strong> Semantics are unchanged: a docs change, the release exemption, or a <code>skip-docs</code> present up front still pass, and a genuine code-only PR that never gets docs or the label still fails once the grace window elapses. The live-label fetch is why the workflow grants <code>pull-requests: read</code>; the decision matrix (docs-change → pass, release → pass, code-only+<code>skip-docs</code> → pass, code-only without either → fail, and the label-landing-during-grace case) is covered by the <code>gate-tests</code> job on every PR.</li>
 </ul>
 </li>
-<li><strong><code>docs-publish.yml</code></strong>: path-gated to changes under <code>docs/</code>, <code>mkdocs.yml</code>, or the workflow file itself. On push to <code>main</code> (when docs changed) or on a release tag, builds the site and publishes it with <code>mike</code>, versioned to match the app's <code>VERSION</code> file, to GitHub Pages.<ul>
+<li><strong><code>docs-publish.yml</code></strong>: path-gated to changes under <code>docs/</code>, <code>mkdocs.yml</code>, <code>VERSION</code>, the store images under <code>fastlane/metadata/android/en-US/images/</code> and the hook <code>hooks/store_images.py</code> (so a re-recording republishes the <a href="../../store/images/">Store images</a> page, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/988">#988</a>), or the workflow file itself. On push to <code>main</code> (when docs changed) or on a release tag, builds the site and publishes it with <code>mike</code>, versioned to match the app's <code>VERSION</code> file, to GitHub Pages.<ul>
 <li><strong>The <code>latest</code> alias must keep resolving (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/873">#873</a>).</strong> Every publish moves <code>latest</code> to the new version (<code>mike deploy --update-aliases &lt;version&gt; latest</code>). Google Play links to the privacy policy through that alias, at <a href="https://derekwinters.github.io/lucas-doggiehood/latest/privacy/">https://derekwinters.github.io/lucas-doggiehood/latest/privacy/</a>, never through a version-numbered path, because each new version would otherwise leave Play pointing at an old copy. Do not rename or drop the <code>latest</code> alias, or move <code>docs/privacy.md</code>, without changing the Play Console privacy policy URL in the same release. See <a href="../../specs/product-scope/#privacy-policy">Product Scope → Privacy policy</a>.</li>
+<li><strong>The Store images page follows a symlink (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/988">#988</a>).</strong> MkDocs serves only files inside <code>docs/</code>, so <code>docs/store/images</code> is a committed relative symlink to <code>fastlane/metadata/android/en-US/images/</code>, and the hook <code>hooks/store_images.py</code> (registered under <code>hooks:</code> in <code>mkdocs.yml</code>) rewrites the page's real-path image links onto it. MkDocs follows the symlink in <code>mkdocs build</code>, <code>mkdocs serve</code> and the <code>mike deploy</code> above, which writes the real image files into the published version. See <a href="../../specs/store-listing/#store-images-page">Store Listing → Store images page</a>.</li>
 <li><strong>The store's website link is the <code>latest</code> root (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/874">#874</a>).</strong> The Play listing's "website" field points at <a href="https://derekwinters.github.io/lucas-doggiehood/latest/">https://derekwinters.github.io/lucas-doggiehood/latest/</a>, the site's home page, which is written for players (with <a href="../../support/">Support</a> and the privacy policy beside it; the contributor introduction is <a href="../../intro/about-these-docs/">About these docs</a>). The same rule applies: never a version-numbered path, and do not move <code>docs/index.md</code> or <code>docs/support.md</code> without changing the Play Console website URL in the same release. The home page's screenshots load from <code>raw.githubusercontent.com/…/main/fastlane/…</code>, so they are the committed store images themselves rather than copies kept under <code>docs/</code>. <code>.github/scripts/tests/test_player_pages.py</code> checks the player pages' sections, their place ahead of the contributor tabs, that every screenshot they show exists in the repository, and that neither page publishes an email address or a Play listing link before those exist.</li>
 </ul>
 </li>
