@@ -193,6 +193,24 @@ Neither new gate is a required check yet. Doggiehood's issue pipeline (`gatekeep
 
 It is **not** a required check, so it carries a path filter (`Assets/**`, `Packages/**`, `ProjectSettings/**`, `store/**` and its own files): those are the only paths that can change what a store screenshot shows. If it is ever made required, the filter has to go, per the reachability rule above.
 
+## Re-recording the store images (`record-store-screenshots`)
+
+CI only ever verifies the store images. When the showcase save, a caption or the game's look changes, a person re-records them on purpose ([#987](https://github.com/derekwinters/lucas-doggiehood/issues/987), [Store Listing → Re-recording the store images](../specs/store-listing.md#re-recording-the-store-images)):
+
+1. **Apply the `record-store-screenshots` label** to a pull request from a branch of this repository. **`record-store-screenshots.yml`** runs only for that label, and never for a pull request from a fork, because its job can push.
+2. The job checks out the pull request's **head commit**, builds the same store screenshot image as the verify job, and runs `game-ci/unity-builder` with `buildMethod: Doggiehood.Unity.Editor.StoreScreenshotCapture.Record` and otherwise the **exact same** action, image, platform, versioning and `-force-glcore` renderer as `store-screenshots.yml`. A recording made any other way would never pass verification. It then recomposes the finished screenshots and the feature graphic (`compose_screenshots.py`, `compose_feature_graphic.py`).
+3. It commits **only** `store/screenshots/raw/` and `fastlane/metadata/android/en-US/images/` on top of the head commit and **force-pushes** that one commit to the bot-owned side branch **`store-screenshots/pr-<number>`**. If nothing changed, it pushes nothing and says so. The run's summary gives the command to bring the commit in: `git fetch origin store-screenshots/pr-<number> && git merge --ff-only FETCH_HEAD` (or `git cherry-pick FETCH_HEAD` if the branch has moved on), then push as usual.
+4. The label is **removed at the end of every run**, pass or fail, so applying it again records again. One recording runs at a time per pull request: the concurrency group is keyed on the pull request number and the label name, with `cancel-in-progress: false`, so other labels never cancel a recording.
+5. **`delete-store-screenshots-branch.yml`** deletes `store-screenshots/pr-<number>` when the pull request closes, merged or not, and treats a missing branch as success.
+
+**Invariant — the recording workflow never pushes to the pull request's branch.** A push made with `GITHUB_TOKEN` starts no CI run, so a bot push to the pull request's branch would leave its head unverified. The new images reach `main` only through a pull request diff that a person pushed: that push runs the normal verify-only checks and shows the new images as an image diff. The job's `contents: write` permission is scoped to that one job; the workflow default stays read-only.
+
+The job needs the **`UNITY_LICENSE`** secret ([#71](https://github.com/derekwinters/lucas-doggiehood/issues/71)) and **fails** with an error naming it when it is missing, rather than skipping, because a silent skip would read as "nothing changed".
+
+**Recording locally** stays possible for anyone with a Unity licence and Docker, in the same container image so the result passes verification: `UNITY_LICENSE_FILE=<path to your .ulf> store/record-screenshots.sh`. It records the raw captures and recomposes the store images; commit the changes in a pull request.
+
+`.github/scripts/tests/test_record_store_screenshots_workflow.py`, run by the `Store screenshots composed (verify only)` job in `ci-tests.yml`, pins all of this: the label and same-repository guard, the side-branch-only push, the store-image-only commit, the concurrency group, the always-run label removal, the licence check, the render settings matching the verify job, the cleanup workflow and the local command.
+
 ## Docs site build & publish
 
 - **`docs-test.yml`**: runs its `build` job on **every** PR (no path filter) so it can report a status on code-only PRs too, backing the [docs-reconciliation rule](agent-workflow.md):

@@ -205,6 +205,14 @@ jobs:
       - name: Check the committed screenshots are up to date
         run: python3 art-source/store/compose_screenshots.py --check
 
+      # The label-triggered re-record flow (#987, STORE-SHOT-023..026): pins
+      # that it pushes only to its side branch, never the pull request's
+      # branch, renders exactly like the verify job, and cleans up after itself.
+      - name: Unit-test the store screenshot re-record wiring
+        run: |
+          python3 -m pip install pyyaml
+          python3 -m unittest discover -s .github/scripts/tests -p "test_record_store_screenshots_workflow.py"
+
       # The feature graphic (#871, STORE-GRAPHIC-001..008): recomposed from the
       # same raw captures and compared byte for byte. Verify only.
       - name: Check the committed feature graphic is up to date

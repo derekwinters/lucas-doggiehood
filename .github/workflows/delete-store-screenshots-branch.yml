@@ -1,0 +1,37 @@
+name: delete-store-screenshots-branch
+
+# Deletes the bot-owned side branch `store-screenshots/pr-<number>` that
+# record-store-screenshots.yml pushes (#987, docs/specs/store-listing.md
+# STORE-SHOT-026) when its pull request closes, merged or not. Most pull
+# requests never had one, so a missing branch is success.
+# .github/scripts/tests/test_record_store_screenshots_workflow.py pins this.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  delete:
+    name: Delete the store screenshots side branch
+    # Side branches exist only for pull requests from this repository.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Delete store-screenshots/pr-<number> if it exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ref="repos/${{ github.repository }}/git/refs/heads/store-screenshots/pr-${{ github.event.pull_request.number }}"
+          if out="$(gh api -X DELETE "$ref" 2>&1)"; then
+            echo "Deleted the side branch."
+          elif echo "$out" | grep -q -e "Reference does not exist" -e "HTTP 404" -e "HTTP 422"; then
+            echo "No side branch to delete."
+          else
+            echo "$out"
+            exit 1
+          fi
