@@ -1721,6 +1721,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#licence" class="md-nav__link">
+    <span class="md-ellipsis">
+      Licence
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#build-checklist" class="md-nav__link">
     <span class="md-ellipsis">
       Build checklist
@@ -2180,6 +2189,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#licence" class="md-nav__link">
+    <span class="md-ellipsis">
+      Licence
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#build-checklist" class="md-nav__link">
     <span class="md-ellipsis">
       Build checklist
@@ -2286,6 +2304,16 @@
 <p><em>Added by <a href="https://github.com/derekwinters/lucas-doggiehood/issues/873">#873</a>.</em></p>
 <p>The player-facing <a href="../../privacy/">privacy policy</a> lives on the docs site, outside these design specs, at a fixed address: <a href="https://derekwinters.github.io/lucas-doggiehood/latest/privacy/">https://derekwinters.github.io/lucas-doggiehood/latest/privacy/</a>. Google Play links to that address, so it uses <code>mike</code>'s <code>latest</code> alias and never a version-numbered path (<a href="../../engineering/ci-cd/#docs-site-build-publish">CI/CD → Docs site build &amp; publish</a>). The page also records the answers given in Play's data safety form, so the form and the policy are reviewed together.</p>
 <p><strong>Invariant — the policy states only what the game does.</strong> The policy describes this page's <a href="#connectivity">Connectivity</a>, <a href="#saved-state">Saved state</a> and <a href="#audience">Audience</a> rules, and the <a href="../../engineering/bug-reports/">bug report</a> contents, as they are, and promises nothing the code does not already do. A change that adds data leaving the device, a permission, or a network path updates <code>docs/privacy.md</code> and its data safety answers in the same pull request. <code>.github/scripts/tests/test_privacy_policy.py</code> fails if the page loses a required section (including the bug report section and the data safety answers), its effective date, its place in the site navigation, or its <code>latest</code> address.</p>
+<h2 id="licence">Licence<a class="headerlink" href="#licence" title="Permanent link">&para;</a></h2>
+<p><em>Added by <a href="https://github.com/derekwinters/lucas-doggiehood/issues/992">#992</a>. Decided by Derek on 2026-12-02 (code) and 2026-12-05 (art and content).</em></p>
+<p>Everything in the repository is copyright 2026 The Doggiehood authors. No personal names appear in the licence files.</p>
+<ul>
+<li><strong>Code</strong> — our own source code is licensed under the <strong>Apache License 2.0</strong>: the verbatim text in <a href="https://github.com/derekwinters/lucas-doggiehood/blob/main/LICENSE"><code>LICENSE</code></a>, with the copyright line in <a href="https://github.com/derekwinters/lucas-doggiehood/blob/main/NOTICE"><code>NOTICE</code></a> (Apache 2.0 section 4(d)).</li>
+<li><strong>Art and content</strong> — every model, texture, icon, image, animation, sound and piece of text that is not code and not a third-party asset is <strong>all rights reserved</strong> and not licensed for reuse: <a href="https://github.com/derekwinters/lucas-doggiehood/blob/main/LICENSE-ART"><code>LICENSE-ART</code></a>. Since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/1027">#1027</a> all shipped art outside the licence manifest is our own, so this covers only original work.</li>
+<li><strong>Third-party assets</strong> — stay under their own licences, credited in <a href="https://github.com/derekwinters/lucas-doggiehood/blob/main/THIRD_PARTY_NOTICES.md"><code>THIRD_PARTY_NOTICES.md</code></a>. The licence manifest <code>third-party.toml</code> declares our own code and art as <code>[[own_work]]</code> entries, each naming its licence file, and the generated notices file points at those files (<a href="../../engineering/tech-stack/#adding-a-third-party-asset-or-dependency">Tech Stack → Adding a third-party asset or dependency</a>).</li>
+<li><strong>Name and icon</strong> — the Doggiehood name and app icon are a brand, not licensed by any of these files: a fork may reuse the code but may not publish a copy under the Doggiehood name or icon. Apache 2.0 section 6 already says so for the code; the README's Licence section says so in plain words.</li>
+</ul>
+<p><strong>Invariant — Our own code is licensed only under Apache 2.0 and our own art and content is all rights reserved; no licence file in the repository grants rights to the Doggiehood name or icon.</strong> <code>LicenceFilesTests</code> (Core suite) fails if <code>LICENSE</code> stops being the Apache 2.0 text (including its section 6 on trademarks), if <code>NOTICE</code> or <code>LICENSE-ART</code> loses the copyright line or the all-rights-reserved statement, or if the README's Licence section stops naming each licence and the name-and-icon line. The <code>third-party-lint</code> check fails if an <code>[[own_work]]</code> entry names no licence file or one that is not committed.</p>
 <h2 id="build-checklist">Build checklist<a class="headerlink" href="#build-checklist" title="Permanent link">&para;</a></h2>
 <ul>
 <li>[ ] No ad SDK, IAP SDK, or monetization code paths exist anywhere in the project</li>
@@ -2296,6 +2324,7 @@
 <li>[x] The app saves on backgrounding and on quit, and on an interval while it runs, so a session is never rolled back (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/704">#704</a>)</li>
 <li>[ ] Play Console target audience declares all six age groups (Families policy) — a Console setting, verified by hand when the App content declarations are filled in (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/858">#858</a> / <a href="https://github.com/derekwinters/lucas-doggiehood/issues/875">#875</a>)</li>
 <li>[x] A privacy policy page (<code>docs/privacy.md</code>) states only what the game does, sits in the site navigation at the <code>latest/privacy/</code> address, and is guarded by <code>test_privacy_policy.py</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/873">#873</a>)</li>
+<li>[x] <code>LICENSE</code> (Apache 2.0), <code>NOTICE</code> and <code>LICENSE-ART</code> (all rights reserved) sit at the repository root, the README has a Licence section with the name-and-icon line, and <code>third-party.toml</code> declares our own code and art under those files — guarded by <code>LicenceFilesTests</code> and <code>test_check_third_party.py</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/992">#992</a>)</li>
 </ul>
 
 
