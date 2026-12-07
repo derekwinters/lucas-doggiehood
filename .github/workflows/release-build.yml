@@ -77,10 +77,15 @@ jobs:
         id: version
         env:
           TAG: ${{ inputs.tag }}
+        # The release versionCode is major*10000 + minor*100 + patch of
+        # VERSION (#864) — the same value ReleaseVersionCodeBuildProcessor sets
+        # inside Unity, so game-ci's input and the build agree. The script
+        # fails (and so does this step) for a version the formula can't encode.
         run: |
+          CODE="$(python3 .github/scripts/verify_release_version_code.py --print-expected VERSION)"
           echo "name=${TAG#v}" >> "$GITHUB_OUTPUT"
-          echo "code=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
-          echo "Building release ${TAG} (versionName ${TAG#v}, versionCode $(git rev-list --count HEAD))"
+          echo "code=${CODE}" >> "$GITHUB_OUTPUT"
+          echo "Building release ${TAG} (versionName ${TAG#v}, versionCode ${CODE})"
 
       - name: Cache Unity Library
         if: steps.license.outputs.present == 'true'
@@ -259,6 +264,24 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           python3 .github/scripts/verify_release_signature.py \
+            "doggiehood-${TAG}.apk" "doggiehood-${TAG}-emulator.apk" "doggiehood-${TAG}.aab"
+
+      # The gate's own decision logic is unit-tested before it is trusted,
+      # same posture as the gates above.
+      - name: Unit-test the release versionCode gate
+        if: steps.license.outputs.present == 'true'
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_release_version_code.py"
+
+      # Nothing is uploaded until all three assets are proven to carry the
+      # versionCode the formula gives for VERSION (#864): Play refuses an
+      # upload whose versionCode isn't above every earlier one, and a code
+      # that isn't tied to the release number can't be trusted to be.
+      - name: Verify the release versionCode
+        if: steps.license.outputs.present == 'true'
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 .github/scripts/verify_release_version_code.py --version-file VERSION \
             "doggiehood-${TAG}.apk" "doggiehood-${TAG}-emulator.apk" "doggiehood-${TAG}.aab"
 
       - name: Attach the release assets

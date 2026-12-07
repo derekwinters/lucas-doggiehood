@@ -87,6 +87,13 @@ jobs:
       - name: Unit-test the release signature gate
         run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_release_signature.py"
 
+      # And the release versionCode gate (#864): it decides whether a release
+      # may be published, and it pins the wiring — that both release
+      # workflows compute the code from VERSION and gate all three assets,
+      # while the debug PR/RC builds stay on the commit count.
+      - name: Unit-test the release versionCode gate
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_release_version_code.py"
+
       # And the reachability guard itself (#751): it holds the `main` ruleset's
       # six required contexts next to the workflow triggers that produce them,
       # and fails if a path filter (or a renamed job) would stop one of them
