@@ -73,6 +73,19 @@ There is no status bar, navigation bar, camera dot or other device chrome, so th
 
 **Not chosen.** Style A (caption above a bare rounded game frame) and Style C (full-bleed game with a cream caption band across the bottom) were the other two proposals. Their constants are not part of this contract and #869 does not declare them; they are drawn only in the [mockup](ui/mockups/store-screenshots.html), for reference.
 
+## Composing the finished screenshots
+
+*Issue: [#869](https://github.com/derekwinters/lucas-doggiehood/issues/869).*
+
+These rules cover the step that turns each raw capture (STORE-SHOT-015) into the finished Play screenshot, using Style B above and the caption from [Store screenshot captions](../store/captions.md). The composer is `art-source/store/compose_screenshots.py`: Python with Pillow pinned to one version in `art-source/store/requirements.txt`, reading the game's own fonts in place from `Assets/UI/Fonts/Resources/` (`LilitaOne-Regular.ttf` for the headline, `Nunito-Bold.ttf` for the supporting line; SIL OFL 1.1, credited in `THIRD_PARTY_NOTICES.md`). Its named constants mirror the Style B table one for one, and a test fails if they drift apart.
+
+- **STORE-SHOT-019** For each shot ID in [The shots](#the-shots), in listing order, the composer draws the 2560×1440 cream canvas, the tablet centred horizontally at `DeviceTopPx` (outer size 1736×1001, `#1B232C` bezel, rounded corners), and the raw capture scaled into the 1680×945 screen with rounded screen corners. The headline's ascender line sits at `CaptionTopPx`; the supporting line's ascender line sits `SupportingGapPx` below the headline's descender line; both are centred. The tablet is drawn flat, with no drop shadow or inner edge line. It writes an 8-bit RGB PNG with no alpha to `fastlane/metadata/android/en-US/images/phoneScreenshots/<n>_<shot-id>.png`, where `<n>` is the shot's listing position (so Play shows them in this page's order), and byte-identical copies under the same names to `sevenInchScreenshots/` and `tenInchScreenshots/` (STORE-SHOT-011).
+- **STORE-SHOT-020** A caption **fits** when its headline and its supporting line are each non-empty, a single line, and no wider than the 2560 px canvas as rendered in their fonts and sizes, and the supporting line ends above the tablet. A caption that does not fit stops the composer and fails the check, naming the shot.
+- **STORE-SHOT-021** Composing is **byte-identical**: the same raw captures, captions and pinned Pillow always give the same PNG bytes. The committed screenshots are therefore checked byte for byte against a fresh composition, so a hand edit or a stale copy fails.
+- **STORE-SHOT-022** CI **verifies only**. On every pull request the `Store screenshots composed (verify only)` job in `ci-tests.yml` runs the composer's tests (constants, layout, caption fit, traceability, Play's format rules) and recomposes every shot with `--check`, failing on any difference. It has read-only permissions and never writes to the repository. Screenshots are re-composed by running the script without `--check` and committing the result in a pull request.
+
+Run locally: `python3 -m pip install -r art-source/store/requirements.txt`, then `python3 art-source/store/compose_screenshots.py` to write, or add `--check` to verify.
+
 ## Notes
 
 - **Placeholders.** The mockup's game frames are labelled placeholder blocks showing where each shot's subject and overlays sit. The real frames come from the staged scenes of #868.
@@ -87,7 +100,7 @@ There is no status bar, navigation bar, camera dot or other device chrome, so th
 - [x] The traceability invariant is stated, linking #868 and #869.
 - [x] Derek picks a style and approves the shot list and captions on #861; this page records the choice and the approval (Style B, Derek, 2026-12-06).
 - [x] The scenes are staged and rendered ([#868](https://github.com/derekwinters/lucas-doggiehood/issues/868)): `store/screenshots/raw/STORE-SHOT-001.png` to `006.png`, verified by `store-screenshots.yml`.
-- [ ] The images are composed and checked against these rules ([#869](https://github.com/derekwinters/lucas-doggiehood/issues/869)).
+- [x] The images are composed and checked against these rules ([#869](https://github.com/derekwinters/lucas-doggiehood/issues/869)): `fastlane/metadata/android/en-US/images/{phone,sevenInch,tenInch}Screenshots/`, composed by `art-source/store/compose_screenshots.py` and verified in `ci-tests.yml` (STORE-SHOT-019 to STORE-SHOT-022).
 
 ## Feature graphic
 
