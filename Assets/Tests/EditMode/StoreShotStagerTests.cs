@@ -104,7 +104,8 @@ namespace Doggiehood.Unity.EditModeTests
 
             Assert.That(truck, Is.Not.Null);
             Assert.That(truck.IsDroppingOff, Is.True, "stopped for the drop-off");
-            Assert.That(truck.DroppedPackage, Is.Not.Null, "the package is down");
+            Assert.That(truck.DroppedPackage, Is.Not.Null, "the package was dropped");
+            Assert.That(truck.DroppedPackage.HasLanded, Is.True, "the package is down at the door");
             Assert.That(truck.DroppedPackage.enabled, Is.False, "the package stays where it landed");
         }
 

@@ -300,6 +300,13 @@ namespace Doggiehood.Unity.Editor
             for (var held = 0f; held < TruckDropOffSeconds && truck.IsDroppingOff; held += TruckStepSeconds)
             {
                 truck.Tick(TruckStepSeconds);
+
+                // The package runs its own hop on the drop-off's timing (#930),
+                // so it is stepped alongside the truck.
+                if (truck.DroppedPackage != null)
+                {
+                    truck.DroppedPackage.Tick(TruckStepSeconds);
+                }
             }
 
             truck.enabled = false;
