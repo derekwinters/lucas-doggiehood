@@ -16,6 +16,16 @@ Fully offline. No account system, no backend. Progress is saved locally on the d
 
 > **How the spec is changing (#695).** This page used to say only *"fully offline"* and leave it there, which read as "nothing ever leaves the device by any route" → it now keeps that rule exactly as strict for the **game** — still no network call, anywhere — and states the one narrow, player-initiated exception explicitly: a bug report can be handed to the **OS share sheet** as a file, with the player choosing the destination app → because a report Lucas cannot send without a USB cable is a report Derek never sees ([#693](https://github.com/derekwinters/lucas-doggiehood/issues/693) chose this over an in-app uploader for exactly that reason). The carve-out is deliberately narrow: handing a file to the OS is not the app going online, and it does not open the door to uploads, telemetry, accounts or crash reporting — those stay out of scope.
 
+**Invariant — the release manifest requests only permissions on the committed allow-list, and never `INTERNET`.** Google Play shows players every permission the app requests, and the data safety answers ([#875](https://github.com/derekwinters/lucas-doggiehood/issues/875)) have to agree with them. A game that never goes online has no use for `android.permission.INTERNET` or `android.permission.ACCESS_NETWORK_STATE`, so the release job refuses to publish an APK that requests either one, even if someone adds them to the allow-list. Any other permission must be on [`.github/release-permissions-allowlist.txt`](https://github.com/derekwinters/lucas-doggiehood/blob/main/.github/release-permissions-allowlist.txt) with a reason. The share sheet needs no permission: it hands a `content://` file to the OS through a FileProvider. The gate is described in [CI/CD → Release builds](../engineering/ci-cd.md#release-builds). ([#867](https://github.com/derekwinters/lucas-doggiehood/issues/867))
+
+The release build requests exactly these permissions:
+
+| Permission | Why the build requests it |
+|---|---|
+| `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by `androidx.core`, which the bug-report share plug-in uses ([#695](https://github.com/derekwinters/lucas-doggiehood/issues/695)). The app declares this permission itself, at signature level, so no other app can hold it. It protects the app's own internal broadcasts. It is not shown to the player as a request, and it gives no access to the network, the player's data or other apps. `${applicationId}` is the app's own ID. |
+
+No other permission is requested: no network, location, camera, microphone, contacts or storage access. Keep this table and the allow-list file in step.
+
 ## Saved state
 
 *Added by [#704](https://github.com/derekwinters/lucas-doggiehood/issues/704) so "is this persisted?" has one authoritative answer.*
@@ -65,6 +75,7 @@ All-ages/family. The game aims to be cozy and simple enough for a family to play
 
 - [ ] No ad SDK, IAP SDK, or monetization code paths exist anywhere in the project
 - [ ] No network calls exist anywhere in the project — the app functions with no connectivity at all
+- [x] The release manifest requests only allow-listed permissions and never `INTERNET` or `ACCESS_NETWORK_STATE`, enforced by a release-job gate before upload ([#867](https://github.com/derekwinters/lucas-doggiehood/issues/867))
 - [ ] Save data is local-only (device storage), with no account/login flow
 - [x] Everything the player earned, spent, or was given survives a relaunch; only presentation is session-only — see [Saved state](#saved-state) ([#704](https://github.com/derekwinters/lucas-doggiehood/issues/704))
 - [x] The app saves on backgrounding and on quit, and on an interval while it runs, so a session is never rolled back ([#704](https://github.com/derekwinters/lucas-doggiehood/issues/704))

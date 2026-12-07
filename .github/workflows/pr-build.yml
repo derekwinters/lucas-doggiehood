@@ -221,11 +221,3 @@ jobs:
             exit 1
           fi
           python3 .github/scripts/verify_release_permissions.py --parse-only "${APKS[@]}"
-
-      # TEMPORARY (#867): capture the built manifest as a test fixture. Removed
-      # before merge.
-      - name: Dump the built manifest (temporary)
-        if: steps.license.outputs.present == 'true'
-        run: |
-          APK="$(find build/Android -name '*.apk' | sort | head -n 1)"
-          python3 -c 'import sys,zipfile,base64,hashlib; d=zipfile.ZipFile(sys.argv[1]).read("AndroidManifest.xml"); print("SHA256", hashlib.sha256(d).hexdigest()); print("BEGIN-MANIFEST"); print(base64.b64encode(d).decode()); print("END-MANIFEST")' "$APK"

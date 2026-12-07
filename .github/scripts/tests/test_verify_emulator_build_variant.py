@@ -48,6 +48,12 @@ SHIPPED_EMULATOR_MANIFEST = os.path.join(
     FIXTURES, "doggiehood-v0.14.0-emulator-AndroidManifest.axml"
 )
 
+# The AndroidManifest.xml of the debug APK pr-build.yml built for PR #1182
+# (#867), captured from the job log: a current build, with the share plug-in.
+CURRENT_DEBUG_MANIFEST = os.path.join(
+    FIXTURES, "doggiehood-pr1182-debug-AndroidManifest.axml"
+)
+
 DEVICE_ID = "io.github.derekwinters.doggiehood"
 EMULATOR_ID = "io.github.derekwinters.doggiehood.emulator"
 
@@ -124,6 +130,19 @@ class ReadManifestPermissionsTests(unittest.TestCase):
 
     def test_the_real_shipped_manifest_requests_no_permissions(self):
         self.assertEqual(read_manifest_permissions(_fixture_bytes()), [])
+
+    def test_reads_the_permissions_of_a_real_current_build(self):
+        # Captured from the debug APK pr-build.yml built for PR #1182 (sha256
+        # 35ed4e2a…cd5e067): androidx.core, which the bug-report share plug-in
+        # pulls in (#695), merges one signature-level permission. The same
+        # manifest carries android.permission.DUMP as a <receiver>'s
+        # android:permission — protecting a component, not requesting it — and
+        # that must not be listed.
+        with open(CURRENT_DEBUG_MANIFEST, "rb") as handle:
+            self.assertEqual(
+                read_manifest_permissions(handle.read()),
+                ["io.github.derekwinters.doggiehood.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"],
+            )
 
     def test_rejects_a_document_that_is_not_binary_xml(self):
         with self.assertRaises(MalformedManifest):

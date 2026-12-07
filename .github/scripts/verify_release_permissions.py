@@ -40,6 +40,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from verify_emulator_build_variant import (  # noqa: E402
     MANIFEST_ENTRY,
     MalformedManifest,
+    read_manifest_package,
     read_manifest_permissions,
 )
 
@@ -54,15 +55,24 @@ DEFAULT_ALLOWLIST = os.path.join(
     "release-permissions-allowlist.txt",
 )
 
+# Gradle's manifest placeholder. A library such as androidx.core names its
+# permission after the consuming app, so the device, emulator and debug builds
+# each request a different string; an allow-list entry written with this
+# placeholder is expanded per APK to that APK's own applicationId.
+APPLICATION_ID_PLACEHOLDER = "${applicationId}"
+
 COMMENT = "#"
 ERROR_TITLE = "::error title=Release permission check::"
 
 Verdict = namedtuple("Verdict", ("ok", "reasons"))
+# What one APK requests: its applicationId, and its permissions in order.
+Requested = namedtuple("Requested", ("package", "permissions"))
 
 __all__ = [
     "HARD_DENIED",
     "InvalidAllowlist",
     "MalformedManifest",
+    "Requested",
     "Verdict",
     "assess",
     "main",
@@ -98,7 +108,7 @@ def parse_allowlist(text):
 
 
 def read_apk_permissions(path):
-    """Read every requested permission from one APK."""
+    """Read one APK's applicationId and every permission it requests."""
     try:
         with zipfile.ZipFile(path) as apk:
             if MANIFEST_ENTRY not in apk.namelist():
@@ -108,30 +118,39 @@ def read_apk_permissions(path):
         raise MalformedManifest("{0} is not a readable APK: {1}".format(path, exc))
 
     try:
-        return read_manifest_permissions(data)
+        return Requested(
+            package=read_manifest_package(data),
+            permissions=read_manifest_permissions(data))
     except MalformedManifest as exc:
         raise MalformedManifest("{0}: {1}".format(path, exc))
 
 
-def assess(permissions, allowlist):
+def _expand(allowlist, package):
+    return {entry.replace(APPLICATION_ID_PLACEHOLDER, package) for entry in allowlist}
+
+
+def assess(apks, allowlist):
     """Every requested permission must be allow-listed and none hard-denied.
 
-    `permissions` maps artifact name -> list of requested permissions;
-    `allowlist` maps permission -> reason. Every offending permission in every
+    `apks` maps artifact name -> `Requested`; `allowlist` maps permission ->
+    reason, where `${applicationId}` stands for each APK's own applicationId.
+    Hard-denied permissions fail before the allow-list is consulted. Every
+    offending permission in every
     artifact is reported, so one release run surfaces all of them. An empty map
     is a failure: a gate that checked nothing passed nothing.
     """
-    if not permissions:
+    if not apks:
         return Verdict(ok=False, reasons=["no release artifacts were checked"])
 
     reasons = []
-    for name, requested in sorted(permissions.items()):
-        for permission in requested:
+    for name, requested in sorted(apks.items()):
+        allowed = _expand(allowlist, requested.package)
+        for permission in requested.permissions:
             if permission in HARD_DENIED:
                 reasons.append(
                     "{0} requests {1}, which the game never needs: it makes no "
                     "network calls".format(name, permission))
-            elif permission not in allowlist:
+            elif permission not in allowed:
                 reasons.append(
                     "{0} requests {1}, which is not on the committed allow-list".format(
                         name, permission))
@@ -139,10 +158,11 @@ def assess(permissions, allowlist):
 
 
 def _describe(name, requested):
-    if not requested:
-        return "{0}: requests no permissions".format(name)
+    header = "{0} ({1})".format(name, requested.package)
+    if not requested.permissions:
+        return "{0}: requests no permissions".format(header)
     return "{0}: requests\n{1}".format(
-        name, "\n".join("  {0}".format(permission) for permission in requested))
+        header, "\n".join("  {0}".format(permission) for permission in requested.permissions))
 
 
 def main(argv=None):

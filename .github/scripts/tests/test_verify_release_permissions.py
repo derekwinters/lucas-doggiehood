@@ -35,6 +35,7 @@ from verify_release_permissions import (  # noqa: E402
     HARD_DENIED,
     InvalidAllowlist,
     MalformedManifest,
+    Requested,
     assess,
     parse_allowlist,
     read_apk_permissions,
@@ -42,6 +43,9 @@ from verify_release_permissions import (  # noqa: E402
 
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 SHIPPED_MANIFEST = os.path.join(FIXTURES, "doggiehood-v0.14.0-emulator-AndroidManifest.axml")
+# A current build, with the bug-report share plug-in (#695): the debug APK
+# pr-build.yml built for PR #1182, captured from the job log.
+CURRENT_DEBUG_MANIFEST = os.path.join(FIXTURES, "doggiehood-pr1182-debug-AndroidManifest.axml")
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.dirname(os.path.abspath(__file__)))))
@@ -51,6 +55,9 @@ WORKFLOWS = os.path.join(REPO_ROOT, ".github", "workflows")
 INTERNET = "android.permission.INTERNET"
 ACCESS_NETWORK_STATE = "android.permission.ACCESS_NETWORK_STATE"
 VIBRATE = "android.permission.VIBRATE"
+PACKAGE = "io.github.derekwinters.doggiehood"
+EMULATOR_PACKAGE = PACKAGE + ".emulator"
+DYNAMIC_RECEIVER = "DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 
 RELEASE_WORKFLOWS = ("release-please.yml", "release-build.yml")
 GATE_SCRIPT = ".github/scripts/verify_release_permissions.py"
@@ -58,9 +65,13 @@ GATE_TESTS = "test_verify_release_permissions.py"
 UPLOAD_STEP = "Attach the release assets"
 
 
-def _fixture_bytes():
-    with open(SHIPPED_MANIFEST, "rb") as handle:
+def _fixture_bytes(path=SHIPPED_MANIFEST):
+    with open(path, "rb") as handle:
         return handle.read()
+
+
+def _requests(*permissions, package=PACKAGE):
+    return Requested(package=package, permissions=list(permissions))
 
 
 def _apk(directory, manifest, name="doggiehood.apk"):
@@ -122,35 +133,47 @@ class CommittedAllowlistTests(unittest.TestCase):
     def test_no_hard_denied_permission_is_allow_listed(self):
         self.assertFalse(set(self._committed()) & HARD_DENIED)
 
+    def test_a_real_current_build_passes_the_committed_allow_list(self):
+        # The debug build differs from the release only in its .debug id, so
+        # what it requests is what a release requests (under its own id).
+        manifest = _fixture_bytes(CURRENT_DEBUG_MANIFEST)
+        requested = Requested(
+            package=verify_emulator_build_variant.read_manifest_package(manifest),
+            permissions=verify_emulator_build_variant.read_manifest_permissions(manifest))
+        verdict = assess({"debug.apk": requested}, self._committed())
+        self.assertTrue(verdict.ok, verdict.reasons)
+
 
 class AssessTests(unittest.TestCase):
     def test_an_apk_requesting_nothing_passes(self):
-        self.assertTrue(assess({"a.apk": []}, {}).ok)
+        self.assertTrue(assess({"a.apk": _requests()}, {}).ok)
 
     def test_an_allow_listed_permission_passes(self):
-        verdict = assess({"a.apk": [VIBRATE]}, {VIBRATE: "haptics"})
+        verdict = assess({"a.apk": _requests(VIBRATE)}, {VIBRATE: "haptics"})
         self.assertTrue(verdict.ok, verdict.reasons)
 
     def test_a_permission_missing_from_the_allow_list_fails(self):
-        verdict = assess({"a.apk": [VIBRATE]}, {})
+        verdict = assess({"a.apk": _requests(VIBRATE)}, {})
         self.assertFalse(verdict.ok)
         self.assertEqual(len(verdict.reasons), 1)
         self.assertIn("a.apk", verdict.reasons[0])
         self.assertIn(VIBRATE, verdict.reasons[0])
 
     def test_internet_fails_even_when_allow_listed(self):
-        verdict = assess({"a.apk": [INTERNET]}, {INTERNET: "someone added it"})
+        verdict = assess({"a.apk": _requests(INTERNET)}, {INTERNET: "someone added it"})
         self.assertFalse(verdict.ok)
         self.assertIn(INTERNET, verdict.reasons[0])
 
     def test_network_state_fails_even_when_allow_listed(self):
         verdict = assess(
-            {"a.apk": [ACCESS_NETWORK_STATE]}, {ACCESS_NETWORK_STATE: "someone added it"})
+            {"a.apk": _requests(ACCESS_NETWORK_STATE)},
+            {ACCESS_NETWORK_STATE: "someone added it"})
         self.assertFalse(verdict.ok)
         self.assertIn(ACCESS_NETWORK_STATE, verdict.reasons[0])
 
     def test_every_offending_permission_in_every_apk_is_reported(self):
-        verdict = assess({"a.apk": [INTERNET, VIBRATE], "b.apk": [VIBRATE]}, {})
+        verdict = assess(
+            {"a.apk": _requests(INTERNET, VIBRATE), "b.apk": _requests(VIBRATE)}, {})
         self.assertFalse(verdict.ok)
         self.assertEqual(len(verdict.reasons), 3)
 
@@ -158,10 +181,35 @@ class AssessTests(unittest.TestCase):
         self.assertFalse(assess({}, {}).ok)
 
 
+class ApplicationIdPlaceholderTests(unittest.TestCase):
+    """androidx.core names its permission after the app, so the device,
+    emulator and debug builds each request a different string. The allow-list
+    writes it the way the library manifest does, with Gradle's placeholder,
+    expanded per APK to that APK's own applicationId."""
+
+    ALLOWLIST = {"${applicationId}." + DYNAMIC_RECEIVER: "androidx.core"}
+
+    def test_the_placeholder_matches_each_apks_own_application_id(self):
+        verdict = assess({
+            "device.apk": _requests(PACKAGE + "." + DYNAMIC_RECEIVER),
+            "emulator.apk": _requests(
+                EMULATOR_PACKAGE + "." + DYNAMIC_RECEIVER, package=EMULATOR_PACKAGE),
+        }, self.ALLOWLIST)
+        self.assertTrue(verdict.ok, verdict.reasons)
+
+    def test_the_placeholder_does_not_match_another_apps_permission(self):
+        verdict = assess(
+            {"device.apk": _requests("com.example.other." + DYNAMIC_RECEIVER)},
+            self.ALLOWLIST)
+        self.assertFalse(verdict.ok)
+
+
 class ReadApkPermissionsTests(unittest.TestCase):
     def test_reads_the_permissions_from_an_apk(self):
         with tempfile.TemporaryDirectory() as directory:
-            self.assertEqual(read_apk_permissions(_apk(directory, _fixture_bytes())), [])
+            self.assertEqual(
+                read_apk_permissions(_apk(directory, _fixture_bytes())),
+                Requested(package="com.derekwinters.doggiehood", permissions=[]))
 
     def test_rejects_an_apk_with_no_manifest(self):
         with tempfile.TemporaryDirectory() as directory:

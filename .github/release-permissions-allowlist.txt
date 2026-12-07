@@ -8,3 +8,8 @@
 #
 # The reasons are mirrored in docs/specs/product-scope.md (Connectivity), which
 # the Play data safety answers (#875) point to. Keep the two in step.
+#
+# `${applicationId}` is Gradle's placeholder, expanded per APK to that APK's
+# own applicationId (the device, emulator and debug builds each differ).
+
+${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION  # Merged by androidx.core (pulled in by the bug-report share plug-in, #695). Signature-level: declared by the app itself and granted to nothing else, so it shows the player nothing and gives no access to data or the network.
