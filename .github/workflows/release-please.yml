@@ -44,6 +44,24 @@ jobs:
           lfs: true
           fetch-depth: 0
 
+      # The store listing's own check, at the tag, before anything is built
+      # (#989, docs/specs/store-listing.md STORE-LIST-001). It writes nothing
+      # (--check): the listing text and images were reviewed in pull requests
+      # and are only packaged here. Only the release-build.yml backfill may
+      # skip a tag that predates the listing; a release without it fails.
+      - name: Check the store listing at the release tag
+        id: listing
+        env:
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          if [ ! -f docs/store/listing.md ] || [ ! -f .github/scripts/store_listing.py ]; then
+            echo "::error title=Store listing::${TAG} has no docs/store/listing.md or" \
+              ".github/scripts/store_listing.py, so its store listing cannot be checked (STORE-LIST-001)."
+            exit 1
+          fi
+          python3 .github/scripts/store_listing.py --check
+          echo "attach=true" >> "$GITHUB_OUTPUT"
+
       - name: Check for Unity license secret
         id: license
         env:
@@ -360,12 +378,53 @@ jobs:
           python3 .github/scripts/verify_release_permissions.py \
             "doggiehood-${TAG}.apk" "doggiehood-${TAG}-emulator.apk"
 
+      # The packager and the completeness check are unit-tested before they
+      # are trusted, same posture as the gates above (#989).
+      - name: Unit-test the store listing packager
+        if: steps.license.outputs.present == 'true' && steps.listing.outputs.attach == 'true'
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_package_store_listing.py"
+
+      - name: Unit-test the release completeness check
+        if: steps.license.outputs.present == 'true'
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_release_assets.py"
+
+      # Zips the committed fastlane/metadata/android folder, paths relative to
+      # it, exactly as checked out at the tag (#989, STORE-LIST-002). The
+      # builds above must not have touched it: a changed or untracked file
+      # there fails instead of being packaged. The zip is written outside the
+      # checkout. Invariant: the release never generates or edits listing
+      # content.
+      - name: Package the store listing
+        if: steps.license.outputs.present == 'true' && steps.listing.outputs.attach == 'true'
+        env:
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: python3 .github/scripts/package_store_listing.py --output "$RUNNER_TEMP/store-listing-${TAG}.zip"
+
       - name: Attach the release assets
         if: steps.license.outputs.present == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
+          LISTING: ${{ steps.listing.outputs.attach }}
         run: |
           gh release upload "$TAG" "doggiehood-${TAG}.apk" --clobber
           gh release upload "$TAG" "doggiehood-${TAG}-emulator.apk" --clobber
           gh release upload "$TAG" "doggiehood-${TAG}.aab" --clobber
+          if [ "$LISTING" = "true" ]; then
+            gh release upload "$TAG" "$RUNNER_TEMP/store-listing-${TAG}.zip" --clobber
+          fi
+
+      # Each upload can succeed while the release still ends up incomplete.
+      # This lists the release's assets and fails unless they are exactly the
+      # two APKs, the app bundle and, unless the listing was skipped, the
+      # store listing zip (#989, STORE-LIST-003).
+      - name: Verify the release carries every asset
+        if: steps.license.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+          LISTING: ${{ steps.listing.outputs.attach }}
+        run: |
+          gh release view "$TAG" --json assets > "$RUNNER_TEMP/release-assets.json"
+          python3 .github/scripts/verify_release_assets.py \
+            --tag "$TAG" --listing "$LISTING" --assets-json "$RUNNER_TEMP/release-assets.json"

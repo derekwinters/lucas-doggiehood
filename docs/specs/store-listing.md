@@ -261,6 +261,25 @@ Run locally: `python3 .github/scripts/store_listing.py` to compile after editing
 - [x] `store-listing.yml` runs the unit tests and the check.
 - [ ] Derek and Lucas review the wording before it goes to Play.
 
+### Release packaging
+
+*Issue: [#989](https://github.com/derekwinters/lucas-doggiehood/issues/989). Follows [simple-stretch-android](https://github.com/derekwinters/simple-stretch-android)'s STORE-LIST-007; approved by Derek, 2026-12-06.*
+
+Every GitHub Release carries the store listing that matches its build, so whoever uploads the release to Play by hand ([Publishing to Google Play](../engineering/ci-cd.md#publishing-to-google-play)) gets the right text and images in one download, next to the app bundle.
+
+**Invariant — the release never generates or edits listing content.** It packages exactly what is committed at the tag, or fails. A test enforces it: the packaged zip holds exactly the committed folder's files, byte for byte, and nothing else, and a release workflow only ever runs `store_listing.py` with `--check`.
+
+- **STORE-LIST-001** Before anything is built, the release job runs `store_listing.py --check` on the tag's checkout (see [Listing text](#listing-text)), and the release fails if the check fails. A release tag with no `docs/store/listing.md` or no `.github/scripts/store_listing.py` fails too. Only the manual backfill (`release-build.yml`) may skip such a tag, because it predates the listing: it writes a notice and attaches no listing.
+- **STORE-LIST-002** The release zips the tag's committed `fastlane/metadata/android/` folder as `store-listing-<tag>.zip` (for example `store-listing-v0.19.0.zip`), with paths relative to that folder (`en-US/title.txt`, `en-US/images/...`), using `.github/scripts/package_store_listing.py`. Entries are in sorted order with one fixed timestamp, so the same tag always gives the same bytes. The script refuses to package when git reports any changed or untracked file in the folder, and it writes the zip outside the checkout.
+- **STORE-LIST-003** The zip is attached to the GitHub Release next to `doggiehood-<tag>.apk`, `doggiehood-<tag>-emulator.apk` and `doggiehood-<tag>.aab`. After the uploads, `.github/scripts/verify_release_assets.py` lists the release's assets and fails unless they are exactly those four names.
+- **STORE-LIST-004** When the backfill skipped the listing (STORE-LIST-001), the completeness check expects the three build assets and no zip.
+
+#### Build checklist
+
+- [x] `package_store_listing.py` zips exactly the committed folder, byte for byte and repeatably, and refuses a folder that differs from the commit ([#989](https://github.com/derekwinters/lucas-doggiehood/issues/989)).
+- [x] `release-please.yml` and the `release-build.yml` backfill run the listing check before any build, attach the zip, and run the completeness check after the uploads.
+- [x] Both scripts' tests run in `ci-tests.yml` on every pull request, and again in the release job before they are trusted.
+
 ## Play Console: App content
 
 *Issue: [#875](https://github.com/derekwinters/lucas-doggiehood/issues/875). Entered in Play Console by Derek ([#885](https://github.com/derekwinters/lucas-doggiehood/issues/885)).*
