@@ -188,6 +188,27 @@ namespace Doggiehood.Unity
         /// EditMode tests. 0 when no animation is wired.</summary>
         public double CurrentAnimationTime => rig != null ? rig.CurrentTime : 0.0;
 
+        /// <summary>#868: the clip the breed model is on, or null with no
+        /// animated model (primitive fallback).</summary>
+        public DogClip? CurrentAnimationClip => rig != null && rig.HasAnimation ? rig.CurrentClip : (DogClip?)null;
+
+        /// <summary>#868, STORE-SHOT-016: freezes the dog for a staged store
+        /// shot — it stops running its own update, and its model is sampled on
+        /// <paramref name="clip"/> at <paramref name="clipSeconds"/>, the same
+        /// way a frame of play samples it. A no-op on the animation without an
+        /// animated model.</summary>
+        public void HoldPose(DogClip clip, float clipSeconds)
+        {
+            enabled = false;
+            if (rig == null || !rig.HasAnimation)
+            {
+                return;
+            }
+
+            rig.Play(clip);
+            rig.Tick(clipSeconds, 1f);
+        }
+
         public void Init(Dog dog, Transform windowAnchor, System.Func<WalkNetwork> networkProvider = null)
         {
             Dog = dog;
