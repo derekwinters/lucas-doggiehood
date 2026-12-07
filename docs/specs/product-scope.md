@@ -48,6 +48,19 @@ Fully offline. No account system, no backend. Progress is saved locally on the d
 
 All-ages/family. The game aims to be cozy and simple enough for a family to play together, without being designed around any one specific age bracket. ([#43](https://github.com/derekwinters/lucas-doggiehood/issues/43))
 
+**Google Play target audience: every age group.** Play does not accept "all-ages" as an answer, so the listing declares all six of its age groups: 5 and under, 6-8, 9-12, 13-15, 16-17, and 18 and over (Derek, 2026-12-04, [#858](https://github.com/derekwinters/lucas-doggiehood/issues/858)). Because that includes groups under 13, Doggiehood is a **mixed-audience family app under Google Play's Families policy**. In practice that means:
+
+- The store graphics, the listing text and all in-game content must suit young children, including the 5 and under group.
+- The expected content rating is **Everyone / PEGI 3** ([#875](https://github.com/derekwinters/lucas-doggiehood/issues/875)).
+- No ads and no third-party SDKs, which [Monetization](#monetization) and [Connectivity](#connectivity) already require.
+- A privacy policy is required ([#873](https://github.com/derekwinters/lucas-doggiehood/issues/873)).
+
+**Teacher Approved** is an optional Play programme for family apps. Whether to apply is **not yet decided**; nothing here commits the project either way.
+
+**Invariant — everything player-facing suits the youngest declared age group.** Because the Play listing declares 5 and under, every store graphic, every line of listing text and all in-game content must be appropriate for a young child, and must stay within an Everyone / PEGI 3 rating. A change that would need a higher rating, or an ad or a non-Families-certified SDK, is out of scope. ([#858](https://github.com/derekwinters/lucas-doggiehood/issues/858))
+
+> **How the spec is changing (#858).** It used to say only "all-ages/family", not designed around any one age bracket → it now keeps that intent and adds the concrete Google Play declaration (all six age groups, 5 and under through 18 and over), the fact that this puts the game under Play's Families policy, and an invariant that everything player-facing suits the youngest group → because Play needs concrete age groups rather than "all-ages", and declaring children under 13 brings policy obligations that future store art, listing text and game content must respect.
+
 ## Build checklist
 
 - [ ] No ad SDK, IAP SDK, or monetization code paths exist anywhere in the project
@@ -55,3 +68,4 @@ All-ages/family. The game aims to be cozy and simple enough for a family to play
 - [ ] Save data is local-only (device storage), with no account/login flow
 - [x] Everything the player earned, spent, or was given survives a relaunch; only presentation is session-only — see [Saved state](#saved-state) ([#704](https://github.com/derekwinters/lucas-doggiehood/issues/704))
 - [x] The app saves on backgrounding and on quit, and on an interval while it runs, so a session is never rolled back ([#704](https://github.com/derekwinters/lucas-doggiehood/issues/704))
+- [ ] Play Console target audience declares all six age groups (Families policy) — a Console setting, verified by hand when the App content declarations are filled in ([#858](https://github.com/derekwinters/lucas-doggiehood/issues/858) / [#875](https://github.com/derekwinters/lucas-doggiehood/issues/875))
