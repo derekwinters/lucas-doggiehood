@@ -15,6 +15,10 @@ one for one into `Assets/Art/Icon/`:
     png/app-icon-background.png   1024 px, the flat blue field
     png/icon-mask-preview.png     the composite under circle, squircle and rounded-square
                                   masks, with the safe zone drawn in
+    png/play-store-icon.png       512 px, the Google Play store icon (#870): the launcher's
+                                  visible area (the central 72/108) of background + foreground,
+                                  a full opaque square; import_icon.py copies it to
+                                  fastlane/metadata/android/en-US/images/icon.png
 
 Layers of the picture, bottom to top: sky, clouds, houses, trees, street, lawn, dog
 (dog-fur, dog-face-details, dog-eyes, dog-nose, dog-mouth, dog-tongue) and bandana.
@@ -79,6 +83,11 @@ SAFE_ZONE_DIAMETER = SAFE_ZONE_DP / ADAPTIVE_DP * SIZE
 VIEWPORT = VIEWPORT_DP / ADAPTIVE_DP * SIZE
 BACKGROUND = "#84C1D2"                   # today's flat adaptive background
 LEGACY_BACKDROP = "#FFFFFF"              # today's legacy icon: the picture on white
+
+# Google Play store icon (#870, docs/specs/store-listing.md STORE-ICON-001 to 004)
+STORE_ICON_SIZE = 512                    # Play's listing icon, px, full square
+STORE_ICON_MAX_BYTES = 1024 * 1024       # Play's file-size limit, 1 MB
+OPAQUE = 255
 
 # --------------------------------------------------------------------------
 # Trace settings
@@ -683,6 +692,19 @@ def preview_sheet(composite: Image.Image) -> Image.Image:
     return sheet
 
 
+def store_icon(bg_svg: str, fg_svg: str) -> Image.Image:
+    """The Play store icon: the launcher's visible area (the central VIEWPORT_DP/ADAPTIVE_DP)
+    of the background and foreground layers, rendered so that area is exactly
+    STORE_ICON_SIZE px (no resampling), as a full opaque square (Play applies its own mask)."""
+    canvas = round(STORE_ICON_SIZE * ADAPTIVE_DP / VIEWPORT_DP)
+    lo = (canvas - STORE_ICON_SIZE) // 2
+    img = render(bg_svg, canvas)
+    img.alpha_composite(render(fg_svg, canvas))
+    img = img.crop((lo, lo, lo + STORE_ICON_SIZE, lo + STORE_ICON_SIZE))
+    img.putalpha(OPAQUE)
+    return img
+
+
 def build(out: Path = HERE):
     """Write both SVGs and every PNG into `out`; returns the written paths."""
     out = Path(out)
@@ -699,6 +721,7 @@ def build(out: Path = HERE):
     composite = bg_img.copy()
     composite.alpha_composite(fg_img)
     save_png(preview_sheet(composite), png / "icon-mask-preview.png")
+    save_png(store_icon(bg, fg), png / "play-store-icon.png")
     return sorted([out / "icon-foreground.svg", out / "icon-background.svg"] + list(png.glob("*.png")))
 
 

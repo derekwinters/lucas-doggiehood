@@ -154,3 +154,23 @@ Notes on the mockup:
 - [x] Every image the mockup uses is embedded; it opens offline and makes no network calls.
 - [x] The cut-off zone margins are read off Google's picture and replace the illustrative ones: `STORE-GRAPHIC-SAFE`, 152 px left and right, 75 px top and bottom ([#1171](https://github.com/derekwinters/lucas-doggiehood/issues/1171)).
 - [x] Derek picks a direction, and it is written on the **Chosen direction** line before #871 starts (C, Derek, 2026-12-06).
+
+## Store icon
+
+*Issue: [#870](https://github.com/derekwinters/lucas-doggiehood/issues/870). Framing decided by Derek, 2026-12-05 on #870: the launcher's visible area, as in [simple-stretch-android](https://github.com/derekwinters/simple-stretch-android)'s STORE-ICON-003.*
+
+Google Play shows its own **512 × 512** app icon on the listing, separate from the launcher icon inside the build. It is made from the same vector layers as the launcher icon ([#849](https://github.com/derekwinters/lucas-doggiehood/issues/849)), by the same script, so the two never drift.
+
+**Invariant — The store icon is always rendered from the launcher icon's layers, never hand-edited.** It shows exactly the launcher's visible area (the central 72/108 of the adaptive canvas), full square and opaque. A store icon that is drawn, retouched or framed any other way fails the check below.
+
+- **STORE-ICON-001** The store icon is a **512 × 512, 32-bit RGBA PNG**, a **full square** and fully **opaque**: no rounded mask, shadow or white corners are baked in, because Play applies its own rounded mask and shadow. Its corners are the icon's flat background blue `#84C1D2`.
+- **STORE-ICON-002** The file is **at most 1 MB** (1,048,576 bytes).
+- **STORE-ICON-003** It is the **launcher's visible area**: the background and foreground layers (`art-source/ui/icon/icon-background.svg` under `icon-foreground.svg`) rendered at 768 px, the size at which the central 72/108 of the adaptive canvas is exactly 512 px (so nothing is resampled), with that central 512 px square cropped out. The rounded picture runs just past this area on every side, so only small blue slivers show in the corners, and Play's own mask hides most of them.
+- **STORE-ICON-004** `art-source/ui/icon/build_icon.py` writes it to `art-source/ui/icon/png/play-store-icon.png`, and `art-source/ui/icon/import_icon.py` copies it to **`fastlane/metadata/android/en-US/images/icon.png`**, the listing folder the screenshots use. The copy is never edited by hand.
+
+`art-source/ui/icon/tests/test_build_icon.py` checks all four: the size, mode, opacity and blue corners; the 1 MB limit; the framing, against its own independent render of the two layers; and that the fastlane copy is byte-identical to the export. Its rebuild tests also cover the store icon, so a stale export fails them.
+
+### Build checklist
+
+- [x] The store icon is rendered from the launcher icon's layers by `build_icon.py`: 512 × 512 RGBA, full square, opaque, at most 1 MB, the launcher's visible area (STORE-ICON-001 to 003, [#870](https://github.com/derekwinters/lucas-doggiehood/issues/870)).
+- [x] `import_icon.py` copies it to `fastlane/metadata/android/en-US/images/icon.png`, checked byte for byte (STORE-ICON-004).
