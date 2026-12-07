@@ -1898,6 +1898,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#adding-a-third-party-asset-or-dependency" class="md-nav__link">
+    <span class="md-ellipsis">
+      Adding a third-party asset or dependency
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#repo-hygiene" class="md-nav__link">
     <span class="md-ellipsis">
       Repo hygiene
@@ -2360,6 +2369,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#adding-a-third-party-asset-or-dependency" class="md-nav__link">
+    <span class="md-ellipsis">
+      Adding a third-party asset or dependency
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#repo-hygiene" class="md-nav__link">
     <span class="md-ellipsis">
       Repo hygiene
@@ -2537,7 +2555,28 @@ stripped from player builds:</p>
 <li><strong>Source tree:</strong> <code>ThirdPartyNoticesTests</code> (Core suite) fails unless both licence texts are committed in full with their <code>.meta</code> files, and <code>THIRD_PARTY_NOTICES.md</code> lists DejaVu Sans and androidx.core, with the androidx.core version equal to the <code>implementation 'androidx.core:core:X'</code> line in <code>doggiehood-share.androidlib/build.gradle</code>, so a version bump can't leave a stale entry.</li>
 <li><strong>Built output:</strong> <code>.github/scripts/verify_third_party_notices.py</code> fails a release, RC or PR build whose APK or bundle is missing either text (see <a href="../ci-cd/#release-builds">CI/CD → Release builds</a>).</li>
 </ul>
-<p>A new third-party file that carries a notice obligation adds its licence text to that folder, an entry to <code>THIRD_PARTY_NOTICES.md</code>, and its path to the gate's list.</p>
+<p>A new third-party file that carries a notice obligation adds its licence text to that folder and its path to the gate's list, as well as its manifest entry (below).</p>
+<h2 id="adding-a-third-party-asset-or-dependency">Adding a third-party asset or dependency<a class="headerlink" href="#adding-a-third-party-asset-or-dependency" title="Permanent link">&para;</a></h2>
+<p><em><a href="https://github.com/derekwinters/lucas-doggiehood/issues/991">#991</a></em></p>
+<blockquote>
+<p><strong>How the spec is changing (#991).</strong> It used to say a new third-party file gets a hand-written entry in <code>THIRD_PARTY_NOTICES.md</code> → it now says the entry goes in the machine-readable manifest <code>third-party.toml</code>, and <code>THIRD_PARTY_NOTICES.md</code> is generated from it → because DejaVu Sans and androidx.core shipped without their notices and nothing noticed; a manifest a script can read is what lets CI notice.</p>
+</blockquote>
+<p><strong>Invariant — nothing ships in the game unless the manifest says where it came from and under which licence.</strong> Adding a third-party file or dependency and its manifest entry happen in the same pull request, and the obligations the entry names are met in that pull request too.</p>
+<p>The manifest is <a href="https://github.com/derekwinters/lucas-doggiehood/blob/main/third-party.toml"><code>third-party.toml</code></a> at the repository root (TOML because the check is standard-library Python, which reads TOML but not YAML). It holds:</p>
+<ul>
+<li><strong><code>[licences] allowed</code></strong> — the free, open licences compatible with how the game ships: <code>CC0-1.0</code>, <code>MIT</code>, <code>BSD-2-Clause</code>, <code>BSD-3-Clause</code>, <code>Apache-2.0</code>, <code>OFL-1.1</code>, <code>Bitstream-Vera</code>. A licence not on the list fails the check. <strong>Only Derek adds one.</strong></li>
+<li><strong><code>[[own_work]]</code></strong> — path globs for our own work, so every file is accounted for: <code>Assets/Art/**</code> (the Blender exports built from <code>art-source/</code>, the UI chrome, the app icon and the splash). Own work is not listed in the notices file.</li>
+<li><strong><code>[[component]]</code></strong> — one entry per third-party asset or dependency: <code>name</code>, <code>author</code>, <code>copyright</code> (the notice lines), <code>source</code>, <code>version</code>, <code>licence</code> (SPDX ID), <code>licence_url</code>, <code>obligations</code> (any of <code>credit</code>, <code>licence-text</code>, <code>notice-file</code>, <code>none</code>), the <code>paths</code> (globs) or <code>packages</code> (UPM name or Gradle <code>group:artifact</code>) it covers, and optionally <code>used_by</code>, <code>bundled_notice</code> and <code>notes</code>. Today: Lilita One, Nunito and Baloo 2 (OFL-1.1), DejaVu Sans (Bitstream-Vera), androidx.core and glTFast (Apache-2.0). The androidx.core entry covers the Apache-2.0 AndroidX and kotlinx libraries it pulls in transitively; the check reads only the coordinates <code>build.gradle</code> declares.</li>
+<li><strong><code>[[platform]]</code></strong> — the Unity engine and its <code>com.unity.*</code> packages, under Unity's own terms, listed apart from the components and never checked against the allow-list. A <code>com.unity.*</code> package under an open licence of its own (glTFast, Apache-2.0 per its <code>LICENSE.md</code>) gets its own <code>[[component]]</code> too.</li>
+</ul>
+<p>To add a third-party asset or dependency, in one pull request:</p>
+<ol>
+<li>Add the file under <code>Assets/</code>, or the dependency to <code>Packages/manifest.json</code> or an <code>Assets/Plugins/**/build.gradle</code>.</li>
+<li>Add its <code>[[component]]</code> entry to <code>third-party.toml</code>. If its licence is not on the allow-list, stop and ask Derek.</li>
+<li>Meet the obligations the entry names. <code>licence-text</code> or <code>notice-file</code> means committing the text in <code>Assets/StreamingAssets/ThirdPartyNotices/</code> (with a <code>.meta</code>), naming it as <code>bundled_notice</code>, and adding it to the release gate's list above.</li>
+<li>Regenerate the notices file with <code>python3 .github/scripts/check_third_party.py</code> and commit <code>THIRD_PARTY_NOTICES.md</code>. Never edit that file by hand.</li>
+</ol>
+<p>The <code>third-party-lint</code> workflow fails a pull request that skips any of these (see <a href="../ci-cd/#third-party-licence-check">CI/CD → Third-party licence check</a>).</p>
 <h2 id="repo-hygiene">Repo hygiene<a class="headerlink" href="#repo-hygiene" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Git LFS</strong> tracks common binary asset types (<code>.png</code>, <code>.psd</code>, <code>.fbx</code>, <code>.wav</code>, <code>.mp3</code>, <code>.ttf</code>, etc.) from the first commit. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/79">#79</a>)</li>

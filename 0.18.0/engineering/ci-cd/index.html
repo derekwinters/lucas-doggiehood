@@ -1976,6 +1976,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#third-party-licence-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      Third-party licence check
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#test-suites-tests" class="md-nav__link">
     <span class="md-ellipsis">
       Test suites (tests)
@@ -2300,6 +2309,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#third-party-licence-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      Third-party licence check
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#test-suites-tests" class="md-nav__link">
     <span class="md-ellipsis">
       Test suites (tests)
@@ -2512,6 +2530,16 @@
 <p><code>.github/scripts/tests/test_dependabot_config.py</code> pins the config: each ecosystem and directory is present, every entry uses the <code>chore</code> prefix with scope and the <code>skip-docs</code> label, and every named directory holds a manifest Dependabot can read.</p>
 <h2 id="geometrytuning-literal-check">Geometry/tuning literal check<a class="headerlink" href="#geometrytuning-literal-check" title="Permanent link">&para;</a></h2>
 <p><strong><code>geometry-lint.yml</code></strong> enforces the <a href="../tech-stack/#geometry-layout-and-tuning-values-are-named-variables">named-values rule</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/161">#161</a>): on any PR touching <code>Assets/**</code> (or the check itself), it runs <code>.github/scripts/check_geometry_literals.py</code>, a conservative backstop that flags f-suffixed float literals of magnitude ≥ 3 sitting in method bodies rather than named declarations. It ratchets against <code>.github/scripts/geometry_literals_baseline.txt</code> so pre-existing literals are tolerated while newly introduced ones fail the job; the check's own stdlib-only unit tests run in the same job. Regenerate the baseline as literals get named with <code>--update-baseline</code>.</p>
+<h2 id="third-party-licence-check">Third-party licence check<a class="headerlink" href="#third-party-licence-check" title="Permanent link">&para;</a></h2>
+<p><strong><code>third-party-lint.yml</code></strong> enforces the <a href="../tech-stack/#adding-a-third-party-asset-or-dependency">third-party manifest invariant</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/991">#991</a>): nothing ships in the game unless <code>third-party.toml</code> says where it came from and under which licence. On any PR touching <code>Assets/**</code>, <code>Packages/manifest.json</code>, <code>third-party.toml</code>, <code>THIRD_PARTY_NOTICES.md</code> or the check itself, it first runs the check's own unit tests (<code>.github/scripts/tests/test_check_third_party.py</code>, small fixture trees), then <code>.github/scripts/check_third_party.py --check</code>, which fails when:</p>
+<ul>
+<li>a font, model, texture, image, audio file or native plug-in under <code>Assets/</code> matches no <code>[[component]]</code> path and no <code>[[own_work]]</code> glob (<code>.meta</code> files and code are never checked);</li>
+<li>a dependency in <code>Packages/manifest.json</code>, or an <code>implementation</code>/<code>api</code> coordinate in any <code>Assets/Plugins/**/build.gradle</code>, matches no <code>[[component]]</code> package and no <code>[[platform]]</code> entry;</li>
+<li>a component's licence is not on <code>licences.allowed</code>;</li>
+<li>a component that must ship a licence or NOTICE text names no committed <code>bundled_notice</code>;</li>
+<li><code>THIRD_PARTY_NOTICES.md</code> differs from what the manifest generates. <code>--check</code> writes nothing; run the script without it to regenerate the file, then commit it.</li>
+</ul>
+<p>Each problem is printed on its own line as a GitHub error annotation. Pure Python, standard library only (<code>tomllib</code>). Like <code>geometry-lint</code>, it is path-filtered, so it is not a required status check. It complements the release gate <a href="#release-builds"><code>verify_third_party_notices.py</code></a>, which proves the bundled licence texts made it into the built APK and bundle.</p>
 <h2 id="test-suites-tests">Test suites (<code>tests</code>)<a class="headerlink" href="#test-suites-tests" title="Permanent link">&para;</a></h2>
 <p><strong><code>ci-tests.yml</code></strong> runs the two suites from <a href="../testing/">Testing strategy</a>: a <strong>Core NUnit</strong> job (plain <code>dotnet test</code>, no Unity) and a headless <strong>Unity EditMode</strong> job via <code>game-ci/unity-test-runner</code>. Both are required status checks on <code>main</code>, so the workflow runs on <strong>every</strong> PR with no path filter (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/751">#751</a>), and its <code>push:</code> trigger on <code>main</code> is unfiltered too so the commit that lands is covered by the same suites that gated it. The EditMode job still fails outright when the <code>UNITY_LICENSE</code> secret is missing, so a required check can't go green without the suite actually running (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/163">#163</a>).</p>
 <div class="admonition danger">
