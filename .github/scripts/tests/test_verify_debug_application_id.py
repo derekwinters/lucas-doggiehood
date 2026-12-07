@@ -130,6 +130,23 @@ class PermanentApplicationIdTests(unittest.TestCase):
         self.assertEqual(verify_debug_application_id.EXPECTED_APPLICATION_ID, DEBUG_ID)
 
 
+class MinimumAndroidSdkTests(unittest.TestCase):
+    """Invariant — the committed minimum SDK is API 26 (Android 8.0); a build
+    never ships a lower floor (#860). Neither build hook touches it, so every
+    variant inherits it. Pinned at the serialization level, so it holds without
+    a Unity editor and before any APK exists."""
+
+    REQUIRED_MIN_SDK = 26
+
+    def test_the_project_ships_the_api_26_floor(self):
+        with open(PROJECT_SETTINGS, encoding="utf-8") as handle:
+            source = handle.read()
+        match = re.search(r"^  AndroidMinSdkVersion: (\d+)$", source, re.MULTILINE)
+        self.assertIsNotNone(
+            match, "ProjectSettings.asset no longer has an AndroidMinSdkVersion entry")
+        self.assertEqual(int(match.group(1)), self.REQUIRED_MIN_SDK)
+
+
 class AssessTests(unittest.TestCase):
     def test_a_suffixed_apk_passes(self):
         verdict = assess(_facts(DEBUG_ID))

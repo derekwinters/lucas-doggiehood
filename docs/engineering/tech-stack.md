@@ -24,6 +24,19 @@ Android. Application ID: **`io.github.derekwinters.doggiehood`** ([#80](https://
 
 Since CI builds APKs directly with `game-ci/unity-builder` (no exported Gradle project to add a `buildTypes { debug { ... } }` block to), the suffix is applied at Unity build time instead: an editor build hook (`Assets/Scripts/Unity/Editor/DebugApplicationIdBuildProcessor.cs`) appends `.debug` to `PlayerSettings.Android.applicationIdentifier` before the build and restores the permanent id afterward. Two channels can ask for it — the `DOGGIEHOOD_DEBUG_BUILD` environment variable for local and editor builds, and the `-doggiehoodDebugBuild` switch on Unity's command line for CI, which is the only one that reaches the editor inside game-ci's build container ([#734](https://github.com/derekwinters/lucas-doggiehood/issues/734); see [ci-cd.md](ci-cd.md#pr-debug-builds)). `pr-build.yml` and `rc-build.yml` pass the switch and then verify the finished APK's applicationId before uploading it; the release build asks through neither channel, so it always ships the bare `io.github.derekwinters.doggiehood` id.
 
+### Supported devices
+
+What the Google Play listing declares ([#860](https://github.com/derekwinters/lucas-doggiehood/issues/860)):
+
+- **Form factors:** tablets are the primary target, and phones are supported too. Store screenshots are needed for both, with the tablet set as the main one.
+- **Minimum Android version:** **API 26 / Android 8.0** (`AndroidMinSdkVersion: 26` in `ProjectSettings.asset`). The target SDK (`AndroidTargetSdkVersion: 0`, "highest installed") is a separate setting and not covered here.
+- **ABIs:** the Play bundle is **ARM64-only**. The x86_64 emulator APK stays a release attachment and is never uploaded to Play, so Chromebooks and emulators are not targeted. See [ABIs and build variants](#abis-and-build-variants) below.
+- **Orientation:** landscape on every device, per [Camera, Navigation & Controls → Orientation](../specs/world/camera-controls.md#orientation) ([#22](https://github.com/derekwinters/lucas-doggiehood/issues/22)). Store screenshots are landscape.
+
+**Invariant — the committed minimum SDK is API 26; a build never ships a lower floor.** Neither build hook (`DebugApplicationIdBuildProcessor`, `EmulatorBuildProcessor`) touches it, so every variant inherits it. `SceneContractTests.AndroidMinSdk_IsApi26` (EditMode) and `MinimumAndroidSdkTests` in `.github/scripts/tests/test_verify_debug_application_id.py` (which reads `ProjectSettings.asset` directly) both pin it.
+
+> **How the spec is changing (#860).** This page used to say nothing about which devices or Android versions the game supports, so the project setting (API 23 / Android 6.0) was the only record of the minimum. It now states the Play listing's answers: tablets first with phones supported, a minimum of API 26 / Android 8.0 as an invariant, ARM64-only for Play, and landscape-only. The reason is the store listing: Play asks for these, and API 26 cuts the test burden of very old devices. Devices on Android 6.0 or 7.x can no longer install the game.
+
 ### ABIs and build variants
 
 The **device build is ARM64-only** — `ProjectSettings.asset` commits `AndroidTargetArchitectures: 2` and nothing in the normal build path changes it.
