@@ -1746,6 +1746,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#changelog-is-not-release-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Changelog is not release notes
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#android-version-code" class="md-nav__link">
     <span class="md-ellipsis">
       Android version code
@@ -2013,6 +2022,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#changelog-is-not-release-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Changelog is not release notes
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#android-version-code" class="md-nav__link">
     <span class="md-ellipsis">
       Android version code
@@ -2105,6 +2123,8 @@ per merged issue rather than one per multi-issue batch. Android's <code>versionC
 (derived below as <code>git rev-list --count main</code>) therefore rises one-per-issue —
 a smaller, steadier increment that is still strictly monotonic and
 deterministic.</p>
+<h2 id="changelog-is-not-release-notes">Changelog is not release notes<a class="headerlink" href="#changelog-is-not-release-notes" title="Permanent link">&para;</a></h2>
+<p><code>CHANGELOG.md</code> is developer-facing: release-please builds it from Conventional Commit titles such as <code>fix: …</code>, which are not written for players. It is never the source of player-facing release notes, and Google Play's "What's new" text is never generated or trimmed from it (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/859">#859</a>). In v0.19 that text is written by hand in Play Console at upload time. From v0.20 it comes from the committed, human-edited release post <code>docs/releases/v&lt;version&gt;.md</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1167">#1167</a>). See <a href="../ci-cd/#publishing-to-google-play">Publishing to Google Play</a>.</p>
 <h2 id="android-version-code">Android version code<a class="headerlink" href="#android-version-code" title="Permanent link">&para;</a></h2>
 <p>Android's <code>versionCode</code> (a plain incrementing integer, separate from the human-readable <code>versionName</code>) is derived at build time as <code>git rev-list --count main</code> — deterministic and always increasing, independent of CI run-number state. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/81">#81</a>)</p>
 <p>A rising <code>versionCode</code> is only half of what makes an upgrade work. Android also refuses to install a new APK over an installed one whose <strong>signing certificate</strong> differs, so every release artifact is signed with the one stable release key and verified against a pinned certificate before it is published (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/630">#630</a>; see <a href="../ci-cd/#release-signing-and-in-place-upgrades">Release signing</a>). That is what carries the save-compatibility guarantee (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/628">#628</a>) onto a real device: a save format that survives an upgrade is only useful if the upgrade itself installs in place.</p>

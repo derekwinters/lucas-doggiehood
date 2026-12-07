@@ -1767,6 +1767,15 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#publishing-to-google-play" class="md-nav__link">
+    <span class="md-ellipsis">
+      Publishing to Google Play
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2064,6 +2073,15 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#publishing-to-google-play" class="md-nav__link">
+    <span class="md-ellipsis">
+      Publishing to Google Play
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2183,7 +2201,7 @@
 <h2 id="release-builds">Release builds<a class="headerlink" href="#release-builds" title="Permanent link">&para;</a></h2>
 <p>When a release ships (release-please publishes the <code>vX.Y.Z</code> GitHub release), the APK for that tag is built and <strong>attached to the release page</strong> as <code>doggiehood-vX.Y.Z.apk</code> — so each release carries its installable build directly, not just as a transient Actions artifact. It is signed with the stable release key (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/630">#630</a>); see <a href="#release-signing-and-in-place-upgrades">Release signing</a> below.</p>
 <p>Every release also carries a second, <strong>emulator-targeted</strong> asset, <code>doggiehood-vX.Y.Z-emulator.apk</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/648">#648</a>) — so running the game in an x86_64 Android emulator is a download, not a hand-produced one-off. It's built by a second <code>game-ci/unity-builder</code> step in the same <code>build-and-attach</code> job (into its own <code>buildsPath: build-emulator</code>, so the two APKs can't be confused), with <code>customParameters: -doggiehoodEmulatorBuild</code> on that step only. That switch is what <code>EmulatorBuildProcessor</code> reads to swap in the <a href="../tech-stack/#target-platform">emulator build profile</a>; the device APK above is built first, from the committed ARM64-only defaults, and is unaffected. Both steps are gated on the same license check, so a missing <code>UNITY_LICENSE</code> skips both.</p>
-<p>Every release also carries a third asset, the <strong>app bundle</strong> <code>doggiehood-vX.Y.Z.aab</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/863">#863</a>), because Google Play accepts only app bundles for a new app. It's built by a third <code>game-ci/unity-builder</code> step in the same job, with <code>androidExportType: androidAppBundle</code>, the device profile, and its own <code>buildsPath: build-bundle</code>, after its own <code>Library/Bee</code> reset (the same per-variant rule as the two APKs, below). It's signed with the same release keystore as the APKs: the release key is also the Play upload key (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/859">#859</a>). The two APKs stay on the release page for sideloading; the bundle is added next to them.</p>
+<p>Every release also carries a third asset, the <strong>app bundle</strong> <code>doggiehood-vX.Y.Z.aab</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/863">#863</a>), because Google Play accepts only app bundles for a new app. It's built by a third <code>game-ci/unity-builder</code> step in the same job, with <code>androidExportType: androidAppBundle</code>, the device profile, and its own <code>buildsPath: build-bundle</code>, after its own <code>Library/Bee</code> reset (the same per-variant rule as the two APKs, below). It's signed with the same release keystore as the APKs: the release key is also the Play upload key and Play's app signing key (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/859">#859</a>; see <a href="#publishing-to-google-play">Publishing to Google Play</a> below). The two APKs stay on the release page for sideloading; the bundle is added next to them.</p>
 <blockquote>
 <p><strong>How the spec is changing (#863).</strong> This page used to say a release attaches two APKs and that the signature gate reads only <code>apksigner</code>. It now says a release also attaches a release-signed app bundle, <code>doggiehood-vX.Y.Z.aab</code>, and that the gate reads the bundle with <code>jarsigner</code> and <code>keytool</code>, failing closed on an unsigned or debug-signed bundle. The reason is that Google Play accepts only app bundles, and a bundle is JAR-signed, so <code>apksigner</code> cannot read it.</p>
 </blockquote>
@@ -2243,6 +2261,20 @@
 <blockquote>
 <p><strong>How the spec is changing (#764).</strong> This page used to treat a fixture captured from a real apksigner run as enough to trust the gate's parser. It now says the parser must also read the apksigner output for an APK this repository's own CI built, on every PR, and that the gate prints the raw output whenever it cannot parse it. The parser also now reads apksigner's per-scheme <code>V2 Signer:</code> lines, the format the CI runner really prints. The reason is that the captured fixtures passed while the real runner output failed, and v0.16.1 shipped with no APKs, which was the second release in a row to do so. The release log then gave no clue why.</p>
 <p><strong>How the spec is changing (#630).</strong> This page used to say release builds use "debug signing, same as everything else in the current release scope", with a real keystore listed as deferred under <a href="https://github.com/derekwinters/lucas-doggiehood/issues/75">#75</a>. It now says release and release-candidate builds part company: releases are signed with a stable owned key and verified against a pinned certificate before upload, while PR and RC builds keep debug signing deliberately, so the release key never reaches a <code>pull_request</code>-triggered workflow. The reason is that debug signing was only ever survivable <em>before</em> anyone had a save worth keeping — once a release is installed, the next differently-signed APK forces an uninstall, and the save goes with it.</p>
+</blockquote>
+<h3 id="publishing-to-google-play">Publishing to Google Play<a class="headerlink" href="#publishing-to-google-play" title="Permanent link">&para;</a></h3>
+<p>These are the decisions on how a release reaches Google Play (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/859">#859</a>). Every later Play issue builds against this record rather than the comment thread it came from.</p>
+<ul>
+<li><strong>Signing.</strong> The existing release key (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/629">#629</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/630">#630</a>) is uploaded to Play once as the <strong>app signing key</strong>, and kept as the <strong>upload key</strong>: one key, one set of secrets, following Simple Stretch's ADR 0004. The trade-off is deliberate. The key leaves our hands once, and in return a Play install and a sideloaded release APK upgrade into each other in place, so the save survives a switch in either direction. If Google generated its own app signing key instead, a player who sideloaded a release APK (Lucas's tablet included) could only move to the Play build by uninstalling, which deletes the save.</li>
+<li><strong>GitHub Releases.</strong> Both APKs, device and emulator, stay attached to every release next to the app bundle. Play does not replace sideloading.</li>
+<li><strong>Upload and track.</strong> For now Derek uploads each release's <code>doggiehood-vX.Y.Z.aab</code> by hand in Play Console, with the store listing attached to the release by <a href="https://github.com/derekwinters/lucas-doggiehood/issues/989">#989</a>. The track (internal, closed or production) and any promotion between tracks are picked in Play Console at upload time. CI does not talk to Play.</li>
+<li><strong>Upload tool.</strong> Not chosen yet. It is decided with the automated, owner-gated upload in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/877">#877</a>, which comes after releases work by hand.</li>
+<li><strong>"What's new".</strong> In v0.19 it is written by hand in Play Console at upload time. From v0.20 (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1167">#1167</a>) it is copied from the "What's new" section of the committed, human-edited release post <code>docs/releases/v&lt;version&gt;.md</code>, which is 500 characters or fewer and is checked on the release PR. It is <strong>never</strong> generated or trimmed from the release-please changelog, which is written for developers (see <a href="../versioning/#changelog-is-not-release-notes">versioning.md</a>). <a href="https://github.com/derekwinters/lucas-doggiehood/issues/989">#989</a>'s rule that a release only packages content that was committed is unchanged.</li>
+<li><strong>Application ID.</strong> <code>io.github.derekwinters.doggiehood</code> is final (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1065">#1065</a>; see <a href="../tech-stack/#target-platform">tech-stack.md</a>). It can never change once the app exists in Play Console.</li>
+</ul>
+<p><strong>Invariant — a Play install and a sideloaded release APK of the same version are always signed by the same certificate.</strong> Our half is already enforced: the release-signature gate above fails any release asset, the app bundle included, whose certificate is not the pinned release certificate. Play's half is a one-time Play Console choice, so it is held by the enrolment task itself: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/883">#883</a> enrols the existing release key as the app signing key and never chooses "let Google generate a key".</p>
+<blockquote>
+<p><strong>How the spec is changing (#859).</strong> This page used to say only that the release key "is also the Play upload key". It now also says the same key is Play's app signing key, that uploads to Play are by hand with the track picked in Play Console, that the upload tool waits for #877, and that "What's new" is written by a person, never generated from the changelog. The reason is so that #877, #883, #989 and #1167 all build against one written decision instead of an issue thread.</p>
 </blockquote>
 <h2 id="commit-linting">Commit linting<a class="headerlink" href="#commit-linting" title="Permanent link">&para;</a></h2>
 <p>A required CI check lints PR titles against Conventional Commits and fails the PR if it doesn't conform, since release-please's version-bump computation depends on them. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/82">#82</a>)</p>
