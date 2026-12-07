@@ -4,8 +4,11 @@
      (issue #991). Do not edit by hand: change the manifest, then run
      `python3 .github/scripts/check_third_party.py` to regenerate this file. -->
 
-Doggiehood's own code is original work. This file credits third-party
-assets bundled into the project.
+This file credits third-party assets bundled into the project. Doggiehood's
+own work is not listed here; it is licensed as follows:
+
+- **Code:** `Apache-2.0` — see [`LICENSE`](LICENSE)
+- **Art and content:** All rights reserved — see [`LICENSE-ART`](LICENSE-ART)
 
 Where a licence requires its text to travel with every copy, that text is also
 bundled inside the game itself, in `Assets/StreamingAssets/ThirdPartyNotices/`

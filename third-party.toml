@@ -17,6 +17,8 @@
 # Paths are globs relative to the repository root: `**` crosses folders, `*`
 # and `?` do not. Packages are UPM names or Gradle `group:artifact`, also globs.
 #
+# Own-work fields: see the "Our own work" section below.
+#
 # Component fields: name, author, copyright (list of notice lines), source,
 # version, licence (SPDX ID), licence_url, obligations (any of "credit",
 # "licence-text", "notice-file", "none"), paths and/or packages, and optionally
@@ -37,14 +39,28 @@ allowed = [
 ]
 
 # ---------------------------------------------------------------------------
-# Our own work. Never listed in THIRD_PARTY_NOTICES.md.
+# Our own work (#992). Not credited in THIRD_PARTY_NOTICES.md: the notices
+# file only points at each entry's licence_file, which must be committed.
+# Own-work fields: name, description, licence, licence_file, paths.
 # ---------------------------------------------------------------------------
 
 [[own_work]]
+name = "Code"
+description = """Doggiehood's own source code: the C# under Assets/ and CoreTests/, \
+the build and CI scripts, and the Gradle plug-in build files."""
+licence = "Apache-2.0"
+licence_file = "LICENSE"
+paths = ["Assets/**/*.cs", "CoreTests/**", ".github/**"]
+
+[[own_work]]
+name = "Art and content"
 description = """Everything under Assets/Art: the Blender exports (models, motion \
 and textures) built from art-source/, the vector UI chrome, the app icon and \
-the splash cover art."""
-paths = ["Assets/Art/**"]
+the splash cover art; and the Blender sources in art-source/. Not licensed for \
+reuse."""
+licence = "All rights reserved"
+licence_file = "LICENSE-ART"
+paths = ["Assets/Art/**", "art-source/**"]
 
 # ---------------------------------------------------------------------------
 # Third-party components, in the order THIRD_PARTY_NOTICES.md lists them.

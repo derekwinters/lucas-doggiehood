@@ -187,6 +187,7 @@ Neither new gate is a required check yet. Doggiehood's issue pipeline (`gatekeep
 **`third-party-lint.yml`** enforces the [third-party manifest invariant](tech-stack.md#adding-a-third-party-asset-or-dependency) ([#991](https://github.com/derekwinters/lucas-doggiehood/issues/991)): nothing ships in the game unless `third-party.toml` says where it came from and under which licence. On any PR touching `Assets/**`, `Packages/manifest.json`, `third-party.toml`, `THIRD_PARTY_NOTICES.md` or the check itself, it first runs the check's own unit tests (`.github/scripts/tests/test_check_third_party.py`, small fixture trees), then `.github/scripts/check_third_party.py --check`, which fails when:
 
 - a font, model, texture, image, audio file or native plug-in under `Assets/` matches no `[[component]]` path and no `[[own_work]]` glob (`.meta` files and code are never checked);
+- an `[[own_work]]` entry names no `licence_file`, or one that is not committed ([#992](https://github.com/derekwinters/lucas-doggiehood/issues/992));
 - a dependency in `Packages/manifest.json`, or an `implementation`/`api` coordinate in any `Assets/Plugins/**/build.gradle`, matches no `[[component]]` package and no `[[platform]]` entry;
 - a component's licence is not on `licences.allowed`;
 - a component that must ship a licence or NOTICE text names no committed `bundled_notice`;
