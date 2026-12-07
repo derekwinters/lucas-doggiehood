@@ -14,7 +14,7 @@
         <link rel="prev" href="../ui/mockups/">
       
       
-        <link rel="next" href="../../store/captions/">
+        <link rel="next" href="../../store/listing/">
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
@@ -1499,10 +1499,76 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#listing-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      Listing text
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Listing text">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#build-checklist_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../store/listing/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Listing text
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../store/play-console/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Play Console details
+  </span>
+  
+
+      </a>
     </li>
   
 
@@ -2236,6 +2302,30 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#listing-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      Listing text
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Listing text">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#build-checklist_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2258,6 +2348,8 @@
   
   
 
+
+<!-- store: omit -->
 
 <h1 id="store-listing">Store Listing<a class="headerlink" href="#store-listing" title="Permanent link">&para;</a></h1>
 <p><em>Wireframe issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/861">#861</a> (epic <a href="https://github.com/derekwinters/lucas-doggiehood/issues/857">#857</a>). Approved: Derek, 2026-12-06 — caption style B, the six shots and their captions, as proposed, on #861.</em>
@@ -2607,6 +2699,31 @@
 <ul>
 <li>[x] The store icon is rendered from the launcher icon's layers by <code>build_icon.py</code>: 512 × 512 RGBA, full square, opaque, at most 1 MB, the launcher's visible area (STORE-ICON-001 to 003, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/870">#870</a>).</li>
 <li>[x] <code>import_icon.py</code> copies it to <code>fastlane/metadata/android/en-US/images/icon.png</code>, checked byte for byte (STORE-ICON-004).</li>
+</ul>
+<h2 id="listing-text">Listing text<a class="headerlink" href="#listing-text" title="Permanent link">&para;</a></h2>
+<p><em>Issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/872">#872</a>. Process decided by Derek, 2026-11-29 on #872: follow <a href="https://github.com/derekwinters/simple-stretch-android">simple-stretch-android</a>'s store listing text, with sentences citing spec page sections instead of requirement IDs; per-page markers confirmed 2026-12-06.</em></p>
+<p>The listing's title, short description and full description are written in plain, family-friendly words, and say plainly that the game is free, has no ads or purchases, works offline and keeps progress on the device (<a href="../product-scope/">Product Scope &amp; Constraints</a>). The text itself is on <a href="../../store/listing/">Store listing text</a>; the category, tags and contact details Play asks for are on <a href="../../store/play-console/">Play Console listing details</a>.</p>
+<p><strong>Invariant — The listing never claims a feature the shipped build does not have.</strong> Every sentence of the full description names the spec sections it rests on, a check fails when one names a section the specs do not have, and a sentence is added only for something the game already does.</p>
+<ul>
+<li><strong>One place.</strong> The text is hand-written only in <code>docs/store/listing.md</code>, under exactly three sections, in this order: <code>## Title</code>, <code>## Short description</code> and <code>## Full description</code>. Anything above <code>## Title</code> is the page's own explanation and never reaches Play.</li>
+<li><strong>One claim per line, each with its citation.</strong> Every line of the full description is one sentence (one claim) and ends with an HTML comment naming the spec sections it rests on, for example <code>&lt;!-- specs/quests/economy.md#core-loop, specs/expansion.md --&gt;</code>: a page path under <code>docs/</code>, then an optional heading anchor, the one MkDocs gives that heading. The title and short description may carry a citation too. The comments never reach Play.</li>
+<li><strong>Lines join into paragraphs.</strong> When compiled, the comments are stripped and the lines next to each other are joined with one space into one paragraph. A blank line starts a new paragraph, and repeated blank lines count as one. So each sentence keeps its own citation while Play shows ordinary paragraphs.</li>
+<li><strong>Compiled files.</strong> <code>.github/scripts/store_listing.py</code> (Python, standard library only) compiles the page into <code>fastlane/metadata/android/en-US/title.txt</code>, <code>short_description.txt</code> and <code>full_description.txt</code>, the files the upload step sends to Play. They are committed, and never edited by hand.</li>
+<li><strong>Every spec page decides.</strong> Every Markdown page under <code>docs/specs/</code> starts with <code>&lt;!-- store: headline --&gt;</code> or <code>&lt;!-- store: omit --&gt;</code>, followed by a blank line. A <code>headline</code> page is a main feature of the game, and at least one claim must cite it. So a new spec page forces a decision about whether the listing mentions it.</li>
+<li><strong>The title is the game's name.</strong> The listing title is exactly Unity's product name (<code>productName</code> in <code>ProjectSettings/ProjectSettings.asset</code>), the name shown under the game's icon, so the two can never differ.</li>
+<li><strong>Play's limits.</strong> The title is at most 30 characters, the short description at most 80 and the full description at most 4,000, counted in characters, not bytes.</li>
+<li><strong>The check.</strong> <code>store_listing.py --check</code> writes nothing and fails when a citation names a page or heading anchor that does not exist; a spec page has no marker; a <code>headline</code> page has no claim citing it; a text is over Play's limits; the title differs from the product name; or a committed file is missing or differs from what the script would write. The <code>store-listing.yml</code> workflow runs the script's unit tests and the check on every pull request and push to <code>main</code> that touches the specs, the store pages, the listing files, Unity's project settings or the script. The same tests also run in <code>docs-test.yml</code>'s <code>gate-tests</code> job on every pull request, including one that runs the check on the repository itself.</li>
+</ul>
+<p>Run locally: <code>python3 .github/scripts/store_listing.py</code> to compile after editing the listing, or add <code>--check</code> to verify.</p>
+<h3 id="build-checklist_3">Build checklist<a class="headerlink" href="#build-checklist_3" title="Permanent link">&para;</a></h3>
+<ul>
+<li>[x] <code>docs/store/listing.md</code> holds the title, short description and full description, one cited sentence per line (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/872">#872</a>).</li>
+<li>[x] <code>store_listing.py</code> compiles it into the three committed <code>fastlane/metadata/android/en-US/*.txt</code> files, within Play's limits, and <code>--check</code> passes on the repository.</li>
+<li>[x] The title equals Unity's <code>productName</code>, and the check fails when they differ.</li>
+<li>[x] Every page under <code>docs/specs/</code> carries a store marker, and every <code>headline</code> page is cited.</li>
+<li>[x] <code>docs/store/play-console.md</code> records the proposed category, tags and website, and no email address.</li>
+<li>[x] <code>store-listing.yml</code> runs the unit tests and the check.</li>
+<li>[ ] Derek and Lucas review the wording before it goes to Play.</li>
 </ul>
 
 
