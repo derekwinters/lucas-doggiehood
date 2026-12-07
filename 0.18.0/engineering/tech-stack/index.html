@@ -1889,6 +1889,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#third-party-notices" class="md-nav__link">
+    <span class="md-ellipsis">
+      Third-party notices
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#repo-hygiene" class="md-nav__link">
     <span class="md-ellipsis">
       Repo hygiene
@@ -2342,6 +2351,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#third-party-notices" class="md-nav__link">
+    <span class="md-ellipsis">
+      Third-party notices
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#repo-hygiene" class="md-nav__link">
     <span class="md-ellipsis">
       Repo hygiene
@@ -2510,6 +2528,16 @@ stripped from player builds:</p>
 <p><em><a href="https://github.com/derekwinters/lucas-doggiehood/issues/219">#219</a> — the standard for all future debug affordances</em></p>
 <p>Editor menus above only help at an authoring machine. Debugging a <strong>real build on a tablet</strong> goes through the in-game <strong>Settings ▸ Debug tab</strong> instead (<code>SettingsPanel</code>, <code>docs/specs/ui/settings.md</code>), unlocked the Android developer-options way — tap the version label 10× within 10s. The unlock is engine-free Core logic (<code>Doggiehood.Core.Debugging.DebugUnlockGesture</code>) and <strong>resets each session</strong> (ships hidden, re-hidden every launch); the Debug menu is in the build but has no stray entry point.</p>
 <p><strong>Standard:</strong> a new debug affordance is a <strong>toggle or action registered in the Debug tab</strong>, never a temporary code edit (e.g. hand-setting a static seam and reverting it). Register it in <code>Doggiehood.Core.Debugging.DebugToggleRegistry</code> (name → bool, unknown names handled safely) and bind its effect in the thin Unity layer. The first toggle, <strong>Show backyard fences</strong>, drives the existing <code>WorldBuilder.ForceFencesVisible</code> seam and calls <code>WorldBuilder.RebuildFences</code> so the enclosures show/hide on a live build (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/152">#152</a>). The gesture and registry are unit-tested in the Core suite; the panel/toggle wiring is EditMode-tested against the wireframe constants.</p>
+<h2 id="third-party-notices">Third-party notices<a class="headerlink" href="#third-party-notices" title="Permanent link">&para;</a></h2>
+<p><em><a href="https://github.com/derekwinters/lucas-doggiehood/issues/990">#990</a></em></p>
+<p>Some third-party pieces the game ships come under licences that require their text to travel with every copy of the app. Today that is two: the <strong>DejaVu Sans</strong> UI font (Bitstream Vera and Arev licences, DejaVu's own changes in the public domain) and the <strong>androidx.core</strong> library behind the share-bug-report row (Apache 2.0, which also covers the AndroidX and kotlinx libraries it pulls in). Each is credited in <a href="https://github.com/derekwinters/lucas-doggiehood/blob/main/THIRD_PARTY_NOTICES.md"><code>THIRD_PARTY_NOTICES.md</code></a> with its files, version, author, source, licence and obligation.</p>
+<p>The full licence texts are committed in <code>Assets/StreamingAssets/ThirdPartyNotices/</code> (<code>DejaVuSans-LICENSE.txt</code>, <code>androidx.core-LICENSE.txt</code>). Unity copies StreamingAssets untouched into the APK's <code>assets/</code> and the app bundle's <code>base/assets/</code>, so the shipped binary can be checked with a plain zip read. The Gradle build does not supply these texts on its own: Android's Gradle plugin strips dependency <code>META-INF/LICENSE*</code>/<code>NOTICE*</code> files, and the v0.18.0 release APK and bundle carry no licence or NOTICE file at all. The texts are not shown in the game; a licences screen would need its own wireframe first (CLAUDE.md rule #8).</p>
+<p><strong>Invariant — a release never ships a third-party file without the notice its licence requires.</strong> Two guards enforce it:</p>
+<ul>
+<li><strong>Source tree:</strong> <code>ThirdPartyNoticesTests</code> (Core suite) fails unless both licence texts are committed in full with their <code>.meta</code> files, and <code>THIRD_PARTY_NOTICES.md</code> lists DejaVu Sans and androidx.core, with the androidx.core version equal to the <code>implementation 'androidx.core:core:X'</code> line in <code>doggiehood-share.androidlib/build.gradle</code>, so a version bump can't leave a stale entry.</li>
+<li><strong>Built output:</strong> <code>.github/scripts/verify_third_party_notices.py</code> fails a release, RC or PR build whose APK or bundle is missing either text (see <a href="../ci-cd/#release-builds">CI/CD → Release builds</a>).</li>
+</ul>
+<p>A new third-party file that carries a notice obligation adds its licence text to that folder, an entry to <code>THIRD_PARTY_NOTICES.md</code>, and its path to the gate's list.</p>
 <h2 id="repo-hygiene">Repo hygiene<a class="headerlink" href="#repo-hygiene" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Git LFS</strong> tracks common binary asset types (<code>.png</code>, <code>.psd</code>, <code>.fbx</code>, <code>.wav</code>, <code>.mp3</code>, <code>.ttf</code>, etc.) from the first commit. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/79">#79</a>)</li>
