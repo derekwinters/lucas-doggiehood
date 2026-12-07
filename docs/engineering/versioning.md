@@ -66,6 +66,10 @@ per merged issue rather than one per multi-issue batch. Android's `versionCode`
 a smaller, steadier increment that is still strictly monotonic and
 deterministic.
 
+## Changelog is not release notes
+
+`CHANGELOG.md` is developer-facing: release-please builds it from Conventional Commit titles such as `fix: …`, which are not written for players. It is never the source of player-facing release notes, and Google Play's "What's new" text is never generated or trimmed from it ([#859](https://github.com/derekwinters/lucas-doggiehood/issues/859)). In v0.19 that text is written by hand in Play Console at upload time. From v0.20 it comes from the committed, human-edited release post `docs/releases/v<version>.md` ([#1167](https://github.com/derekwinters/lucas-doggiehood/issues/1167)). See [Publishing to Google Play](ci-cd.md#publishing-to-google-play).
+
 ## Android version code
 
 Android's `versionCode` (a plain incrementing integer, separate from the human-readable `versionName`) is derived at build time as `git rev-list --count main` — deterministic and always increasing, independent of CI run-number state. ([#81](https://github.com/derekwinters/lucas-doggiehood/issues/81))
