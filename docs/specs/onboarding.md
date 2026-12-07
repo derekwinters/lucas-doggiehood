@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Onboarding
 
 *Epic: [#18](https://github.com/derekwinters/lucas-doggiehood/issues/18)*

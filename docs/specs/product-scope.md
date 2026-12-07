@@ -1,3 +1,5 @@
+<!-- store: headline -->
+
 # Product Scope & Constraints
 
 *Epic: [#17](https://github.com/derekwinters/lucas-doggiehood/issues/17)*

@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Onboarding reward panel
 
 *Wireframe issue: [#374](https://github.com/derekwinters/lucas-doggiehood/issues/374). Implements/covers: `OnboardingRewardPanel`. Approved: Derek, 2026-07-30 ([`/approve` on #374](https://github.com/derekwinters/lucas-doggiehood/issues/374#issuecomment-5125178403)).*

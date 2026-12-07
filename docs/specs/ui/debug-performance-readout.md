@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Debug performance readout
 
 *Wireframe issue: [#913](https://github.com/derekwinters/lucas-doggiehood/issues/913). Implements/covers: the debug performance readout ([#910](https://github.com/derekwinters/lucas-doggiehood/issues/910)), part of the world art upgrade epic [#795](https://github.com/derekwinters/lucas-doggiehood/issues/795). Approved: Derek, 2026-11-30, on [#913](https://github.com/derekwinters/lucas-doggiehood/issues/913). Status: **implemented** ([#910](https://github.com/derekwinters/lucas-doggiehood/issues/910)) — `PerfReadoutOverlay` (`Assets/Scripts/Unity/PerfReadoutOverlay.cs`), with the rolling window, formatting and layout in Core (`FrameTimeWindow`, `PerfReadoutFormatter`, `PerfReadoutLayout`).*

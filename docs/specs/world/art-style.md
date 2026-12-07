@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Art & UI Style
 
 *Issues: [#64](https://github.com/derekwinters/lucas-doggiehood/issues/64) (world/house style), [#65](https://github.com/derekwinters/lucas-doggiehood/issues/65) (UI chrome)*

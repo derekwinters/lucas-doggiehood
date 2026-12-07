@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # UI Mockups
 
 HTML mockups for approved wireframes live in this folder, one file per screen

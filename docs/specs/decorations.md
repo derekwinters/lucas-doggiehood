@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Decorations
 
 *Epic: [#45](https://github.com/derekwinters/lucas-doggiehood/issues/45)*

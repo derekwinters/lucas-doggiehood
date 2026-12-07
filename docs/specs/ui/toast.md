@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Toast notification
 
 *Wireframe issue: [#562](https://github.com/derekwinters/lucas-doggiehood/issues/562). Implements/covers: `ToastNotification`. Approved: Derek, 2026-08-04 ([`/approve` on #562](https://github.com/derekwinters/lucas-doggiehood/issues/562#issuecomment-5185675524)) — authoritative layout contract.*

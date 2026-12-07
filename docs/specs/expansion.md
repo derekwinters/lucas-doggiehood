@@ -1,3 +1,5 @@
+<!-- store: headline -->
+
 # Neighborhood Expansion
 
 *Epic: [#55](https://github.com/derekwinters/lucas-doggiehood/issues/55)*

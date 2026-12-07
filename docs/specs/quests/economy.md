@@ -1,3 +1,5 @@
+<!-- store: headline -->
+
 # Quest & Economy
 
 *Epic: [#15](https://github.com/derekwinters/lucas-doggiehood/issues/15)*

@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Welcome pop-up
 
 *Wireframe issue: [#439](https://github.com/derekwinters/lucas-doggiehood/issues/439). Implements/covers: `WelcomePopup`. Approved: Derek, 2026-07-31 ([proposal](https://github.com/derekwinters/lucas-doggiehood/issues/439#issuecomment-5147513906) + [decisions](https://github.com/derekwinters/lucas-doggiehood/issues/439#issuecomment-5147589722), [`/approve` on #439](https://github.com/derekwinters/lucas-doggiehood/issues/439#issuecomment-5148148003)) — authoritative layout contract.*

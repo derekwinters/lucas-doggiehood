@@ -1,3 +1,5 @@
+<!-- store: headline -->
+
 # Dog Behavior
 
 *Epic: [#3](https://github.com/derekwinters/lucas-doggiehood/issues/3)*

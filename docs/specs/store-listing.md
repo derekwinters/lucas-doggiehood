@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Store Listing
 
 *Wireframe issue: [#861](https://github.com/derekwinters/lucas-doggiehood/issues/861) (epic [#857](https://github.com/derekwinters/lucas-doggiehood/issues/857)). Approved: Derek, 2026-12-06 — caption style B, the six shots and their captions, as proposed, on #861.*
@@ -215,3 +217,32 @@ Google Play shows its own **512 × 512** app icon on the listing, separate from 
 
 - [x] The store icon is rendered from the launcher icon's layers by `build_icon.py`: 512 × 512 RGBA, full square, opaque, at most 1 MB, the launcher's visible area (STORE-ICON-001 to 003, [#870](https://github.com/derekwinters/lucas-doggiehood/issues/870)).
 - [x] `import_icon.py` copies it to `fastlane/metadata/android/en-US/images/icon.png`, checked byte for byte (STORE-ICON-004).
+
+## Listing text
+
+*Issue: [#872](https://github.com/derekwinters/lucas-doggiehood/issues/872). Process decided by Derek, 2026-11-29 on #872: follow [simple-stretch-android](https://github.com/derekwinters/simple-stretch-android)'s store listing text, with sentences citing spec page sections instead of requirement IDs; per-page markers confirmed 2026-12-06.*
+
+The listing's title, short description and full description are written in plain, family-friendly words, and say plainly that the game is free, has no ads or purchases, works offline and keeps progress on the device ([Product Scope & Constraints](product-scope.md)). The text itself is on [Store listing text](../store/listing.md); the category, tags and contact details Play asks for are on [Play Console listing details](../store/play-console.md).
+
+**Invariant — The listing never claims a feature the shipped build does not have.** Every sentence of the full description names the spec sections it rests on, a check fails when one names a section the specs do not have, and a sentence is added only for something the game already does.
+
+- **One place.** The text is hand-written only in `docs/store/listing.md`, under exactly three sections, in this order: `## Title`, `## Short description` and `## Full description`. Anything above `## Title` is the page's own explanation and never reaches Play.
+- **One claim per line, each with its citation.** Every line of the full description is one sentence (one claim) and ends with an HTML comment naming the spec sections it rests on, for example `<!-- specs/quests/economy.md#core-loop, specs/expansion.md -->`: a page path under `docs/`, then an optional heading anchor, the one MkDocs gives that heading. The title and short description may carry a citation too. The comments never reach Play.
+- **Lines join into paragraphs.** When compiled, the comments are stripped and the lines next to each other are joined with one space into one paragraph. A blank line starts a new paragraph, and repeated blank lines count as one. So each sentence keeps its own citation while Play shows ordinary paragraphs.
+- **Compiled files.** `.github/scripts/store_listing.py` (Python, standard library only) compiles the page into `fastlane/metadata/android/en-US/title.txt`, `short_description.txt` and `full_description.txt`, the files the upload step sends to Play. They are committed, and never edited by hand.
+- **Every spec page decides.** Every Markdown page under `docs/specs/` starts with `<!-- store: headline -->` or `<!-- store: omit -->`, followed by a blank line. A `headline` page is a main feature of the game, and at least one claim must cite it. So a new spec page forces a decision about whether the listing mentions it.
+- **The title is the game's name.** The listing title is exactly Unity's product name (`productName` in `ProjectSettings/ProjectSettings.asset`), the name shown under the game's icon, so the two can never differ.
+- **Play's limits.** The title is at most 30 characters, the short description at most 80 and the full description at most 4,000, counted in characters, not bytes.
+- **The check.** `store_listing.py --check` writes nothing and fails when a citation names a page or heading anchor that does not exist; a spec page has no marker; a `headline` page has no claim citing it; a text is over Play's limits; the title differs from the product name; or a committed file is missing or differs from what the script would write. The `store-listing.yml` workflow runs the script's unit tests and the check on every pull request and push to `main` that touches the specs, the store pages, the listing files, Unity's project settings or the script. The same tests also run in `docs-test.yml`'s `gate-tests` job on every pull request, including one that runs the check on the repository itself.
+
+Run locally: `python3 .github/scripts/store_listing.py` to compile after editing the listing, or add `--check` to verify.
+
+### Build checklist
+
+- [x] `docs/store/listing.md` holds the title, short description and full description, one cited sentence per line ([#872](https://github.com/derekwinters/lucas-doggiehood/issues/872)).
+- [x] `store_listing.py` compiles it into the three committed `fastlane/metadata/android/en-US/*.txt` files, within Play's limits, and `--check` passes on the repository.
+- [x] The title equals Unity's `productName`, and the check fails when they differ.
+- [x] Every page under `docs/specs/` carries a store marker, and every `headline` page is cited.
+- [x] `docs/store/play-console.md` records the proposed category, tags and website, and no email address.
+- [x] `store-listing.yml` runs the unit tests and the check.
+- [ ] Derek and Lucas review the wording before it goes to Play.

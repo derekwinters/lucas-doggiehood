@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Future Ideas
 
 Ideas that have been discussed and recorded, but are explicitly **out of scope** for now — kept here so they aren't lost or accidentally re-litigated, not because any of this should be built next.

@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # UI Wireframes
 
 *Epic: [#171](https://github.com/derekwinters/lucas-doggiehood/issues/171). Process: [UI Design Process](../../engineering/ui-design-process.md).*

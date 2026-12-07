@@ -1,3 +1,5 @@
+<!-- store: headline -->
+
 # Quest Content
 
 *Epic: [#5](https://github.com/derekwinters/lucas-doggiehood/issues/5)*

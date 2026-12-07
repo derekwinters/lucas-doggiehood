@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Onboarding overlay
 
 *Wireframe issue: [#176](https://github.com/derekwinters/lucas-doggiehood/issues/176). Implements/covers: `OnboardingOverlay`. Approved: Derek, 2026-07-24 (in-session).*

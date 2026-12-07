@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Dog Roster & Names
 
 *Issues: [#63](https://github.com/derekwinters/lucas-doggiehood/issues/63) (starting roster), [#67](https://github.com/derekwinters/lucas-doggiehood/issues/67) (name pool), [#68](https://github.com/derekwinters/lucas-doggiehood/issues/68) (easter eggs)*
