@@ -29,13 +29,31 @@ Since CI builds APKs directly with `game-ci/unity-builder` (no exported Gradle p
 What the Google Play listing declares ([#860](https://github.com/derekwinters/lucas-doggiehood/issues/860)):
 
 - **Form factors:** tablets are the primary target, and phones are supported too. Store screenshots are needed for both, with the tablet set as the main one.
-- **Minimum Android version:** **API 26 / Android 8.0** (`AndroidMinSdkVersion: 26` in `ProjectSettings.asset`). The target SDK (`AndroidTargetSdkVersion: 0`, "highest installed") is a separate setting and not covered here.
+- **Minimum Android version:** **API 26 / Android 8.0** (`AndroidMinSdkVersion: 26` in `ProjectSettings.asset`). The target API level is a separate setting, pinned to **API 36**: see [Target API level](#target-api-level) below.
 - **ABIs:** the Play bundle is **ARM64-only**. The x86_64 emulator APK stays a release attachment and is never uploaded to Play, so Chromebooks and emulators are not targeted. See [ABIs and build variants](#abis-and-build-variants) below.
 - **Orientation:** landscape on every device, per [Camera, Navigation & Controls → Orientation](../specs/world/camera-controls.md#orientation) ([#22](https://github.com/derekwinters/lucas-doggiehood/issues/22)). Store screenshots are landscape.
 
 **Invariant — the committed minimum SDK is API 26; a build never ships a lower floor.** Neither build hook (`DebugApplicationIdBuildProcessor`, `EmulatorBuildProcessor`) touches it, so every variant inherits it. `SceneContractTests.AndroidMinSdk_IsApi26` (EditMode) and `MinimumAndroidSdkTests` in `.github/scripts/tests/test_verify_debug_application_id.py` (which reads `ProjectSettings.asset` directly) both pin it.
 
 > **How the spec is changing (#860).** This page used to say nothing about which devices or Android versions the game supports, so the project setting (API 23 / Android 6.0) was the only record of the minimum. It now states the Play listing's answers: tablets first with phones supported, a minimum of API 26 / Android 8.0 as an invariant, ARM64-only for Play, and landscape-only. The reason is the store listing: Play asks for these, and API 26 cuts the test burden of very old devices. Devices on Android 6.0 or 7.x can no longer install the game.
+
+### Target API level
+
+The release build targets **API 36 / Android 16** (`AndroidTargetSdkVersion: 36` in `ProjectSettings.asset`, Unity's `AndroidSdkVersions.AndroidApiLevel36`) ([#865](https://github.com/derekwinters/lucas-doggiehood/issues/865)). That is Google Play's floor for new apps and app updates submitted from 31 August 2026. Raise it when Play raises its floor.
+
+It used to be `0`, Unity's "Automatic", which targets the highest SDK platform installed on the build machine. The level Play checks then depended on whichever CI image ran the build, not on a decision in this repository.
+
+**Invariant — the release build's target API level is pinned in the repository and never falls below Play's current requirement; it is never left to whatever SDK the build machine has installed.** Three things enforce it:
+
+- `REQUIRED_TARGET_SDK` in `.github/scripts/verify_target_sdk.py` is the repository's statement of Play's floor.
+- `CommittedTargetSdkTests` in `.github/scripts/tests/test_verify_target_sdk.py` reads `ProjectSettings.asset` directly and fails if the committed target is `0` or below that floor.
+- Both release workflows run `verify_target_sdk.py` on the built device and emulator APKs before anything is uploaded, so a lower target fails the release (see [CI/CD → Release builds](ci-cd.md#release-builds)).
+
+CI builds against the committed level with nothing extra. game-ci's build container installs `platforms;android-<AndroidTargetSdkVersion>` with `sdkmanager` before Unity starts, and its image already carried API 36: the shipped v0.14.0 manifest, built under "Automatic", reports `compileSdkVersion` and `targetSdkVersion` 36. No Android build step passes unity-builder's `androidTargetSdkVersion` input, because that input re-sets the target at build time and a stale workflow value could undo a bump in `ProjectSettings.asset`. The same test file fails if any Android build workflow passes it.
+
+Targeting API 36 brings Android 16's behaviour changes with it, mainly an enforced edge-to-edge display and the predictive back gesture. Those are checked on a real device, not in CI.
+
+> **How the spec is changing (#865).** The *Supported devices* list used to say the target SDK was `AndroidTargetSdkVersion: 0` ("highest installed") and not covered on this page. It now says the target is pinned to API 36, with an invariant that it never falls below Play's floor, and a release gate that checks it. The reason is that Play requires API 36 for submissions from 31 August 2026, and "highest installed" let a CI image change decide the level silently.
 
 ### ABIs and build variants
 

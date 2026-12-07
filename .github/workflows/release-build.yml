@@ -284,6 +284,25 @@ jobs:
           python3 .github/scripts/verify_release_version_code.py --version-file VERSION \
             "doggiehood-${TAG}.apk" "doggiehood-${TAG}-emulator.apk" "doggiehood-${TAG}.aab"
 
+      # The gate's own decision logic is unit-tested before it is trusted,
+      # same posture as the gates above.
+      - name: Unit-test the release target API level gate
+        if: steps.license.outputs.present == 'true'
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_target_sdk.py"
+
+      # Nothing is uploaded until both APKs are proven to target at least the
+      # API level pinned in the repository (#865): Play refuses an upload below
+      # its current floor, and the committed target must never be quietly
+      # lowered by a CI image change. The app bundle is built from the same
+      # ProjectSettings, so the APKs stand for it.
+      - name: Verify the release target API level
+        if: steps.license.outputs.present == 'true'
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 .github/scripts/verify_target_sdk.py \
+            "doggiehood-${TAG}.apk" "doggiehood-${TAG}-emulator.apk"
+
       - name: Attach the release assets
         if: steps.license.outputs.present == 'true'
         env:

@@ -59,6 +59,9 @@ STRING_POOL_UTF8_FLAG = 1 << 8
 
 # Res_value.dataType for a plain string reference into the pool.
 TYPE_STRING = 0x03
+# Res_value.dataType for a decimal / hexadecimal integer.
+TYPE_INT_DEC = 0x10
+TYPE_INT_HEX = 0x11
 
 # 0xFFFFFFFF is AXML's "no such string" / "no namespace" sentinel.
 NO_REFERENCE = 0xFFFFFFFF
@@ -69,6 +72,8 @@ ATTRIBUTE_SIZE = 20
 
 MANIFEST_ELEMENT = "manifest"
 PACKAGE_ATTRIBUTE = "package"
+USES_SDK_ELEMENT = "uses-sdk"
+TARGET_SDK_ATTRIBUTE = "targetSdkVersion"
 
 ApkFacts = namedtuple("ApkFacts", ("path", "digest", "package", "abis"))
 Verdict = namedtuple("Verdict", ("ok", "reasons"))
@@ -161,12 +166,12 @@ def _package_from_start_element(data, offset, strings):
     return None
 
 
-def read_manifest_package(axml):
-    """Extract the applicationId from a binary AndroidManifest.xml.
+def _first_from_start_elements(axml, extract, missing):
+    """Walk a binary AndroidManifest.xml and return the first non-None `extract`.
 
-    Raises `MalformedManifest` if the bytes are not binary XML, are truncated,
-    or carry no `<manifest package="...">` — an unreadable manifest is never
-    treated as a pass.
+    `extract(data, offset, strings)` is called on every start-element chunk.
+    Raises `MalformedManifest` with `missing` if no element yields a value, and
+    for anything that is not well-formed binary XML.
     """
     try:
         if len(axml) < CHUNK_HEADER_SIZE:
@@ -188,9 +193,9 @@ def read_manifest_package(axml):
             if chunk_type == RES_STRING_POOL_TYPE:
                 strings = _parse_string_pool(axml, offset)
             elif chunk_type == RES_XML_START_ELEMENT_TYPE:
-                package = _package_from_start_element(axml, offset, strings)
-                if package:
-                    return package
+                found = extract(axml, offset, strings)
+                if found is not None:
+                    return found
 
             offset += chunk_size
     except MalformedManifest:
@@ -198,7 +203,67 @@ def read_manifest_package(axml):
     except (struct.error, IndexError, ValueError) as exc:
         raise MalformedManifest("AndroidManifest.xml is malformed: {0}".format(exc))
 
-    raise MalformedManifest('no <manifest package="..."> found in AndroidManifest.xml')
+    raise MalformedManifest(missing)
+
+
+def read_manifest_package(axml):
+    """Extract the applicationId from a binary AndroidManifest.xml.
+
+    Raises `MalformedManifest` if the bytes are not binary XML, are truncated,
+    or carry no `<manifest package="...">` — an unreadable manifest is never
+    treated as a pass.
+    """
+    return _first_from_start_elements(
+        axml,
+        lambda data, offset, strings: _package_from_start_element(data, offset, strings) or None,
+        'no <manifest package="..."> found in AndroidManifest.xml',
+    )
+
+
+# --- Binary AndroidManifest.xml -> targetSdkVersion (#865) -----------------
+
+
+def _target_sdk_from_start_element(data, offset, strings):
+    """Return `targetSdkVersion` of a <uses-sdk> start element, else None."""
+    header_size = struct.unpack_from("<H", data, offset + 2)[0]
+    ext = offset + header_size
+
+    _ns, name_index = struct.unpack_from("<II", data, ext)
+    if _resolve(strings, name_index) != USES_SDK_ELEMENT:
+        return None
+
+    attribute_start, attribute_size, attribute_count = struct.unpack_from(
+        "<HHH", data, ext + 8
+    )
+    attribute_size = attribute_size or ATTRIBUTE_SIZE
+
+    for i in range(attribute_count):
+        attribute = ext + attribute_start + i * attribute_size
+        _attr_ns, attr_name, _raw = struct.unpack_from("<III", data, attribute)
+        if _resolve(strings, attr_name) != TARGET_SDK_ATTRIBUTE:
+            continue
+        _size, _res0, data_type, value = struct.unpack_from("<HBBI", data, attribute + 12)
+        if data_type not in (TYPE_INT_DEC, TYPE_INT_HEX):
+            raise MalformedManifest(
+                "targetSdkVersion is not an integer (Res_value type 0x{0:02x})".format(data_type)
+            )
+        return value
+
+    return None
+
+
+def read_manifest_target_sdk(axml):
+    """Extract `<uses-sdk android:targetSdkVersion>` from a binary AndroidManifest.xml.
+
+    Raises `MalformedManifest` if the bytes are not binary XML, are truncated,
+    or carry no target — a manifest whose target can't be read is never
+    treated as a pass.
+    """
+    return _first_from_start_elements(
+        axml,
+        _target_sdk_from_start_element,
+        'no <uses-sdk android:targetSdkVersion="..."> found in AndroidManifest.xml',
+    )
 
 
 # --- APK -> facts -----------------------------------------------------------

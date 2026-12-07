@@ -94,6 +94,12 @@ jobs:
       - name: Unit-test the release versionCode gate
         run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_release_version_code.py"
 
+      # And the release target API level gate (#865): it decides whether a
+      # release may be published, and it pins the committed target (never
+      # Automatic, never below Play's floor) and the release wiring.
+      - name: Unit-test the release target API level gate
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_target_sdk.py"
+
       # And the reachability guard itself (#751): it holds the `main` ruleset's
       # six required contexts next to the workflow triggers that produce them,
       # and fails if a path filter (or a renamed job) would stop one of them
