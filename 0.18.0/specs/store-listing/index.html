@@ -1622,6 +1622,30 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#release-packaging" class="md-nav__link">
+    <span class="md-ellipsis">
+      Release packaging
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Release packaging">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#build-checklist_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1647,7 +1671,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#build-checklist_4" class="md-nav__link">
+  <a href="#build-checklist_5" class="md-nav__link">
     <span class="md-ellipsis">
       Build checklist
     </span>
@@ -1671,7 +1695,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#build-checklist_5" class="md-nav__link">
+  <a href="#build-checklist_6" class="md-nav__link">
     <span class="md-ellipsis">
       Build checklist
     </span>
@@ -2512,6 +2536,30 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#release-packaging" class="md-nav__link">
+    <span class="md-ellipsis">
+      Release packaging
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Release packaging">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#build-checklist_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2537,7 +2585,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#build-checklist_4" class="md-nav__link">
+  <a href="#build-checklist_5" class="md-nav__link">
     <span class="md-ellipsis">
       Build checklist
     </span>
@@ -2561,7 +2609,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#build-checklist_5" class="md-nav__link">
+  <a href="#build-checklist_6" class="md-nav__link">
     <span class="md-ellipsis">
       Build checklist
     </span>
@@ -2984,6 +3032,22 @@
 <li>[x] <code>store-listing.yml</code> runs the unit tests and the check.</li>
 <li>[ ] Derek and Lucas review the wording before it goes to Play.</li>
 </ul>
+<h3 id="release-packaging">Release packaging<a class="headerlink" href="#release-packaging" title="Permanent link">&para;</a></h3>
+<p><em>Issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/989">#989</a>. Follows <a href="https://github.com/derekwinters/simple-stretch-android">simple-stretch-android</a>'s STORE-LIST-007; approved by Derek, 2026-12-06.</em></p>
+<p>Every GitHub Release carries the store listing that matches its build, so whoever uploads the release to Play by hand (<a href="../../engineering/ci-cd/#publishing-to-google-play">Publishing to Google Play</a>) gets the right text and images in one download, next to the app bundle.</p>
+<p><strong>Invariant — the release never generates or edits listing content.</strong> It packages exactly what is committed at the tag, or fails. A test enforces it: the packaged zip holds exactly the committed folder's files, byte for byte, and nothing else, and a release workflow only ever runs <code>store_listing.py</code> with <code>--check</code>.</p>
+<ul>
+<li><strong>STORE-LIST-001</strong> Before anything is built, the release job runs <code>store_listing.py --check</code> on the tag's checkout (see <a href="#listing-text">Listing text</a>), and the release fails if the check fails. A release tag with no <code>docs/store/listing.md</code> or no <code>.github/scripts/store_listing.py</code> fails too. Only the manual backfill (<code>release-build.yml</code>) may skip such a tag, because it predates the listing: it writes a notice and attaches no listing.</li>
+<li><strong>STORE-LIST-002</strong> The release zips the tag's committed <code>fastlane/metadata/android/</code> folder as <code>store-listing-&lt;tag&gt;.zip</code> (for example <code>store-listing-v0.19.0.zip</code>), with paths relative to that folder (<code>en-US/title.txt</code>, <code>en-US/images/...</code>), using <code>.github/scripts/package_store_listing.py</code>. Entries are in sorted order with one fixed timestamp, so the same tag always gives the same bytes. The script refuses to package when git reports any changed or untracked file in the folder, and it writes the zip outside the checkout.</li>
+<li><strong>STORE-LIST-003</strong> The zip is attached to the GitHub Release next to <code>doggiehood-&lt;tag&gt;.apk</code>, <code>doggiehood-&lt;tag&gt;-emulator.apk</code> and <code>doggiehood-&lt;tag&gt;.aab</code>. After the uploads, <code>.github/scripts/verify_release_assets.py</code> lists the release's assets and fails unless they are exactly those four names.</li>
+<li><strong>STORE-LIST-004</strong> When the backfill skipped the listing (STORE-LIST-001), the completeness check expects the three build assets and no zip.</li>
+</ul>
+<h4 id="build-checklist_4">Build checklist<a class="headerlink" href="#build-checklist_4" title="Permanent link">&para;</a></h4>
+<ul>
+<li>[x] <code>package_store_listing.py</code> zips exactly the committed folder, byte for byte and repeatably, and refuses a folder that differs from the commit (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/989">#989</a>).</li>
+<li>[x] <code>release-please.yml</code> and the <code>release-build.yml</code> backfill run the listing check before any build, attach the zip, and run the completeness check after the uploads.</li>
+<li>[x] Both scripts' tests run in <code>ci-tests.yml</code> on every pull request, and again in the release job before they are trusted.</li>
+</ul>
 <h2 id="play-console-app-content">Play Console: App content<a class="headerlink" href="#play-console-app-content" title="Permanent link">&para;</a></h2>
 <p><em>Issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/875">#875</a>. Entered in Play Console by Derek (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/885">#885</a>).</em></p>
 <p>Play Console's <strong>App content</strong> page holds declarations that nothing in this repository can upload: they are typed or picked in Play Console by hand. The answers are written down here first, in the shape of <a href="https://github.com/derekwinters/simple-stretch-android">simple-stretch-android</a>'s Play Console page (one row per hand-entered choice, with its answer and its reason), so they are reviewed in a pull request like the rest of the listing and change when the game changes. The other hand-entered listing choices (category, tags, contact details) are on <a href="../../store/play-console/">Play Console listing details</a>.</p>
@@ -3074,7 +3138,7 @@
 </ul>
 <p>The guidance does not contradict "no data collected, none shared", so the answers stand. If a later check finds that it does, raise it with Derek and Lucas rather than changing an answer here.</p>
 <p><strong>Data safety CSV: deferred.</strong> Play Console can import the Data safety form as a CSV, but nothing in this repository uploads to Play yet: releases are uploaded by hand, and the upload tool is deferred to <a href="https://github.com/derekwinters/lucas-doggiehood/issues/877">#877</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/859">#859</a>, <a href="../../engineering/ci-cd/#publishing-to-google-play">CI/CD → Publishing to Google Play</a>). Until it can send the form, the answers are entered by hand from the table above.</p>
-<h3 id="build-checklist_4">Build checklist<a class="headerlink" href="#build-checklist_4" title="Permanent link">&para;</a></h3>
+<h3 id="build-checklist_5">Build checklist<a class="headerlink" href="#build-checklist_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li>[x] One row per App content item, each with its answer and a link to the spec or decision that backs it (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/875">#875</a>).</li>
 <li>[x] The invariant is stated and <code>test_play_app_content.py</code> enforces it.</li>
@@ -3092,7 +3156,7 @@
 <li><strong>STORE-DOCS-002</strong> Each image is linked by its <strong>real committed path</strong>, relative to the page (<code>../../fastlane/metadata/android/en-US/images/…</code>), so the page renders on github.com. On the docs site, the MkDocs hook <code>hooks/store_images.py</code> rewrites those links onto <code>docs/store/images</code>, a committed relative symlink to the same folder, and changes nothing else: never the file name, never any other link. MkDocs follows the symlink, so both <code>mkdocs serve</code> and the <code>mike</code> build that <code>docs-publish.yml</code> publishes contain the real files.</li>
 <li><strong>STORE-DOCS-003</strong> A change to the store images rebuilds the site: <code>fastlane/metadata/android/en-US/images/**</code> and <code>hooks/store_images.py</code> are in <code>docs-publish.yml</code>'s <code>paths:</code> and in <code>docs-test.yml</code>'s docs-changed pattern.</li>
 </ul>
-<h3 id="build-checklist_5">Build checklist<a class="headerlink" href="#build-checklist_5" title="Permanent link">&para;</a></h3>
+<h3 id="build-checklist_6">Build checklist<a class="headerlink" href="#build-checklist_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li>[x] The page shows every committed store image in listing order, linked by its real path (STORE-DOCS-001, STORE-DOCS-002, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/988">#988</a>).</li>
 <li>[x] The hook's rewrite is a pure function, unit-tested, and the invariant is enforced by <code>test_store_images_page.py</code>.</li>
