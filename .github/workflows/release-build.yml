@@ -362,6 +362,25 @@ jobs:
           python3 .github/scripts/verify_release_permissions.py \
             "doggiehood-${TAG}.apk" "doggiehood-${TAG}-emulator.apk"
 
+      # The gate's own decision logic is unit-tested before it is trusted,
+      # same posture as the gates above.
+      - name: Unit-test the third-party notices gate
+        if: steps.license.outputs.present == 'true'
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_third_party_notices.py"
+
+      # Nothing is uploaded until every shipped asset is proven to carry the
+      # licence texts its third-party files require (#990): DejaVu Sans
+      # (Bitstream Vera) and androidx.core (Apache 2.0), committed in
+      # Assets/StreamingAssets/ThirdPartyNotices/. The emulator APK is a
+      # release asset too, so it is checked like the device APK and bundle.
+      - name: Verify the third-party notices
+        if: steps.license.outputs.present == 'true'
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 .github/scripts/verify_third_party_notices.py \
+            "doggiehood-${TAG}.apk" "doggiehood-${TAG}-emulator.apk" "doggiehood-${TAG}.aab"
+
       # The packager and the completeness check are unit-tested before they
       # are trusted, same posture as the gates above (#989).
       - name: Unit-test the store listing packager

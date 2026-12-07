@@ -112,6 +112,11 @@ jobs:
       - name: Unit-test the release permission gate
         run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_release_permissions.py"
 
+      # And the third-party notices gate (#990): it decides whether a release
+      # may ship, and it pins the release, RC and PR-build wiring.
+      - name: Unit-test the third-party notices gate
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_third_party_notices.py"
+
       # And the release's store listing packaging (#989): the packager that
       # zips the committed fastlane/metadata/android folder, and the check
       # that the release carries exactly its expected assets. Both decide what
