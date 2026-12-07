@@ -1,0 +1,51 @@
+name: store-listing
+
+# Checks the Google Play listing text (#872, docs/specs/store-listing.md#listing-text):
+# `docs/store/listing.md` is compiled into fastlane/metadata/android/en-US/{title,
+# short_description,full_description}.txt, and `store_listing.py --check` fails when a
+# sentence cites a spec section that does not exist, a headline spec page is not cited, a
+# spec page has no store marker, a text is over Play's limits, the title is not Unity's
+# productName, or the committed files are out of step with the page. It writes nothing.
+# Pure Python, stdlib only — no Unity, no pip deps.
+
+on:
+  pull_request:
+    paths:
+      - "docs/specs/**"
+      - "docs/store/**"
+      - "fastlane/metadata/**"
+      - "ProjectSettings/ProjectSettings.asset"
+      - ".github/scripts/store_listing.py"
+      - ".github/scripts/tests/test_store_listing.py"
+      - ".github/workflows/store-listing.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/specs/**"
+      - "docs/store/**"
+      - "fastlane/metadata/**"
+      - "ProjectSettings/ProjectSettings.asset"
+      - ".github/scripts/store_listing.py"
+      - ".github/scripts/tests/test_store_listing.py"
+      - ".github/workflows/store-listing.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Store listing text in step
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Unit-test the compiler and check
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_store_listing.py"
+
+      - name: Check the listing against the specs and the committed files
+        run: python3 .github/scripts/store_listing.py --check
