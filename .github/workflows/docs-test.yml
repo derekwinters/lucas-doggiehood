@@ -42,7 +42,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           if git diff --name-only "$BASE_SHA...$HEAD_SHA" \
-            | grep -qE '^(docs/|mkdocs\.yml|\.github/workflows/docs-(test|publish)\.yml)'; then
+            | grep -qE '^(docs/|mkdocs\.yml|\.github/workflows/docs-(test|publish)\.yml|fastlane/metadata/android/en-US/images/|hooks/store_images\.py)'; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"

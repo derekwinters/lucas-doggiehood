@@ -9,6 +9,9 @@ on:
       - "mkdocs.yml"
       - "docs/requirements.txt"
       - "VERSION"
+      # The Store images page shows these files through a symlink (#988).
+      - "fastlane/metadata/android/en-US/images/**"
+      - "hooks/store_images.py"
       - ".github/workflows/docs-publish.yml"
 
 permissions:
