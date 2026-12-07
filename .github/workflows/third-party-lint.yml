@@ -1,0 +1,53 @@
+name: third-party-lint
+
+# Enforces the third-party licence invariant (#991): nothing ships in the game
+# unless third-party.toml says where it came from and under which licence.
+# Fails when a shipped binary under Assets/ or a Packages/manifest.json /
+# build.gradle dependency has no manifest entry, when an entry's licence is not
+# on the allow-list, or when THIRD_PARTY_NOTICES.md is not what the manifest
+# generates. See docs/engineering/tech-stack.md ("Adding a third-party asset or
+# dependency") and docs/engineering/ci-cd.md.
+#
+# Path-filtered like geometry-lint, so it is not a required status check.
+# Pure Python, stdlib only (tomllib) — no Unity, no pip deps.
+
+on:
+  pull_request:
+    paths:
+      - "Assets/**"
+      - "Packages/manifest.json"
+      - "third-party.toml"
+      - "THIRD_PARTY_NOTICES.md"
+      - ".github/scripts/check_third_party.py"
+      - ".github/scripts/tests/test_check_third_party.py"
+      - ".github/workflows/third-party-lint.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "Assets/**"
+      - "Packages/manifest.json"
+      - "third-party.toml"
+      - "THIRD_PARTY_NOTICES.md"
+      - ".github/scripts/check_third_party.py"
+      - ".github/scripts/tests/test_check_third_party.py"
+      - ".github/workflows/third-party-lint.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Unit-test the check's decision logic
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_check_third_party.py"
+
+      - name: Check every third-party file and dependency is in the manifest
+        run: python3 .github/scripts/check_third_party.py --check
