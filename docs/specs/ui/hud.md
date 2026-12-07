@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # HUD
 
 *Wireframe issue: [#174](https://github.com/derekwinters/lucas-doggiehood/issues/174). Implements/covers: `HudOverlay`. Approved: Derek, 2026-07-23 (in-session).*

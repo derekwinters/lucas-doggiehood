@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Design & Architecture Specs
 
 This section is the implementation contract. Each page is a settled design area; every rule on it has already been decided (traceable to a GitHub issue) and is either fully specified or explicitly flagged as a placeholder pending real content.

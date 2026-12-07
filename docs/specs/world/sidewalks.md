@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Sidewalks & Walk Network
 
 *Related: [#106](https://github.com/derekwinters/lucas-doggiehood/issues/106) (this page), [#105](https://github.com/derekwinters/lucas-doggiehood/issues/105) (locked world dimensions this page consumes), [#128](https://github.com/derekwinters/lucas-doggiehood/issues/128) (front walkways, which replaced the driveway stubs on this page), [#109](https://github.com/derekwinters/lucas-doggiehood/issues/109) (multi-tile grid the walk network now derives its roads from, via [#398](https://github.com/derekwinters/lucas-doggiehood/issues/398)), [#112](https://github.com/derekwinters/lucas-doggiehood/issues/112) (approach-to-rest movement, which routes dogs to their comfort decorations over this network)*

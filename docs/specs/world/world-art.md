@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # World Art
 
 *Epic: [#795](https://github.com/derekwinters/lucas-doggiehood/issues/795). Spec: [#800](https://github.com/derekwinters/lucas-doggiehood/issues/800). Decisions: [#796](https://github.com/derekwinters/lucas-doggiehood/issues/796), [#797](https://github.com/derekwinters/lucas-doggiehood/issues/797)*

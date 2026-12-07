@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Dog profile
 
 *Wireframe issue: [#177](https://github.com/derekwinters/lucas-doggiehood/issues/177). Implements/covers: dog profile view (opened per [#165](https://github.com/derekwinters/lucas-doggiehood/issues/165)). Approved: Derek, 2026-07-24 (in-session).*

@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # Conversation panel
 
 *Wireframe issue: [#175](https://github.com/derekwinters/lucas-doggiehood/issues/175). Implements/covers: `ConversationPresenter`. Approved: Derek, 2026-07-24 (in-session).*

@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # House Design
 
 *Epic: [#767](https://github.com/derekwinters/lucas-doggiehood/issues/767). Spec: [#773](https://github.com/derekwinters/lucas-doggiehood/issues/773). Decisions: [#768](https://github.com/derekwinters/lucas-doggiehood/issues/768), [#769](https://github.com/derekwinters/lucas-doggiehood/issues/769), [#770](https://github.com/derekwinters/lucas-doggiehood/issues/770), [#771](https://github.com/derekwinters/lucas-doggiehood/issues/771), [#772](https://github.com/derekwinters/lucas-doggiehood/issues/772), [#789](https://github.com/derekwinters/lucas-doggiehood/issues/789), [#817](https://github.com/derekwinters/lucas-doggiehood/issues/817)*

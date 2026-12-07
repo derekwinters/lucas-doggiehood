@@ -1,3 +1,5 @@
+<!-- store: headline -->
+
 # Camera, Navigation & Controls
 
 *Epic: [#14](https://github.com/derekwinters/lucas-doggiehood/issues/14)*

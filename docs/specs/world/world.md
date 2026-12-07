@@ -1,3 +1,5 @@
+<!-- store: omit -->
+
 # World & Neighborhood
 
 *Epic: [#2](https://github.com/derekwinters/lucas-doggiehood/issues/2)*
