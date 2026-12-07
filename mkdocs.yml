@@ -109,3 +109,4 @@ nav:
       - Map Builder: tools/index.md
       - Hand-Authoring Unity Serialized Assets: engineering/unity-serialization.md
       - Blender Asset Pipeline: engineering/blender-pipeline.md
+  - Privacy policy: privacy.md

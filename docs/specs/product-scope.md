@@ -65,13 +65,21 @@ All-ages/family. The game aims to be cozy and simple enough for a family to play
 - The store graphics, the listing text and all in-game content must suit young children, including the 5 and under group.
 - The expected content rating is **Everyone / PEGI 3** ([#875](https://github.com/derekwinters/lucas-doggiehood/issues/875)).
 - No ads and no third-party SDKs, which [Monetization](#monetization) and [Connectivity](#connectivity) already require.
-- A privacy policy is required ([#873](https://github.com/derekwinters/lucas-doggiehood/issues/873)).
+- A privacy policy is required: see [Privacy policy](#privacy-policy) ([#873](https://github.com/derekwinters/lucas-doggiehood/issues/873)).
 
 **Teacher Approved** is an optional Play programme for family apps. Whether to apply is **not yet decided**; nothing here commits the project either way.
 
 **Invariant — everything player-facing suits the youngest declared age group.** Because the Play listing declares 5 and under, every store graphic, every line of listing text and all in-game content must be appropriate for a young child, and must stay within an Everyone / PEGI 3 rating. A change that would need a higher rating, or an ad or a non-Families-certified SDK, is out of scope. ([#858](https://github.com/derekwinters/lucas-doggiehood/issues/858))
 
 > **How the spec is changing (#858).** It used to say only "all-ages/family", not designed around any one age bracket → it now keeps that intent and adds the concrete Google Play declaration (all six age groups, 5 and under through 18 and over), the fact that this puts the game under Play's Families policy, and an invariant that everything player-facing suits the youngest group → because Play needs concrete age groups rather than "all-ages", and declaring children under 13 brings policy obligations that future store art, listing text and game content must respect.
+
+## Privacy policy
+
+*Added by [#873](https://github.com/derekwinters/lucas-doggiehood/issues/873).*
+
+The player-facing [privacy policy](../privacy.md) lives on the docs site, outside these design specs, at a fixed address: <https://derekwinters.github.io/lucas-doggiehood/latest/privacy/>. Google Play links to that address, so it uses `mike`'s `latest` alias and never a version-numbered path ([CI/CD → Docs site build & publish](../engineering/ci-cd.md#docs-site-build-publish)). The page also records the answers given in Play's data safety form, so the form and the policy are reviewed together.
+
+**Invariant — the policy states only what the game does.** The policy describes this page's [Connectivity](#connectivity), [Saved state](#saved-state) and [Audience](#audience) rules, and the [bug report](../engineering/bug-reports.md) contents, as they are, and promises nothing the code does not already do. A change that adds data leaving the device, a permission, or a network path updates `docs/privacy.md` and its data safety answers in the same pull request. `.github/scripts/tests/test_privacy_policy.py` fails if the page loses a required section (including the bug report section and the data safety answers), its effective date, its place in the site navigation, or its `latest` address.
 
 ## Build checklist
 
@@ -82,3 +90,4 @@ All-ages/family. The game aims to be cozy and simple enough for a family to play
 - [x] Everything the player earned, spent, or was given survives a relaunch; only presentation is session-only — see [Saved state](#saved-state) ([#704](https://github.com/derekwinters/lucas-doggiehood/issues/704))
 - [x] The app saves on backgrounding and on quit, and on an interval while it runs, so a session is never rolled back ([#704](https://github.com/derekwinters/lucas-doggiehood/issues/704))
 - [ ] Play Console target audience declares all six age groups (Families policy) — a Console setting, verified by hand when the App content declarations are filled in ([#858](https://github.com/derekwinters/lucas-doggiehood/issues/858) / [#875](https://github.com/derekwinters/lucas-doggiehood/issues/875))
+- [x] A privacy policy page (`docs/privacy.md`) states only what the game does, sits in the site navigation at the `latest/privacy/` address, and is guarded by `test_privacy_policy.py` ([#873](https://github.com/derekwinters/lucas-doggiehood/issues/873))
