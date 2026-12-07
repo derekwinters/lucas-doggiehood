@@ -1,0 +1,101 @@
+# Store Listing
+
+*Wireframe issue: [#861](https://github.com/derekwinters/lucas-doggiehood/issues/861) (epic [#857](https://github.com/derekwinters/lucas-doggiehood/issues/857)). Approved: pending — Derek and Lucas pick a caption style and approve the shot list and captions on #861.*
+*Mockup: [ui/mockups/store-screenshots.html](ui/mockups/store-screenshots.html). Captions: [Store screenshot captions](../store/captions.md).*
+
+**Chosen style: pending.** The three caption styles below are proposals. Once Derek and Lucas pick one, this line names it, the other two styles are removed from this page and the mockup, and the `Approved:` line above links the approval.
+
+## Purpose
+
+The Google Play listing shows a set of screenshots of the game. This page is the contract for them: what format they are, which shots there are, what moment each one shows, and how its caption is laid out. The tooling that stages the scenes ([#868](https://github.com/derekwinters/lucas-doggiehood/issues/868)) and the tooling that composes and checks the finished images ([#869](https://github.com/derekwinters/lucas-doggiehood/issues/869)) build only what this page lists.
+
+**Invariant — Every store screenshot traces to a shot ID on this page.** [#868](https://github.com/derekwinters/lucas-doggiehood/issues/868) stages and [#869](https://github.com/derekwinters/lucas-doggiehood/issues/869) composes only the `STORE-SHOT` IDs listed under [The shots](#the-shots). A screenshot with no ID here is not uploaded, and a new shot is added to this page before it is rendered.
+
+## Format
+
+These rules record Derek's decisions of 2026-12-04 on #861 and Google Play's screenshot limits as shown in Play Console.
+
+- **STORE-SHOT-010** Each screenshot is one **2560×1440 PNG**, **16:9 landscape**, with **no alpha channel**, and **under 8 MB**. The game is landscape-only ([Camera → Orientation](world/camera-controls.md#orientation)), so there are no portrait shots. The game's UI is authored at 1920×1200 (16:10, see [UI Wireframes](ui/index.md#target-platform-reference-resolution)), which Play does not accept, so every shot is **composed at 16:9**, HUD included, never cropped from a 16:10 frame.
+- **STORE-SHOT-011** There is **one set** of screenshots. It is rendered once into `fastlane/metadata/android/en-US/images/phoneScreenshots/`, and the same files are copied by name into `sevenInchScreenshots/` and `tenInchScreenshots/` (or uploaded to all three Play slots by the sync step). The tablet slots are never rendered separately. Tablets are the primary target and phones are included ([#860](https://github.com/derekwinters/lucas-doggiehood/issues/860)); 2560×1440 is inside every slot's size limits and is sharp on a 10-inch tablet.
+- **STORE-SHOT-012** The set holds **at least 4** shots (Play's minimum for promotion eligibility) and **at most 8** (the most Play shows).
+- **STORE-SHOT-013** Each shot's caption is a **headline** and a **supporting line**. Their wording lives only in [Store screenshot captions](../store/captions.md), one entry per shot ID, which the composing tool reads.
+- **STORE-SHOT-014** Each shot is a **frozen, staged scene**: a posed moment set up on purpose, not a capture of live play, so the same commit always gives the same image ([#868](https://github.com/derekwinters/lucas-doggiehood/issues/868)). The moments below describe what is posed, not how it is staged.
+
+## The shots
+
+Six shots, in listing order. These are **proposed** until approved on #861. The IDs are stable: a removed shot's ID is not reused.
+
+| ID | The moment it shows | Source spec | Caption |
+|---|---|---|---|
+| **STORE-SHOT-001** | The neighborhood from the default camera: the starting intersection and a grown street beside it, several finished houses in different colour schemes, three or four dogs out walking the sidewalks, and one speech bubble over a dog. | [World & Neighborhood](world/world.md), [Dog Behavior → Movement](dogs/behavior.md#movement), [Camera](world/camera-controls.md) | [STORE-SHOT-001](../store/captions.md#store-shot-001) |
+| **STORE-SHOT-002** | A conversation: the conversation panel open over the street, a dog asking for help in its own personality's words, with the accept and **Not now** buttons showing. | [Conversation System](quests/conversation-system.md), [Conversation Panel](ui/conversation-panel.md), [Dog Behavior → Breeds & personality](dogs/behavior.md#breeds-personality) | [STORE-SHOT-002](../store/captions.md#store-shot-002) |
+| **STORE-SHOT-003** | A quest being delivered: the delivery truck stopped at a dog's front door with its rear door open and the package down, the dog waiting at its door, and the quest-complete toast with its coin payout in the top-left. | [Quest Content → Buy something](quests/quest-content.md#2-buy-something), [Toast notification](ui/toast.md) | [STORE-SHOT-003](../store/captions.md#store-shot-003) |
+| **STORE-SHOT-004** | A decorated yard: the camera close on a level-4 house's patio, a dog lying on its newly delivered bed in the back yard. | [Decorations](decorations.md) | [STORE-SHOT-004](../store/captions.md#store-shot-004) |
+| **STORE-SHOT-005** | A new dog moving in: the **Welcome to the neighborhood!** pop-up for a parent-and-puppy household, over the house that has just been finished. | [Welcome pop-up](ui/welcome-popup.md), [Neighborhood Expansion → Move-in system](expansion.md#move-in-system) | [STORE-SHOT-005](../store/captions.md#store-shot-005) |
+| **STORE-SHOT-006** | Unlocking more of the map: zoomed out to the edge of the neighborhood, the gold expansion lock on an empty zone, and the **Unlock this area?** dialog with the coin cost on **Yes**. | [Neighborhood Expansion](expansion.md), [Confirmation dialog](ui/confirmation-dialog.md) | [STORE-SHOT-006](../store/captions.md#store-shot-006) |
+
+IDs `STORE-SHOT-007` and `STORE-SHOT-008` are left for up to two more shots; the format rules start at `STORE-SHOT-010`.
+
+## Caption styles (proposed)
+
+Three styles to choose from, each drawn at full size in the [mockup](ui/mockups/store-screenshots.html). All sizes are pixels of the final 2560×1440 image. Colours and type come from the default UI theme, Collar & Tag ([Art & UI Style → Theme 1](world/art-style.md#theme-1-collar-tag-default)): cream `#FFF6E5`, collar red `#D64545` headings, navy `#22313F` text, Lilita One headlines and Nunito body. The game frame inside each image is the staged scene of STORE-SHOT-014, with the HUD composed at 16:9.
+
+### Style A — Caption above the game
+
+A headline and one supporting line, centred above the game frame, on a plain cream background.
+
+| Constant | Value | Applies to |
+|---|---|---|
+| `StoreShot.BackgroundHex` | `#FFF6E5` | Solid background, edge to edge |
+| `StoreShot.CaptionTopPx` | `96` | Top of the headline |
+| `StoreShot.HeadlineFontPx` | `112` | Headline, Lilita One, collar red, centred, at most 1 line |
+| `StoreShot.SupportingGapPx` | `20` | Headline → supporting line |
+| `StoreShot.SupportingFontPx` | `60` | Supporting line, Nunito Bold, navy, centred, at most 1 line |
+| `StoreShot.FrameTopPx` | `360` | Top of the game frame |
+| `StoreShot.FrameWidthPx` × `FrameHeightPx` | `1792` × `1008` | Game frame (16:9), centred horizontally, 72 px clear of the bottom edge |
+| `StoreShot.FrameCornerRadiusPx` | `40` | Game frame corners, with a soft navy drop shadow |
+
+### Style B — Caption above a tablet
+
+Style A's background and caption, with the game shown inside a tablet.
+
+| Constant | Value | Applies to |
+|---|---|---|
+| `StoreShot.BackgroundHex`, `CaptionTopPx`, `HeadlineFontPx`, `SupportingGapPx`, `SupportingFontPx` | as Style A | Background and caption |
+| `StoreShot.DeviceTopPx` | `364` | Top of the tablet's outer edge |
+| `StoreShot.DeviceScreenWidthPx` × `DeviceScreenHeightPx` | `1680` × `945` | The game, inside the bezel (16:9) |
+| `StoreShot.DeviceBezelPx` | `28` | Bezel on every side, `#1B232C` |
+| `StoreShot.DeviceCornerRadiusPx` | `64` | Tablet outer corners (screen corners 36) |
+
+There is no status bar, navigation bar, camera dot or other device chrome, so the tablet is no particular make.
+
+### Style C — Full-bleed game with a caption band
+
+The game fills the whole image, and a cream band across the bottom carries the caption.
+
+| Constant | Value | Applies to |
+|---|---|---|
+| `StoreShot.FrameWidthPx` × `FrameHeightPx` | `2560` × `1440` | Game frame, edge to edge |
+| `StoreShot.CaptionBandHeightPx` | `232` | Band across the bottom, cream `#FFF6E5` |
+| `StoreShot.CaptionBandStripePx` | `14` | Collar-red stripe along the band's top edge |
+| `StoreShot.CaptionBandInsetPx` | `96` | Caption's left inset; the caption is left-aligned |
+| `StoreShot.HeadlineFontPx` | `88` | Headline, Lilita One, collar red, at most 1 line |
+| `StoreShot.SupportingFontPx` | `48` | Supporting line, Nunito Bold, navy, 8 px below the headline, at most 1 line |
+
+In Style C the band covers the bottom 232 px of the scene, so each staged scene must keep its subject above it; the conversation panel in STORE-SHOT-002 sits partly behind the band.
+
+## Notes
+
+- **Placeholders.** The mockup's game frames are labelled placeholder blocks showing where each shot's subject and overlays sit. The real frames come from the staged scenes of #868.
+- **Fonts in the mockup.** The mockup embeds Lilita One (SIL Open Font License, already bundled in the game) so the headlines render as they will. Nunito is not embedded, so the supporting lines fall back to a system font there.
+- **After the pick.** The chosen style's constants become the values #869 declares; its caption rules (one headline line and one supporting line) are checked as rendered, not by character count.
+
+## Build checklist
+
+- [x] [Mockup](ui/mockups/store-screenshots.html) shows three caption styles on 2560×1440 (16:9) canvases, each with a labelled placeholder game frame and an example caption ([#861](https://github.com/derekwinters/lucas-doggiehood/issues/861)).
+- [x] The format rules are recorded: 2560×1440, 16:9 landscape, PNG, no alpha, under 8 MB, one set copied to all three slots, 4–8 shots (STORE-SHOT-010 to STORE-SHOT-012).
+- [x] Six proposed shots, each with a stable ID, its moment, its source spec page and draft captions.
+- [x] The traceability invariant is stated, linking #868 and #869.
+- [ ] Derek and Lucas pick a style and approve the shot list and captions on #861; this page records the choice and the approval.
+- [ ] The scenes are staged and rendered ([#868](https://github.com/derekwinters/lucas-doggiehood/issues/868)).
+- [ ] The images are composed and checked against these rules ([#869](https://github.com/derekwinters/lucas-doggiehood/issues/869)).
