@@ -1,0 +1,21 @@
+Doggiehood art and content
+Copyright 2026 The Doggiehood authors. All rights reserved.
+
+This covers every model, texture, icon, image, animation, sound and piece of
+text in this repository that is not source code and is not listed in
+THIRD_PARTY_NOTICES.md. That includes the Blender sources under art-source/,
+and everything under Assets/Art/ (including the app icon and the splash
+cover art).
+
+None of it is licensed for reuse. You may view it here, but you may not copy,
+modify, distribute or publish it, in whole or in part, without written
+permission from the copyright holders.
+
+The source code is licensed separately, under the Apache License, Version 2.0
+(see LICENSE). That licence does not cover anything listed above.
+
+Third-party assets bundled with the game remain under their own licences, as
+listed in THIRD_PARTY_NOTICES.md.
+
+The Doggiehood name and app icon are not licensed by this file or by LICENSE,
+and may not be used to publish a copy or fork of the game.

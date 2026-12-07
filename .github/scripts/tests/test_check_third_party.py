@@ -13,6 +13,8 @@ reads `third-party.toml` at the repository root and fails when:
 * a component's licence is not on `licences.allowed`;
 * a component that must ship a licence or NOTICE text names no bundled text,
   or names one that is not committed;
+* an `[[own_work]]` entry names no `licence_file`, or names one that is not
+  committed (#992: our own work is declared under its own licence);
 * `THIRD_PARTY_NOTICES.md` differs from what the manifest generates.
 
 Each test builds a small fixture tree in a temporary directory and points the
@@ -53,8 +55,20 @@ PLATFORM = textwrap.dedent("""\
 
 OWN_ART = textwrap.dedent("""\
     [[own_work]]
+    name = "Art and content"
     description = "Our art"
+    licence = "All rights reserved"
+    licence_file = "LICENSE-ART"
     paths = ["Assets/Art/**"]
+    """)
+
+OWN_CODE = textwrap.dedent("""\
+    [[own_work]]
+    name = "Code"
+    description = "Our code"
+    licence = "Apache-2.0"
+    licence_file = "LICENSE"
+    paths = ["Assets/**/*.cs"]
     """)
 
 FONT_COMPONENT = textwrap.dedent("""\
@@ -93,6 +107,8 @@ class FixtureTree(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = self._tmp.name
         self.addCleanup(self._tmp.cleanup)
+        _write(self.root, "LICENSE", "Apache License")
+        _write(self.root, "LICENSE-ART", "All rights reserved.")
 
     def manifest(self, *sections):
         _write(self.root, check_third_party.MANIFEST, "\n".join(sections))
@@ -138,6 +154,7 @@ class ShippedFileTests(FixtureTree):
         self.manifest(ALLOWED, PLATFORM, textwrap.dedent("""\
             [[own_work]]
             description = "Icon only"
+            licence_file = "LICENSE-ART"
             paths = ["Assets/Art/*.png"]
             """))
         _write(self.root, "Assets/Art/Icon/app-icon.png", "image")
@@ -267,6 +284,41 @@ class LicenceTests(FixtureTree):
         self.assertIn("send-a-postcard", " ".join(self.problems()))
 
 
+class OwnWorkLicenceTests(FixtureTree):
+    """#992: our own work is declared under its own licence, never left implicit."""
+
+    def test_own_work_without_a_licence_file_fails(self):
+        self.manifest(ALLOWED, PLATFORM, OWN_ART.replace('licence_file = "LICENSE-ART"\n', ""))
+
+        problems = self.problems()
+
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("Art and content", problems[0])
+        self.assertIn("licence_file", problems[0])
+
+    def test_own_work_naming_an_uncommitted_licence_file_fails(self):
+        os.remove(os.path.join(self.root, "LICENSE-ART"))
+        self.manifest(ALLOWED, PLATFORM, OWN_ART)
+
+        problems = self.problems()
+
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("LICENSE-ART", problems[0])
+
+    def test_own_work_with_a_committed_licence_file_passes(self):
+        self.manifest(ALLOWED, PLATFORM, OWN_CODE, OWN_ART)
+        self.assertEqual(self.problems(), [])
+
+    def test_the_notices_point_at_each_own_work_licence_file(self):
+        self.manifest(ALLOWED, PLATFORM, OWN_CODE, OWN_ART, FONT_COMPONENT)
+        text = check_third_party.render_notices(check_third_party.load_manifest(self.root))
+
+        self.assertNotIn("original work", text)
+        self.assertIn("- **Code:** `Apache-2.0` — see [`LICENSE`](LICENSE)", text)
+        self.assertIn("- **Art and content:** All rights reserved — see [`LICENSE-ART`](LICENSE-ART)", text)
+        self.assertLess(text.index("LICENSE-ART"), text.index("## Example Sans"))
+
+
 class NoticesFileTests(FixtureTree):
 
     def setUp(self):
@@ -337,6 +389,12 @@ class RepositoryTests(unittest.TestCase):
         gltfast = next(c for n, c in components.items() if "glTFast" in n)
         self.assertEqual(gltfast["licence"], "Apache-2.0")
         self.assertEqual(gltfast["packages"], ["com.unity.cloud.gltfast"])
+
+    def test_our_own_code_and_art_are_declared_under_their_licences(self):
+        manifest = check_third_party.load_manifest(REPO_ROOT)
+        declared = {e["licence_file"]: e["licence"] for e in manifest["own_work"]}
+        self.assertEqual(declared, {"LICENSE": "Apache-2.0",
+                                    "LICENSE-ART": "All rights reserved"})
 
     def test_the_allow_list_is_the_approved_open_licences(self):
         allowed = check_third_party.load_manifest(REPO_ROOT)["licences"]["allowed"]

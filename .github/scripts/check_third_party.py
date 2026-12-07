@@ -71,8 +71,10 @@ HEADER = """\
      (issue #991). Do not edit by hand: change the manifest, then run
      `python3 .github/scripts/check_third_party.py` to regenerate this file. -->
 
-Doggiehood's own code is original work. This file credits third-party
-assets bundled into the project.
+This file credits third-party assets bundled into the project. Doggiehood's
+own work is not listed here; it is licensed as follows:
+
+{own_work}
 
 Where a licence requires its text to travel with every copy, that text is also
 bundled inside the game itself, in `Assets/StreamingAssets/ThirdPartyNotices/`
@@ -157,6 +159,16 @@ def find_problems(root, manifest):
     allowed = manifest.get("licences", {}).get("allowed", [])
 
     problems = []
+    for entry in manifest.get("own_work", []):
+        name = entry.get("name", "<unnamed own work>")
+        licence_file = entry.get("licence_file")
+        if not licence_file:
+            problems.append("[[own_work]] {0} names no licence_file (#992: our own "
+                            "work is declared under its own licence)".format(name))
+        elif not os.path.isfile(os.path.join(root, licence_file)):
+            problems.append("[[own_work]] {0} names licence_file {1}, which is not "
+                            "committed".format(name, licence_file))
+
     for path in _shipped_files(root):
         if not _matches(path, component_paths + own_work):
             problems.append(
@@ -232,13 +244,25 @@ def _render_platform(platform):
     return "\n".join(lines)
 
 
+def _render_own_work(manifest):
+    """One line per `[[own_work]]` entry, pointing at its licence file (#992)."""
+    lines = []
+    for entry in manifest.get("own_work", []):
+        licence = entry.get("licence", "")
+        if licence in manifest.get("licences", {}).get("allowed", []):
+            licence = "`{0}`".format(licence)
+        lines.append("- **{0}:** {1} — see [`{2}`]({2})".format(
+            entry.get("name", ""), licence, entry.get("licence_file", "")))
+    return "\n".join(lines)
+
+
 def render_notices(manifest):
     """The `THIRD_PARTY_NOTICES.md` text the manifest generates.
 
     Components come first, in manifest order; the platform (Unity) entries
     follow, apart from them. Own work is not listed.
     """
-    sections = [HEADER.rstrip("\n")]
+    sections = [HEADER.format(own_work=_render_own_work(manifest)).rstrip("\n")]
     sections.extend(_render_component(c) for c in manifest.get("component", []))
     sections.extend(_render_platform(p) for p in manifest.get("platform", []))
     return "\n\n".join(sections) + "\n"
