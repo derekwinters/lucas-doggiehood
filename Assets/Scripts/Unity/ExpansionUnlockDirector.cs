@@ -27,8 +27,8 @@ namespace Doggiehood.Unity
         // Dialog copy for the tile-unlock confirmation (approved wireframe
         // docs/specs/ui/confirmation-dialog.md; the cost on Yes is supplied
         // separately from the #295 TileUnlock pricing path).
-        private const string UnlockTitle = "Unlock this area?";
-        private const string UnlockBody = "Open up this part of the neighborhood so you can build houses here.";
+        public const string UnlockTitle = "Unlock this area?";
+        public const string UnlockBody = "Open up this part of the neighborhood so you can build houses here.";
 
         private GameState state;
         private Transform worldRoot;

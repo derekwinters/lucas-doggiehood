@@ -1,0 +1,104 @@
+name: store-screenshots
+
+# Verifies the committed raw store screenshots (#868, docs/specs/store-listing.md
+# STORE-SHOT-015..018). Renders every STORE-SHOT fresh in the game-ci editor
+# container on its software renderer and compares each with the committed
+# capture in store/screenshots/raw/ within STORE-SHOT-017's tolerance.
+#
+# Invariant — a store screenshot is never re-recorded by CI. This workflow only
+# renders and compares: it has read-only repository permissions, runs only the
+# capture's Verify entry point, and uploads fresh frames and difference images
+# as an artifact when a shot does not match. A changed image reaches `main` only
+# as an image diff in a pull request (#987).
+# .github/scripts/tests/test_store_screenshots_workflow.py pins all of this.
+#
+# Path filter: this is not a required check (#751's rule is for required
+# contexts), and only these paths can change what a store screenshot shows.
+
+on:
+  pull_request:
+    paths:
+      - "Assets/**"
+      - "Packages/**"
+      - "ProjectSettings/**"
+      - "store/**"
+      - ".github/store-screenshots/**"
+      - ".github/workflows/store-screenshots.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # STORE-SHOT-015: game-ci's editor image for the project's Unity version and
+  # the Android target, as unity-builder@v4 pulls it.
+  EDITOR_IMAGE_SUFFIX: android-3
+  STORE_IMAGE: doggiehood-store-screenshots:local
+
+jobs:
+  verify:
+    name: Store screenshots (verify only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The workflow's verify-only shape is itself tested before it is trusted.
+      - name: Unit-test the verify-only guard
+        run: |
+          python3 -m pip install pyyaml
+          python3 -m unittest discover -s .github/scripts/tests -p "test_store_screenshots_workflow.py"
+
+      - name: Check for Unity license secret
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ]; then
+            echo "::error title=Store screenshots cannot be verified::UNITY_LICENSE secret is not configured (issue #71)."
+            exit 1
+          fi
+
+      - name: Build the store screenshot image
+        run: |
+          UNITY_VERSION="$(awk '/^m_EditorVersion:/ {print $2}' ProjectSettings/ProjectVersion.txt)"
+          docker build \
+            --build-arg "EDITOR_IMAGE=unityci/editor:ubuntu-${UNITY_VERSION}-${EDITOR_IMAGE_SUFFIX}" \
+            -t "$STORE_IMAGE" .github/store-screenshots
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: unity-library-store-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: |
+            unity-library-store-
+            unity-library-android-
+
+      - name: Render and compare (never records)
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          customImage: ${{ env.STORE_IMAGE }}
+          targetPlatform: Android
+          buildMethod: Doggiehood.Unity.Editor.StoreScreenshotCapture.Verify
+          versioning: None
+          customParameters: -force-glcore
+
+      - name: Upload fresh frames and differences
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-screenshots-differences
+          path: artifacts/store-screenshots
+          if-no-files-found: ignore

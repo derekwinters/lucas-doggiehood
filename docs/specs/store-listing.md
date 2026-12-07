@@ -36,6 +36,23 @@ Six shots, in listing order, approved with their captions as proposed (Derek, 20
 
 IDs `STORE-SHOT-007` and `STORE-SHOT-008` are left for up to two more shots; the format rules start at `STORE-SHOT-010`.
 
+## Recording and verifying the raw captures
+
+*Issue: [#868](https://github.com/derekwinters/lucas-doggiehood/issues/868). Decisions: Derek, 2026-12-05 (renderer, frozen scene, tolerance) on #868.*
+
+These rules cover the **raw captures**: the full-frame game images that [#869](https://github.com/derekwinters/lucas-doggiehood/issues/869) later scales into the tablet frame and captions. They follow [simple-stretch-android](https://github.com/derekwinters/simple-stretch-android)'s store screenshots in everything but the renderer.
+
+- **STORE-SHOT-015** Each shot's raw capture is committed at **`store/screenshots/raw/<shot-id>.png`**, for example `store/screenshots/raw/STORE-SHOT-003.png`: a full-frame **2560×1440** 8-bit **RGB** PNG with **no alpha**, HUD included, composed at 16:9 (STORE-SHOT-010). It is rendered by a Unity Editor script, run headlessly in the game-ci editor container (`unityci/editor`, the project's Unity version, Android target) on its **software renderer**: OpenGL Core on Mesa's `llvmpipe`, under `xvfb` with a 2560×1440 screen, never with `-nographics`. Recording ([#987](https://github.com/derekwinters/lucas-doggiehood/issues/987)) and verifying use that same container image, so they draw the same pixels.
+- **STORE-SHOT-016** Every capture is staged from **frozen inputs**. The showcase save is built in Core (`ShowcaseSave`) through the game's own rules, from one fixed seed and one fixed time, and reads no clock. Each shot's camera pose, posed dogs and overlay come from Core's staging table (`ShowcaseShots`). The scene is staged with the simulation paused: no AI ticks, no wandering, no quest timers. Each posed dog stands at a fixed spot and facing, on a fixed animation clip sampled at a fixed time. Anything still random is seeded, the lighting is the scene's fixed lighting, and there is no motion blur or temporal anti-aliasing.
+- **STORE-SHOT-017** A fresh capture **matches** the committed one when each colour channel is within **2** (of 255) on every pixel, except on at most **0.1%** of the frame's pixels. A capture of a different size never matches. The renderer is not promised to be bit-for-bit repeatable, so this is not an exact match; re-tune these two numbers here, and only here, if real captures vary more.
+- **STORE-SHOT-018** CI **verifies only**. On every pull request it renders each shot fresh and compares it with the committed capture under STORE-SHOT-017. It fails when a committed capture is missing, is the wrong size, or differs beyond the tolerance, and it uploads the fresh frames and a difference image for each failing shot as a workflow artifact. It never writes to the repository.
+
+**Invariant — A store screenshot is never re-recorded by CI.** CI only renders and compares. A changed image reaches `main` only as an image diff in a pull request, recorded on purpose ([#987](https://github.com/derekwinters/lucas-doggiehood/issues/987)), where a person sees it.
+
+**Invariant — A staged shot reads no clock and no unseeded randomness.** The same commit always stages the same scene. A Core test builds the showcase twice and requires identical save bytes, and fails if any store staging code names a clock or an unseeded random source.
+
+Each capture is named by its shot ID, and the capture tool renders only the IDs in Core's staging table, which a Core test pins to [The shots](#the-shots) above, so every raw capture traces to a row of this page.
+
 ## Caption style — Style B, caption above a tablet
 
 A headline and one supporting line, centred above the game, on a plain cream background, with the game shown inside a tablet. All sizes are pixels of the final 2560×1440 image. Colours and type come from the default UI theme, Collar & Tag ([Art & UI Style → Theme 1](world/art-style.md#theme-1-collar-tag-default)): cream `#FFF6E5`, collar red `#D64545` headings, navy `#22313F` text, Lilita One headlines and Nunito body. The game inside the tablet is the staged scene of STORE-SHOT-014, with the HUD composed at 16:9.

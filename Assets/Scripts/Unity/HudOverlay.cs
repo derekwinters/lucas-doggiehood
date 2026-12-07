@@ -355,7 +355,20 @@ namespace Doggiehood.Unity
             GearTapped?.Invoke();
         }
 
+        /// <summary>#868: where the HUD reads "now" for the next-quest
+        /// countdown. The device clock in play; a staged store shot pins it to
+        /// the showcase's fixed time (STORE-SHOT-016).</summary>
+        public Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
+
         private void OnGUI()
+        {
+            Paint();
+        }
+
+        /// <summary>Draws the HUD for the current IMGUI event. Called from
+        /// <c>OnGUI</c> in play; #868's store capture calls it from its own
+        /// IMGUI pass, since a camera render does not include IMGUI.</summary>
+        public void Paint()
         {
             if (state == null)
             {
@@ -371,7 +384,7 @@ namespace Doggiehood.Unity
             // #683: painted only while Core says a slot is open; no hit target
             // (a label, not a button), so it never blocks a tap on the world.
             // The HH:MM text changes at most once a minute by construction.
-            var nextQuest = NextQuestLabel(DateTime.UtcNow);
+            var nextQuest = NextQuestLabel(Clock());
             if (nextQuest != null)
             {
                 DrawNextQuest(ComputeNextQuestRect(chip, ComputeNextQuestWidth(nextQuest)), nextQuest);

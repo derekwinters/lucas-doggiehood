@@ -264,6 +264,14 @@ namespace Doggiehood.Unity
 
         private void OnGUI()
         {
+            Paint();
+        }
+
+        /// <summary>Draws the toast for the current IMGUI event. Called from
+        /// <c>OnGUI</c> in play; #868's store capture calls it from its own
+        /// IMGUI pass, since a camera render does not include IMGUI.</summary>
+        public void Paint()
+        {
             if (phase == Phase.Idle || queue == null || !queue.HasCurrent)
             {
                 return;
