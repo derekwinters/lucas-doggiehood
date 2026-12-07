@@ -36,6 +36,7 @@ from verify_emulator_build_variant import (  # noqa: E402
     assess,
     read_apk_facts,
     read_manifest_package,
+    read_manifest_target_sdk,
 )
 
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
@@ -89,6 +90,31 @@ class ReadManifestPackageTests(unittest.TestCase):
     def test_rejects_a_truncated_manifest(self):
         with self.assertRaises(MalformedManifest):
             read_manifest_package(_fixture_bytes()[:64])
+
+
+class ReadManifestTargetSdkTests(unittest.TestCase):
+    """The same parser also reads `<uses-sdk android:targetSdkVersion>` (#865),
+    proven first against the real shipped manifest (ci-cd.md: a parser is
+    tested on a real captured fixture)."""
+
+    # What the shipped v0.14.0 manifest really carries: it was built with the
+    # target left on "Automatic", and the CI image's highest platform was 36.
+    FIXTURE_TARGET_SDK = 36
+
+    def test_reads_target_sdk_from_a_real_shipped_manifest(self):
+        self.assertEqual(read_manifest_target_sdk(_fixture_bytes()), self.FIXTURE_TARGET_SDK)
+
+    def test_a_manifest_without_a_target_sdk_is_unreadable_not_a_pass(self):
+        # Rename the attribute in the string pool (same length, UTF-16) so the
+        # document is still well-formed binary XML but carries no target.
+        renamed = _fixture_bytes().replace(
+            "targetSdkVersion".encode("utf-16-le"), "targetSdkVersioX".encode("utf-16-le"))
+        with self.assertRaises(MalformedManifest):
+            read_manifest_target_sdk(renamed)
+
+    def test_rejects_a_document_that_is_not_binary_xml(self):
+        with self.assertRaises(MalformedManifest):
+            read_manifest_target_sdk(b'<?xml version="1.0"?><manifest/>')
 
 
 class ReadApkFactsTests(unittest.TestCase):
