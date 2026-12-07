@@ -71,3 +71,50 @@ There is no status bar, navigation bar, camera dot or other device chrome, so th
 - [x] Derek picks a style and approves the shot list and captions on #861; this page records the choice and the approval (Style B, Derek, 2026-12-06).
 - [ ] The scenes are staged and rendered ([#868](https://github.com/derekwinters/lucas-doggiehood/issues/868)).
 - [ ] The images are composed and checked against these rules ([#869](https://github.com/derekwinters/lucas-doggiehood/issues/869)).
+
+## Feature graphic
+
+*Wireframe issue: [#862](https://github.com/derekwinters/lucas-doggiehood/issues/862) (final art: [#871](https://github.com/derekwinters/lucas-doggiehood/issues/871)). Mockup: [ui/mockups/feature-graphic.html](ui/mockups/feature-graphic.html).*
+
+**Chosen direction: pending.**
+
+The feature graphic is the banner at the top of the Google Play listing, also used in some promotions. Three directions are proposed below, each drawn at full size and at thumbnail size, with the safe area overlaid, in the [mockup](ui/mockups/feature-graphic.html). Derek and Lucas pick one, and its ID goes on the **Chosen direction** line above before #871 starts.
+
+### Size and format
+
+- **1024 × 500 px**, JPEG or 24-bit PNG with no alpha ([Google Play Console Help: Add preview assets to showcase your app](https://support.google.com/googleplay/android-developer/answer/9866151)).
+
+### Safe area
+
+Google's guidance, from the same page:
+
+- Keep the main visuals and the focal point towards the **centre** of the graphic.
+- Keep key elements (logo, app name, main slogan, main UI) **out of the cut-off zones**, because the graphic may be cut off depending on where Play shows it, and some places draw extra UI over it.
+- Keep background elements to the **edges**.
+- Avoid fine detail, which will not show on many phone screens.
+- If the listing has a preview video, its **play button is drawn over the graphic**.
+
+**The cut-off zone margins are not verified.** Google shows the cut-off zones only as red areas in a picture and gives no pixel or percentage figures, and that picture could not be checked when the mockup was made. The red bands in the mockup (10% of the width at each side, 10% of the height at top and bottom) and its play-button circle are **illustrative placeholders, not Google's numbers**, and say so on the page. The real margins are read off Google's picture before #871 sets any constant.
+
+### Directions
+
+| ID | Direction | What it is |
+|---|---|---|
+| **STORE-GRAPHIC-A** | Splash crop | The launch splash art ([#841](https://github.com/derekwinters/lucas-doggiehood/issues/841)) **recomposed** for 1024 × 500 from its separate layers in `art-source/splash/`, not a stretched or plain crop. The background layers move up, the title is re-sized and kept inside the safe area, and the dog group is re-scaled and spread across the width. |
+| **STORE-GRAPHIC-B** | Breed lineup | The nine game breeds in a row at their true relative sizes, in front of one of the game's Blender houses, with the title, on the Collar & Tag cream background. Built from the breeds' existing review renders and the house lineup render. |
+| **STORE-GRAPHIC-C** | Simple Stretch style | Following [simple-stretch-android](https://github.com/derekwinters/simple-stretch-android)'s feature graphic (its `STORE-GRAPHIC-001` to `007`): a solid background in the screenshots' colour, a headline and supporting line, and two framed game screens, the front one overlapping the back one. No app icon or title. Because the game is landscape-only, the frames are landscape. |
+
+Notes on the mockup:
+
+- **No new art.** Every image in the mockup is a trim, downscale or background key of art already in the repository, embedded in the HTML so it opens offline.
+- **Direction C uses stand-ins.** Its two screens are Blender review renders, labelled as stand-ins, because there are no showcase captures yet. Its headline and supporting line are marked as placeholder text (the draft wording proposed on #861) until #861's captions are approved. Its background is the cream `#FFF6E5` proposed for the screenshots on #861, which is also pending.
+- **If C is chosen**, #871 renders the graphic from [#868](https://github.com/derekwinters/lucas-doggiehood/issues/868)'s showcase captures and the approved captions, not from `art-source/`.
+
+### Build checklist
+
+- [x] Three directions, `STORE-GRAPHIC-A/B/C`, each shown at 1024 × 500 and at thumbnail size with the safe area marked, in the [mockup](ui/mockups/feature-graphic.html) ([#862](https://github.com/derekwinters/lucas-doggiehood/issues/862)).
+- [x] A is built from the separate #841 splash layers and B from existing breed art; no new art is drawn.
+- [x] C labels its stand-in screens and marks its headline as placeholder.
+- [x] Every image the mockup uses is embedded; it opens offline and makes no network calls.
+- [ ] The cut-off zone margins are read off Google's picture and replace the illustrative ones.
+- [ ] Derek and Lucas pick a direction, and it is written on the **Chosen direction** line before #871 starts.

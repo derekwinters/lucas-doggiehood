@@ -86,6 +86,7 @@ nav:
           - Store listing: specs/store-listing.md
           - Screenshot captions: store/captions.md
           - Screenshot mockup: specs/ui/mockups/store-screenshots.html
+          - Feature graphic mockup: specs/ui/mockups/feature-graphic.html
       - Decorations: specs/decorations.md
       - Neighborhood Expansion (Post-MVP): specs/expansion.md
       - Audio: specs/audio.md
