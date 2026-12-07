@@ -462,9 +462,6 @@ class PrBuildProofTests(unittest.TestCase):
         self.assertIn("build/Android", block)
         self.assertIn("build-bundle/Android", block)
 
-    def test_pr_build_unit_tests_the_gate(self):
-        self.assertIn('-p "{0}"'.format(GATE_TESTS), _workflow_text("pr-build.yml"))
-
 
 if __name__ == "__main__":
     unittest.main()

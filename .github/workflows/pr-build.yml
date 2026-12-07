@@ -194,9 +194,7 @@ jobs:
       # same #764 posture as the signature gate: on every PR it reads every
       # native library in the debug APK and debug bundle this job just built.
       # It runs after the upload so the APK is kept even when the gate fails.
-      - name: Unit-test the 16 KB alignment gate
-        if: steps.license.outputs.present == 'true'
-        run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_16kb_alignment.py"
+      # Its unit tests run in ci-tests.yml on every PR.
 
       - name: Prove the 16 KB alignment gate on the built APK and app bundle
         if: steps.license.outputs.present == 'true'
