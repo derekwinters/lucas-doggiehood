@@ -32,7 +32,10 @@
   h2{font-size:24px;margin:40px 0 6px;}
   .lede{font-size:16px;color:var(--muted);max-width:72ch;margin:0 0 8px;}
   .scalenote{font-size:12.5px;color:var(--accent);font-weight:600;margin:0 0 18px;}
-  .pending{display:inline-block;margin:6px 0 18px;padding:8px 14px;border:2px dashed var(--accent);border-radius:10px;font-weight:700;}
+  .chosen{display:inline-block;margin:6px 0 18px;padding:8px 14px;border:2px solid var(--accent);border-radius:10px;font-weight:700;}
+  .stylehead .verdict{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:2px 10px;border-radius:999px;border:1px solid var(--hair);color:var(--muted);}
+  .stylehead .verdict.is-chosen{background:var(--accent);border-color:var(--accent);color:var(--bg);}
+  section.not-chosen .viewer{opacity:.6;}
   .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 8px;font-size:14px;}
   .controls select{font:inherit;padding:4px 8px;border-radius:8px;border:1px solid var(--hair);background:var(--bg-2);color:var(--text);}
   .stylehead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}
@@ -128,19 +131,19 @@
 </head>
 <body>
 <div class="wrap">
-  <p class="eyebrow">Wireframe #861 · Store listing · proposal</p>
+  <p class="eyebrow">Wireframe #861 · Store listing · approved</p>
   <h1>Store screenshots: caption styles and shot list</h1>
-  <p class="lede">Three ways to put a caption on the Google Play screenshots, and the six shots to put them on. Every canvas below is the full <b>2560×1440 (16:9 landscape)</b> image, the one size used for the phone, 7-inch and 10-inch slots. Paint is the default Collar &amp; Tag theme. Text spec: <code>docs/specs/store-listing.md</code>; caption text: <code>docs/store/captions.md</code>.</p>
+  <p class="lede">The three proposed ways to put a caption on the Google Play screenshots, with the chosen one marked, and the six approved shots to put it on. Every canvas below is the full <b>2560×1440 (16:9 landscape)</b> image, the one size used for the phone, 7-inch and 10-inch slots. Paint is the default Collar &amp; Tag theme. Text spec: <code>docs/specs/store-listing.md</code>; caption text: <code>docs/store/captions.md</code>.</p>
   <p class="scalenote">Canvases are drawn at full size and scaled down to fit the page. Game frames are labelled placeholders for the staged scenes of #868; the HUD and overlays are composed at 16:9, their shapes approximate.</p>
-  <div class="pending">Chosen style: pending</div>
+  <div class="chosen">Chosen style: B, caption above a tablet (Derek, 2026-12-06). A and C are kept for reference.</div>
 
   <div class="controls">
     <label for="pick">Caption and frame shown on the three styles:</label>
     <select id="pick"></select>
   </div>
 
-  <section id="style-a">
-    <div class="stylehead"><h2>Style A</h2><span class="tag">Caption above the game</span></div>
+  <section id="style-a" class="not-chosen">
+    <div class="stylehead"><h2>Style A</h2><span class="tag">Caption above the game</span><span class="verdict">Not chosen</span></div>
     <p class="desc">Headline and one supporting line, centred on plain cream, over a rounded game frame (1792×1008) with a soft shadow.</p>
     <div class="viewer" data-w="2560" data-h="1440"><div class="scaled"><div class="shot styleA">
       <div class="cap"><p class="headline"></p><p class="supporting"></p></div>
@@ -148,8 +151,8 @@
     </div></div></div>
   </section>
 
-  <section id="style-b">
-    <div class="stylehead"><h2>Style B</h2><span class="tag">Caption above a tablet</span></div>
+  <section id="style-b" class="is-chosen">
+    <div class="stylehead"><h2>Style B</h2><span class="tag">Caption above a tablet</span><span class="verdict is-chosen">Chosen</span></div>
     <p class="desc">Style A's caption and background, with the game inside a plain dark tablet (1680×945 screen, 28 px bezel, no status bar or camera).</p>
     <div class="viewer" data-w="2560" data-h="1440"><div class="scaled"><div class="shot styleB">
       <div class="cap"><p class="headline"></p><p class="supporting"></p></div>
@@ -157,8 +160,8 @@
     </div></div></div>
   </section>
 
-  <section id="style-c">
-    <div class="stylehead"><h2>Style C</h2><span class="tag">Full-bleed with a caption band</span></div>
+  <section id="style-c" class="not-chosen">
+    <div class="stylehead"><h2>Style C</h2><span class="tag">Full-bleed with a caption band</span><span class="verdict">Not chosen</span></div>
     <p class="desc">The game fills the whole image; a cream band with a collar-red top stripe carries a left-aligned caption across the bottom 232 px.</p>
     <div class="viewer" data-w="2560" data-h="1440"><div class="scaled"><div class="shot styleC">
       <div class="frame" data-game="2560"></div>
@@ -167,8 +170,8 @@
   </section>
 
   <section id="shot-list">
-    <h2>Proposed shot list</h2>
-    <p class="desc">Six shots in listing order, each a posed moment from a spec page. IDs <code>STORE-SHOT-007</code> and <code>-008</code> are spare. Captions are drafts for families to read.</p>
+    <h2>Shot list (approved)</h2>
+    <p class="desc">Six shots in listing order, each a posed moment from a spec page. IDs <code>STORE-SHOT-007</code> and <code>-008</code> are spare. Captions approved as proposed (Derek, 2026-12-06).</p>
     <div class="shots" id="shots"></div>
   </section>
 

@@ -4,7 +4,7 @@ The caption on each Google Play screenshot, one entry per shot ID of the [store 
 
 Each entry is a `##` heading with the shot ID, then a `Headline:` line and a `Supporting:` line. Captions are plain and friendly, for families, and only describe what the game does as its spec pages say.
 
-**Status: draft.** These captions are proposed on [#861](https://github.com/derekwinters/lucas-doggiehood/issues/861) and are final once Derek and Lucas approve them there.
+**Status: approved.** Derek approved these captions as proposed on [#861](https://github.com/derekwinters/lucas-doggiehood/issues/861) on 2026-12-06.
 
 ## STORE-SHOT-001
 

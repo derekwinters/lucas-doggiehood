@@ -1,9 +1,9 @@
 # Store Listing
 
-*Wireframe issue: [#861](https://github.com/derekwinters/lucas-doggiehood/issues/861) (epic [#857](https://github.com/derekwinters/lucas-doggiehood/issues/857)). Approved: pending — Derek and Lucas pick a caption style and approve the shot list and captions on #861.*
+*Wireframe issue: [#861](https://github.com/derekwinters/lucas-doggiehood/issues/861) (epic [#857](https://github.com/derekwinters/lucas-doggiehood/issues/857)). Approved: Derek, 2026-12-06 — caption style B, the six shots and their captions, as proposed, on #861.*
 *Mockup: [ui/mockups/store-screenshots.html](ui/mockups/store-screenshots.html). Captions: [Store screenshot captions](../store/captions.md).*
 
-**Chosen style: pending.** The three caption styles below are proposals. Once Derek and Lucas pick one, this line names it, the other two styles are removed from this page and the mockup, and the `Approved:` line above links the approval.
+**Chosen style: Style B — caption above a tablet** (Derek, 2026-12-06). Only Style B's constants below are the contract. Styles A and C were proposed and not chosen; the [mockup](ui/mockups/store-screenshots.html) keeps all three for reference, with Style B marked as chosen.
 
 ## Purpose
 
@@ -23,7 +23,7 @@ These rules record Derek's decisions of 2026-12-04 on #861 and Google Play's scr
 
 ## The shots
 
-Six shots, in listing order. These are **proposed** until approved on #861. The IDs are stable: a removed shot's ID is not reused.
+Six shots, in listing order, approved with their captions as proposed (Derek, 2026-12-06, on #861). The IDs are stable: a removed shot's ID is not reused.
 
 | ID | The moment it shows | Source spec | Caption |
 |---|---|---|---|
@@ -36,13 +36,9 @@ Six shots, in listing order. These are **proposed** until approved on #861. The 
 
 IDs `STORE-SHOT-007` and `STORE-SHOT-008` are left for up to two more shots; the format rules start at `STORE-SHOT-010`.
 
-## Caption styles (proposed)
+## Caption style — Style B, caption above a tablet
 
-Three styles to choose from, each drawn at full size in the [mockup](ui/mockups/store-screenshots.html). All sizes are pixels of the final 2560×1440 image. Colours and type come from the default UI theme, Collar & Tag ([Art & UI Style → Theme 1](world/art-style.md#theme-1-collar-tag-default)): cream `#FFF6E5`, collar red `#D64545` headings, navy `#22313F` text, Lilita One headlines and Nunito body. The game frame inside each image is the staged scene of STORE-SHOT-014, with the HUD composed at 16:9.
-
-### Style A — Caption above the game
-
-A headline and one supporting line, centred above the game frame, on a plain cream background.
+A headline and one supporting line, centred above the game, on a plain cream background, with the game shown inside a tablet. All sizes are pixels of the final 2560×1440 image. Colours and type come from the default UI theme, Collar & Tag ([Art & UI Style → Theme 1](world/art-style.md#theme-1-collar-tag-default)): cream `#FFF6E5`, collar red `#D64545` headings, navy `#22313F` text, Lilita One headlines and Nunito body. The game inside the tablet is the staged scene of STORE-SHOT-014, with the HUD composed at 16:9.
 
 | Constant | Value | Applies to |
 |---|---|---|
@@ -51,17 +47,6 @@ A headline and one supporting line, centred above the game frame, on a plain cre
 | `StoreShot.HeadlineFontPx` | `112` | Headline, Lilita One, collar red, centred, at most 1 line |
 | `StoreShot.SupportingGapPx` | `20` | Headline → supporting line |
 | `StoreShot.SupportingFontPx` | `60` | Supporting line, Nunito Bold, navy, centred, at most 1 line |
-| `StoreShot.FrameTopPx` | `360` | Top of the game frame |
-| `StoreShot.FrameWidthPx` × `FrameHeightPx` | `1792` × `1008` | Game frame (16:9), centred horizontally, 72 px clear of the bottom edge |
-| `StoreShot.FrameCornerRadiusPx` | `40` | Game frame corners, with a soft navy drop shadow |
-
-### Style B — Caption above a tablet
-
-Style A's background and caption, with the game shown inside a tablet.
-
-| Constant | Value | Applies to |
-|---|---|---|
-| `StoreShot.BackgroundHex`, `CaptionTopPx`, `HeadlineFontPx`, `SupportingGapPx`, `SupportingFontPx` | as Style A | Background and caption |
 | `StoreShot.DeviceTopPx` | `364` | Top of the tablet's outer edge |
 | `StoreShot.DeviceScreenWidthPx` × `DeviceScreenHeightPx` | `1680` × `945` | The game, inside the bezel (16:9) |
 | `StoreShot.DeviceBezelPx` | `28` | Bezel on every side, `#1B232C` |
@@ -69,33 +54,20 @@ Style A's background and caption, with the game shown inside a tablet.
 
 There is no status bar, navigation bar, camera dot or other device chrome, so the tablet is no particular make.
 
-### Style C — Full-bleed game with a caption band
-
-The game fills the whole image, and a cream band across the bottom carries the caption.
-
-| Constant | Value | Applies to |
-|---|---|---|
-| `StoreShot.FrameWidthPx` × `FrameHeightPx` | `2560` × `1440` | Game frame, edge to edge |
-| `StoreShot.CaptionBandHeightPx` | `232` | Band across the bottom, cream `#FFF6E5` |
-| `StoreShot.CaptionBandStripePx` | `14` | Collar-red stripe along the band's top edge |
-| `StoreShot.CaptionBandInsetPx` | `96` | Caption's left inset; the caption is left-aligned |
-| `StoreShot.HeadlineFontPx` | `88` | Headline, Lilita One, collar red, at most 1 line |
-| `StoreShot.SupportingFontPx` | `48` | Supporting line, Nunito Bold, navy, 8 px below the headline, at most 1 line |
-
-In Style C the band covers the bottom 232 px of the scene, so each staged scene must keep its subject above it; the conversation panel in STORE-SHOT-002 sits partly behind the band.
+**Not chosen.** Style A (caption above a bare rounded game frame) and Style C (full-bleed game with a cream caption band across the bottom) were the other two proposals. Their constants are not part of this contract and #869 does not declare them; they are drawn only in the [mockup](ui/mockups/store-screenshots.html), for reference.
 
 ## Notes
 
 - **Placeholders.** The mockup's game frames are labelled placeholder blocks showing where each shot's subject and overlays sit. The real frames come from the staged scenes of #868.
 - **Fonts in the mockup.** The mockup embeds Lilita One (SIL Open Font License, already bundled in the game) so the headlines render as they will. Nunito is not embedded, so the supporting lines fall back to a system font there.
-- **After the pick.** The chosen style's constants become the values #869 declares; its caption rules (one headline line and one supporting line) are checked as rendered, not by character count.
+- **Constants for #869.** Style B's constants above are the values #869 declares; its caption rules (one headline line and one supporting line) are checked as rendered, not by character count.
 
 ## Build checklist
 
 - [x] [Mockup](ui/mockups/store-screenshots.html) shows three caption styles on 2560×1440 (16:9) canvases, each with a labelled placeholder game frame and an example caption ([#861](https://github.com/derekwinters/lucas-doggiehood/issues/861)).
 - [x] The format rules are recorded: 2560×1440, 16:9 landscape, PNG, no alpha, under 8 MB, one set copied to all three slots, 4–8 shots (STORE-SHOT-010 to STORE-SHOT-012).
-- [x] Six proposed shots, each with a stable ID, its moment, its source spec page and draft captions.
+- [x] Six shots, each with a stable ID, its moment, its source spec page and its caption.
 - [x] The traceability invariant is stated, linking #868 and #869.
-- [ ] Derek and Lucas pick a style and approve the shot list and captions on #861; this page records the choice and the approval.
+- [x] Derek picks a style and approves the shot list and captions on #861; this page records the choice and the approval (Style B, Derek, 2026-12-06).
 - [ ] The scenes are staged and rendered ([#868](https://github.com/derekwinters/lucas-doggiehood/issues/868)).
 - [ ] The images are composed and checked against these rules ([#869](https://github.com/derekwinters/lucas-doggiehood/issues/869)).
