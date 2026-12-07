@@ -5,7 +5,10 @@ name: pr-build
 #   - versionName = VERSION file + short commit SHA, e.g. 0.1.0-a1b2c3d
 #   - versionCode = total commit count (git rev-list --count HEAD) (#81) —
 #     deterministic, strictly increasing as commits land, and independent of
-#     both versionName and any CI run-number state
+#     both versionName and any CI run-number state. Debug builds only: they
+#     install under the separate `.debug` id, so this never competes with a
+#     release's versionCode, which is major*10000 + minor*100 + patch of
+#     VERSION (#864, docs/engineering/versioning.md)
 #   - Android default debug signing (no keystore secrets — deliberate)
 #   - APK uploaded as a workflow artifact only (no store/Firebase distribution)
 #

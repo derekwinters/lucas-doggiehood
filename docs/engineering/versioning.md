@@ -1,6 +1,6 @@
 # Versioning & Releases
 
-*Issues: [#73](https://github.com/derekwinters/lucas-doggiehood/issues/73), [#74](https://github.com/derekwinters/lucas-doggiehood/issues/74), [#81](https://github.com/derekwinters/lucas-doggiehood/issues/81), [#114](https://github.com/derekwinters/lucas-doggiehood/issues/114)*
+*Issues: [#73](https://github.com/derekwinters/lucas-doggiehood/issues/73), [#74](https://github.com/derekwinters/lucas-doggiehood/issues/74), [#81](https://github.com/derekwinters/lucas-doggiehood/issues/81), [#114](https://github.com/derekwinters/lucas-doggiehood/issues/114), [#864](https://github.com/derekwinters/lucas-doggiehood/issues/864)*
 
 ## Version source of truth
 
@@ -61,10 +61,11 @@ PR-body trickery:
   mechanism.
 
 Because each issue now lands as its own squash commit, `main` gains one commit
-per merged issue rather than one per multi-issue batch. Android's `versionCode`
-(derived below as `git rev-list --count main`) therefore rises one-per-issue —
-a smaller, steadier increment that is still strictly monotonic and
-deterministic.
+per merged issue rather than one per multi-issue batch. The debug PR and RC
+builds' `versionCode` (the commit count, see [below](#android-version-code))
+therefore rises one-per-issue — a smaller, steadier increment that is still
+strictly monotonic and deterministic. Release builds don't use the commit count
+at all; their `versionCode` comes from `VERSION`.
 
 ## Changelog is not release notes
 
@@ -72,7 +73,18 @@ deterministic.
 
 ## Android version code
 
-Android's `versionCode` (a plain incrementing integer, separate from the human-readable `versionName`) is derived at build time as `git rev-list --count main` — deterministic and always increasing, independent of CI run-number state. ([#81](https://github.com/derekwinters/lucas-doggiehood/issues/81))
+Android's `versionCode` is a plain integer, separate from the human-readable `versionName`. Google Play refuses any upload whose `versionCode` is not higher than every earlier upload. There is one scheme per application ID ([#864](https://github.com/derekwinters/lucas-doggiehood/issues/864)):
+
+- **Release builds** (the device APK, the emulator APK and the app bundle that `release-please.yml` and `release-build.yml` attach to a release) use **`major * 10000 + minor * 100 + patch`** of `VERSION` — `0.18.0` → `1800`, `1.2.3` → `10203`. This is the formula Simple Stretch uses. Core's `AndroidVersionCode` computes it; `ReleaseVersionCodeBuildProcessor` (an Editor pre-build hook) applies it to `PlayerSettings.Android.bundleVersionCode` on every build that doesn't ask for the debug variant, logs `[Doggiehood] Release versionCode applied:`, and restores the committed value afterwards, so `ProjectSettings.asset` is never edited. The emulator variant is release-signed and attached to the release, so it counts as a release. The release workflows pass the same number to game-ci (`verify_release_version_code.py --print-expected VERSION`), and before anything is uploaded `.github/scripts/verify_release_version_code.py` reads the `versionCode` out of all three built assets and fails the release unless each equals the formula applied to `VERSION`.
+- **Debug PR and RC builds** (`pr-build.yml`, `rc-build.yml`) keep `git rev-list --count HEAD` — deterministic and always increasing, independent of CI run-number state ([#81](https://github.com/derekwinters/lucas-doggiehood/issues/81)). They are debug-signed, never uploaded, and installed under the separate `.debug` application ID, so their codes never compete with a release's. Giving them the formula would make every PR build of one version share a code, and mixing the two schemes inside the `.debug` ID would let an RC (≈1900) block later PR builds (≈450) from installing over it.
+
+**Invariant — every release's versionCode is strictly greater than the one before it.** `AndroidVersionCodeTests` pins that the formula rises strictly across patch, minor and major bumps.
+
+**Invariant — a release build's versionCode is exactly the formula applied to `/VERSION`; a version whose minor or patch is 100 or more is rejected, never encoded.** `0.1.100` would encode to `200`, the same as `0.2.0`, so `AndroidVersionCode` throws for it (and for a prerelease suffix or a result above Play's ceiling of 2,100,000,000), the release build fails, and `verify_release_version_code.py` refuses any asset whose code doesn't match.
+
+Switching was upgrade-safe: v0.18.0 shipped with the commit count (≈444), and the formula gives at least 1900 for the next minor, so every release after the switch lands above every release before it and sideloaded installs still upgrade in place.
+
+> **How the spec is changing (#864).** It used to say every build's `versionCode` is `git rev-list --count main` → it now says release builds use `major * 10000 + minor * 100 + patch` of `VERSION`, checked against each built asset before upload, while debug PR/RC builds keep the commit count under the `.debug` ID → because Play needs every upload's code to beat the last, and a commit count has no link to the release number and nothing checked what a built asset actually carried.
 
 A rising `versionCode` is only half of what makes an upgrade work. Android also refuses to install a new APK over an installed one whose **signing certificate** differs, so every release artifact is signed with the one stable release key and verified against a pinned certificate before it is published ([#630](https://github.com/derekwinters/lucas-doggiehood/issues/630); see [Release signing](ci-cd.md#release-signing-and-in-place-upgrades)). That is what carries the save-compatibility guarantee ([#628](https://github.com/derekwinters/lucas-doggiehood/issues/628)) onto a real device: a save format that survives an upgrade is only useful if the upgrade itself installs in place.
 
