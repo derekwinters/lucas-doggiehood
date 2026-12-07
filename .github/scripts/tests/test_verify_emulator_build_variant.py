@@ -36,6 +36,7 @@ from verify_emulator_build_variant import (  # noqa: E402
     assess,
     read_apk_facts,
     read_manifest_package,
+    read_manifest_permissions,
     read_manifest_target_sdk,
 )
 
@@ -115,6 +116,22 @@ class ReadManifestTargetSdkTests(unittest.TestCase):
     def test_rejects_a_document_that_is_not_binary_xml(self):
         with self.assertRaises(MalformedManifest):
             read_manifest_target_sdk(b'<?xml version="1.0"?><manifest/>')
+
+
+class ReadManifestPermissionsTests(unittest.TestCase):
+    """The same parser also lists every requested permission (#867), proven
+    first against the real shipped manifest, which requests none."""
+
+    def test_the_real_shipped_manifest_requests_no_permissions(self):
+        self.assertEqual(read_manifest_permissions(_fixture_bytes()), [])
+
+    def test_rejects_a_document_that_is_not_binary_xml(self):
+        with self.assertRaises(MalformedManifest):
+            read_manifest_permissions(b'<?xml version="1.0"?><manifest/>')
+
+    def test_rejects_a_truncated_manifest(self):
+        with self.assertRaises(MalformedManifest):
+            read_manifest_permissions(_fixture_bytes()[:64])
 
 
 class ReadApkFactsTests(unittest.TestCase):

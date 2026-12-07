@@ -74,6 +74,8 @@ MANIFEST_ELEMENT = "manifest"
 PACKAGE_ATTRIBUTE = "package"
 USES_SDK_ELEMENT = "uses-sdk"
 TARGET_SDK_ATTRIBUTE = "targetSdkVersion"
+USES_PERMISSION_ELEMENTS = frozenset({"uses-permission", "uses-permission-sdk-23"})
+NAME_ATTRIBUTE = "name"
 
 ApkFacts = namedtuple("ApkFacts", ("path", "digest", "package", "abis"))
 Verdict = namedtuple("Verdict", ("ok", "reasons"))
@@ -166,12 +168,11 @@ def _package_from_start_element(data, offset, strings):
     return None
 
 
-def _first_from_start_elements(axml, extract, missing):
-    """Walk a binary AndroidManifest.xml and return the first non-None `extract`.
+def _walk_start_elements(axml, visit):
+    """Call `visit(data, offset, strings)` on every start element, in order.
 
-    `extract(data, offset, strings)` is called on every start-element chunk.
-    Raises `MalformedManifest` with `missing` if no element yields a value, and
-    for anything that is not well-formed binary XML.
+    Stops early when `visit` returns True. Raises `MalformedManifest` for
+    anything that is not well-formed binary XML.
     """
     try:
         if len(axml) < CHUNK_HEADER_SIZE:
@@ -193,9 +194,8 @@ def _first_from_start_elements(axml, extract, missing):
             if chunk_type == RES_STRING_POOL_TYPE:
                 strings = _parse_string_pool(axml, offset)
             elif chunk_type == RES_XML_START_ELEMENT_TYPE:
-                found = extract(axml, offset, strings)
-                if found is not None:
-                    return found
+                if visit(axml, offset, strings):
+                    return
 
             offset += chunk_size
     except MalformedManifest:
@@ -203,7 +203,27 @@ def _first_from_start_elements(axml, extract, missing):
     except (struct.error, IndexError, ValueError) as exc:
         raise MalformedManifest("AndroidManifest.xml is malformed: {0}".format(exc))
 
-    raise MalformedManifest(missing)
+
+def _first_from_start_elements(axml, extract, missing):
+    """Walk a binary AndroidManifest.xml and return the first non-None `extract`.
+
+    `extract(data, offset, strings)` is called on every start-element chunk.
+    Raises `MalformedManifest` with `missing` if no element yields a value, and
+    for anything that is not well-formed binary XML.
+    """
+    found = []
+
+    def visit(data, offset, strings):
+        value = extract(data, offset, strings)
+        if value is not None:
+            found.append(value)
+            return True
+        return False
+
+    _walk_start_elements(axml, visit)
+    if not found:
+        raise MalformedManifest(missing)
+    return found[0]
 
 
 def read_manifest_package(axml):
@@ -264,6 +284,66 @@ def read_manifest_target_sdk(axml):
         _target_sdk_from_start_element,
         'no <uses-sdk android:targetSdkVersion="..."> found in AndroidManifest.xml',
     )
+
+
+# --- Binary AndroidManifest.xml -> requested permissions (#867) -------------
+
+
+def _element_name(data, offset, strings):
+    header_size = struct.unpack_from("<H", data, offset + 2)[0]
+    _ns, name_index = struct.unpack_from("<II", data, offset + header_size)
+    return _resolve(strings, name_index)
+
+
+def _string_attribute(data, offset, strings, wanted):
+    """Return the string value of attribute `wanted` on a start element, else None."""
+    header_size = struct.unpack_from("<H", data, offset + 2)[0]
+    ext = offset + header_size
+    attribute_start, attribute_size, attribute_count = struct.unpack_from(
+        "<HHH", data, ext + 8
+    )
+    attribute_size = attribute_size or ATTRIBUTE_SIZE
+
+    for i in range(attribute_count):
+        attribute = ext + attribute_start + i * attribute_size
+        _attr_ns, attr_name, raw_value = struct.unpack_from("<III", data, attribute)
+        if _resolve(strings, attr_name) != wanted:
+            continue
+        value = _resolve(strings, raw_value)
+        if value is not None:
+            return value
+        _size, _res0, data_type, typed = struct.unpack_from("<HBBI", data, attribute + 12)
+        if data_type == TYPE_STRING:
+            return _resolve(strings, typed)
+    return None
+
+
+def read_manifest_permissions(axml):
+    """List every `<uses-permission>` / `<uses-permission-sdk-23>` `android:name`.
+
+    Returned in document order; an empty list means the app requests nothing.
+    Raises `MalformedManifest` if the bytes are not binary XML, are truncated,
+    carry no `<manifest>` element, or carry a permission element with no name —
+    an unreadable manifest is never treated as "requests nothing".
+    """
+    permissions = []
+    seen_manifest = []
+
+    def visit(data, offset, strings):
+        element = _element_name(data, offset, strings)
+        if element == MANIFEST_ELEMENT:
+            seen_manifest.append(True)
+        elif element in USES_PERMISSION_ELEMENTS:
+            name = _string_attribute(data, offset, strings, NAME_ATTRIBUTE)
+            if name is None:
+                raise MalformedManifest("<{0}> carries no android:name".format(element))
+            permissions.append(name)
+        return False
+
+    _walk_start_elements(axml, visit)
+    if not seen_manifest:
+        raise MalformedManifest("no <manifest> element found in AndroidManifest.xml")
+    return permissions
 
 
 # --- APK -> facts -----------------------------------------------------------

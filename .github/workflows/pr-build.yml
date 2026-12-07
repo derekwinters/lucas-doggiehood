@@ -205,3 +205,19 @@ jobs:
             exit 1
           fi
           python3 .github/scripts/verify_16kb_alignment.py "${ASSETS[@]}"
+
+      # The release permission gate (#867) is proven against the real thing,
+      # the same #764 posture as the gates above: on every PR it reads the
+      # debug APK this job just built and logs every permission it requests.
+      # `--parse-only` skips the allow-list check, because the debug build is
+      # not the release artifact; the release jobs judge the release APKs.
+      # Its unit tests run in ci-tests.yml on every PR.
+      - name: Log the permissions the built APK requests
+        if: steps.license.outputs.present == 'true'
+        run: |
+          mapfile -t APKS < <(find build/Android -name '*.apk' | sort)
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "::error::Build completed but no APK found under build/Android"
+            exit 1
+          fi
+          python3 .github/scripts/verify_release_permissions.py --parse-only "${APKS[@]}"

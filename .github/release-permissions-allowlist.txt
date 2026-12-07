@@ -1,0 +1,10 @@
+# Android permissions the release build may request (#867).
+#
+# One permission per line, followed by `# reason`. An entry without a reason
+# fails the gate. .github/scripts/verify_release_permissions.py checks the
+# device and emulator release APKs against this list before anything is
+# uploaded. INTERNET and ACCESS_NETWORK_STATE are hard-denied in the gate
+# itself: listing them here does not make them pass.
+#
+# The reasons are mirrored in docs/specs/product-scope.md (Connectivity), which
+# the Play data safety answers (#875) point to. Keep the two in step.
