@@ -1,0 +1,14 @@
+Doggiehood.apk lib/arm64-v8a/lib_burst_generated.so align=0x4000 zip-offset=compressed OK
+Doggiehood.apk lib/arm64-v8a/libc++_shared.so align=0x4000 zip-offset=compressed OK
+Doggiehood.apk lib/arm64-v8a/libil2cpp.so align=0x4000 zip-offset=compressed OK
+Doggiehood.apk lib/arm64-v8a/libmain.so align=0x4000 zip-offset=compressed OK
+Doggiehood.apk lib/arm64-v8a/libswappywrapper.so align=0x4000 zip-offset=compressed OK
+Doggiehood.apk lib/arm64-v8a/libunity.so align=0x4000 zip-offset=compressed OK
+Doggiehood.aab base/lib/arm64-v8a/lib_burst_generated.so align=0x4000 zip-offset=n/a OK
+Doggiehood.aab base/lib/arm64-v8a/libc++_shared.so align=0x4000 zip-offset=n/a OK
+Doggiehood.aab base/lib/arm64-v8a/libil2cpp.so align=0x4000 zip-offset=n/a OK
+Doggiehood.aab base/lib/arm64-v8a/libmain.so align=0x4000 zip-offset=n/a OK
+Doggiehood.aab base/lib/arm64-v8a/libswappywrapper.so align=0x4000 zip-offset=n/a OK
+Doggiehood.aab base/lib/arm64-v8a/libunity.so align=0x4000 zip-offset=n/a OK
+
+OK: all 12 native libraries in 2 asset(s) are 16 KB aligned.
