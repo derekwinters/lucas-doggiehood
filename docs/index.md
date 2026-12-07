@@ -1,18 +1,25 @@
 # Doggiehood
 
-Doggiehood is a cozy Android game about a neighborhood of dogs — built by [Derek Winters](https://github.com/derekwinters) and his son Lucas, with Claude doing the implementation work.
+<!-- For maintainers: this page is for players. The Google Play listing's "website" link lands here, at https://derekwinters.github.io/lucas-doggiehood/latest/ (see docs/engineering/ci-cd.md). The contributor introduction is intro/about-these-docs.md (#874). .github/scripts/tests/test_player_pages.py checks this page. -->
 
-You wander the neighborhood from above, spot dogs with something to say, and help them out: find a lost toy, deliver a birthday gift, spray away a bug problem. There's no fail state, no monetization, and no rush — just a small, growing, good-natured place to visit.
+## What Doggiehood is
 
-## What this documentation is
+Doggiehood is a cozy game about a neighborhood of dogs, for Android phones and tablets. You look down on the streets, tap the dogs who have something to say, and help them out: find a lost toy, send a birthday gift, chase off a bug problem. The coins you earn go back into the neighborhood, as comfy beds for the yards and new houses for new dog families.
 
-This site is the **contract** for what Doggiehood is and how it gets built. It's split into two audiences:
+There is no way to lose and no rush. There are no ads and no purchases, and the game plays fully offline. It is made by Derek and his son Lucas.
 
-- **[Introduction](intro/vision.md)** — the pitch, the feel of the game, and how the project runs. Start here if you're new.
-- **[Design & Architecture Specs](specs/index.md)** — the detailed, decided rules a development agent implements against. If code and a spec ever disagree, the spec wins until someone deliberately changes it (in GitHub, then here).
+## Screenshots
 
-There's also an **[Engineering](engineering/tech-stack.md)** section covering the technical side: Unity setup, the TDD workflow, and how releases are versioned.
+![A whole neighborhood of dogs](https://raw.githubusercontent.com/derekwinters/lucas-doggiehood/main/fastlane/metadata/android/en-US/images/phoneScreenshots/1_STORE-SHOT-001.png)
 
-## Where decisions live
+![Every dog has something to say](https://raw.githubusercontent.com/derekwinters/lucas-doggiehood/main/fastlane/metadata/android/en-US/images/phoneScreenshots/2_STORE-SHOT-002.png)
 
-Every rule in this site traces back to a GitHub issue in [derekwinters/lucas-doggiehood](https://github.com/derekwinters/lucas-doggiehood), organized into epics and version-numbered milestones (`v0.4`, `v1.0`, …) that carry each version's scope. The issues are the day-to-day scratchpad where new ideas get discussed and settled; this site is the clean, current summary of what's been decided. When you see `#NN` in these docs, that's the GitHub issue where the decision was made.
+![Lend a paw, earn coins](https://raw.githubusercontent.com/derekwinters/lucas-doggiehood/main/fastlane/metadata/android/en-US/images/phoneScreenshots/3_STORE-SHOT-003.png)
+
+![Make every yard cozy](https://raw.githubusercontent.com/derekwinters/lucas-doggiehood/main/fastlane/metadata/android/en-US/images/phoneScreenshots/4_STORE-SHOT-004.png)
+
+## Links
+
+- [Support](support.md): how to reach us, how to send a bug report, and common questions.
+- [Privacy policy](privacy.md): the game collects nothing about you.
+- [About this project](intro/about-these-docs.md): the design and engineering docs the game is built from.

@@ -1,5 +1,5 @@
 site_name: Doggiehood Docs
-site_description: Design contract and engineering docs for Doggiehood
+site_description: Doggiehood, a cozy offline game about a neighborhood of dogs, with its support pages, privacy policy and design docs
 repo_url: https://github.com/derekwinters/lucas-doggiehood
 repo_name: derekwinters/lucas-doggiehood
 edit_uri: edit/main/docs/
@@ -47,7 +47,10 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Support: support.md
+  - Privacy policy: privacy.md
   - Introduction:
+      - About these docs: intro/about-these-docs.md
       - Vision: intro/vision.md
       - How to Play: intro/how-to-play.md
       - Project Conventions: intro/conventions.md
@@ -109,4 +112,3 @@ nav:
       - Map Builder: tools/index.md
       - Hand-Authoring Unity Serialized Assets: engineering/unity-serialization.md
       - Blender Asset Pipeline: engineering/blender-pipeline.md
-  - Privacy policy: privacy.md
