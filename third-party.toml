@@ -1,0 +1,188 @@
+# Third-party manifest (issue #991).
+#
+# Invariant — nothing ships in the game unless this manifest says where it came
+# from and under which licence. Adding a third-party file or dependency and its
+# entry here happen in the same pull request, and the obligations the entry
+# names are met in that pull request too.
+#
+# .github/scripts/check_third_party.py reads this file. It fails CI
+# (third-party-lint.yml) when a shipped binary under Assets/ or a package /
+# Gradle dependency has no entry, when an entry's licence is not allowed, or
+# when THIRD_PARTY_NOTICES.md is out of date. Run it without --check to
+# regenerate THIRD_PARTY_NOTICES.md, and commit the result.
+#
+# How to add something: docs/engineering/tech-stack.md, "Adding a third-party
+# asset or dependency".
+#
+# Paths are globs relative to the repository root: `**` crosses folders, `*`
+# and `?` do not. Packages are UPM names or Gradle `group:artifact`, also globs.
+#
+# Component fields: name, author, copyright (list of notice lines), source,
+# version, licence (SPDX ID), licence_url, obligations (any of "credit",
+# "licence-text", "notice-file", "none"), paths and/or packages, and optionally
+# used_by, bundled_notice (the committed licence/NOTICE text, required when an
+# obligation is "licence-text" or "notice-file") and notes.
+
+[licences]
+# Free, open licences compatible with how the game ships. A licence not on this
+# list fails the check. Only Derek adds one.
+allowed = [
+  "CC0-1.0",
+  "MIT",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "Apache-2.0",
+  "OFL-1.1",
+  "Bitstream-Vera",
+]
+
+# ---------------------------------------------------------------------------
+# Our own work. Never listed in THIRD_PARTY_NOTICES.md.
+# ---------------------------------------------------------------------------
+
+[[own_work]]
+description = """Everything under Assets/Art: the Blender exports (models, motion \
+and textures) built from art-source/, the vector UI chrome, the app icon and \
+the splash cover art."""
+paths = ["Assets/Art/**"]
+
+# ---------------------------------------------------------------------------
+# Third-party components, in the order THIRD_PARTY_NOTICES.md lists them.
+# ---------------------------------------------------------------------------
+
+[[component]]
+name = "UI theme font: Lilita One (SIL OFL 1.1)"
+author = "Juan Montoreano"
+copyright = [
+  "Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Name Lilita.",
+]
+source = "https://github.com/google/fonts (`ofl/lilitaone`)"
+version = "1.002"
+licence = "OFL-1.1"
+licence_url = "https://openfontlicense.org"
+obligations = ["credit"]
+paths = ["Assets/UI/Fonts/Resources/LilitaOne-Regular.ttf"]
+used_by = """the Collar & Tag UI theme (issue #966), for names, headings and \
+buttons. Bundled in the app (loaded from `Resources`), never fetched at runtime."""
+notes = "Bundled unmodified. The font is not sold on its own."
+
+[[component]]
+name = "UI theme font: Nunito (SIL OFL 1.1)"
+author = "The Nunito Project Authors"
+copyright = [
+  "Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito).",
+]
+source = "https://github.com/google/fonts (`ofl/nunito`)"
+version = "3.602"
+licence = "OFL-1.1"
+licence_url = "https://openfontlicense.org"
+obligations = ["credit"]
+paths = [
+  "Assets/UI/Fonts/Resources/Nunito-Regular.ttf",
+  "Assets/UI/Fonts/Resources/Nunito-Bold.ttf",
+]
+used_by = """the Collar & Tag UI theme (issue #966), for body text. Bundled in \
+the app (loaded from `Resources`), never fetched at runtime."""
+notes = """`Nunito-Regular.ttf` and `Nunito-Bold.ttf` are static instances \
+(weight 400 and 700) cut from the upstream variable font so Unity renders the \
+intended weight. Nunito declares no Reserved Font Name. The font is not sold \
+on its own."""
+
+[[component]]
+name = "UI theme font: Baloo 2 (SIL OFL 1.1)"
+author = "The Baloo 2 Project Authors (Ek Type)"
+copyright = [
+  "Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2).",
+]
+source = "https://github.com/google/fonts (`ofl/baloo2`)"
+version = "1.700"
+licence = "OFL-1.1"
+licence_url = "https://openfontlicense.org"
+obligations = ["credit"]
+paths = ["Assets/UI/Fonts/Resources/Baloo2-ExtraBold.ttf"]
+used_by = """the Jelly Toybox UI theme (issue #966), throughout. Bundled in the \
+app (loaded from `Resources`), never fetched at runtime."""
+notes = """`Baloo2-ExtraBold.ttf` is a static instance (weight 800) cut from the \
+upstream variable font so Unity renders the intended weight. Baloo 2 declares \
+no Reserved Font Name. The font is not sold on its own."""
+
+[[component]]
+name = "UI font: DejaVu Sans (Bitstream Vera licence)"
+author = """the DejaVu fonts team (Stepan Roh and contributors), based on \
+Bitstream Vera by Bitstream, Inc., with glyphs from the Arev fonts by Tavmjong \
+Bah"""
+copyright = [
+  "Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved. Bitstream Vera is",
+  "a trademark of Bitstream, Inc.",
+  "Copyright (c) 2006 by Tavmjong Bah. All Rights Reserved.",
+  "DejaVu changes are in public domain.",
+]
+source = "https://dejavu-fonts.github.io/ (via the Debian `fonts-dejavu-core` package)"
+version = "2.37"
+licence = "Bitstream-Vera"
+obligations = ["credit", "licence-text"]
+paths = ["Assets/UI/Fonts/Resources/DejaVuSans.ttf"]
+used_by = """the runtime-built UGUI panels (Settings and the other in-game UI, \
+issue #291). Bundled in the app (loaded from `Resources`), never fetched at \
+runtime. Shipped unmodified, under its own names."""
+bundled_notice = "Assets/StreamingAssets/ThirdPartyNotices/DejaVuSans-LICENSE.txt"
+notes = """Licensed under the Bitstream Vera Fonts licence and the Arev Fonts \
+licence; the DejaVu changes are in the public domain. The copyright and \
+trademark notices and the permission notice must be included in all copies of \
+the font (the bundled notice is the licence text carried inside the font file \
+itself). The font may not be sold on its own."""
+
+[[component]]
+name = "Android library: androidx.core (Apache License 2.0)"
+author = "The Android Open Source Project"
+copyright = []
+source = "https://developer.android.com/jetpack/androidx/releases/core"
+version = "1.13.1"
+licence = "Apache-2.0"
+licence_url = "https://www.apache.org/licenses/LICENSE-2.0"
+obligations = ["licence-text"]
+packages = ["androidx.core:core"]
+used_by = """the Settings "Share bug report" row (issue #695), for its \
+`FileProvider`."""
+bundled_notice = "Assets/StreamingAssets/ThirdPartyNotices/androidx.core-LICENSE.txt"
+notes = """Declared in `Assets/Plugins/Android/doggiehood-share.androidlib/build.gradle` \
+and compiled into the APK and app bundle by Gradle, together with the AndroidX \
+and kotlinx libraries it depends on (also Apache 2.0, covered by this entry and \
+the same bundled licence text). A copy of the licence, and any NOTICE file the \
+library carries, must go with every copy of the app. The library is used \
+unmodified."""
+
+[[component]]
+name = "Unity package: glTFast (Apache License 2.0)"
+author = "Unity Technologies and the Unity glTFast authors"
+copyright = [
+  "Unity glTFast copyright © 2023 Unity Technologies and the Unity glTFast authors.",
+]
+source = "https://github.com/Unity-Technologies/com.unity.cloud.gltfast"
+version = "6.7.1"
+licence = "Apache-2.0"
+licence_url = "https://www.apache.org/licenses/LICENSE-2.0"
+obligations = ["licence-text"]
+packages = ["com.unity.cloud.gltfast"]
+used_by = "importing the game's Blender models (`.glb`, `.gltf`)."
+bundled_notice = "Assets/StreamingAssets/ThirdPartyNotices/androidx.core-LICENSE.txt"
+notes = """A `com.unity.*` package, but under its own licence (the package's \
+`LICENSE.md`, Apache 2.0) rather than Unity's terms, so it has its own entry. \
+The bundled Apache 2.0 text shipped for androidx.core is the same licence and \
+covers it. glTFast carries no NOTICE file; its own third-party notices cover \
+only test models that are not part of the package. Used unmodified."""
+
+# ---------------------------------------------------------------------------
+# The engine, under Unity's own terms. Listed apart from the components and
+# never checked against the open-licence allow-list.
+# ---------------------------------------------------------------------------
+
+[[platform]]
+name = "Unity"
+terms = "Unity Terms of Service"
+source = "https://unity.com/legal/terms-of-service"
+packages = ["com.unity.*"]
+notes = """The Unity engine and its `com.unity.*` packages and modules (listed in \
+`Packages/manifest.json`) are used under Unity's own terms. A `com.unity.*` \
+package under an open licence of its own (glTFast) also has its own entry \
+above."""
