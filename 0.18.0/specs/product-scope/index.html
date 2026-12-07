@@ -2046,6 +2046,23 @@
 <blockquote>
 <p><strong>How the spec is changing (#695).</strong> This page used to say only <em>"fully offline"</em> and leave it there, which read as "nothing ever leaves the device by any route" → it now keeps that rule exactly as strict for the <strong>game</strong> — still no network call, anywhere — and states the one narrow, player-initiated exception explicitly: a bug report can be handed to the <strong>OS share sheet</strong> as a file, with the player choosing the destination app → because a report Lucas cannot send without a USB cable is a report Derek never sees (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/693">#693</a> chose this over an in-app uploader for exactly that reason). The carve-out is deliberately narrow: handing a file to the OS is not the app going online, and it does not open the door to uploads, telemetry, accounts or crash reporting — those stay out of scope.</p>
 </blockquote>
+<p><strong>Invariant — the release manifest requests only permissions on the committed allow-list, and never <code>INTERNET</code>.</strong> Google Play shows players every permission the app requests, and the data safety answers (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/875">#875</a>) have to agree with them. A game that never goes online has no use for <code>android.permission.INTERNET</code> or <code>android.permission.ACCESS_NETWORK_STATE</code>, so the release job refuses to publish an APK that requests either one, even if someone adds them to the allow-list. Any other permission must be on <a href="https://github.com/derekwinters/lucas-doggiehood/blob/main/.github/release-permissions-allowlist.txt"><code>.github/release-permissions-allowlist.txt</code></a> with a reason. The share sheet needs no permission: it hands a <code>content://</code> file to the OS through a FileProvider. The gate is described in <a href="../../engineering/ci-cd/#release-builds">CI/CD → Release builds</a>. (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/867">#867</a>)</p>
+<p>The release build requests exactly these permissions:</p>
+<table>
+<thead>
+<tr>
+<th>Permission</th>
+<th>Why the build requests it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code></td>
+<td>Added by <code>androidx.core</code>, which the bug-report share plug-in uses (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/695">#695</a>). The app declares this permission itself, at signature level, so no other app can hold it. It protects the app's own internal broadcasts. It is not shown to the player as a request, and it gives no access to the network, the player's data or other apps. <code>${applicationId}</code> is the app's own ID.</td>
+</tr>
+</tbody>
+</table>
+<p>No other permission is requested: no network, location, camera, microphone, contacts or storage access. Keep this table and the allow-list file in step.</p>
 <h2 id="saved-state">Saved state<a class="headerlink" href="#saved-state" title="Permanent link">&para;</a></h2>
 <p><em>Added by <a href="https://github.com/derekwinters/lucas-doggiehood/issues/704">#704</a> so "is this persisted?" has one authoritative answer.</em></p>
 <p>"Progress is saved locally" means the whole neighborhood, not a subset of it. The save is a single local text file (<code>SaveStore</code>, serialized by <code>Doggiehood.Core.World.SaveCodec</code>) — no accounts, no backend, nothing else on the device.</p>
@@ -2087,6 +2104,7 @@
 <ul>
 <li>[ ] No ad SDK, IAP SDK, or monetization code paths exist anywhere in the project</li>
 <li>[ ] No network calls exist anywhere in the project — the app functions with no connectivity at all</li>
+<li>[x] The release manifest requests only allow-listed permissions and never <code>INTERNET</code> or <code>ACCESS_NETWORK_STATE</code>, enforced by a release-job gate before upload (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/867">#867</a>)</li>
 <li>[ ] Save data is local-only (device storage), with no account/login flow</li>
 <li>[x] Everything the player earned, spent, or was given survives a relaunch; only presentation is session-only — see <a href="#saved-state">Saved state</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/704">#704</a>)</li>
 <li>[x] The app saves on backgrounding and on quit, and on an interval while it runs, so a session is never rolled back (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/704">#704</a>)</li>
