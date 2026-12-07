@@ -1,6 +1,6 @@
 # Play Console listing details
 
-The parts of the Google Play listing that are not text written in this repository: they are picked from Play Console's own lists, or they are contact details. Derek enters them in Play Console by hand ([#886](https://github.com/derekwinters/lucas-doggiehood/issues/886)); nothing in this repository uploads them, and no check reads them. This page records what is proposed, so the choice is reviewed in a pull request like the rest of the listing. The listing's title and descriptions are on [Store listing text](listing.md).
+The parts of the Google Play listing that are not text written in this repository: they are picked from Play Console's own lists, or they are contact details. Derek enters them in Play Console by hand ([#886](https://github.com/derekwinters/lucas-doggiehood/issues/886)); nothing in this repository uploads them, and no check reads them. This page records what is proposed, so the choice is reviewed in a pull request like the rest of the listing. The listing's title and descriptions are on [Store listing text](listing.md). The App content declarations (privacy policy, ads, app access, target audience, data safety, content rating and the rest) are on [Store Listing → Play Console: App content](../specs/store-listing.md#play-console-app-content).
 
 **Status: proposed.** Derek confirms or changes these when entering them, and updates this page to what was chosen.
 

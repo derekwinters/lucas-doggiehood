@@ -246,3 +246,50 @@ Run locally: `python3 .github/scripts/store_listing.py` to compile after editing
 - [x] `docs/store/play-console.md` records the proposed category, tags and website, and no email address.
 - [x] `store-listing.yml` runs the unit tests and the check.
 - [ ] Derek and Lucas review the wording before it goes to Play.
+
+## Play Console: App content
+
+*Issue: [#875](https://github.com/derekwinters/lucas-doggiehood/issues/875). Entered in Play Console by Derek ([#885](https://github.com/derekwinters/lucas-doggiehood/issues/885)).*
+
+Play Console's **App content** page holds declarations that nothing in this repository can upload: they are typed or picked in Play Console by hand. The answers are written down here first, in the shape of [simple-stretch-android](https://github.com/derekwinters/simple-stretch-android)'s Play Console page (one row per hand-entered choice, with its answer and its reason), so they are reviewed in a pull request like the rest of the listing and change when the game changes. The other hand-entered listing choices (category, tags, contact details) are on [Play Console listing details](../store/play-console.md).
+
+**Invariant — every App content answer cites the spec or decision that backs it.** An answer with no backing is a gap to raise with Derek and Lucas, never a guess. When a spec it cites changes (a new permission, a new way data leaves the device, ads, a login, a new kind of content), the answer here changes in the same pull request. `.github/scripts/tests/test_play_app_content.py` fails if a row is missing or cites nothing, or if the Permissions row restates the allow-list instead of pointing at it.
+
+| Item | Answer | Why |
+|---|---|---|
+| **Privacy policy** | <https://derekwinters.github.io/lucas-doggiehood/latest/privacy/> | The player-facing policy lives at this fixed `latest` address ([Product Scope → Privacy policy](product-scope.md#privacy-policy), [#873](https://github.com/derekwinters/lucas-doggiehood/issues/873)). |
+| **Ads** | No, the app does not contain ads. | No ads, no in-app purchases ([Product Scope → Monetization](product-scope.md#monetization), [#41](https://github.com/derekwinters/lucas-doggiehood/issues/41)). |
+| **App access** | All functionality is available without special access (no sign-in details needed). | There is no account system, login, membership or code; everything works offline from the first launch ([Product Scope → Connectivity](product-scope.md#connectivity), [#42](https://github.com/derekwinters/lucas-doggiehood/issues/42)). |
+| **Target audience and content** | All six age groups: 5 and under, 6-8, 9-12, 13-15, 16-17, 18 and over. A mixed-audience family app under the Families policy. | Derek's audience decision ([Product Scope → Audience](product-scope.md#audience), [#858](https://github.com/derekwinters/lucas-doggiehood/issues/858)). Because children are a target audience, the store listing is meant to appeal to them too. |
+| **Data safety** | No user data collected and none shared. The per-question answers are in the [privacy policy's data safety section](../privacy.md#play-data-safety-form). | The game makes no network call and leaves the device only through a player-started share of the bug-report file ([Product Scope → Connectivity](product-scope.md#connectivity), [Bug reports](../engineering/bug-reports.md)). The reasoning against Google's guidance is [below](#data-safety-reasoning). |
+| **Content rating** | IARC questionnaire, category **Game**: no to violence, fear, sexuality, gambling (real or simulated), language, controlled substances and crude humour; no to the interactive elements (users interact, shares location, digital purchases, unrestricted internet). Expected rating: **ESRB Everyone / PEGI 3** (IARC 3+). | Everything player-facing must suit the youngest declared age group and stay within Everyone / PEGI 3 ([Product Scope → Audience](product-scope.md#audience), [#858](https://github.com/derekwinters/lucas-doggiehood/issues/858)); no purchases ([Monetization](product-scope.md#monetization)); no network, chat or location ([Connectivity](product-scope.md#connectivity)). The questionnaire's contact email is entered by Derek and never written here. |
+| **Permissions** | No permissions declaration form is needed: the release build requests no sensitive or high-risk permission. | The release build requests only what is on [`.github/release-permissions-allowlist.txt`](https://github.com/derekwinters/lucas-doggiehood/blob/main/.github/release-permissions-allowlist.txt), listed with reasons in [Product Scope → Connectivity](product-scope.md#connectivity), and never `INTERNET` ([#867](https://github.com/derekwinters/lucas-doggiehood/issues/867)). |
+| **Advertising ID** | No, the app does not use an advertising ID. | No ads, analytics or third-party SDKs ([Monetization](product-scope.md#monetization), [Audience](product-scope.md#audience)), and the advertising ID permission is not on the allow-list ([Connectivity](product-scope.md#connectivity)). |
+| **News app** | No, it is not a news app. | It is a casual game ([Play Console listing details → App category](../store/play-console.md#app-category)). |
+| **Government app** | No, it is not developed by or for a government. | A free personal project by Derek and Lucas ([Monetization](product-scope.md#monetization)). |
+| **Financial features** | The app does not provide any financial features. | Coins are an in-game currency earned by play, with no purchases and no real money ([Monetization](product-scope.md#monetization), [Quest & Economy](quests/economy.md)). |
+| **Health features** | The app does not have any health features. | It is a game about a neighborhood of dogs ([Product Scope](product-scope.md)). |
+| **COVID-19 contact tracing and status** | None of the statements apply (not a contact-tracing or status app). | It is a game with no network access ([Connectivity](product-scope.md#connectivity)). |
+
+Play Console adds items to this page from time to time, or shows one only to some apps. A question that is not in the table above is a gap: answer it from the specs if they settle it and add its row here in a pull request, or raise it with Derek and Lucas if they do not.
+
+### Data safety reasoning
+
+*Checked on 2026-12-07 against Google's [Provide information for Google Play's Data safety section](https://support.google.com/googleplay/android-developer/answer/10787469).*
+
+- **Not collection.** Google defines "collect" as "transmitting data from your app off a user's device". The game transmits nothing: it makes no network call and has no internet permission ([Connectivity](product-scope.md#connectivity)). The save file and any saved bug report stay on the device.
+- **The bug-report share is not "sharing" to declare.** Handing the file to another app through Android's share sheet is an on-device transfer to another app, which Google normally counts as sharing. But Google exempts "transferring user data to a third party based on a specific user-initiated action, where the user reasonably expects the data to be shared". The share happens only when the player taps **Share bug report** and then picks the destination app themselves ([Bug reports](../engineering/bug-reports.md)), so it falls under that user-initiated exemption. What the chosen app does next is governed by that app, not the game.
+- **Device backup.** Google's guidance does not mention Android's own backup. The closest case it covers, a user uploading to their own cloud storage under that provider's terms while the app never receives the data, needs no declaration, and the game never receives the backup either ([privacy policy → Device backup](../privacy.md#device-backup)). This part stays an assumption, recorded on the [privacy policy](../privacy.md#play-data-safety-form).
+
+The guidance does not contradict "no data collected, none shared", so the answers stand. If a later check finds that it does, raise it with Derek and Lucas rather than changing an answer here.
+
+**Data safety CSV: deferred.** Play Console can import the Data safety form as a CSV, but nothing in this repository uploads to Play yet: releases are uploaded by hand, and the upload tool is deferred to [#877](https://github.com/derekwinters/lucas-doggiehood/issues/877) ([#859](https://github.com/derekwinters/lucas-doggiehood/issues/859), [CI/CD → Publishing to Google Play](../engineering/ci-cd.md#publishing-to-google-play)). Until it can send the form, the answers are entered by hand from the table above.
+
+### Build checklist
+
+- [x] One row per App content item, each with its answer and a link to the spec or decision that backs it ([#875](https://github.com/derekwinters/lucas-doggiehood/issues/875)).
+- [x] The invariant is stated and `test_play_app_content.py` enforces it.
+- [x] The Data safety reasoning records the date checked and links Google's guidance.
+- [x] The Permissions row points at the committed allow-list instead of restating it.
+- [x] The Data safety CSV is recorded as deferred to #877.
+- [ ] Derek enters the answers in Play Console and the content rating certificate shows the expected rating ([#885](https://github.com/derekwinters/lucas-doggiehood/issues/885)).
