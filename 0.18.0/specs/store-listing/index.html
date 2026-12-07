@@ -1618,6 +1618,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#play-console-app-content" class="md-nav__link">
+    <span class="md-ellipsis">
+      Play Console: App content
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Play Console: App content">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#data-safety-reasoning" class="md-nav__link">
+    <span class="md-ellipsis">
+      Data safety reasoning
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#build-checklist_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2421,6 +2454,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#play-console-app-content" class="md-nav__link">
+    <span class="md-ellipsis">
+      Play Console: App content
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Play Console: App content">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#data-safety-reasoning" class="md-nav__link">
+    <span class="md-ellipsis">
+      Data safety reasoning
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#build-checklist_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2819,6 +2885,105 @@
 <li>[x] <code>docs/store/play-console.md</code> records the proposed category, tags and website, and no email address.</li>
 <li>[x] <code>store-listing.yml</code> runs the unit tests and the check.</li>
 <li>[ ] Derek and Lucas review the wording before it goes to Play.</li>
+</ul>
+<h2 id="play-console-app-content">Play Console: App content<a class="headerlink" href="#play-console-app-content" title="Permanent link">&para;</a></h2>
+<p><em>Issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/875">#875</a>. Entered in Play Console by Derek (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/885">#885</a>).</em></p>
+<p>Play Console's <strong>App content</strong> page holds declarations that nothing in this repository can upload: they are typed or picked in Play Console by hand. The answers are written down here first, in the shape of <a href="https://github.com/derekwinters/simple-stretch-android">simple-stretch-android</a>'s Play Console page (one row per hand-entered choice, with its answer and its reason), so they are reviewed in a pull request like the rest of the listing and change when the game changes. The other hand-entered listing choices (category, tags, contact details) are on <a href="../../store/play-console/">Play Console listing details</a>.</p>
+<p><strong>Invariant — every App content answer cites the spec or decision that backs it.</strong> An answer with no backing is a gap to raise with Derek and Lucas, never a guess. When a spec it cites changes (a new permission, a new way data leaves the device, ads, a login, a new kind of content), the answer here changes in the same pull request. <code>.github/scripts/tests/test_play_app_content.py</code> fails if a row is missing or cites nothing, or if the Permissions row restates the allow-list instead of pointing at it.</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Answer</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Privacy policy</strong></td>
+<td><a href="https://derekwinters.github.io/lucas-doggiehood/latest/privacy/">https://derekwinters.github.io/lucas-doggiehood/latest/privacy/</a></td>
+<td>The player-facing policy lives at this fixed <code>latest</code> address (<a href="../product-scope/#privacy-policy">Product Scope → Privacy policy</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/873">#873</a>).</td>
+</tr>
+<tr>
+<td><strong>Ads</strong></td>
+<td>No, the app does not contain ads.</td>
+<td>No ads, no in-app purchases (<a href="../product-scope/#monetization">Product Scope → Monetization</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/41">#41</a>).</td>
+</tr>
+<tr>
+<td><strong>App access</strong></td>
+<td>All functionality is available without special access (no sign-in details needed).</td>
+<td>There is no account system, login, membership or code; everything works offline from the first launch (<a href="../product-scope/#connectivity">Product Scope → Connectivity</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/42">#42</a>).</td>
+</tr>
+<tr>
+<td><strong>Target audience and content</strong></td>
+<td>All six age groups: 5 and under, 6-8, 9-12, 13-15, 16-17, 18 and over. A mixed-audience family app under the Families policy.</td>
+<td>Derek's audience decision (<a href="../product-scope/#audience">Product Scope → Audience</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/858">#858</a>). Because children are a target audience, the store listing is meant to appeal to them too.</td>
+</tr>
+<tr>
+<td><strong>Data safety</strong></td>
+<td>No user data collected and none shared. The per-question answers are in the <a href="../../privacy/#play-data-safety-form">privacy policy's data safety section</a>.</td>
+<td>The game makes no network call and leaves the device only through a player-started share of the bug-report file (<a href="../product-scope/#connectivity">Product Scope → Connectivity</a>, <a href="../../engineering/bug-reports/">Bug reports</a>). The reasoning against Google's guidance is <a href="#data-safety-reasoning">below</a>.</td>
+</tr>
+<tr>
+<td><strong>Content rating</strong></td>
+<td>IARC questionnaire, category <strong>Game</strong>: no to violence, fear, sexuality, gambling (real or simulated), language, controlled substances and crude humour; no to the interactive elements (users interact, shares location, digital purchases, unrestricted internet). Expected rating: <strong>ESRB Everyone / PEGI 3</strong> (IARC 3+).</td>
+<td>Everything player-facing must suit the youngest declared age group and stay within Everyone / PEGI 3 (<a href="../product-scope/#audience">Product Scope → Audience</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/858">#858</a>); no purchases (<a href="../product-scope/#monetization">Monetization</a>); no network, chat or location (<a href="../product-scope/#connectivity">Connectivity</a>). The questionnaire's contact email is entered by Derek and never written here.</td>
+</tr>
+<tr>
+<td><strong>Permissions</strong></td>
+<td>No permissions declaration form is needed: the release build requests no sensitive or high-risk permission.</td>
+<td>The release build requests only what is on <a href="https://github.com/derekwinters/lucas-doggiehood/blob/main/.github/release-permissions-allowlist.txt"><code>.github/release-permissions-allowlist.txt</code></a>, listed with reasons in <a href="../product-scope/#connectivity">Product Scope → Connectivity</a>, and never <code>INTERNET</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/867">#867</a>).</td>
+</tr>
+<tr>
+<td><strong>Advertising ID</strong></td>
+<td>No, the app does not use an advertising ID.</td>
+<td>No ads, analytics or third-party SDKs (<a href="../product-scope/#monetization">Monetization</a>, <a href="../product-scope/#audience">Audience</a>), and the advertising ID permission is not on the allow-list (<a href="../product-scope/#connectivity">Connectivity</a>).</td>
+</tr>
+<tr>
+<td><strong>News app</strong></td>
+<td>No, it is not a news app.</td>
+<td>It is a casual game (<a href="../../store/play-console/#app-category">Play Console listing details → App category</a>).</td>
+</tr>
+<tr>
+<td><strong>Government app</strong></td>
+<td>No, it is not developed by or for a government.</td>
+<td>A free personal project by Derek and Lucas (<a href="../product-scope/#monetization">Monetization</a>).</td>
+</tr>
+<tr>
+<td><strong>Financial features</strong></td>
+<td>The app does not provide any financial features.</td>
+<td>Coins are an in-game currency earned by play, with no purchases and no real money (<a href="../product-scope/#monetization">Monetization</a>, <a href="../quests/economy/">Quest &amp; Economy</a>).</td>
+</tr>
+<tr>
+<td><strong>Health features</strong></td>
+<td>The app does not have any health features.</td>
+<td>It is a game about a neighborhood of dogs (<a href="../product-scope/">Product Scope</a>).</td>
+</tr>
+<tr>
+<td><strong>COVID-19 contact tracing and status</strong></td>
+<td>None of the statements apply (not a contact-tracing or status app).</td>
+<td>It is a game with no network access (<a href="../product-scope/#connectivity">Connectivity</a>).</td>
+</tr>
+</tbody>
+</table>
+<p>Play Console adds items to this page from time to time, or shows one only to some apps. A question that is not in the table above is a gap: answer it from the specs if they settle it and add its row here in a pull request, or raise it with Derek and Lucas if they do not.</p>
+<h3 id="data-safety-reasoning">Data safety reasoning<a class="headerlink" href="#data-safety-reasoning" title="Permanent link">&para;</a></h3>
+<p><em>Checked on 2026-12-07 against Google's <a href="https://support.google.com/googleplay/android-developer/answer/10787469">Provide information for Google Play's Data safety section</a>.</em></p>
+<ul>
+<li><strong>Not collection.</strong> Google defines "collect" as "transmitting data from your app off a user's device". The game transmits nothing: it makes no network call and has no internet permission (<a href="../product-scope/#connectivity">Connectivity</a>). The save file and any saved bug report stay on the device.</li>
+<li><strong>The bug-report share is not "sharing" to declare.</strong> Handing the file to another app through Android's share sheet is an on-device transfer to another app, which Google normally counts as sharing. But Google exempts "transferring user data to a third party based on a specific user-initiated action, where the user reasonably expects the data to be shared". The share happens only when the player taps <strong>Share bug report</strong> and then picks the destination app themselves (<a href="../../engineering/bug-reports/">Bug reports</a>), so it falls under that user-initiated exemption. What the chosen app does next is governed by that app, not the game.</li>
+<li><strong>Device backup.</strong> Google's guidance does not mention Android's own backup. The closest case it covers, a user uploading to their own cloud storage under that provider's terms while the app never receives the data, needs no declaration, and the game never receives the backup either (<a href="../../privacy/#device-backup">privacy policy → Device backup</a>). This part stays an assumption, recorded on the <a href="../../privacy/#play-data-safety-form">privacy policy</a>.</li>
+</ul>
+<p>The guidance does not contradict "no data collected, none shared", so the answers stand. If a later check finds that it does, raise it with Derek and Lucas rather than changing an answer here.</p>
+<p><strong>Data safety CSV: deferred.</strong> Play Console can import the Data safety form as a CSV, but nothing in this repository uploads to Play yet: releases are uploaded by hand, and the upload tool is deferred to <a href="https://github.com/derekwinters/lucas-doggiehood/issues/877">#877</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/859">#859</a>, <a href="../../engineering/ci-cd/#publishing-to-google-play">CI/CD → Publishing to Google Play</a>). Until it can send the form, the answers are entered by hand from the table above.</p>
+<h3 id="build-checklist_4">Build checklist<a class="headerlink" href="#build-checklist_4" title="Permanent link">&para;</a></h3>
+<ul>
+<li>[x] One row per App content item, each with its answer and a link to the spec or decision that backs it (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/875">#875</a>).</li>
+<li>[x] The invariant is stated and <code>test_play_app_content.py</code> enforces it.</li>
+<li>[x] The Data safety reasoning records the date checked and links Google's guidance.</li>
+<li>[x] The Permissions row points at the committed allow-list instead of restating it.</li>
+<li>[x] The Data safety CSV is recorded as deferred to #877.</li>
+<li>[ ] Derek enters the answers in Play Console and the content rating certificate shows the expected rating (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/885">#885</a>).</li>
 </ul>
 
 
