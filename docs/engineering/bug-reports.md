@@ -1,6 +1,6 @@
 # Bug reports & diagnostics
 
-*Covers: the on-device **bug report** snapshot ([#692](https://github.com/derekwinters/lucas-doggiehood/issues/692)) — what it contains, the two rules it is built to, where the file lands, and why none of it leaves the device on its own — plus how it **gets off the device** when the player asks it to ([#695](https://github.com/derekwinters/lucas-doggiehood/issues/695)). The three buttons that produce it are specified in [Settings menu](../specs/ui/settings.md#debug-sub-tabs-716); this page is the payload and the plumbing.*
+*Covers: the on-device **bug report** snapshot ([#692](https://github.com/derekwinters/lucas-doggiehood/issues/692)) — what it contains, the two rules it is built to, where the file lands, and why none of it leaves the device on its own — plus how it **gets off the device** when the player asks it to ([#695](https://github.com/derekwinters/lucas-doggiehood/issues/695)), and where crashes and ANRs from store builds show up instead of a crash-reporting SDK ([#876](https://github.com/derekwinters/lucas-doggiehood/issues/876)). The three buttons that produce it are specified in [Settings menu](../specs/ui/settings.md#debug-sub-tabs-716); this page is the payload and the plumbing.*
 
 When something goes wrong on the tablet there is otherwise no way to get the game's state off the device, so a nuanced bug ("the truck did a weird thing after I unlocked that tile") has to be described from memory. The **Settings → Debug → Reports** sub-tab snapshots everything the game knows about itself into one plain-text document, and then copies it to the clipboard (**Copy bug report**), writes it to a file (**Save bug report**), or hands that file to the Android share sheet (**Share bug report**).
 
@@ -96,6 +96,24 @@ Per [Hand-authoring Unity serialized assets](unity-serialization.md), every elem
 ### What only a device can confirm
 
 The suite proves the file is written, the right path and summary cross the seam, the toast fires, the fallback holds, and the manifest says exactly what it should. CI additionally builds a real debug APK, so a broken Gradle module or malformed manifest fails there. **None of that proves the intent resolves.** That the share sheet actually opens, that the chooser lists apps, and that the receiving app can read the `content://` URI are only observable on real hardware — a wrong authority or an unserved path fails silently at that last step. That check is a physical one and is tracked separately for Derek.
+
+## Crashes and ANRs from store builds (#876)
+
+Store builds get crash and ANR (app not responding) visibility **only** from **Play Console → Android vitals**. Android collects this data at the operating-system level from players who have chosen to share usage and diagnostics data with Google, and Google Play services send it. The game links no SDK and sends nothing, so [the game never makes a network call](../specs/product-scope.md#connectivity) stays exactly as strict as it was. The [privacy policy](../privacy.md) already tells players this.
+
+**Invariant — no crash-reporting SDK is ever added.** Crashlytics, Sentry, Unity Cloud Diagnostics, Bugsnag and every similar SDK upload crash data from *inside the app*, which breaks the no-network-call invariant and would also change the Play data safety answers ([#875](https://github.com/derekwinters/lucas-doggiehood/issues/875)). They are the obvious, one-package answer to "how do we see crashes?", and that is why this rule is written down: the answer is vitals, which needs no code at all. `.github/scripts/tests/test_crash_reporting.py` fails if a known crash-reporting SDK appears in `Packages/manifest.json` or in an Android plug-in's Gradle build.
+
+Vitals and the in-game report do different jobs. Vitals tells you *that* a store build crashed or froze, how often, on which devices, and at which point in the code. The in-game **Share bug report** ([above](#sharing-a-report-off-the-device-695)) tells you *what state the game was in*, with the save blob to reproduce it. It stays the way to get a detailed report, and it is still started only by the player.
+
+### Native debug symbols
+
+The release build is compiled with IL2CPP, so game code runs as native code. Without symbols, a vitals stack trace for a native crash shows bare addresses instead of function names. To make the traces readable, upload the **IL2CPP native debug symbols** (Unity's `symbols.zip`) alongside each app bundle.
+
+- **They must come from the same build as the AAB.** Symbols only match the exact binary they were produced with. Symbols from a rebuild of the same commit do not reliably match, so keep the `symbols.zip` produced by the build that made the uploaded bundle.
+- **While releases go up by hand** ([#884](https://github.com/derekwinters/lucas-doggiehood/issues/884)), upload the file in Play Console under the release's **App bundle explorer → Downloads → Native debug symbols**.
+- **Once the gated Play upload lands** ([#877](https://github.com/derekwinters/lucas-doggiehood/issues/877)), CI uploads the symbols with the bundle.
+
+**Not wired up yet:** nothing produces `symbols.zip` today. The release AAB job ([#863](https://github.com/derekwinters/lucas-doggiehood/issues/863)) builds the bundle without symbols, and the project does not yet set Unity's option to create them. Until a build issue adds that, vitals traces for native crashes will show addresses only. Crash and ANR *counts* and the Java/ANR traces are still useful without symbols.
 
 ## Privacy
 
