@@ -1633,6 +1633,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#supported-devices" class="md-nav__link">
+    <span class="md-ellipsis">
+      Supported devices
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#abis-and-build-variants" class="md-nav__link">
     <span class="md-ellipsis">
       ABIs and build variants
@@ -2068,6 +2077,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#supported-devices" class="md-nav__link">
+    <span class="md-ellipsis">
+      Supported devices
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#abis-and-build-variants" class="md-nav__link">
     <span class="md-ellipsis">
       ABIs and build variants
@@ -2194,6 +2212,18 @@
 <p><strong>How the spec is changing (#1065).</strong> This page used to say the application ID is <code>com.derekwinters.doggiehood</code>, "permanent once published". It now says <code>io.github.derekwinters.doggiehood</code>, fixed from the first Play upload, with that rule stated as an invariant. The reason is that nothing had been published to Play yet, so this was the last point the ID could change, and the new one matches the owner's other app and the <code>derekwinters.github.io</code> docs domain. A build with the new ID installs as a separate app beside an old sideloaded one, starting with no save; carrying saves across is <a href="https://github.com/derekwinters/lucas-doggiehood/issues/1069">#1069</a>'s job.</p>
 </blockquote>
 <p>Since CI builds APKs directly with <code>game-ci/unity-builder</code> (no exported Gradle project to add a <code>buildTypes { debug { ... } }</code> block to), the suffix is applied at Unity build time instead: an editor build hook (<code>Assets/Scripts/Unity/Editor/DebugApplicationIdBuildProcessor.cs</code>) appends <code>.debug</code> to <code>PlayerSettings.Android.applicationIdentifier</code> before the build and restores the permanent id afterward. Two channels can ask for it — the <code>DOGGIEHOOD_DEBUG_BUILD</code> environment variable for local and editor builds, and the <code>-doggiehoodDebugBuild</code> switch on Unity's command line for CI, which is the only one that reaches the editor inside game-ci's build container (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/734">#734</a>; see <a href="../ci-cd/#pr-debug-builds">ci-cd.md</a>). <code>pr-build.yml</code> and <code>rc-build.yml</code> pass the switch and then verify the finished APK's applicationId before uploading it; the release build asks through neither channel, so it always ships the bare <code>io.github.derekwinters.doggiehood</code> id.</p>
+<h3 id="supported-devices">Supported devices<a class="headerlink" href="#supported-devices" title="Permanent link">&para;</a></h3>
+<p>What the Google Play listing declares (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/860">#860</a>):</p>
+<ul>
+<li><strong>Form factors:</strong> tablets are the primary target, and phones are supported too. Store screenshots are needed for both, with the tablet set as the main one.</li>
+<li><strong>Minimum Android version:</strong> <strong>API 26 / Android 8.0</strong> (<code>AndroidMinSdkVersion: 26</code> in <code>ProjectSettings.asset</code>). The target SDK (<code>AndroidTargetSdkVersion: 0</code>, "highest installed") is a separate setting and not covered here.</li>
+<li><strong>ABIs:</strong> the Play bundle is <strong>ARM64-only</strong>. The x86_64 emulator APK stays a release attachment and is never uploaded to Play, so Chromebooks and emulators are not targeted. See <a href="#abis-and-build-variants">ABIs and build variants</a> below.</li>
+<li><strong>Orientation:</strong> landscape on every device, per <a href="../../specs/world/camera-controls/#orientation">Camera, Navigation &amp; Controls → Orientation</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/22">#22</a>). Store screenshots are landscape.</li>
+</ul>
+<p><strong>Invariant — the committed minimum SDK is API 26; a build never ships a lower floor.</strong> Neither build hook (<code>DebugApplicationIdBuildProcessor</code>, <code>EmulatorBuildProcessor</code>) touches it, so every variant inherits it. <code>SceneContractTests.AndroidMinSdk_IsApi26</code> (EditMode) and <code>MinimumAndroidSdkTests</code> in <code>.github/scripts/tests/test_verify_debug_application_id.py</code> (which reads <code>ProjectSettings.asset</code> directly) both pin it.</p>
+<blockquote>
+<p><strong>How the spec is changing (#860).</strong> This page used to say nothing about which devices or Android versions the game supports, so the project setting (API 23 / Android 6.0) was the only record of the minimum. It now states the Play listing's answers: tablets first with phones supported, a minimum of API 26 / Android 8.0 as an invariant, ARM64-only for Play, and landscape-only. The reason is the store listing: Play asks for these, and API 26 cuts the test burden of very old devices. Devices on Android 6.0 or 7.x can no longer install the game.</p>
+</blockquote>
 <h3 id="abis-and-build-variants">ABIs and build variants<a class="headerlink" href="#abis-and-build-variants" title="Permanent link">&para;</a></h3>
 <p>The <strong>device build is ARM64-only</strong> — <code>ProjectSettings.asset</code> commits <code>AndroidTargetArchitectures: 2</code> and nothing in the normal build path changes it.</p>
 <p>The one exception is the <strong>emulator build variant</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/648">#648</a>), attached to every release as <code>doggiehood-vX.Y.Z-emulator.apk</code> so the game can be run in an x86_64 Android emulator without a hand-produced build. It reuses the <code>.debug</code>-suffix mechanism above: a second editor build hook (<code>Assets/Scripts/Unity/Editor/EmulatorBuildProcessor.cs</code>) applies the whole profile at build time and restores every field afterward. Two channels can ask for it — the <code>DOGGIEHOOD_EMULATOR_BUILD</code> environment variable for local and editor builds, and the <code>-doggiehoodEmulatorBuild</code> switch on Unity's command line for CI, which is the only one that reaches the editor inside game-ci's build container (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/731">#731</a>; see <a href="../ci-cd/#release-builds">ci-cd.md</a>). Nothing about it is committed to <code>ProjectSettings.asset</code>, so a run that asks for neither can't inherit any of it:</p>
