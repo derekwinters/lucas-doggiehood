@@ -112,6 +112,16 @@ jobs:
       - name: Unit-test the release permission gate
         run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_release_permissions.py"
 
+      # And the release's store listing packaging (#989): the packager that
+      # zips the committed fastlane/metadata/android folder, and the check
+      # that the release carries exactly its expected assets. Both decide what
+      # a release publishes, and their tests also pin the release wiring.
+      - name: Unit-test the store listing packager
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_package_store_listing.py"
+
+      - name: Unit-test the release completeness check
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_release_assets.py"
+
       # And the reachability guard itself (#751): it holds the `main` ruleset's
       # six required contexts next to the workflow triggers that produce them,
       # and fails if a path filter (or a renamed job) would stop one of them
