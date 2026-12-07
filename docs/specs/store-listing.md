@@ -146,6 +146,44 @@ Notes on the mockup:
 - **Background colour.** Direction C's background follows the screenshots' background. The chosen screenshot style, [Style B](#caption-style-style-b-caption-above-a-tablet) on [#861](https://github.com/derekwinters/lucas-doggiehood/issues/861), uses cream `#FFF6E5` (`StoreShot.BackgroundHex`), so the feature graphic's background is `#FFF6E5`, matching the chosen screenshot style.
 - **Because C is chosen**, #871 renders the graphic from [#868](https://github.com/derekwinters/lucas-doggiehood/issues/868)'s showcase captures and the approved captions, not from `art-source/`.
 
+### Composing the feature graphic
+
+*Issue: [#871](https://github.com/derekwinters/lucas-doggiehood/issues/871). Decisions: Derek, 2026-12-06 on #871: the caption is STORE-SHOT-001's, STORE-SHOT-001 is the front screen and STORE-SHOT-002 the back one, and everything sits inside the safe area.*
+
+The final graphic is Direction C, composed in code from the raw captures (STORE-SHOT-015) the same way as the screenshots. The composer is `art-source/store/compose_feature_graphic.py`, beside the screenshot composer: it uses the same pinned Pillow (`art-source/store/requirements.txt`), the same game fonts, the same tablet drawing and the same caption reader. Its named constants mirror the table below one for one, and a test fails if they drift apart.
+
+**Invariant — Nothing on the feature graphic enters the cut-off zones.** Every screen corner and every line of text lies within the 720 × 350 safe area (STORE-GRAPHIC-SAFE), checked on the rendered geometry, not on the constants alone.
+
+| Constant | Value | Applies to |
+|---|---|---|
+| `FeatureGraphic.SafeMarginXPx` | `152` | Cut-off zone at the left and right (STORE-GRAPHIC-SAFE) |
+| `FeatureGraphic.SafeMarginYPx` | `75` | Cut-off zone at the top and bottom (STORE-GRAPHIC-SAFE) |
+| `FeatureGraphic.TextWidthPx` | `360` | Text block, from the safe area's left edge |
+| `FeatureGraphic.HeadlineFontPx` | `28` | Headline, Lilita One, collar red, left-aligned, exactly 1 line |
+| `FeatureGraphic.SupportingGapPx` | `10` | Headline → supporting line |
+| `FeatureGraphic.SupportingFontPx` | `14` | Supporting line, Nunito Bold, navy, left-aligned, exactly 1 line |
+| `FeatureGraphic.BezelPx` | `7` | Bezel on every side of both screens, `#1B232C` |
+| `FeatureGraphic.DeviceCornerRadiusPx` | `14` | Outer corners of both screens (screen corners 7) |
+| `FeatureGraphic.BackLeftPx` × `BackTopPx` | `626` × `106` | Back screen's outer top-left corner, before rotating |
+| `FeatureGraphic.BackScreenWidthPx` × `BackScreenHeightPx` | `224` × `126` | The game inside the back screen's bezel (16:9) |
+| `FeatureGraphic.BackRotationDeg` | `6` | Back screen's tilt, clockwise |
+| `FeatureGraphic.FrontLeftPx` × `FrontTopPx` | `542` × `224` | Front screen's outer top-left corner, before rotating |
+| `FeatureGraphic.FrontScreenWidthPx` × `FrontScreenHeightPx` | `272` × `153` | The game inside the front screen's bezel (16:9) |
+| `FeatureGraphic.FrontRotationDeg` | `-4` | Front screen's tilt, anticlockwise |
+
+- **STORE-GRAPHIC-001** The feature graphic is **`fastlane/metadata/android/en-US/images/featureGraphic.png`**: exactly **1024 × 500 px**, an 8-bit **RGB** PNG with **no alpha** (24-bit, as Play asks).
+- **STORE-GRAPHIC-002** The background is solid `StoreShot.BackgroundHex` (`#FFF6E5`), shared with the screenshots, edge to edge. On it, in drawing order: the text (STORE-GRAPHIC-003, 004), the back screen, then the front screen, so the front screen partly covers the back one (STORE-GRAPHIC-005). Nothing else is drawn: no app icon, app title, logo, drop shadow or device chrome.
+- **STORE-GRAPHIC-003** The text is the headline and supporting line of **STORE-SHOT-001's entry** in [Store screenshot captions](../store/captions.md), read by that ID every time the graphic is composed, never copied. A change to that entry changes STORE-SHOT-001's screenshot and the feature graphic together, both re-composed in the pull request that makes it.
+- **STORE-GRAPHIC-004** The text block starts at the safe area's left edge (x = `SafeMarginXPx`) and is `TextWidthPx` wide. The headline and the supporting line are each non-empty, **exactly one line**, and no wider than `TextWidthPx` as rendered in their fonts and sizes. The headline's ascender line is the block's top; the supporting line's ascender line sits `SupportingGapPx` below the headline's descender line. The block's height is the two lines' ascent plus descent plus the gap, and it is centred vertically in the safe area: its top is `SafeMarginYPx + (350 − height) / 2`, rounded down. A caption that does not fit stops the composer and fails the check, naming the line; nothing shrinks the text, widens the block or moves the screens to make it fit.
+- **STORE-GRAPHIC-005** Two screens, each drawn like Style B's tablet at a smaller size: a flat `#1B232C` bezel `BezelPx` thick with rounded outer corners, and the raw capture (STORE-SHOT-015) scaled into the 16:9 screen with rounded screen corners. The **back** screen shows **STORE-SHOT-002** (the conversation) and the **front** screen shows **STORE-SHOT-001** (the neighborhood). Each is drawn upright at its left, top and size above, then turned by its rotation about its own centre (clockwise positive, as in the mockup's CSS) with bicubic resampling.
+- **STORE-GRAPHIC-006** The safe-area check renders each element (the text, the back screen, the front screen) on its own and requires every pixel it draws to lie inside the safe area, `SafeMarginXPx` to `1024 − SafeMarginXPx` across and `SafeMarginYPx` to `500 − SafeMarginYPx` down; a failure names the element that crosses. The finished graphic is also checked whole: every pixel in the cut-off zones is the background colour.
+- **STORE-GRAPHIC-007** Composing is **byte-identical**: the same raw captures, caption and pinned Pillow always give the same PNG bytes. The committed graphic is checked byte for byte against a fresh composition, so a hand edit or a stale copy fails. The caption and both screens must name shot IDs in [The shots](#the-shots) that have a caption and a raw capture.
+- **STORE-GRAPHIC-008** CI **verifies only**: the `Store screenshots composed (verify only)` job in `ci-tests.yml` (STORE-SHOT-022) runs this composer's tests and `compose_feature_graphic.py --check`, with read-only permissions. A changed caption, raw capture or constant reaches `main` only as an image diff in the pull request that causes it ([#987](https://github.com/derekwinters/lucas-doggiehood/issues/987)).
+
+Run locally: `python3 -m pip install -r art-source/store/requirements.txt`, then `python3 art-source/store/compose_feature_graphic.py` to write, or add `--check` to verify.
+
+**Sizes.** The values start from the mockup's Direction C and are scaled down until everything fits the safe area. The text is smaller than the mockup's (28 and 14 px against 44 and 21 px) because each line must fit on one line in the space left of the screens, where the mockup wraps it; the tilts are the mockup's. Derek approves the final numbers from the rendered preview in #871's pull request.
+
 ### Build checklist
 
 - [x] Three directions, `STORE-GRAPHIC-A/B/C`, each shown at 1024 × 500 and at thumbnail size with the safe area marked, in the [mockup](ui/mockups/feature-graphic.html) ([#862](https://github.com/derekwinters/lucas-doggiehood/issues/862)).
@@ -154,6 +192,9 @@ Notes on the mockup:
 - [x] Every image the mockup uses is embedded; it opens offline and makes no network calls.
 - [x] The cut-off zone margins are read off Google's picture and replace the illustrative ones: `STORE-GRAPHIC-SAFE`, 152 px left and right, 75 px top and bottom ([#1171](https://github.com/derekwinters/lucas-doggiehood/issues/1171)).
 - [x] Derek picks a direction, and it is written on the **Chosen direction** line before #871 starts (C, Derek, 2026-12-06).
+- [x] The `FeatureGraphic.*` constants, the caption-source and screen-choice rules and the safe-area invariant are written here (STORE-GRAPHIC-001 to 008, [#871](https://github.com/derekwinters/lucas-doggiehood/issues/871)).
+- [x] `fastlane/metadata/android/en-US/images/featureGraphic.png` is composed from the committed raw captures by `art-source/store/compose_feature_graphic.py` and verified in `ci-tests.yml`: format, safe area, caption fit, traceability and a byte-identical recomposition.
+- [ ] Derek signs off the final constants from the rendered preview in #871's pull request.
 
 ## Store icon
 

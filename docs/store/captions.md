@@ -1,6 +1,6 @@
 # Store screenshot captions
 
-The caption on each Google Play screenshot, one entry per shot ID of the [store listing specification](../specs/store-listing.md#the-shots). This file is the only place the caption text lives: the tool that composes the screenshots ([#869](https://github.com/derekwinters/lucas-doggiehood/issues/869)) reads it (STORE-SHOT-013).
+The caption on each Google Play screenshot, one entry per shot ID of the [store listing specification](../specs/store-listing.md#the-shots). This file is the only place the caption text lives: the tool that composes the screenshots ([#869](https://github.com/derekwinters/lucas-doggiehood/issues/869)) reads it (STORE-SHOT-013). STORE-SHOT-001's entry is also the feature graphic's text, read by the feature graphic composer ([#871](https://github.com/derekwinters/lucas-doggiehood/issues/871), STORE-GRAPHIC-003), so changing it changes both images.
 
 Each entry is a `##` heading with the shot ID, then a `Headline:` line and a `Supporting:` line. Captions are plain and friendly, for families, and only describe what the game does as its spec pages say.
 
