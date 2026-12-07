@@ -321,6 +321,26 @@ jobs:
           python3 .github/scripts/verify_16kb_alignment.py \
             "doggiehood-${TAG}.apk" "doggiehood-${TAG}-emulator.apk" "doggiehood-${TAG}.aab"
 
+      # The gate's own decision logic is unit-tested before it is trusted,
+      # same posture as the gates above.
+      - name: Unit-test the release permission gate
+        if: steps.license.outputs.present == 'true'
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_release_permissions.py"
+
+      # Nothing is uploaded until both APKs are proven to request only the
+      # permissions on .github/release-permissions-allowlist.txt, and never
+      # INTERNET or ACCESS_NETWORK_STATE (#867): the game makes no network
+      # calls, and Play lists every requested permission on the store page.
+      # The app bundle is built from the same project and merged library
+      # manifests, so the APKs stand for it.
+      - name: Verify the release permissions
+        if: steps.license.outputs.present == 'true'
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 .github/scripts/verify_release_permissions.py \
+            "doggiehood-${TAG}.apk" "doggiehood-${TAG}-emulator.apk"
+
       - name: Attach the release assets
         if: steps.license.outputs.present == 'true'
         env:

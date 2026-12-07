@@ -36,6 +36,7 @@ from verify_emulator_build_variant import (  # noqa: E402
     assess,
     read_apk_facts,
     read_manifest_package,
+    read_manifest_permissions,
     read_manifest_target_sdk,
 )
 
@@ -45,6 +46,12 @@ FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 # doggiehood-v0.14.0-emulator.apk release asset (sha256 b45eff45…9691609).
 SHIPPED_EMULATOR_MANIFEST = os.path.join(
     FIXTURES, "doggiehood-v0.14.0-emulator-AndroidManifest.axml"
+)
+
+# The AndroidManifest.xml of the debug APK pr-build.yml built for PR #1182
+# (#867), captured from the job log: a current build, with the share plug-in.
+CURRENT_DEBUG_MANIFEST = os.path.join(
+    FIXTURES, "doggiehood-pr1182-debug-AndroidManifest.axml"
 )
 
 DEVICE_ID = "io.github.derekwinters.doggiehood"
@@ -115,6 +122,35 @@ class ReadManifestTargetSdkTests(unittest.TestCase):
     def test_rejects_a_document_that_is_not_binary_xml(self):
         with self.assertRaises(MalformedManifest):
             read_manifest_target_sdk(b'<?xml version="1.0"?><manifest/>')
+
+
+class ReadManifestPermissionsTests(unittest.TestCase):
+    """The same parser also lists every requested permission (#867), proven
+    first against the real shipped manifest, which requests none."""
+
+    def test_the_real_shipped_manifest_requests_no_permissions(self):
+        self.assertEqual(read_manifest_permissions(_fixture_bytes()), [])
+
+    def test_reads_the_permissions_of_a_real_current_build(self):
+        # Captured from the debug APK pr-build.yml built for PR #1182 (sha256
+        # 35ed4e2a…cd5e067): androidx.core, which the bug-report share plug-in
+        # pulls in (#695), merges one signature-level permission. The same
+        # manifest carries android.permission.DUMP as a <receiver>'s
+        # android:permission — protecting a component, not requesting it — and
+        # that must not be listed.
+        with open(CURRENT_DEBUG_MANIFEST, "rb") as handle:
+            self.assertEqual(
+                read_manifest_permissions(handle.read()),
+                ["io.github.derekwinters.doggiehood.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"],
+            )
+
+    def test_rejects_a_document_that_is_not_binary_xml(self):
+        with self.assertRaises(MalformedManifest):
+            read_manifest_permissions(b'<?xml version="1.0"?><manifest/>')
+
+    def test_rejects_a_truncated_manifest(self):
+        with self.assertRaises(MalformedManifest):
+            read_manifest_permissions(_fixture_bytes()[:64])
 
 
 class ReadApkFactsTests(unittest.TestCase):

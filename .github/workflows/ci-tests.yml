@@ -106,6 +106,12 @@ jobs:
       - name: Unit-test the 16 KB alignment gate
         run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_16kb_alignment.py"
 
+      # And the release permission gate (#867): it decides whether a release
+      # may be published, and it pins the committed allow-list, the release
+      # wiring and the PR-time permission log of the CI-built debug APK.
+      - name: Unit-test the release permission gate
+        run: python3 -m unittest discover -s .github/scripts/tests -p "test_verify_release_permissions.py"
+
       # And the reachability guard itself (#751): it holds the `main` ruleset's
       # six required contexts next to the workflow triggers that produce them,
       # and fails if a path filter (or a renamed job) would stop one of them
