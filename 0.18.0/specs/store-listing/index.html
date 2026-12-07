@@ -1466,6 +1466,30 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#store-icon" class="md-nav__link">
+    <span class="md-ellipsis">
+      Store icon
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Store icon">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#build-checklist_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2170,6 +2194,30 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#store-icon" class="md-nav__link">
+    <span class="md-ellipsis">
+      Store icon
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Store icon">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#build-checklist_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2425,6 +2473,22 @@
 <li>[x] Every image the mockup uses is embedded; it opens offline and makes no network calls.</li>
 <li>[x] The cut-off zone margins are read off Google's picture and replace the illustrative ones: <code>STORE-GRAPHIC-SAFE</code>, 152 px left and right, 75 px top and bottom (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1171">#1171</a>).</li>
 <li>[x] Derek picks a direction, and it is written on the <strong>Chosen direction</strong> line before #871 starts (C, Derek, 2026-12-06).</li>
+</ul>
+<h2 id="store-icon">Store icon<a class="headerlink" href="#store-icon" title="Permanent link">&para;</a></h2>
+<p><em>Issue: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/870">#870</a>. Framing decided by Derek, 2026-12-05 on #870: the launcher's visible area, as in <a href="https://github.com/derekwinters/simple-stretch-android">simple-stretch-android</a>'s STORE-ICON-003.</em></p>
+<p>Google Play shows its own <strong>512 × 512</strong> app icon on the listing, separate from the launcher icon inside the build. It is made from the same vector layers as the launcher icon (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/849">#849</a>), by the same script, so the two never drift.</p>
+<p><strong>Invariant — The store icon is always rendered from the launcher icon's layers, never hand-edited.</strong> It shows exactly the launcher's visible area (the central 72/108 of the adaptive canvas), full square and opaque. A store icon that is drawn, retouched or framed any other way fails the check below.</p>
+<ul>
+<li><strong>STORE-ICON-001</strong> The store icon is a <strong>512 × 512, 32-bit RGBA PNG</strong>, a <strong>full square</strong> and fully <strong>opaque</strong>: no rounded mask, shadow or white corners are baked in, because Play applies its own rounded mask and shadow. Its corners are the icon's flat background blue <code>#84C1D2</code>.</li>
+<li><strong>STORE-ICON-002</strong> The file is <strong>at most 1 MB</strong> (1,048,576 bytes).</li>
+<li><strong>STORE-ICON-003</strong> It is the <strong>launcher's visible area</strong>: the background and foreground layers (<code>art-source/ui/icon/icon-background.svg</code> under <code>icon-foreground.svg</code>) rendered at 768 px, the size at which the central 72/108 of the adaptive canvas is exactly 512 px (so nothing is resampled), with that central 512 px square cropped out. The rounded picture runs just past this area on every side, so only small blue slivers show in the corners, and Play's own mask hides most of them.</li>
+<li><strong>STORE-ICON-004</strong> <code>art-source/ui/icon/build_icon.py</code> writes it to <code>art-source/ui/icon/png/play-store-icon.png</code>, and <code>art-source/ui/icon/import_icon.py</code> copies it to <strong><code>fastlane/metadata/android/en-US/images/icon.png</code></strong>, the listing folder the screenshots use. The copy is never edited by hand.</li>
+</ul>
+<p><code>art-source/ui/icon/tests/test_build_icon.py</code> checks all four: the size, mode, opacity and blue corners; the 1 MB limit; the framing, against its own independent render of the two layers; and that the fastlane copy is byte-identical to the export. Its rebuild tests also cover the store icon, so a stale export fails them.</p>
+<h3 id="build-checklist_2">Build checklist<a class="headerlink" href="#build-checklist_2" title="Permanent link">&para;</a></h3>
+<ul>
+<li>[x] The store icon is rendered from the launcher icon's layers by <code>build_icon.py</code>: 512 × 512 RGBA, full square, opaque, at most 1 MB, the launcher's visible area (STORE-ICON-001 to 003, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/870">#870</a>).</li>
+<li>[x] <code>import_icon.py</code> copies it to <code>fastlane/metadata/android/en-US/images/icon.png</code>, checked byte for byte (STORE-ICON-004).</li>
 </ul>
 
 
