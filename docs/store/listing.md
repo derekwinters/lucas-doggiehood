@@ -9,7 +9,7 @@ How to write here:
 - The title is the game's name on the phone (Unity's product name), and must stay the same.
 - After editing, run `python3 .github/scripts/store_listing.py` and commit the three files it writes. CI runs it with `--check` and fails when a citation points at a page or heading that does not exist, a headline spec page has no sentence citing it, a text is over Play's limits (30, 80 and 4,000 characters), the title is not the product name, or the committed files are out of step with this page.
 
-**Status: draft.** Derek and Lucas review the wording before it goes to Play.
+**Status: approved.** Derek approved this wording on 2026-12-08 (#1201).
 
 ## Title
 
@@ -17,15 +17,13 @@ Doggiehood
 
 ## Short description
 
-Help a neighborhood of dogs with little favors, and watch your street grow.
+Help a neighborhood of dogs and watch it grow!
 
 ## Full description
 
-Doggiehood is a cozy neighborhood full of dogs, and you look after it from above, dragging and pinching to explore the streets. <!-- specs/world/camera-controls.md#no-player-character, specs/world/camera-controls.md#navigation -->
-Every dog has its own name, breed and personality, and when one has something on its mind, a speech bubble pops up over its head. <!-- specs/dogs/behavior.md#breeds-personality, specs/quests/conversation-system.md#discovery -->
-Tap it, and the dog asks for a little help: finding something it lost, getting it a gift, or chasing off some bugs. <!-- specs/quests/conversation-system.md#starting-a-conversation, specs/quests/quest-content.md#v10-quest-types -->
-Each favor earns coins that pay for new streets and houses, so new dogs move in and the neighborhood keeps growing. <!-- specs/quests/economy.md#currency, specs/expansion.md#the-loop, specs/expansion.md#move-in-system -->
-Nothing runs out and nothing can fail, so you can play at your own pace. <!-- specs/quests/economy.md#core-loop -->
+Every dog in Doggiehood has a little something on its mind. <!-- specs/dogs/behavior.md#breeds-personality, specs/quests/conversation-system.md#discovery -->
+Wander the neighborhood, lend a paw, and watch the street fill up with new friends. <!-- specs/world/camera-controls.md#navigation, specs/quests/quest-content.md#v10-quest-types, specs/expansion.md#move-in-system -->
+It's a gentle, cozy place to unwind, one favor at a time. <!-- specs/quests/economy.md#core-loop -->
 
-Doggiehood is free, with no ads, no purchases and no account. <!-- specs/product-scope.md#monetization, specs/product-scope.md#connectivity -->
-It works offline, and your neighborhood stays on your device. <!-- specs/product-scope.md#connectivity, specs/product-scope.md#saved-state -->
+Free, no ads, no purchases, no account. <!-- specs/product-scope.md#monetization, specs/product-scope.md#connectivity -->
+Plays offline. <!-- specs/product-scope.md#connectivity -->
