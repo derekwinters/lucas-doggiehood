@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.19.0](https://github.com/derekwinters/lucas-doggiehood/compare/v0.18.0...v0.19.0) (2026-12-08)
+
+
+### Features
+
+* **build:** ship the DejaVu Sans and androidx.core licence notices ([#1197](https://github.com/derekwinters/lucas-doggiehood/issues/1197)) ([37f41b4](https://github.com/derekwinters/lucas-doggiehood/commit/37f41b431d33495061172b375f51cfeb1ce17f66))
+* **ci:** attach the committed store listing to each GitHub Release ([#1196](https://github.com/derekwinters/lucas-doggiehood/issues/1196)) ([3db8ec7](https://github.com/derekwinters/lucas-doggiehood/commit/3db8ec7bf93f4138d4f616d63cfa484d47717976))
+* **ci:** gate releases on 16 KB native-library alignment ([#1181](https://github.com/derekwinters/lucas-doggiehood/issues/1181)) ([ac72482](https://github.com/derekwinters/lucas-doggiehood/commit/ac72482c65212e980a4d75f92573e6192519d923))
+* **ci:** gate releases on a committed Android permission allow-list ([#1182](https://github.com/derekwinters/lucas-doggiehood/issues/1182)) ([1f0b9ef](https://github.com/derekwinters/lucas-doggiehood/commit/1f0b9effd04f7ec40b0d5e625971030815ae31e4))
+* **ci:** re-record the store images with a pull request label ([#1194](https://github.com/derekwinters/lucas-doggiehood/issues/1194)) ([66ed509](https://github.com/derekwinters/lucas-doggiehood/commit/66ed509ac3a8843b0a0621f3f995b0c6c41e5aa0))
+* compose the 1024x500 Play feature graphic from the raw captures ([#1186](https://github.com/derekwinters/lucas-doggiehood/issues/1186)) ([10456c0](https://github.com/derekwinters/lucas-doggiehood/commit/10456c06b09b5fe723b1be481a7c2b4296f07e5e))
+* compose the captioned Play store screenshots ([#1184](https://github.com/derekwinters/lucas-doggiehood/issues/1184)) ([630100f](https://github.com/derekwinters/lucas-doggiehood/commit/630100f45d33f9c4c3dca387ac43cc44ba29f42c))
+* derive the release Android versionCode from VERSION ([#1178](https://github.com/derekwinters/lucas-doggiehood/issues/1178)) ([65ad0cf](https://github.com/derekwinters/lucas-doggiehood/commit/65ad0cf2d1c6261172432f74e7c54b64f3ed8fad))
+* export the 512 px Play store icon from the vector app icon ([#1185](https://github.com/derekwinters/lucas-doggiehood/issues/1185)) ([b177731](https://github.com/derekwinters/lucas-doggiehood/commit/b1777313563a399f8b9db3cde0f1a056862a4c21))
+* pin the Android target API level to Play requirement (API 36) ([#1180](https://github.com/derekwinters/lucas-doggiehood/issues/1180)) ([d509a15](https://github.com/derekwinters/lucas-doggiehood/commit/d509a158659bf151863a2754f52e0cbde41ef0af))
+* raise Android minimum SDK to API 26 and record supported devices ([#1176](https://github.com/derekwinters/lucas-doggiehood/issues/1176)) ([790ffda](https://github.com/derekwinters/lucas-doggiehood/commit/790ffdaedf43a8d0d373537a7e7aeb76c109f9b1))
+* render the store screenshots deterministically from a showcase save ([#1183](https://github.com/derekwinters/lucas-doggiehood/issues/1183)) ([d98e853](https://github.com/derekwinters/lucas-doggiehood/commit/d98e853e99ead76f382ad28b4a2ca393f203b8d3))
+* write the Play store listing text with a CI check ([#1187](https://github.com/derekwinters/lucas-doggiehood/issues/1187)) ([accf141](https://github.com/derekwinters/lucas-doggiehood/commit/accf141164f9e91247d8ae855884db577315fe23))
+
 ## [0.18.0](https://github.com/derekwinters/lucas-doggiehood/compare/v0.17.0...v0.18.0) (2026-12-05)
 
 
