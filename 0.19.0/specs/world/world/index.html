@@ -1,0 +1,2661 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Doggiehood, a cozy offline game about a neighborhood of dogs, with its support pages, privacy policy and design docs">
+      
+      
+      
+      
+        <link rel="prev" href="../../">
+      
+      
+        <link rel="next" href="../camera-controls/">
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.49">
+    
+    
+      
+        <title>World & Neighborhood - Doggiehood Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.6f8fc17f.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#world-neighborhood" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Doggiehood Docs" class="md-header__button md-logo" aria-label="Doggiehood Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Doggiehood Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              World & Neighborhood
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="amber"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/derekwinters/lucas-doggiehood" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.7.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    derekwinters/lucas-doggiehood
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../support/" class="md-tabs__link">
+        
+  
+    
+  
+  Support
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../privacy/" class="md-tabs__link">
+        
+  
+    
+  
+  Privacy policy
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../intro/about-these-docs/" class="md-tabs__link">
+          
+  
+  Introduction
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  Design & Architecture Specs
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../engineering/tech-stack/" class="md-tabs__link">
+          
+  
+  Engineering
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../tools/" class="md-tabs__link">
+          
+  
+  Tools
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Doggiehood Docs" class="md-nav__button md-logo" aria-label="Doggiehood Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Doggiehood Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/derekwinters/lucas-doggiehood" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.7.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    derekwinters/lucas-doggiehood
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../support/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Support
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../privacy/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Privacy policy
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Introduction
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            Introduction
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../intro/about-these-docs/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    About these docs
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../intro/vision/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Vision
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../intro/how-to-play/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    How to Play
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../intro/conventions/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Project Conventions
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Design & Architecture Specs
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            Design & Architecture Specs
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    World
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            World
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    World & Neighborhood
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    World & Neighborhood
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#starting-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      Starting scope
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      Layout
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#house-scale" class="md-nav__link">
+    <span class="md-ellipsis">
+      House scale
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#property-bounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      Property bounds
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backyard-fences" class="md-nav__link">
+    <span class="md-ellipsis">
+      Backyard fences
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lot-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      Lot layout
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#yard-landscaping" class="md-nav__link">
+    <span class="md-ellipsis">
+      Yard landscaping
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backyard-pool" class="md-nav__link">
+    <span class="md-ellipsis">
+      Backyard pool
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#delivered-toys" class="md-nav__link">
+    <span class="md-ellipsis">
+      Delivered toys
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#back-door-and-yard-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      Back door and yard path
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-space-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      Open-space environment
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lighting-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      Lighting &amp; time
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#art-direction" class="md-nav__link">
+    <span class="md-ellipsis">
+      Art direction
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camera-controls/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Camera, Navigation & Controls
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../art-style/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Art & UI Style
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../house-design/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    House Design
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../world-art/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    World Art
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sidewalks/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Sidewalks & Walk Network
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tile-catalog/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Tile Catalog (Design Reference)
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Dogs
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            Dogs
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dogs/behavior/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Dog Behavior
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dogs/roster-names/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Dog Roster & Names
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Conversation & Quests
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            Conversation & Quests
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quests/conversation-system/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Conversation System
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quests/economy/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Quest & Economy
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quests/quest-content/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Quest Content
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    UI Wireframes
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_5">
+            <span class="md-nav__icon md-icon"></span>
+            UI Wireframes
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/shared-components/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Shared UI Components
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/hud/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    HUD
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/conversation-panel/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Conversation Panel
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/onboarding-overlay/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Onboarding Overlay
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/dog-profile/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Dog Profile
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/settings/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Settings menu
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/onboarding-reward/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Onboarding reward panel
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/welcome-popup/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Welcome pop-up
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/toast/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Toast notification
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/debug-tuning-menu/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Debug tuning menu
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/debug-performance-readout/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Debug performance readout
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/mockups/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Mockups
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Store Listing
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_6">
+            <span class="md-nav__icon md-icon"></span>
+            Store Listing
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../store-listing/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Store listing
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../store/listing/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Listing text
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../store/images/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Store images
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../store/play-console/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Play Console details
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../store/captions/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Screenshot captions
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/mockups/store-screenshots.html" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Screenshot mockup
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/mockups/feature-graphic.html" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Feature graphic mockup
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decorations/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Decorations
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../expansion/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Neighborhood Expansion (Post-MVP)
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../audio/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Audio
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../onboarding/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Onboarding
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../product-scope/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Product Scope & Constraints
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../future-ideas/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Future Ideas
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Engineering
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            Engineering
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/tech-stack/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Tech Stack
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/input-authority/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Input Authority
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/testing/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Testing Strategy
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/bug-reports/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Bug Reports & Diagnostics
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/ui-design-process/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    UI Design Process
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/versioning/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Versioning & Releases
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/ci-cd/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    CI/CD
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/agent-workflow/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Development Agent & Workflow
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/issue-pipeline/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    AI Issue-Management Pipeline
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Tools
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../tools/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Map Builder
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/unity-serialization/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Hand-Authoring Unity Serialized Assets
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../engineering/blender-pipeline/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Blender Asset Pipeline
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#starting-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      Starting scope
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      Layout
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#house-scale" class="md-nav__link">
+    <span class="md-ellipsis">
+      House scale
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#property-bounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      Property bounds
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backyard-fences" class="md-nav__link">
+    <span class="md-ellipsis">
+      Backyard fences
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lot-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      Lot layout
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#yard-landscaping" class="md-nav__link">
+    <span class="md-ellipsis">
+      Yard landscaping
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backyard-pool" class="md-nav__link">
+    <span class="md-ellipsis">
+      Backyard pool
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#delivered-toys" class="md-nav__link">
+    <span class="md-ellipsis">
+      Delivered toys
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#back-door-and-yard-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      Back door and yard path
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-space-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      Open-space environment
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lighting-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      Lighting &amp; time
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#art-direction" class="md-nav__link">
+    <span class="md-ellipsis">
+      Art direction
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      Build checklist
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+    <a href="https://github.com/derekwinters/lucas-doggiehood/edit/main/docs/specs/world/world.md" title="Edit this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<!-- store: omit -->
+
+<h1 id="world-neighborhood">World &amp; Neighborhood<a class="headerlink" href="#world-neighborhood" title="Permanent link">&para;</a></h1>
+<p><em>Epic: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/2">#2</a></em></p>
+<h2 id="starting-scope">Starting scope<a class="headerlink" href="#starting-scope" title="Permanent link">&para;</a></h2>
+<p>The first playable neighborhood is deliberately small: <strong>one intersection of two streets, with one house in each of the four quadrants.</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/38">#38</a>)</p>
+<ul>
+<li>4 houses total to start, each home to a dog household (see <a href="../../dogs/roster-names/">Dog Roster &amp; Names</a>)</li>
+<li>More streets and houses are designed and slated for <strong>v0.4</strong> — see <a href="../../expansion/">Neighborhood Expansion</a></li>
+</ul>
+<h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h2>
+<p>Streets are lined with houses that the player views and explores from above (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/7">#7</a>). There is no player-character traversal — see <a href="../camera-controls/">Camera, Navigation &amp; Controls</a> for how the player actually moves through the space.</p>
+<h2 id="house-scale">House scale<a class="headerlink" href="#house-scale" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>Decision (2026-07-14, Derek, on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/145">#145</a>):</strong> every City Kit Suburban house model renders at <strong>one fixed uniform scale: ×7</strong> — the kit-wide default unless a specific model gets a documented exception (none today). This replaces the earlier rule that normalized each model's max horizontal footprint to a uniform 8m, which gave every model a <em>different</em> scale factor — houses weren't actually at the same scale, so doors read different sizes house to house.</p>
+</blockquote>
+<p>The constant lives in Core as <code>HousePlacement.KitScale</code> (<code>WorldBuilder.HouseKitScale</code> is the Unity-side alias), and everything downstream — front-setback placement, door world positions, walkway starts, the catalog gallery — derives from it. At ×7 the four starting models' footprints are: building-type-b <strong>12.80×7.98m</strong>, building-type-g <strong>10.15×8.25m</strong>, building-type-k <strong>6.45×7.14m</strong>, building-type-m <strong>10.00×10.00m</strong>. ×8 was rejected at the time because building-type-b would have been 14.6m wide against <a href="https://github.com/derekwinters/lucas-doggiehood/issues/129">#129</a>'s then-current 15m lot-fence square (a 0.5m-margin guard); at ×7 it kept a 1.1m margin. That square is gone — fences were reshaped to house-anchored backyard runs (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/146">#146</a>) and then widened to trace the lot boundary (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/342">#342</a>, see <a href="#backyard-fences">Backyard fences</a>) — but the ×7 decision stands on its own.</p>
+<p><strong>Upgrading re-aligns the house to its street (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/454">#454</a>).</strong> A different footprint depth at each upgrade level would leave a taller mesh sitting at the level-1-calibrated pivot — drifting off the sidewalk — if placement stayed level-blind. So the front-setback pivot (<code>HousePlacement.Position</code>/<code>PositionFor</code>), the shared footprint rect (<code>HousePlacement.HouseFootprint</code>), and the door the front walkway meets are all resolved from the house's <strong>current level's</strong> model (<code>HouseModelCatalog.ForHouse(houseId, level)</code>), keeping the facade exactly <code>FrontSetback</code> from the sidewalk's outer edge at every level and the walkway attached to the door the current mesh actually shows. <code>WalkNetwork.RefreshFrontWalkway(lot, level)</code> re-projects a single lot's walkway edge to the upgraded door, and <code>HouseUpgradeDirector.RefreshHouse</code> runs it alongside the mesh rebuild so mesh, door, and walkway stay in agreement. The <strong>lot</strong> itself never moves — its quadrant <a href="#property-bounds">Property bounds</a> and hand-picked centre are level-invariant, so only the house visual and its walkway re-align. (The level-<em>blind</em> <code>HouseModelCatalog.ForHouse(houseId)</code> overload still resolves the level-1 mesh, and remains in use where no level is in hand — e.g. the house <strong>placement pivot/facing</strong> the backyard-fence boundary rectangle traces around, whose per-level re-centering is #462's territory. The fence's two <strong>connectors</strong> already track the current level as of <a href="https://github.com/derekwinters/lucas-doggiehood/issues/460">#460</a>, and yard trees reserve the max-across-ladder footprint as of <a href="https://github.com/derekwinters/lucas-doggiehood/issues/459">#459</a>.)</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/773">#773</a>).</strong> This section used to place a house from its <strong>current level's</strong> model, re-aligning it at each upgrade so its facade stays <code>FrontSetback</code> (2.75 m) from the sidewalk, from a fixed lot anchor → it now says a house is placed by its <strong>level-4 footprint</strong> (base plus every upgrade piece), centred between the side fences, with the base's declared <strong>front line</strong> <strong>3.75 m</strong> from the sidewalk's outer edge, so nothing moves when a piece is added — see <a href="../house-design/#placement-on-the-lot">House Design → Placement on the lot</a> → because the new houses grow by adding pieces, a fully upgraded house must fit every lot, and Derek asked to push houses back slightly for front landscaping (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/773">#773</a>). The code still places the Kenney houses as described above until <a href="https://github.com/derekwinters/lucas-doggiehood/issues/778">#778</a> and <a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a> land.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a>).</strong> The ×7 Kenney scale, the per-level re-alignment above and the note that the code still places Kenney houses "until #789" used to describe the game → since #1111 every house draws its Blender base at 1 : 1 scale at its Blender placement, 1 m from its garage-side fence on its real lot, and an upgrade moves nothing (see <a href="../house-design/#placement-on-the-lot">House Design → Placement on the lot</a>) → because Derek decided on 2026-12-03 that #1111 swaps the house models together with the placement. The ×7 numbers above now apply only to the Kenney meshes still in the project until #789 removes them.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>).</strong> This section used to say the ×7 numbers still applied to the Kenney house meshes left in the project "until #789 removes them" → the Kenney house meshes are now removed, together with the code that measured them (<code>HousePlacement.KitScale</code>, <code>WorldBuilder.HouseKitScale</code>, <code>HousePlacement.Position</code>/<code>PositionFor</code>/<code>HouseFootprint</code>/<code>MaxHouseFootprint</code>, <code>HouseModelCatalog</code> and the catalog gallery), so the ×7 decision and the per-level re-alignment above are history only; <code>HousePlacement</code> keeps just the facing rule → because <a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a> draws every house as its Blender base and nothing read the Kenney geometry any more.</p>
+</blockquote>
+<h2 id="property-bounds">Property bounds<a class="headerlink" href="#property-bounds" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>Decision (2026-07-20, Derek, on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/222">#222</a>):</strong> a <strong>property (lot) is one quadrant of a tile</strong>. On the starting FourWay intersection each of the 4 quadrants is a property; that same quadrant size is the standard for every layout — tighter layouts (the deferred <a href="../tile-catalog/#the-15-tile-types">tile catalog</a>) simply fit fewer properties, never a differently-sized one.</p>
+</blockquote>
+<p>The geometry lives in Core (<code>LotBounds</code>): <code>QuadrantBounds(lot)</code> returns a rectangle sized to one tile-quadrant (half the 60m <code>WorldDimensions.TileSize</code> per side, so 30m×30m) whose N/S/E/W half derives from the lot's own <code>HouseLot.Quadrant</code>, centred on the tile the lot sits on. The tile is the grid tile the lot's <code>HouseLot.Position</code> falls in (rounded to the nearest <code>TileSize</code> step, the inverse of <code>TileGeometry.CenterOf</code>); the <em>hand-picked distance within that tile</em> (the ±14m house-placement anchor described above) still does <strong>not</strong> affect the bounds — two lots in the same tile-quadrant share them. For the 4 starting lots this rounds to the origin tile, so their bounds are unchanged; a zone lot on its own tile (e.g. the first zone's cul-de-sac at world Z ≈ 60, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/405">#405</a>) gets bounds around <strong>that</strong> tile's quadrant, so its house position falls inside them — earlier the bounds were always centred on the origin, so a zone lot's house sat outside its bounds and <code>FrontYard</code>/<code>BackYard</code> sliced an inverted (empty) rect and threw. Sizing a full tile-quadrant box around the 14m anchor instead of the tile split would overlap the opposite lot's bounds across the road by a meter; centering each quadrant on the tile's own N/S/E/W split makes the 4 starting lots' bounds exactly tile the 60m tile with no gap or overlap between neighbours.</p>
+<p><code>LotBounds.FrontYard</code>/<code>BackYard</code> split those bounds relative to <code>HousePlacement.FrontFacing</code>, excluding the house footprint — the front yard is the portion between the house's front facade and the yard/pavement line, the back yard the portion between the house's rear wall and the lot's far edge, both spanning the lot's full width. Because a quadrant's bounds tile the whole 60m tile with no gap, the front yard's raw street-side edge sits <em>on</em> the tile centerline where the faced road runs; <code>FrontYard</code> therefore pulls that edge inward by <code>LotBounds.StreetCorridorInset</code> (the road half-width + grass verge + sidewalk width = the sidewalk's outer edge, the same 5.75m boundary house facades set back from, all derived from <code>WorldDimensions</code>) so the region ends where the actual yard begins and never overlaps the road or sidewalk (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/244">#244</a>).</p>
+<p>But on the FourWay every quadrant borders <strong>two</strong> roads — one on each of its inner edges (the tile-centerline edges at X=0 and Z=0) — and #244 only trimmed the <strong>faced</strong> road, so both yard regions still spanned onto the <strong>perpendicular</strong> road's centerline and trees landed in it (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/272">#272</a>). <code>LotBounds.ClearRoadCorridors</code> closes that: after the facing split, it pulls <em>every</em> yard edge that lies on a road centerline inward by the same <code>StreetCorridorInset</code>, for <strong>both</strong> the front and back regions. Which edges border a road is derived generically — an edge is trimmed only when it lies on a road's centerline <em>and</em> overlaps that road's finite extent — so the rule survives map expansion rather than hard-coding the two inner quadrant edges, and an edge #244 already inset (a full <code>StreetCorridorInset</code> off the centerline) is left untouched, so the two trims compose without double-insetting. The road list the trim runs against is <strong>tile-aware</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/455">#455</a>): <code>LotBounds.RoadsFor(lot, tileType)</code> combines the origin FourWay's fixed streets (<code>NeighborhoodLayout.Roads</code>) with the lot's <strong>own</strong> tile's road geometry — the <code>TileRoadGeometry.SegmentsFor</code> arms (a <code>TileRoadSegment</code>) converted to <code>Road</code> (<code>Road.HalfLength</code> = half the segment length). A zone tile's own road (e.g. a cul-de-sac's single arm) is otherwise never turned into a <code>Road</code> and so was invisible to the clip, so a cul-de-sac kept-quadrant lot's yards were never trimmed against the road they border and trees landed in the paved strip; the 4 starting FourWay lots stay byte-identical because their own tile's arms lie on the same centerlines as those fixed streets. The single-arg <code>LotBounds.FrontYard</code>/<code>BackYard(lot)</code> still clip against <code>NeighborhoodLayout.Roads</code> alone (used by the starting lots); the tile-aware <code>FrontYard</code>/<code>BackYard(lot, tileType)</code> overloads add the lot's own tile road. This is the region <a href="#yard-landscaping">Yard landscaping</a> scatters trees into.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>).</strong> The two paragraphs above used to describe a working <code>LotBounds.FrontYard</code>/<code>BackYard</code> split around the Kenney house footprint → that split is removed; <code>QuadrantBounds</code>, the road-aware <code>ClearRoadCorridors</code> trim and <code>RoadsFor</code> stay, and the house's yards, trees, pool and back yard come from its site (<a href="#lot-layout">Lot layout</a>, <code>HouseSite</code>) → because the split measured the Kenney house, which no longer exists, and since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a> nothing in the game read it.</p>
+</blockquote>
+<h2 id="backyard-fences">Backyard fences<a class="headerlink" href="#backyard-fences" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>Decision (2026-07-28, Derek, on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/342">#342</a> adopting <a href="https://github.com/derekwinters/lucas-doggiehood/issues/147">#147</a>'s settled geometry, superseding the <a href="https://github.com/derekwinters/lucas-doggiehood/issues/146">#146</a>/<a href="https://github.com/derekwinters/lucas-doggiehood/issues/129">#129</a> house-width fence):</strong> the backyard fence traces the <strong>lot boundary</strong>, not the house. The fence line leaves one <strong>sidewalk-width strip of grass</strong> (2m) between the sidewalk and the fence line on every edge. <strong>Road-bordering edges are offset from the sidewalk's outer edge</strong> (<code>LotBounds.StreetCorridorInset</code>), and <strong>neighbour-yard / map edges are offset from the lot (quadrant) boundary</strong> — both by that same sidewalk width (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/147">#147</a> offset fix, 2026-07-30, after Derek playtested the earlier build with the fence line landing inside the road: an inner quadrant edge sits ON the road centerline, not on a yard boundary, so a plain lot-boundary offset put a corner lot's side run inside the road). The old corner-lot house-anchoring still dissolves. The shape is <strong>five runs, front open</strong>: two side runs + one rear run trace the offset boundary rectangle around the back yard, and two short connectors turn perpendicular-inward from each side run's front end (at the house's depth midpoint) to the house <strong>side-wall midpoints</strong>. The <strong>front yard stays open</strong> — no fence line crosses the front, so the front walkway (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/128">#128</a>) runs door → sidewalk through the open front and never meets a fence. Fences are <strong>defined for every lot but hidden by default</strong> — a future fence-purchase quest purchases them (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/147">#147</a>/<a href="https://github.com/derekwinters/lucas-doggiehood/issues/318">#318</a>).</p>
+</blockquote>
+<p>The geometry lives in Core (<code>LotFence</code>): <code>GeometryFor</code> traces the road-aware inset of the lot's actual <code>LotBounds.QuadrantBounds</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/222">#222</a>) — every quadrant edge that lies on a road centerline is first pulled off the sidewalk's outer edge by <code>LotBounds.StreetCorridorInset</code> (reusing the same <code>LotBounds.ClearRoadCorridors</code> precedent that keeps trees out of the road, with the road-bordering edges derived generically from the road set rather than hard-coded), then every edge is inset by <code>LotFence.BoundaryOffset</code> (= <code>WorldDimensions.SidewalkWidth</code>, 2m). It emits five runs that rotate with the house facing (a house facing +X has its side walls along Z): connector → side run → rear run → side run → connector. That facing (and the front-setback position the connectors reach) is resolved from the <strong>live map-spanning walk network</strong> for a built house — <code>LotFence.GeometryFor(lot, state)</code> reads <code>GameState.WalkNetwork</code>, not the starting-tile <code>NeighborhoodLayout.WalkNetwork</code> singleton — so a <strong>zone</strong> house's fence rotates with the house's real street-ward facing instead of the pre-rotation Z-sign fallback (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/461">#461</a>, fixing fences that stayed at the old orientation after the <a href="https://github.com/derekwinters/lucas-doggiehood/issues/430">#430</a> house-facing fix reached only the house mesh and its walkway). The <strong>road-corridor clear</strong> on the state/network-aware path is map-spanning the same way: <code>GeometryFor(lot, state)</code> (and the yard-tree pre-bake's <code>GeometryFor(lot, network, tileType)</code>) feeds <code>ClearRoadCorridors</code> the lot's <code>LotBounds.RoadsFor(lot, tileType)</code> — the origin FourWay arms <strong>plus the lot's own tile's roads</strong> (<code>TileRoadGeometry</code>), the same per-tile source <code>RoadsFor</code> already supplies to keep expansion-tile yard trees out of the road (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/455">#455</a>) — not just <code>NeighborhoodLayout.Roads</code>. Without this, an expansion tile's road is absent from the static origin set, so a lot whose <strong>side</strong> edge borders that tile's road wasn't recognised as road-bordering and its side run landed inside the paved road (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/509">#509</a>; the starting FourWay lots are byte-identical, since their tile's arms coincide with the origin streets). The level-blind gallery/queryable <code>GeometryFor(lot)</code> still uses the origin <code>NeighborhoodLayout.Roads</code> — it carries no tile context and describes a starting-lot fence. Each starting lot is a <strong>corner lot</strong> — one traced side edge borders the perpendicular inner road, so its side run sits <code>StreetCorridorInset + BoundaryOffset</code> (5.75 + 2 = 7.75m) off that road's centerline (one sidewalk-width strip of grass beyond the sidewalk's outer edge), while the rear run and the other side run sit <code>BoundaryOffset</code> inside their map/neighbour edges. The enclosed back yard is therefore <strong>20.25m</strong> wide across a 30m quadrant — at least <strong>1.5×</strong> the width of the drawn house on every starting lot, whichever base it draws (the widening <a href="https://github.com/derekwinters/lucas-doggiehood/issues/342">#342</a> delivers), just no longer reaching into the road on the inner side (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/147">#147</a>). The rear run traces the offset boundary near the quadrant's far edge, retiring #146's shallow 7.5m house-anchored rear line. The two short connectors keep the front open by reaching in only at the house's depth midpoint. The lot-free catalog-gallery form (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/126">#126</a>) has no adjacent road network, so it applies the plain uniform offset against a <strong>standard quadrant</strong> (<code>WorldDimensions.TileSize</code>/2 per side, identical for every lot) synthesised around the house, giving a 26m outline — the real offset outline without a per-model boundary. The corner-lot road offset is validated in the Editor via <code>WorldBuilder.ForceFencesVisible</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/152">#152</a>).</p>
+<p><strong>Connectors track the house's current level (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/460">#460</a>).</strong> A house's rendered mesh grows across its <a href="../../expansion/#house-leveling">upgrade ladder</a>, but the two connectors reach in to the <strong>side-wall midpoints</strong> — <code>houseCross ± halfWidth</code>, where <code>halfWidth</code> is the scaled <code>FootprintX/2</code>. Sizing that half-width from the level-1 model (as the level-blind <code>GeometryFor(lot)</code> does) leaves the connectors landing <strong>inside</strong> a wider upgraded house (a collision) or falling <strong>short</strong> of its wall (a gap), exactly as Derek saw in v0.8 playtesting. The state-aware <code>LotFence.GeometryFor(lot, state)</code> — which <code>RunsFor(lot, state)</code> now calls — resolves the connector footprint from the house's <strong>current level</strong> via the level-aware <code>HouseModelCatalog.ForHouse(houseId, level)</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/454">#454</a>) at <code>GameState.GetHouseLevel</code>, for a starter house's fixed ladder and a zone house's rolled ladder alike. <strong>Only the connector <code>halfWidth</code> is level-aware:</strong> the house placement pivot/facing and the lot-based offset boundary rectangle stay on their existing (level-blind) resolution — the boundary is a lot property, not a house one, so it is unaffected. At level 1 the geometry is byte-identical to the level-blind form (the as-built <a href="https://github.com/derekwinters/lucas-doggiehood/issues/147">#147</a>/<a href="https://github.com/derekwinters/lucas-doggiehood/issues/342">#342</a> contract), and a per-lot manual override (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/223">#223</a>) still wins verbatim. So the termination points move the moment the mesh grows, <code>HouseUpgradeDirector.RefreshHouse</code> calls <code>WorldBuilder.RebuildFences</code> right after the upgrade rebuild so they re-render immediately rather than only at the next full world build.</p>
+<p>Fencing is <strong>per lot</strong> — <code>HouseLot.HasFence</code>, default <strong>off</strong> since #146 — so a fresh neighborhood renders <strong>no fences</strong>. A lot becomes fenced two ways, treated additively by <code>LotFence.IsFenced(lot, state)</code>: the static <code>HouseLot.HasFence</code> flag, <strong>or</strong> a purchased fence recorded in world state — a <code>PlacedItem(houseId, "fence")</code> from a completed <a href="../../quests/economy/#item-catalog">fence-purchase quest</a> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/318">#318</a>). The geometry stays queryable for a disabled lot: <code>LotFence.GeometryFor</code> always describes the fence (the #147 purchase flow and the <a href="https://github.com/derekwinters/lucas-doggiehood/issues/126">#126</a> gallery need it), while the flag-respecting, state-aware <code>LotFence.RunsFor(lot, state)</code> — empty while a lot has neither fence source — is what <code>WorldBuilder</code> consumes. Because visibility derives from the persisted <code>PlacedItem</code>, a bought fence survives save/load and reappears on the next world build with no extra state; the buy quest has no delivery animation, so the fence simply shows on the accept-time fence refresh (<code>WorldBuilder.RebuildFences</code>). <code>WorldBuilder.ForceFencesVisible</code> is the Editor-check/test seam that builds every fence anyway — on every house <strong>that has a garage</strong>. The fence build loop (<code>WorldBuilder.BuildFences</code> at world build, <code>RebuildFences</code> on the <a href="https://github.com/derekwinters/lucas-doggiehood/issues/219">#219</a> debug toggle) iterates <strong>every built house</strong> — the starting four <strong>and</strong> every house on an unlocked zone, resolved through <code>GameState.GetHouseLot</code> the same way the build/upgrade paths do — so a zone house's fence is defined and rendered too, not only the starting four (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/424">#424</a>, which fixed a starting-only loop that left zone houses unfenced; the fence geometry itself became zone-safe once <code>HouseModelCatalog.ForHouse</code> handled a rolled zone model <a href="https://github.com/derekwinters/lucas-doggiehood/issues/414">#414</a> and <code>LotBounds.QuadrantBounds</code> centred on the zone tile <a href="https://github.com/derekwinters/lucas-doggiehood/issues/405">#405</a>).</p>
+<p><strong>Connectors end at the house's current outline (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a>).</strong> Each connector runs from its side fence, on the depth line through the middle of the base's finished outline, inward to the house as it stands at its current level (<code>HousePieces.FenceConnectorEnds</code>, <code>HouseSite.FenceConnectorEnds(level)</code>). A fenced house always has a garage (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/907">#907</a>), so on the piece side the connector ends at the <strong>garage's outer wall</strong> and the garage closes that side of the backyard enclosure. The other connector ends at the base's <strong>side wall</strong>. Where a side porch is in the way, it moves back to the side wall <strong>just behind the porch</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/979">#979</a>): on the modern farmhouse (base 7), whose wrap porch runs down that side 2.0 m out from the wall and stops 3.5 m in front of the back wall, that is house-local y = +1.0, so that side run is longer and its connector sits further back than the piece-side one, and the whole porch is outside the backyard. An <strong>outside chimney</strong> in the way is treated the same (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/829">#829</a>): on the Colonial (base 3) and the Dutch colonial (base 5) the connector meets the side wall just behind the chimney's footing, at house-local y = +0.8, so the chimney is outside the backyard; the cottage's chimney (and bases 4 and 8's) stands behind the connector and stays inside. Walls, porches and chimney footings are measured from the models' outer faces in <code>bases_stats.json</code>; roof overhangs, which the <a href="../house-design/#piece-footprints">piece footprints</a> include, overhang the fence and do not stop it. The state-aware <code>GeometryFor(lot, state)</code> reads the house's level, so installing the garage moves the piece-side connector out to it; the level-blind forms describe a level-1 house, whose connectors end at both side walls. <code>HouseUpgradeDirector.RefreshHouse</code> rebuilds the fences after an upgrade, as above. On a <a href="../house-design/">mirrored</a> house the connectors follow the mirrored outline: the piece-side connector is on the other side and still ends at the garage's outer wall, and the other ends at the side wall, behind the farmhouse's porch wherever the mirror puts it (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/981">#981</a>).</p>
+<p><strong>Invariant — a fence connector ends exactly at the house's current outline, never inside it and never short of it.</strong> Core tests (<code>FenceConnectorOutlineTests</code>) check every base, mirrored or not, against <code>bases_stats.json</code>, including that the depth line actually meets the garage's end wall.</p>
+<p><strong>Invariant — a fence connector never ends against a porch or an outside chimney. Where one stands in the connector's way, the connector meets the side wall just behind it</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/979">#979</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/829">#829</a>). Core tests (<code>FenceConnectorOutlineTests</code>) check every base, mirrored or not, including that no fence run passes through the house, its pieces, a porch or a chimney.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/829">#829</a>).</strong> It used to say only a side porch moves the far connector back → it now says a side porch or an outside chimney in the way does, so on the Colonial and the Dutch colonial the connector meets the side wall just behind the chimney → because there the connector ran into the chimney, and Derek decided on 2026-11-29 that the chimney should sit outside the back yard, as the farmhouse porch does.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/979">#979</a>).</strong> It used to say the far connector ends at the side wall, or at the edge of the farmhouse's wrap porch, on the same depth line as the piece-side one → it now says it ends at the side wall, moved back to just behind a side porch where one is in the way, so the two connectors can sit at different depths → because on the farmhouse the depth line met the porch partway along its side, and Derek decided on 2026-11-28 that it looks wrong.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a>).</strong> The connectors used to end at the drawn base's finished outline (roof overhangs and chimney included) as a temporary rule → they now end at the house's current outline: the garage's outer wall on the piece side once it is installed, and the side wall or the farmhouse's porch edge on the other, on the same depth line → because #783 draws the garage, deck and patio, and a fenced house always has a garage, so the garage forms part of the backyard enclosure.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a>).</strong> The connectors used to reach the Kenney mesh's side-wall midpoints for the house's current level → while only the Blender base is drawn, each connector runs from its side fence to the drawn base's outline at that outline's depth midpoint, and the side and rear runs trace the same road-aware rectangle as before → because a connector must end at what is on screen; this is a temporary rule that <a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a> replaces when it draws the garage (see <a href="../house-design/#placement-on-the-lot">House Design → Placement on the lot</a>).</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>).</strong> The <a href="https://github.com/derekwinters/lucas-doggiehood/issues/342">#342</a> widening used to promise a fenced back yard more than <strong>2×</strong> as wide as the house, measured against the Kenney footprint → it now promises a back yard at least <strong>1.5×</strong> as wide as the drawn Blender base, on every starting lot and for every base → because the Blender bases are wider than the Kenney models were: lot 2's 20.25m yard against its 12.66m house is a comfortable yard but no longer twice the house (Derek, on #789).</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>).</strong> This section used to mention a lot-free catalog-gallery fence form (<code>LotFence.BackyardRuns</code> over a Kenney model against a synthesised standard quadrant, giving a 26m outline) → that form and the catalog gallery are removed; the fence is always traced around a lot's drawn house outline → because the gallery only showed the Kenney house models, which are gone.</p>
+</blockquote>
+<p><strong>A fence needs a garage (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/907">#907</a>).</strong> Neither fence source shows a fence on a house below level 2: <code>LotFence.IsFenced</code> is false for a house without its garage (<code>GameState.HouseHasGarage</code>), and the debug switches — <code>HouseLot.HasFence</code> and <code>WorldBuilder.ForceFencesVisible</code> (through <code>LotFence.VisibleRunsFor</code>) — follow the same rule (Derek, 2026-12-01). The fence quest is offered on the same condition (<a href="../../quests/economy/#item-catalog">Quest &amp; Economy § Item catalog</a>).</p>
+<p><strong>Invariant — a fenced house always has a garage</strong>, in the quest, in the world and in debug views alike.</p>
+<blockquote>
+<p><strong>How the spec is changing (#907).</strong> Any lot could show a fence — bought, flagged with <code>HasFence</code>, or forced visible from the debug menu → a fence now shows only on a house with a garage (level 2+), debug switches included → because the garage forms part of the backyard enclosure, and the rule should hold in every view.</p>
+</blockquote>
+<p><strong>Per-lot manual override.</strong> The auto-derived geometry above is a good default guess that needs no authoring, but a particular house can want a different fence line. <code>HouseLot</code> therefore accepts an <strong>optional per-lot fence override</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/223">#223</a>) — <code>HouseLot.FenceOverride</code>, a list of <code>FenceRun</code>s, <strong>null by default</strong> (<code>HasFenceOverride</code> false). With <strong>no override</strong> — every shipping lot — <code>LotFence.GeometryFor</code> computes the model-derived runs exactly as above, byte-for-byte unchanged. When an override <strong>is</strong> present, <code>GeometryFor</code> returns those runs <strong>verbatim</strong> instead. The override changes the fence's <strong>shape only, never its visibility</strong>: <code>RunsFor</code> still gates on <code>HasFence</code> (and the state-aware <code>RunsFor(lot, state)</code> on <code>IsFenced</code>), so an override with the fence hidden still contributes nothing. To preserve the continuous-runs invariant, an override is validated at <code>HouseLot</code> construction (<code>LotFence.ValidateFenceOverride</code>, mirroring <code>BackyardRuns</code>' argument guards): it must be a <strong>non-empty, continuous chain</strong> of runs where each run meets the next with <strong>no gap</strong> — a malformed (gapped or empty) override is rejected. The check is count-agnostic — it accepts the current five-run backyard shape or any other continuous run of side/rear anchors — so it doesn't fight a future reshape. The override is <strong>authored per-lot data</strong>, not an in-game panel (no UI screen, no wireframe). It coordinates with the per-lot property alignment of <a href="https://github.com/derekwinters/lucas-doggiehood/issues/147">#147</a>: both layer on the same <code>GeometryFor</code> seam, so an override sits on top of #147's alignment rather than conflicting with it.</p>
+<p>Visually, a fence renders in its lot's style (<a href="../world-art/#fences">World Art → Fences</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/831">#831</a>) from the approved Blender fence pieces at scale 1 (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/813">#813</a>): cedar privacy (1.83 m), white picket (1.07 m), split rail with wire (1.35 m) or black chain link (1.22 m). Core's <code>FenceTiling</code> lays a whole number of 2.375 m panels along each run, each compressed to cover the run exactly (the same compress-to-fit rule as the walkway pavers), so fence ends land precisely on the connector ends at the house and the offset boundary corners. It also places a post on every joint: a line post between panels, a corner post where two runs meet and an end post where a connector meets the house. <code>FenceStyles</code> picks the style from the lot's seed. <code>WorldBuilder</code> instantiates the pieces verbatim and falls back to one thin graybox rail per run, at the style's height, when a piece can't be loaded.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/813">#813</a>).</strong> Fences used to render as tiled Kenney <code>fence</code> pieces at ×5 (1.35 m tall), and this paragraph still mentioned the removed catalog gallery → they now render the lot's Blender style at scale 1, with posts at every joint and the same panel count per run → because #813 swaps in the approved fence models.</p>
+</blockquote>
+<p><strong>Neighbours never share a fence line</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/831">#831</a>, Derek 2026-11-29). Each fence stays <code>LotFence.BoundaryOffset</code> (2 m) inside its own lot line, so two fenced neighbouring yards keep a 4 m strip of grass between them.</p>
+<p><strong>Invariant — two neighbouring fences never share a fence line; each stays <code>LotFence.BoundaryOffset</code> inside its own lot line.</strong> The existing <code>LotFenceTests</code> offset-boundary tests (<code>Fence_TracesTheRoadAwareOffsetBoundary_RealLots</code>, <code>Fence_SitsOneBoundaryOffsetInsideEveryQuadrantBoundsEdge_NoRoads_EveryCardinalFacing</code>) already enforce it.</p>
+<h2 id="lot-layout">Lot layout<a class="headerlink" href="#lot-layout" title="Permanent link">&para;</a></h2>
+<p>Each lot has <strong>one fixed layout</strong>, planned as if it were fully populated before anything is bought (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>, Derek 2026-11-28). Today trees are placed first and a delivered pool then searches for space around them, so on a tight lot the pool can find none and silently never appears. A layout gives every item a lot can ever hold a reserved spot, and places trees only in what is left.</p>
+<p>Core (<code>LotLayout</code>) computes the layout as a <strong>pure function of the lot kind, its house base and a seed derived from the lot's house id</strong> (<code>LotLayout.SeedFor</code>), in lot space (X across from the lot's centre line, Y the distance from the faced road's centre line, as in <a href="../house-design/#lot-envelopes">House Design → Lot envelopes</a>). Nothing is saved: the layout is computed fresh on every load, so an existing save needs no migration. When this ships, trees and an existing pool move once to their new spots, together with the house switch-over (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/779">#779</a>), which already moves every house.</p>
+<p><strong>In the world (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a>).</strong> The world lays out each lot on its <strong>real</strong> envelope, read from the lot's own roads and fences (<code>LotFrame</code>, see <a href="../house-design/#placement-on-the-lot">House Design → Placement on the lot</a>), and <code>HouseSite</code> turns the layout into world positions: the house, its door and walkway, its fence connectors, its yard trees, its pool, its back-door spot and the ground its quest items hide on. The lot kind still decides only the starter rule (a starter lot is never mirrored).</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a>).</strong> The layout used to be computed only on each lot kind's worst-case envelope, and the world still placed trees and the pool by the older per-lot searches → the world now lays out every lot on its real envelope and side street and takes its trees, pool and back-door spot from the layout → because #1111 draws the Blender houses, and what is fitted around a house has to match the house on screen.</p>
+</blockquote>
+<p>It places, <strong>in this order</strong>:</p>
+<ol>
+<li><strong>The house at level 4.</strong> The base plus garage, deck and patio, positioned by <a href="../house-design/#placement-on-the-lot">House Design → Placement on the lot</a>. Obstacles use each part's <strong>real outline</strong> (base, garage, deck, patio, each with its overhang), not the level-4 bounding box. The garage side follows <a href="../house-design/">House Design → Mirroring</a>: it is the house's rolled, saved mirror, never the lot's side street (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/980">#980</a>), and a starter lot is never mirrored, whichever side its side street is on (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1034">#1034</a>).</li>
+</ol>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/980">#980</a>).</strong> The layout used to put a zone lot's garage away from its side street, and pick a side from the lot's seed when it had none → it now takes the house's own 50/50 mirror, rolled when the tile unlocks and saved → because Derek decided on 2026-12-01 that the mirror roll wins over the side-street rule.</p>
+</blockquote>
+<p>Next to it, <strong>the back-door spot</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1116">#1116</a>): where a dog comes out of the house into the back yard (<a href="#back-door-and-yard-path">Back door and yard path</a>), reserved as a clear circle <code>LotLayout.BackDoorSpotRadius</code> across its centre. The radius is the yard path's own cell clearance (<code>YardPath.CellClearance</code>) plus half a cell diagonal, so the grid cell the dog starts its yard path from is always open, wherever the spot falls in it.
+2. <strong>The driveway and front walkway</strong>, plus the backyard <strong>fence line</strong> (a <code>FenceLineClearance</code> strip along both side fences and the rear fence), kept clear whether or not a fence was bought. The fence line includes the two <strong>fence connectors</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1116">#1116</a>): a strip <code>FenceLineClearance</code> either side of each connector run, from the house's outline at the base's middle depth out to the side fence, the same runs the world's fence draws (<code>LotFence</code>). Since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a> that outline is the level-4 one a fenced house has: the garage's outer wall on the piece side, the side wall on the other, just behind the farmhouse's side porch (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/979">#979</a>) or the Colonial's and Dutch colonial's outside chimney (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/829">#829</a>, <a href="#backyard-fences">Backyard fences</a>). The driveway is straight and two 1.5 m slabs wide, running from the sidewalk's outer edge to the garage. These are reserved whether or not a house is built.
+3. <strong>The comfort spot</strong>, a rectangle flush in a patio corner next to the house (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>), as big as the largest comfort item's footprint with its long side across the patio (<code>LotLayout.ComfortReserveWidth</code> × <code>ComfortReserveDepth</code>), so any comfort item fits it; each item then sits flush in that corner at its own size (<code>LotLayout.ComfortSpotFor</code>). It sits inside the patio, so it uses no extra yard space, and it keeps clear of the base, the garage (back step included), the deck, the back-door spot, the fence connectors and the deck-stair landing (<code>HousePieces.StairLanding</code>). A dog reaches it by standing just off the patio, straight out from the spot across either patio edge it touches, <code>LotLayout.ComfortApproachGap</code> off the patio (the same gap the pool's rim spot keeps); these are <code>LotLayout.ComfortApproaches</code>. The corner chosen is the nearest one the dog can walk to from the back door.</p>
+<blockquote>
+<p><strong>How the spec is changing (#967).</strong> The comfort spot used to be a 0.5 m circle (<code>ComfortSpotRadius</code>) in the corner → it is now a rectangle sized to the comfort items' real footprints, clear of the stair landing → because Derek decided (2026-12-03) that each item's whole footprint sits on the pavers, and the 0.5 m circle was smaller than any of them.
+4. <strong>The pool slot.</strong> The pool's shape (round or oval, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/741">#741</a>) is chosen <strong>at layout time from the seed</strong>, not at delivery, and the slot reserves that model's real footprint (round 5.21 × 5.992 m, oval 6.21 × 3.965 m, the exports' own figures) with the pool's yaw. The slot goes behind the house, or beside the deck on the open side when the rear yard is too shallow. Of those spots it takes the best one the dog can walk to from the back door (every adult that fits the pool reaches one of the rim spots it tries, round the model's real water) without cutting the back door off from the comfort spot, and that still leaves room for all 6 toy slots the dog can walk to (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>); a spot that would leave fewer is skipped for the next best. The walk check keeps the dog off the slot's whole footprint rectangle (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>).
+5. <strong>Toy slots: 6 per lot</strong> (<code>LotLayout.ToySlotCount</code>): today's 3 toys (toy, ball, chew bone) plus 3 spares for later. Each is a clear circle 1.5 m across, so a dog fits beside the toy, at a spot the dog can walk to from the back door. Each toy kind fills its own slot (<a href="#delivered-toys">Delivered toys</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/929">#929</a>). The <a href="../../quests/economy/">toy cap</a> (<code>ItemCategoryLimits.ToysPerHouse</code>) never exceeds the slot count.
+6. <strong>The bench slot</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/812">#812</a>), only on the corner lot that holds its intersection's park bench (<a href="../world-art/#street-props">World Art → Street props</a>): the bench's footprint on the lawn behind the side-street sidewalk, its centre 7.75 m along the side street (lot Y) and its front 0.3 m behind the sidewalk's outer edge. It lies between the side fence line and the sidewalk, outside the fenced yard.</p>
+<p><strong>How the spec is changing (#812).</strong> The layout used to end with the toy slots before the trees → a corner lot holding its intersection's bench now also reserves the bench's spot before the trees → because Derek decided on #812 that the bench stands on the lawn and its spot is reserved before trees.
+7. <strong>Trees last.</strong> The counts stay as above (front 1-2, back 3-5), placed only in space no slot reserves. Reserved slots stay clear whether or not they are filled. A back tree is never placed where it would cut the back door off from the pool slot, a toy slot or the comfort spot; the next candidate spot is tried instead.</p>
+</blockquote>
+<p>No spare large pad is reserved. Only the 3 spare toy slots are kept for future items.</p>
+<p><strong>Invariant — every slot on a lot is reserved before any tree is placed, and a tree never stands in a reserved slot, filled or empty.</strong></p>
+<p><strong>Invariant — the back-door spot and the path from it into the yard stay clear of every tree, pool, toy and comfort-item slot</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1116">#1116</a>). The spot is reserved with the house, before any of them is placed, on every base, mirror state and lot seed.</p>
+<p><strong>Invariant — from the back door, the dog can always walk to its pool slot, every toy slot and the comfort spot</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1116">#1116</a>). The layout checks this while it plans, over the yard path's own walk grid (<code>YardPath.ReachFrom</code>, which agrees with <code>YardPath.TryPlan</code>), past the house, the fence (side runs, rear run and connectors), the back trees and the pool. The world anchors that grid at whichever lot corner its facing puts at the back yard's minimum corner, so the check holds for the grid anchored at each of the four corners. Should a lot ever be unable to keep every way open and still fit everything, trees are dropped first, never a pool, toy or comfort slot; no lot needs that today.</p>
+<p><strong>Invariant — trees and slots keep clear of the fence connectors as they do of the side and rear fence line</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1116">#1116</a>).</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1116">#1116</a>).</strong> The layout used to work out the back-door spot but not reserve it, never checked that the dog could walk from it to anything, and kept trees off only the side and rear fence strips, so a tree or toy slot could sit on the spot, two trees could wall the back door off from the pool (on about 4 in 10 test layouts, and on one real house the dogs could not swim), and a tree could stand on a fence connector → the spot is now a reserved circle placed with the level-4 house, the fence connectors are reserved with the fence line, and the comfort spot, pool, toy slots and back trees are only placed where the dog can still walk from the back door to the pool, every toy slot and the comfort spot → because since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a> the dog really comes out of that door, and the yard it walks into has to let it get to its things.</p>
+</blockquote>
+<p><strong>Invariant — a delivered yard item goes to its lot's reserved slot. It never searches for space at delivery, and filling a slot never moves anything else.</strong></p>
+<p><strong>Invariant — a lot's reserved pool slot is never used by anything else, whether or not a pool has been delivered yet</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1115">#1115</a>). A yard decoration's spot keeps the decoration's whole footprint (<code>PoolPlacement.DecorationFootprintRadiusFor</code>) clear of the slot on every base and lot seed (<code>YardPlacement.PositionFor</code>); a spot that would reach into it moves to the nearest spot clear of it. An older save with a decoration already inside the slot loads with that decoration moved to the nearest spot clear of the slot (<code>GameState.MoveDecorationsOutOfPoolSlots</code>), keeping its item and colour.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1115">#1115</a>).</strong> It used to say the pool keeps clear of the yard's decorations by stepping around them (<a href="#backyard-pool">#740</a>) → it now says the pool slot itself is kept free: decorations are placed clear of it, delivered pool or not, and an older save's decoration inside it is moved out on load → because since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a> the pool always fills its reserved slot and no longer steps around anything, so a decoration standing in the slot would end up inside the pool.</p>
+</blockquote>
+<p><strong>Invariant — every lot's full layout fits on every base on every lot kind.</strong> A misfit fails the Core test (<code>LotLayout</code> throws <code>LotLayoutMisfitException</code>) and is flagged to Derek. Nothing is shrunk or moved to make it pass.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>).</strong> Yard items used to be placed one after another, each searching for leftover room around what was already there (trees first, then the pool) → every lot now has one fixed layout with a reserved slot for each item, and trees take only what is left → because on a tight lot the late search could find no room and the pool silently never appeared.</p>
+</blockquote>
+<h2 id="yard-landscaping">Yard landscaping<a class="headerlink" href="#yard-landscaping" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>Decision (2026-07-20, Derek, on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/222">#222</a>'s conversation, reworked into <a href="https://github.com/derekwinters/lucas-doggiehood/issues/170">#170</a>):</strong> yards get low-poly trees/plants placed <strong>procedurally</strong> — zero per-lot manual authoring, so the whole neighborhood stays agent-buildable and CI-verifiable. Per property: the <strong>front yard</strong> generates <strong>4</strong> candidate points and shows <strong>1</strong> most of the time, <strong>2</strong> occasionally; the <strong>back yard</strong> generates <strong>11</strong> candidates and shows <strong>3-5</strong>. Selection is <strong>seeded/deterministic per lot</strong> — the same lot always lands on the same trees across sessions and builds.</p>
+</blockquote>
+<p>The geometry lives in Core (<code>YardLandscaping</code>), split the same two-tier way as <code>LotFence</code>: pure <code>GenerateFrontCandidates</code>/<code>GenerateBackCandidates</code>/<code>SelectFront</code>/<code>SelectBack</code> overloads take explicit yard regions and obstacles, while the <code>*For(HouseLot)</code> overloads resolve that geometry from <code>NeighborhoodLayout</code>/<code>LotFence</code> and derive the seed from the lot's own <code>HouseLot.HouseId</code>. Candidates are rejection-sampled inside <a href="#property-bounds">Property bounds</a>' <code>LotBounds.FrontYard</code>/<code>BackYard</code>, collision-aware against the house footprint, the front walkway (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/128">#128</a>), the backyard fence line (checked via <code>LotFence.GeometryFor</code>, regardless of whether the fence is currently purchased/visible), and each other. The house obstacle is the <strong>max-across-upgrade-ladder</strong> footprint (<code>HousePlacement.MaxHouseFootprint</code>), not the as-built level-1 footprint: a tree is seeded once at world-build time while the house is level 1, but the rendered mesh grows across the <a href="../../expansion/#house-leveling">upgrade ladder</a> from the same fixed centre, so reserving only the level-1 footprint let a tree that was legal when the house was small end up inside the larger upgraded house (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/459">#459</a>, v0.8 playtesting). <code>MaxHouseFootprint</code> takes the componentwise max <code>FootprintX</code>/<code>FootprintZ</code> over every rung of the house's ladder (<code>HouseModelCatalog.MaxFootprint</code>, resolving the fixed starter ladder or a zone house's rolled ladder exactly as <code>HouseModelCatalog.ForHouse</code> does) and builds the rect the same way <code>HouseFootprint</code> does (same centre <code>Position(lot, KitScale)</code>, same width/depth axis-swap-on-facing). This is scoped to yard trees only — quest hidden-item placement (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/290">#290</a>) and the empty-lot foundation slab (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/434">#434</a>) keep rejecting against the level-1 <code>HouseFootprint</code>. Candidates additionally stay clear of <strong>every</strong> road bordering the lot — faced <em>and</em> perpendicular — because the yard regions themselves now end at the paved street corridor (<code>LotBounds.StreetCorridorInset</code>) on every road-bordering edge rather than reaching the tile centerline. Playtesting (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/244">#244</a>) first showed front trees escaping into the <em>faced</em> road; a follow-up (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/272">#272</a>) showed they still landed in the <em>perpendicular</em> side road, since a quadrant borders two roads and #244 trimmed only the faced one — <code>LotBounds.ClearRoadCorridors</code> (see <a href="#property-bounds">Property bounds</a>) now trims both, for the front and back regions alike, so a candidate's full scaled footprint clears every road it borders. A third playtest (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/455">#455</a>) showed trees still landing in the road on the first unlocked <strong>cul-de-sac</strong> tile: the clip only knew <code>NeighborhoodLayout.Roads</code>, so a lot on a non-origin tile was never trimmed against its own tile's road. The <strong>tile-aware</strong> <code>*For(HouseLot, TileType)</code> resolvers close that — they clip against <code>LotBounds.FrontYard</code>/<code>BackYard(lot, tileType)</code>, whose road list adds the lot's own tile road (see <a href="#property-bounds">Property bounds</a>); the Unity layer passes the lot's tile type (from the zone that owns it) when rendering a zone lot's yard, while the starting FourWay lots keep the single-arg resolvers unchanged. A zone lot's trees are also oriented to the house's <strong>real</strong> street-ward facing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/461">#461</a>): because they are pre-baked at unlock — before the house (and its front-walkway edge) exists (<a href="../../expansion/#house-leveling">#434</a>/<a href="https://github.com/derekwinters/lucas-doggiehood/issues/450">#450</a>) — the <code>*For(HouseLot, TileType, WalkNetwork)</code> resolvers derive the <strong>predetermined</strong> facing by projecting the lot centre onto its nearest sidewalk in the live network (<code>HousePlacement.PredeterminedFrontFacing</code>/<code>PredeterminedPosition</code>, threaded through <code>LotBounds.FrontYard</code>/<code>BackYard</code> and <code>HousePlacement.MaxHouseFootprint</code>/<code>HouseFootprint</code>). On this axis-aligned map that predetermined facing equals the walkway-derived facing the eventual build resolves, so the pre-baked trees agree with the built house and are never regenerated (a Core test locks the equality, protecting #434's no-regenerate assumption); before the fix they used the Z-sign fallback and sat at the pre-rotation orientation. That agreement covers the <strong>facing</strong> but, as of <a href="https://github.com/derekwinters/lucas-doggiehood/issues/702">#702</a>'s sweep, not yet the front-yard's <strong>walkway obstacle</strong>: the walkway only exists in the network once the house is built, so a front tree on some lots is sampled against a different obstacle set before and after the build and shifts position on the next launch — a known gap tracked in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/719">#719</a>, where the choice of which walkway a yard reserves is still open. It does not affect the invariant below (the trees are all still there, and a reload re-renders a built lot's yard unchanged). Every candidate and pick is spaced by <code>YardLandscaping.MinSpacing</code>, two footprint radii derived from the larger canopy half-extent of the two kit tree meshes (tree-large.fbx/tree-small.fbx, which share a canopy footprint) at the module's uniform scale <strong>× the worst-case per-tree size</strong> (<code>YardLandscaping.MaxTreeScaleVariance</code>, ×1.25 — see the per-tree size variability below), so no placed prop can ever overlap another regardless of which model lands where <em>or how large it renders</em> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/458">#458</a>).</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/789">#789</a>).</strong> The paragraph above used to describe the live <code>*For(HouseLot)</code> candidate resolvers (<code>FrontCandidatesFor</code>/<code>BackCandidatesFor</code>) sampling inside <code>LotBounds.FrontYard</code>/<code>BackYard</code> and rejecting against the Kenney <code>HousePlacement.MaxHouseFootprint</code> → those resolvers are removed; a lot's yard trees come from its site (<code>HouseSite</code>, placed last in what the <a href="#lot-layout">lot layout</a> leaves free), and the pure <code>Generate*</code>/<code>Select*</code> samplers stay → because they measured the Kenney house, which no longer exists, and since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a> nothing in the game called them.</p>
+<p><strong>Decision (2026-07-23, Derek, on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/243">#243</a>):</strong> the earlier <code>planter</code> kind is <strong>removed entirely</strong> — playtesting showed planters placed in odd, random yard spots, so the whole code path is gone and a planter can never be selected or rendered. Only the two tree meshes remain; the collision spacing (previously keyed off the planter, the widest piece) is re-derived from the larger tree canopy half-extent.</p>
+</blockquote>
+<p>Visually, each pick instantiates its textured tree model (<a href="#yard-landscaping">below</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/811">#811</a>), <strong>varied per tree by a size multiplier</strong> (<code>YardTreePlacement.Scale</code>) so no two yards read identically. <code>WorldBuilder</code> builds one "Yard - N" container per lot holding its front-then-back picks, falling back to one simple primitive marker per pick (same pattern as the walkways/fences) when a model can't be loaded.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1027">#1027</a>).</strong> The paragraph above used to say each pick draws a Kenney <code>tree-large</code>/<code>tree-small</code> model at ×5 → it now says each pick draws its textured tree model → because the Kenney trees were replaced in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/811">#811</a> and are now deleted from the project.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/800">#800</a>).</strong> This section used to say only that yards get Kenney <code>tree-large</code>/<code>tree-small</code> models → it now says the tree <strong>models</strong> change to the approved textured trees, with the placement rules here unchanged, that there are <strong>no street trees</strong>, and that flower beds, shrubs and hedges are <strong>landscaping items dogs ask for</strong>, not automatic yard dressing — see <a href="../world-art/#trees">World Art → Trees</a> → because Derek approved the textured trees (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/816">#816</a>) and made those calls on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/797">#797</a>. The Kenney trees above are what the game renders until <a href="https://github.com/derekwinters/lucas-doggiehood/issues/811">#811</a> lands.</p>
+</blockquote>
+<p><strong>Invariant — every lot with a house has yard trees in <em>every</em> session, not only the one it was built in</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/702">#702</a>). A lot's trees belong to the <strong>lot</strong>, so which lots get rendered is decided by the lot's own existence on an unlocked tile — <strong>never</strong> by whether the lot is still free to build on. This is a hard rule, not a target outcome: a render path keyed on "this lot has no house yet" is not acceptable even when it puts trees on screen for the session the player is looking at, because the pre-placed trees are <em>scene</em> state and the next launch rebuilds the world from <code>GameState</code> alone. Concretely, the two render loops together cover <strong>every</strong> lot exactly once — <code>WorldBuilder.BuildYardLandscaping(Transform)</code> over the four starting <code>NeighborhoodLayout.HouseLots</code>, and <code>WorldBuilder.BuildEmptyLots</code>/<code>RenderUnlockedTile</code> over every lot of every unlocked tile, built or not (the origin FourWay's lots are deliberately excluded from <code>GameState.LotsForUnlockedTile</code>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/607">#607</a>, so the two loops partition rather than overlap). Only the <strong>foundation slab</strong> stays gated on buildable state — a built lot has a real house mesh and wants no marker under it. The rule extends to the <em>count</em> as well as the render: a lot never selects <strong>zero</strong> trees. <code>SelectFront</code>/<code>SelectBack</code> cap their pick count at <code>Math.Min(desired, candidates.Count)</code>, so a yard whose candidate generation came back empty would render bare and say nothing — every lotted <code>TileType</code> is therefore swept in Core (<code>YardTreeCoverageTests</code>) at both stages, unbuilt and built, and <code>WorldBuilder.RenderYardPicks</code> logs a warning rather than returning silently if an empty pick list ever reaches it.</p>
+<blockquote>
+<p><strong>How the spec is changing (#702).</strong> Yard landscaping used to be specified purely as an outcome — yards get trees, seeded deterministically per lot, "the same lot always lands on the same trees across sessions and builds" — with nothing said about <em>which</em> lots are asked for trees, or when → it now carries the invariant above: a lot's trees follow the <strong>lot</strong>, are rendered for built and unbuilt lots alike, and are never zero → because the outcome-only wording left "render the trees for lots that don't have a house yet" as a technically-conforming reading, and that is exactly what shipped. Every house the player built outside the starting intersection came back <strong>bare</strong> after a relaunch, since its trees had only ever been pre-placed into the live scene at unlock time and no path rebuilt them for a lot that now carried a house. Lucas saw the trees when the tile unlocked and they were gone the next time he opened the game.</p>
+<p><strong>Decision (2026-08-01, Derek, on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/458">#458</a>, from v0.8 playtesting):</strong> yard trees vary in size — up to <strong>25% larger</strong> than the base ×5, and <strong>never smaller</strong>. Each of the two <code>SelectFront</code>/<code>SelectBack</code> picks draws a <code>YardTreePlacement.Scale</code> uniformly from <code>[YardTreePlacement.BaselineScale</code> (1.0), <code>YardLandscaping.MaxTreeScaleVariance</code> (1.25)]<code>using the **same already-seeded per-lot</code>Random<code>** its position and kind are drawn from, so a lot's sizes are as deterministic as its trees (the [#170](https://github.com/derekwinters/lucas-doggiehood/issues/170) same-lot→same-yard guarantee, extended to size).</code>WorldBuilder.BuildYardTree<code>renders the model at</code>UniformScale × Scale<code>(so the base ×5 varies up to **×6.25** per tree), and the collision spacing widens to that worst case (above) so bigger trees still can't overlap. The variability is scoped to the two yard-tree paths only: the **open-space** trees on a tile's dropped (no-lot) quadrants (</code>WorldBuilder.BuildTileOpenSpaceTrees<code>— cul-de-sac bulb sides, bend corners, and twin-bend quadrants alike, [#614](https://github.com/derekwinters/lucas-doggiehood/issues/614)) construct a placement with no lot/seed context, so their</code>Scale` stays at the 1.0 baseline and they render at the fixed base size.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>).</strong> Trees used to be placed first, avoiding only the house, walkway and fence line, and the pool then searched for room around them → trees are now placed <strong>last</strong>, in what the <a href="#lot-layout">lot layout</a> leaves free, and never stand in a reserved slot (the pool, 6 toy slots, the comfort spot, the driveway and the walkway) whether or not the slot is filled; counts and the per-lot seeding stay as above → because trees that took the room first were what left a tight lot with nowhere for the pool. The per-lot rejection sampling described here is the model the legacy Kenney houses use until the house switch-over (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/779">#779</a>); the base-house lots take their trees from <code>LotLayout</code>.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a>).</strong> The rejection sampling above used to be what the world rendered → since #1111 every lot's yard trees come from its <a href="#lot-layout">lot layout</a>, so they never stand on the house's level-4 outline or a reserved slot; the counts, kinds, sizes and the never-bare rule are unchanged, and only the open-space trees on lot-less quadrants still use the sampler → because the world now draws the Blender houses.</p>
+</blockquote>
+<p><strong>Each tree is fitted by its own crown</strong> (Derek, 2026-12-01, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/811">#811</a>). Every tree draws one of the 8 in-use <a href="../world-art/#trees">textured tree models</a>: its large/small pick sets the size (large or young) and its species (maple, cherry, spruce or columnar) is rolled per tree from the lot's seed (an open-space cluster's from its tile-and-quadrant seed). The models are real-size in metres, so a tree is drawn at scale 1 × its #458 size. Its <strong>crown</strong> is a circle on the trunk whose diameter is the model's widest horizontal size (<code>TreeModels.CrownWidth</code>, pinned to <code>trees_textured_stats.json</code>) × its drawn scale. A tree takes the first spot, from a grid shuffled by the seed, where its trunk keeps today's 0.76 m (<code>YardLandscaping.TreeFootprintRadius</code>) clear of every reserved slot and its crown fits. A crown <strong>may</strong> hang over the driveway, the walkway, the toy slots, the comfort spot, the back-door spot and the fence line. If no spot fits, the tree becomes a <strong>columnar</strong> tree at the same size, then a <strong>young columnar</strong> tree (the narrowest model, 1.87 m), keeping its rolled #458 size. If even that fits nowhere, the yard's <strong>earlier</strong> trees step down the same chain, the one with the largest crown first, and the yard is planted again (Derek, 2026-12-04: trees are placed one at a time, so wide trees placed early used to leave no room for later ones). If no earlier tree can step down any further, the whole yard's trees are re-rolled with the lot's next seed (seed + 1, seed + 2, … up to <code>LotLayout.TreeSeedAttempts</code>, 8). Only if every attempt fails is the lot a layout misfit that stops the build and is flagged to Derek; nothing is shrunk or dropped, and a Core sweep over every base, lot kind, mirror state and side street (200 seeds each) finds none. "The yard" is the lot's front and back trees together, planted front first. Open-space clusters follow the same crown rule and fallback inside their quadrant's road-cleared grass (they have no house or pool). This replaces <code>YardLandscaping.MinSpacing</code> for every placed tree.</p>
+<p><strong>Invariant — a tree's crown never hangs over a pool slot, the street or sidewalk, the house's level-4 footprint, or another tree's crown</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/811">#811</a>). The crown is the model's widest horizontal size × its drawn scale, and a tree that can't fit its crown anywhere becomes a narrower tree, never a smaller-than-drawn one. "The house" is the whole level-4 footprint (base, garage, deck and patio), built or not, and "pool" is the pool slot, whether or not a pool has been bought.</p>
+<p><strong>Invariant — a tree's crown stays inside its own lot</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/811">#811</a>). Each lot is laid out on its own, so this is what keeps a crown off a neighbour's house, pool and crowns and off the side street's sidewalk. An open-space tree's crown likewise stays inside its quadrant's road-cleared grass.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/811">#811</a>).</strong> This section used to space every tree by one fixed circle worked out from the Kenney tree (0.76 m radius, <code>MinSpacing</code> 1.52 m between trunks), drawn at the Kenney ×5 base scale, and said only that a tree's footprint never overlaps another tree or reaches the road → it now says each tree draws one of the 8 textured models at scale 1, is checked by <strong>its own model's crown</strong> (real width × drawn scale), never overhangs a pool slot, the street or sidewalk, the house or another crown, stays inside its lot, keeps the 0.76 m trunk clearance from every reserved slot, and falls back to columnar, then young columnar, when it has no spot, with earlier trees stepping down and then the yard re-rolling its seed before anything is a misfit → because Derek decided this on 2026-12-01 (and the step-down and re-roll on 2026-12-04, when the first version misfit on about 7% of swept lots), after the concept render placed only 70 of 148 trees and showed crowns clipping pools. The Kenney <code>tree-large</code>/<code>tree-small</code> rendering and the ×5 base scale described above are gone from the game.</p>
+</blockquote>
+<h2 id="backyard-pool">Backyard pool<a class="headerlink" href="#backyard-pool" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>Decision (2026-08-25, Derek, on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/740">#740</a>):</strong> a delivered <strong>pool</strong> gift leaves a permanent object in that dog's back yard. In Derek's words it is "<em>a cylinder about the height of a dog, about the width of two dogs, [with] a gray outer surface, and blue interior that is slightly lower than the rest of the cylinder</em>". It renders for a house with a <strong>completed pool gift quest</strong>; a yard that never received one shows nothing.</p>
+</blockquote>
+<p>Visibility derives from the persisted <code>PlacedItem(houseId, "pool")</code> the delivery already records — the same mechanism the purchased <a href="#backyard-fences">fence</a> uses (<code>PoolPlacement.HasPool</code>, mirroring <code>LotFence.IsFenced</code>), keyed off the shared <code>ItemCatalog.PoolItemName</code> rather than a bare literal. <strong>Nothing new is saved</strong>: the pool survives save/load and reappears on the next world build from that item alone, with no <code>SaveCodec</code> change. <code>WorldBuilder.BuildPools</code> builds one per qualifying house at world build (iterating every built house through <code>GameState.GetHouseLot</code>, the same shape <code>BuildFences</code> takes), and <code>QuestDirector.RefreshPools</code> re-syncs the scene at <code>Init</code> and on both delivery-completion paths — idempotently, mirroring <code>RefreshDecorations</code> — so a pool that lands mid-session appears with no reload.</p>
+<p><strong>Sizing derives from a reference adult dog, not from hand-picked meters.</strong> <code>PoolPlacement</code> names the reference adult dog's standing height (<code>AdultDogHeight</code>, 1.584437 m) and body width (<code>AdultDogWidth</code>, 1.27 m): the shell stands one <code>AdultDogHeight</code> tall and is <code>PoolWidthInDogs</code> (2) × <code>AdultDogWidth</code> across, so <code>PoolFootprintRadius</code> is half that, and a walking dog keeps half an <code>AdultDogWidth</code> clear of yard edges (<code>YardPath.DogClearance</code>). The interior is inset by one <code>PoolWallThickness</code> on each side and its surface sits <code>PoolWaterDropBelowRim</code> under the rim; both are named fractions of the pool's own dimensions, tuned visually like the rest of this kit's first-pass constants.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/922">#922</a>).</strong> It used to say the pool's figures follow the rendered adult dog, so retuning the dog scale retunes the pool → it now says the figures are the retired Cube Pets dog's, kept exactly as they were, and no longer follow any dog's scale → because every breed now renders its own model at its own size, and Derek chose to keep today's yard-object numbers so placement doesn't move.</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1027">#1027</a>).</strong> The sizing paragraph above used to say every figure is parsed from the Kenney Cube Pets <code>animal-dog.fbx</code> at <code>DogView</code>'s adult scale → it now says <code>PoolPlacement</code> states the reference dog's height and width as its own two named figures, with the same values → because the Cube Pets model is deleted from the project, and #922 already kept these numbers so placement doesn't move.</p>
+</blockquote>
+<p>Placement lives in Core (<code>PoolPlacement</code>), split the same two-tier way as <code>LotFence</code>/<code>YardLandscaping</code>: the pure <code>TryFindPosition</code> takes an explicit back-yard region, house rect, fence runs, obstacle list and seed, while <code>TryPositionFor(lot, state)</code> resolves that geometry for a real lot and derives the seed from the lot's own <code>HouseLot.HouseId</code> — <strong>deterministic per lot</strong>, so the pool lands in the same spot on every launch and never jumps between sessions (the failure mode <a href="https://github.com/derekwinters/lucas-doggiehood/issues/719">#719</a> describes). The pool is rejection-sampled inside <a href="#property-bounds">Property bounds</a>' <code>LotBounds.BackYard</code>, clear of the backyard fence line (checked via <code>LotFence.GeometryFor</code> whether or not the fence is currently purchased/visible, exactly as yard trees are), clear of that lot's selected <a href="#yard-landscaping">yard trees</a> and of its own house's yard decorations, and clear of the house. The house obstacle is the <strong>max-across-upgrade-ladder</strong> footprint (<code>HousePlacement.MaxHouseFootprint</code>), not the as-built level-1 one, for the same reason yard trees use it: a later <a href="../../expansion/#house-leveling">house upgrade</a> grows the mesh from the same fixed centre and would otherwise grow into the pool (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/459">#459</a>). On top of the hard clearance the pool keeps a <strong>comfort margin</strong> of one adult-dog body width — walking room, so it never reads as jammed against a tree or the fence.</p>
+<p><strong>Invariant — a placed yard item never overlaps the house, another yard object, or the fence line, and never sits outside its own back yard</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/740">#740</a>). This is a hard rule, not a target outcome: the no-overlap distance and the back-yard containment are never negotiable, and a yard object that is <em>visible</em> but overlapping something is not an acceptable outcome. The <strong>only</strong> thing the fallback may give up is the soft comfort margin: when no point satisfies the full margin, the margin relaxes (in named steps, down to zero) and the search retries. If even the bare-footprint pass finds no legal point, Core reports <strong>no placement</strong> and the Unity layer renders <strong>nothing</strong> — an absent pool is correct where an overlapping one is not.</p>
+<p><strong>The pool is the approved Blender model (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>).</strong> <code>PoolView</code> draws the model of the shape the lot layout chose (<code>pool_circle</code> or <code>pool_oval</code>, <a href="../world-art/#backyard-pool">Art: Backyard pool</a>), loaded from <code>Assets/Art/Items/pool/Resources/</code>. It has <strong>no collider</strong>, so it is neither a tap target nor a physics obstacle, and it cannot swallow taps meant for what is underneath it (the <a href="https://github.com/derekwinters/lucas-doggiehood/issues/703">#703</a> delivered-package lesson). When the model cannot load, the older graybox stands in at the same spot, as with the other views: an open-topped ring wall (<code>PoolShellMesh</code>, because a capped <code>Cylinder</code> primitive would hide the water) with a plain cylinder of water inside it, coloured from <code>Palette.PoolShellHex</code> and <code>Palette.PoolWaterHex</code>.</p>
+<p>How the model sits in its slot (<code>PoolPlacement.TryPoseFor</code>, <code>HouseSite.PoolPose</code>):</p>
+<ul>
+<li><strong>Centred footprint.</strong> The model's footprint rectangle, steps included, is centred on the slot. Its pivot (the centre of the water, on the ground) is therefore off the slot's centre by the steps' overhang, away from the steps: half the difference between how far the footprint reaches from the pivot on the steps' side and on the far side (round 0.391 m, oval 0.378 m).</li>
+<li><strong>Which way the steps face.</strong> At slot yaw 0 the model is drawn as authored, turned with its lot like the house (its front, where the steps are, toward the lot's street side). In a 90° slot it is turned so the steps face the house: toward the side of the slot the house's base is on.</li>
+<li><strong>The water.</strong> Both pools' water is one shape, a <strong>rounded rectangle</strong>: half-extents and a corner radius, on the model's long axis and across it (<code>PoolModels</code>). The round pool is the special case whose half-extents both equal its corner radius (2.5 m); the oval's half-extents are 3.0 × 1.5 m with a 0.45 m corner radius. The wall and rim outline is that outline pushed out by the model's wall and lip (<code>PoolModels.RimWidth</code>, 0.105 m), as in the pool README. <code>PoolWater</code> is that shape at the pivot and the model's yaw, with the water height (<code>PoolWaterSurfaceHeight</code>) and rim height (<code>PoolHeight</code>).</li>
+</ul>
+<p><strong>Invariant — the drawn pool stays inside its reserved slot</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>). The model's whole footprint, steps included, is centred on the slot and turned with it, so it covers nothing the slot does not.</p>
+<p><strong>Invariant — what a dog knows of the pool is the drawn pool, never the graybox circle</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>). A swimming dog's water is the drawn model's water outline at its pivot and yaw. The walk check while a layout is planned, the yard path and tree clearance keep clear of the model's whole footprint rectangle, steps included, turned with the slot.</p>
+<p><strong>Dogs swim in it (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/921">#921</a>).</strong> The adult dogs of the house with the pool go for a swim in it now and then, on their own (see <a href="../../dogs/behavior/#swimming-in-the-pool">Dog Behavior → Swimming in the pool</a>). Still no collider: Core knows the water from <code>PoolWater</code>, the drawn model's water as above.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>).</strong> It used to say the pool is a graybox placeholder, that <code>PoolWater</code> is the graybox's circles (2.13 m of water) at the slot's centre, and that the yard path keeps clear of the pool as a 1.27 m circle → it now says the pool is the approved round or oval model, centred on its slot by its footprint and turned so its steps face the house in a 90° slot; swimming uses the model's real water (a rounded rectangle, round being the special case); and the walk check, the yard path and tree clearance keep clear of the model's whole footprint rectangle, so existing lots' pool slots and trees may move once; and the pool slot used to be the best spot the dog could swim from and walk past to the comfort spot → it now also has to leave room for all 6 reachable toy slots, the next best spot being taken otherwise, since with the real footprint an oval pool left room for only 4–5 on 35 of 620 worst-case layouts (mostly base 7) → because the real pools are 5–6 m across, and a visual-only swap would have left dogs swimming in a small circle of the water and walking through the rest of the pool. Derek settled these calls on #926 (2026-12-04).</p>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/921">#921</a>).</strong> It used to say the pool is purely decorative and there is no swim or enter behaviour → it now says the dogs of its house swim in it, with the water known to Core rather than to physics → because Derek asked for dogs to swim in their pools and shake dry afterwards.</p>
+</blockquote>
+<p><strong>Placement is the lot's reserved slot (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>).</strong> <code>PoolPlacement.SlotFor(layout)</code> returns the pool slot the <a href="#lot-layout">lot layout</a> reserved, with the shape the layout chose and its yaw. It is not a search: delivery samples nothing and moves nothing else. The rejection-sampling description above, the comfort margin and the "no placement renders nothing" fallback describe the legacy path for the graybox pool on Kenney-house lots, and go away with the house switch-over (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/779">#779</a>). Since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a> the world draws the pool, and dogs swim in it, in the lot's reserved pool slot; since <a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a> at the model's pose in that slot (<code>PoolPlacement.TryPoseFor</code> reads the slot).</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>).</strong> The pool used to be rejection-sampled in the back yard after the trees, and when no spot was legal nothing was rendered → it now occupies a slot reserved in the <a href="#lot-layout">lot layout</a>, so it always fits; the shape (round or oval) comes from the layout's seed instead of a per-delivery roll → because the late search on a tight lot is what silently dropped the pool. The invariant above that lets the pool report "no placement" no longer applies to base-house lots: a layout that cannot hold its pool fails the Core test instead.</p>
+</blockquote>
+<h2 id="delivered-toys">Delivered toys<a class="headerlink" href="#delivered-toys" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>Decision (Derek, 2026-11-26 and 2026-12-04, on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/929">#929</a>):</strong> a delivered <strong>toy</strong>, <strong>ball</strong> or <strong>chew bone</strong> stays at the dog's house, in its <strong>back yard</strong>, so an owned toy is never mistaken for a lost-item hunt in the front yard. Delivery itself is unchanged: the truck drops the parcel at the front step where the dog sits waiting, and arriving there is enough (no pickup or carrying clip).</p>
+</blockquote>
+<p><strong>When it appears.</strong> The toy shows in the back yard only once the parcel's beat at the front door has ended (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/703">#703</a>, <code>DeliveredPackageLifetime.VisibleSeconds</code>), so the gift is never in two places at once. Core tracks that wait (<code>ToyArrivals</code>, one beat per delivered toy). It is not saved: after a relaunch every owned toy is simply in its yard.</p>
+<p><strong>Where it goes.</strong> Each toy kind has <strong>its own fixed toy slot</strong> among the lot's 6 reserved <a href="#lot-layout">toy slots</a>, in catalog order: the toy takes the first, the ball the second, the chew bone the third (<code>ToyPlacement.SlotIndexFor</code>, keyed off the <code>ItemCatalog</code> toy category's order, never a literal). The toy stands at the slot's centre, at scale 1 on the lawn, turned with its lot like the house. A slot is never searched for and never shared, so a toy that later wears out (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/977">#977</a>) leaves its slot empty and moves no other toy. <code>ToyPlacement.ToysFor(lot, state)</code> lists a lot's owned toys, one per owned item, from the saved <code>PlacedItem</code>s on every world build.</p>
+<p><strong>Whose toy it is.</strong> A delivered toy belongs to the dog that asked for it. Its <code>PlacedItem</code> records that dog (the dog's name, which is unique in the neighbourhood and is what a dog is known by in the save), and the toy and the ball show <strong>that dog's</strong> toy design and ball colour (<a href="../../quests/quest-content/">Quest Content → How the item renders</a>); the chew bone has one design. An older save's item has no dog: it loads as owned by the <strong>first adult listed for its house</strong>, or, when the house has no adult, by the first dog listed for it (<code>GameState.AssignItemOwners</code>).</p>
+<p><strong>Invariant — a delivered toy is always in its own dog's back yard, and never overlaps the house, the fence, the pool or another yard object</strong> (the <a href="#backyard-pool">yard-item invariant</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/740">#740</a>). It stands in its kind's reserved toy slot, which the lot layout keeps clear of all of them.</p>
+<p><strong>Invariant — a toy's slot depends only on its kind.</strong> Delivering, losing or wearing out one toy never moves another.</p>
+<p>It renders the approved model (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/332">#332</a> toy, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/333">#333</a> ball, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/923">#923</a> chew bone, copied by the one export command) with <strong>no collider</strong>, so it never swallows a tap (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/703">#703</a>); a model that cannot load shows a small graybox sphere in its place. The dogs of the house go and play with it now and then (<a href="../../dogs/behavior/#playing-with-toys">Dog Behavior → Playing with toys</a>).</p>
+<blockquote>
+<p><strong>How the spec is changing (#929).</strong> It used to say a delivered gift is saved only as its house and item name, so nothing new is saved for a gift, and a delivered toy had no visible form → it now says a delivered toy, ball or chew bone stands in its kind's own toy slot in the back yard once the parcel's beat ends, and every delivered item's save line also records the dog that asked for it (an older save's item goes to the house's first adult) → because the toy has to show the asking dog's own design and colour, and on a house with two adults that cannot be worked out after a reload unless it is saved.</p>
+</blockquote>
+<h2 id="back-door-and-yard-path">Back door and yard path<a class="headerlink" href="#back-door-and-yard-path" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>Decision (2026-11-26, Derek, on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/937">#937</a>, following his description on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/180">#180</a>):</strong> a dog can go into its own back yard. It goes up its walkway, <strong>through its own house</strong>, and comes out at the back of the house into the yard. Swimming in the pool (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/921">#921</a>), playing with delivered toys (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/929">#929</a>) and back-yard play (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/180">#180</a>) all build on this one ability. The dog's side of the trip is on <a href="../../dogs/behavior/#going-into-the-back-yard">Dog Behavior</a>.</p>
+</blockquote>
+<p><strong>Every house has one fixed back-door spot.</strong> It is the middle of the house's rear wall, stepped <code>YardPath.BackDoorSetback</code> back into the <a href="#property-bounds">back yard</a>. It is measured from the house's <strong>largest</strong> footprint across its upgrade ladder (<code>HousePlacement.MaxHouseFootprint</code>, the same footprint the pool keeps clear of), so the spot never moves when the house is upgraded. <code>YardPath.BackDoorSpotFor(lot)</code> gives it.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1111">#1111</a>).</strong> The spot used to be measured from the Kenney house's largest footprint, and the yard path planned around that one rectangle → the spot now comes from the <a href="#lot-layout">lot layout</a>: on the line of the base's back door (its Back attach point), <code>YardPath.BackDoorSetback</code> behind the deck's back edge, so it is clear of the level-4 house whether or not the deck is built; the yard the path plans in is the layout's back yard inside the fence line, and the house it keeps clear of is the base, garage, deck and patio outlines → because the world now draws the Blender houses.</p>
+</blockquote>
+<p><strong>The yard path.</strong> <code>YardPath.TryPlan</code> finds a path from the back-door spot to any point of the back yard over a coarse grid (<code>CellSize</code> 0.5 m, eight-way moves). The region it plans in is <code>YardPath.RegionFor(lot, state)</code>, resolved the same way as the pool's placement: the lot's back yard, its largest house footprint, its fence line (whether or not a fence was bought), and as yard objects its back trees, its own decorations and, when it has one, its pool as the drawn model's whole footprint rectangle (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>). A comfort item is not a yard object: it stands on the patio, a house part the path already keeps clear of, and its round reserve would otherwise spill past the patio's edge onto the comfort approach (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/967">#967</a>). The dog walks the last step from the approach onto the pavers itself, on its rest visit. A grid cell is open only when its centre is clear of all of these by the dog's half-width (<code>DogClearance</code>) <strong>plus half a cell diagonal</strong>, so every point of a leg between two open cells keeps the dog's clearance, not only the corners. That is also what stops a path from ever stepping over the fence: no leg touches it.</p>
+<blockquote>
+<p><strong>How the spec is changing (#967).</strong> The yard path used to keep round every decoration as a yard object → it now leaves comfort items out, since they stand on the patio the path already avoids → because the item's round reserve reached past the patio's edge and blocked the spot the dog walks up to it from.</p>
+</blockquote>
+<p><strong>Invariant — a dog only ever enters its own house and its own back yard</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/937">#937</a>). It never crosses into a neighbour's lot, never walks through a fence, and never leaves its yard except back through its own house. A target beyond the fence, in a neighbour's yard or inside a yard object has no yard path.</p>
+<h2 id="open-space-environment">Open-space environment<a class="headerlink" href="#open-space-environment" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>Decision (2026-07-31, Derek &amp; Lucas, on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/384">#384</a>):</strong> the parts of the world that aren't road or lot tiles must read as filled environment, not empty void. For now that fill is <strong>grass only</strong> — a single flat grass plane covering the map's occupied footprint. <strong>Water is out of scope</strong> for this issue (deferred to its own future issue), and <strong>parks are out of scope</strong> too (deferred — "eventually," per the issue; a park's contents are undesigned).</p>
+</blockquote>
+<p>The fill is <strong>not new code</strong> — it is exactly the ground the <a href="https://github.com/derekwinters/lucas-doggiehood/issues/373">#373</a> expansion-rendering fix already ships (see <a href="../../expansion/#expansion-indicator-discoverability">Neighborhood Expansion → Expansion indicator</a>, the #373 implementation note). The base grass plane is sized from the live <code>GameState.Map</code> via <code>Doggiehood.Core.Cameras.CameraController.GroundExtentForMap(map)</code> — the map's tile coverage (<code>MapExtent.Covering</code>, a half-tile beyond the outermost tile centres) then padded on every side by a modest <strong>constant margin</strong> (<code>CameraController.BoundsMargin</code>, 12m — the same margin the pan bounds use) — and it is re-centred and grown whenever a zone is unlocked (<code>WorldBuilder.ResizeGroundToMap</code>). So the plane tracks the map's own footprint plus that fixed margin at every size, staying proportionate to the neighborhood rather than dwarfing it.</p>
+<blockquote>
+<p><strong>Decision (2026-08-04, Derek, on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/558">#558</a>, from v0.11 playtesting):</strong> the earlier approach (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/536">#536</a>) padded the ground all the way out to the camera's <strong>max-zoom-out reach</strong> so the near edge never showed the flat blue clear colour at full zoom-out. But that reach grows with the map (<a href="../camera-controls/">camera controls → the maximum zoom-out grows with the map too</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/510">#510</a>/<a href="https://github.com/derekwinters/lucas-doggiehood/issues/524">#524</a>), so the grass ballooned to ~10× the tile-footprint area on the starting map and grew ~2m for every 1m the map grew — a huge empty field around a small cluster. #558 <strong>decouples the ground size from <code>MaxZoom</code></strong> (option (b)): the mesh now pads only by the constant <code>BoundsMargin</code>, and the "never expose the void" guarantee moves to a <strong>grass-coloured camera clear colour</strong> — the main game camera clears to <code>Palette.GrassHex</code> (<code>#7ED957</code>), the same green the plane is painted, wired in <code>CameraRig.ApplyConfiguration</code> (mirroring <code>PortraitCamera</code>). Any area beyond the mesh edge at an extreme pan+zoom-out then reads as continuous grass rather than a blue seam — a pixel-level backstop that can't under-cover, so shrinking the mesh doesn't reopen the seam #536 fixed. The Main scene's camera is authored with that same SolidColor grass clear so the serialized value matches the <code>ApplyConfiguration</code> runtime intent (no blue skybox-fallback before <code>Awake</code>, and no drift if the runtime override is ever bypassed); it is pinned by a serialization-level guard test (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/559">#559</a>).</p>
+</blockquote>
+<p>So every placed tile, and the open cells around and between the road tiles, sit on grass instead of blank space, all the way to (and past) the authored map's frontier — and the camera's own background is a matching grass green, so nothing off the frontier ever reads as void. There is no per-cell surface authoring and no water surface: the whole open-space area is the same lawn as the lots.</p>
+<p><strong>The grass is the textured lawn (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/808">#808</a>).</strong> The ground covers exactly the extent above, cut on the tile grid into one lawn plane per tile it touches, each drawn with the approved lawn (<a href="../world-art/#ground-lawns">World Art → Ground: lawns</a>). A tile unlocked later gets its own lawn plane, and the margin tiles move out with the map. <code>Palette.GrassHex</code> is now only the camera's clear-colour backstop and the flat fallback when the lawn art cannot load. The #611 debug toggle below paints every lawn plane the debug ground colour, and turning it off brings the lawn back.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/808">#808</a>).</strong> It used to say the open space is one flat <code>Palette.GrassHex</code> grass plane, the same colour as the camera backstop → it now says the same extent is covered by the textured lawn, one plane per tile, and only the backstop keeps the flat colour → because Derek approved the lawn look on #801 for every lot, verge and open-space area.</p>
+<p><strong>Diagnostic toggle (2026-08-06, on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/611">#611</a>):</strong> because the ground plane (lit) and the void backstop (unlit camera clear) both paint <code>Palette.GrassHex</code>, a zoom-out "border" seam has been hard to attribute to one or the other. The Settings ▸ Debug tab carries a <strong>Show debug element colors</strong> switch that paints the ground plane and the camera backstop two loudly-different, obviously-fake debug colours (magenta ground vs. cyan backstop, from the Core <code>DebugElementColors</code> seam) so which element is on screen is unambiguous. It is a <strong>diagnostic-only dev toggle, not a shipped visual</strong> — <strong>off by default</strong>, reset each session like the rest of the Debug tab, driving <code>WorldBuilder.ShowDebugElementColors</code>; when off, the ground and backstop are byte-identical to the matched grass above. See <a href="../../ui/settings/">Settings → Debug pane</a>.</p>
+</blockquote>
+<p><strong>Scope guardrails for this issue (so a reviewer doesn't look for more):</strong></p>
+<ul>
+<li><strong>No water surface.</strong> There is no <code>water</code> cell type, no per-cell surface field in <code>docs/tools/map-data.json</code>, and no water rendering. Whether water is authored per cell or placed by a positional rule (e.g. a map border ring) is a decision left to a future issue.</li>
+<li><strong>No parks.</strong> No open cell is designated a park, and a park's contents (paths, pond, play equipment) are undesigned. Parks phase in under a separate future issue.</li>
+<li><strong>Extent = the authored map's frontier plus a constant margin; the void is backstopped by colour, not by over-growing the mesh.</strong> The grass covers the occupied <code>TileMap</code> footprint (the starting intersection plus any unlocked zones — and, once the authored map loads in-game via <a href="https://github.com/derekwinters/lucas-doggiehood/issues/383">#383</a>, the full neighborhood) padded by the fixed <code>CameraController.BoundsMargin</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/558">#558</a>) — no longer padded out to the camera's max-zoom-out reach (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/536">#536</a>, superseded). The plane grows and re-centres with the live map (never a fixed oversized pad, never an infinite plane), but the pad itself stays constant so it never dwarfs the neighborhood. Anything beyond the mesh edge at an extreme pan+zoom-out is covered by the grass-coloured camera clear colour rather than a larger mesh.</li>
+</ul>
+<h2 id="lighting-time">Lighting &amp; time<a class="headerlink" href="#lighting-time" title="Permanent link">&para;</a></h2>
+<p>Static, pleasant daytime lighting — always sunny/mid-day. <strong>No day/night cycle and no weather system for v1.0.</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/39">#39</a>)</p>
+<p>This is a deliberate simplification: it avoids needing lighting variants for every asset, and a future weather/day-night system is tracked separately as an explicit future idea — see <a href="../../future-ideas/">Future Ideas</a>.</p>
+<h2 id="art-direction">Art direction<a class="headerlink" href="#art-direction" title="Permanent link">&para;</a></h2>
+<p><strong>Clean, stylized 3D with realistic colours and real textures; cozy, not photoreal</strong> — houses, dogs, streets, and props all share this style (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/796">#796</a>). Surface textures carry the detail rather than polygon count. Every model stays within the <a href="../art-style/#art-budget">art budget</a>. The colour schemes, house architecture and the budget itself are specified in <a href="../art-style/">Art &amp; UI Style</a>.</p>
+<blockquote>
+<p><strong>How the spec is changing (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/798">#798</a>).</strong> This section used to say the game is <strong>low-poly 3D throughout</strong> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/6">#6</a>) → it now says the style is <strong>clean, stylized 3D with realistic colours and real textures; cozy, not photoreal</strong>, and that every model stays within a measured art budget → because Derek retired the low-poly rule for the world art upgrade and chose the new direction and a per-scene budget on <a href="https://github.com/derekwinters/lucas-doggiehood/issues/796">#796</a>.</p>
+</blockquote>
+<p>A cover art concept for the game exists at <a href="https://github.com/derekwinters/lucas-doggiehood/issues/90">#90</a> as a visual reference for overall tone.</p>
+<h2 id="build-checklist">Build checklist<a class="headerlink" href="#build-checklist" title="Permanent link">&para;</a></h2>
+<ul>
+<li>[ ] One intersection, two streets, 4 house lots (one per quadrant)</li>
+<li>[x] Houses placed per <a href="../art-style/">Art &amp; UI Style</a> (cottage silhouettes, one per house)</li>
+<li>[x] Backyard fence defined per lot (traces the lot boundary with a road-aware offset — one sidewalk-width strip of grass beyond the sidewalk on road-bordering edges and beyond the lot boundary on neighbour/map edges — with two connectors to the house side-wall midpoints, front yard open), hidden by default until purchased — once bought, visibility derives additively from a persisted <code>PlacedItem(houseId, "fence")</code> via <code>LotFence.IsFenced</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/146">#146</a>, widened to the lot boundary in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/342">#342</a>, road offset corrected in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/147">#147</a>; purchase quest — no-delivery install: <a href="https://github.com/derekwinters/lucas-doggiehood/issues/318">#318</a>)</li>
+<li>[x] A fence never shows on a house without a garage (level 1) — bought, <code>HasFence</code>-flagged or forced visible — and shows on a level-2+ house (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/907">#907</a>)</li>
+<li>[x] The fence connectors end exactly at the house's current outline — the garage's outer wall on the piece side, the side wall on the other — on every base, mirrored or not; yard trees and the front walkway never overlap any piece the house can have (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/783">#783</a>)</li>
+<li>[x] No fence connector ends partway along a porch: on the farmhouse the porch-side connector meets the side wall just behind its side porch, and every other base's connectors keep their depth (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/979">#979</a>)</li>
+<li>[x] No fence connector ends against an outside chimney: on the Colonial and the Dutch colonial the chimney-side connector meets the side wall just behind the chimney, mirrored or not, the cottage's connector is unchanged, and no fence run passes through the house, its pieces, a porch or a chimney (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/829">#829</a>)</li>
+<li>[x] Property bounds defined as one tile-quadrant per lot, split into front-yard/back-yard regions excluding the house footprint (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/222">#222</a>)</li>
+<li>[x] Yard landscaping (trees) placed procedurally per lot, seeded/deterministic, collision-aware against the house/walkway/fence and each other (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/170">#170</a>; planter kind removed in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/243">#243</a>)</li>
+<li>[x] Every lot with a house shows its yard trees in every session — rendered from the lot's existence, never from its buildable state, and never zero trees (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/702">#702</a>)</li>
+<li>[x] A delivered <code>pool</code> gift leaves a permanent graybox pool in that dog's back yard, sized from the rendered adult dog, placed deterministically per lot and clear of the house (max-across-ladder footprint), the fence line and every other yard object — visibility derived from the persisted <code>PlacedItem(houseId, "pool")</code> with no new save state (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/740">#740</a>)</li>
+<li>[x] The pool has no collider; the dogs of its house swim in it, knowing its water from Core's <code>PoolWater</code> (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/921">#921</a>)</li>
+<li>[x] The pool renders the approved round or oval Blender model (the graybox only as the load fallback), its footprint centred on the lot's pool slot and its steps facing the house in a 90° slot; swimming uses the model's real water, and the walk check, yard path and tree clearance keep clear of its whole footprint rectangle (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a>)</li>
+<li>[x] Every house has a fixed back-door spot inside its own back yard, clear of the house and fence, and a yard path from it to any reachable yard point stays inside that back yard, clear of the house, the fence line and every yard object — never entering another lot (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/937">#937</a>)</li>
+<li>[x] Each lot has one fixed layout, reserving the house parts, driveway, walkway, fence line, comfort spot, pool slot and 6 toy slots before any tree; trees take only what is left; every base fits every lot kind (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/978">#978</a>). Drawing from the layout in Unity follows with <a href="https://github.com/derekwinters/lucas-doggiehood/issues/811">#811</a>, <a href="https://github.com/derekwinters/lucas-doggiehood/issues/926">#926</a> and <a href="https://github.com/derekwinters/lucas-doggiehood/issues/929">#929</a></li>
+<li>[x] The lot layout reserves the back-door spot with the house and the fence connectors with the fence line, before the comfort spot, pool, toy slots and trees, so none of them overlaps either; and from the back door the dog can walk to its pool slot, every toy slot and the comfort spot on every base, mirror state and seed (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1116">#1116</a>)</li>
+<li>[x] Every yard and open-space tree draws one of the 8 in-use textured models and is fitted by its own crown: no crown over a pool slot, the house's level-4 footprint, the street or sidewalk, or another crown, every crown inside its lot (or its quadrant's grass), with the columnar fallback, the step-down of earlier trees and the seed re-roll, and no misfit on any base, lot kind, mirror state or side street (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/811">#811</a>)</li>
+<li>[x] A delivered toy, ball or chew bone appears in its kind's own toy slot in the back yard once the parcel's beat ends, one per owned item, deterministic per lot and clear of the house, fence, pool and each other; it shows its owner's design and colour, renders with no collider, and each delivered item's save line records the dog that asked for it (an older save's item goes to the house's first adult, else its first dog) (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/929">#929</a>)</li>
+<li>[x] Yard decorations are never placed in a lot's reserved pool slot, on every base and lot seed, whether or not a pool has been delivered; an older save's decoration inside the slot loads moved to the nearest spot clear of it (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/1115">#1115</a>)</li>
+<li>[x] Open-space environment: empty map cells around/between road tiles render as grass fill sized to the live <code>TileMap</code>'s occupied footprint plus a constant <code>BoundsMargin</code>, with a grass-coloured camera clear colour backstopping any area beyond the mesh edge so no blue seam/void shows at full zoom-out (mechanism ships under <a href="https://github.com/derekwinters/lucas-doggiehood/issues/373">#373</a>; camera-reach pad added in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/536">#536</a>, then decoupled to a constant margin + colour backstop in <a href="https://github.com/derekwinters/lucas-doggiehood/issues/558">#558</a>); no water surface and no parks yet — both deferred to future issues (<a href="https://github.com/derekwinters/lucas-doggiehood/issues/384">#384</a>)</li>
+<li>[x] Static daytime lighting setup, no day/night or weather systems present (single fixed <code>LightingPreset</code> — <a href="https://github.com/derekwinters/lucas-doggiehood/issues/39">#39</a>; Sun lifted off ground-level origin and its halo/flare pinned off so no visible light object renders on the grass — <a href="https://github.com/derekwinters/lucas-doggiehood/issues/560">#560</a>)</li>
+<li>[ ] Scene readable and navigable at the isometric camera angle (see <a href="../camera-controls/">Camera, Navigation &amp; Controls</a>)</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../../..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.top", "content.action.edit", "content.code.copy", "toc.follow"], "search": "../../../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.88dd0f4e.min.js"></script>
+      
+    
+  </body>
+</html>
